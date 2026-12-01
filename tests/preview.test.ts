@@ -22,7 +22,8 @@ test("a MIME type decides a text file whose name says nothing", () => {
   assert.equal(previewKind("salida", "text/plain"), "text");
 });
 
-test("a spreadsheet or a Word file has no preview here: it says so", () => {
-  assert.equal(previewKind("planilla.xlsx"), "other");
-  assert.equal(previewKind("contrato.docx"), "other");
+test("a spreadsheet or a Word file is an Office card, not a drawing pretended (#87)", () => {
+  assert.equal(previewKind("planilla.xlsx"), "office");
+  assert.equal(previewKind("contrato.docx"), "office");
+  assert.equal(previewKind("respaldo.zip"), "other");
 });

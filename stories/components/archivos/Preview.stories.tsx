@@ -115,10 +115,49 @@ export const Texto: Story = {
 
 /** Un archivo que no tiene vista previa honesta: se dice, y queda la descarga. */
 export const SinVistaPrevia: Story = {
-  args: { file: archivo({ name: "planilla-costos.xlsx", url: TEXTO }) },
+  args: { file: archivo({ name: "respaldo-2026.zip", url: TEXTO }) },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText(/no hay vista previa/i)).toBeVisible();
+    await expect(canvas.getByRole("link", { name: "Descargar" })).toBeVisible();
+  },
+};
+
+/* Empty media, inline: the story renders offline and the smoke test never waits on a file. */
+const VIDEO = "data:video/mp4;base64,AAAAIGZ0eXBpc29t";
+const AUDIO = "data:audio/mpeg;base64,SUQzBAAAAAAA";
+
+/** **Un video**: el reproductor del navegador, con sus controles y la portada del servidor. */
+export const Video: Story = {
+  args: { file: archivo({ name: "asamblea-2026.mp4", url: VIDEO, type: "video/mp4" }) },
+  play: async ({ canvasElement }) => {
+    const video = canvasElement.querySelector("video");
+    await expect(video).not.toBeNull();
+    await expect(video?.controls).toBe(true);
+    await expect(video?.getAttribute("aria-label")).toBe("asamblea-2026.mp4");
+  },
+};
+
+/** **Un audio**: el reproductor del navegador, a lo ancho de una línea de lectura. */
+export const Audio: Story = {
+  args: { file: archivo({ name: "mensaje-directiva.mp3", url: AUDIO }) },
+  play: async ({ canvasElement }) => {
+    const audio = canvasElement.querySelector("audio");
+    await expect(audio?.controls).toBe(true);
+  },
+};
+
+/** **Un documento de Office**: lo dibuja bien sólo su programa — la tarjeta dice cuál, y se
+ *  abre o se descarga. */
+export const Office: Story = {
+  args: { file: archivo({ name: "planilla-costos.xlsx", url: TEXTO }) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("Hoja de cálculo")).toBeVisible();
+    await expect(canvas.getByRole("link", { name: "Abrir" })).toHaveAttribute(
+      "target",
+      "_blank",
+    );
     await expect(canvas.getByRole("link", { name: "Descargar" })).toBeVisible();
   },
 };

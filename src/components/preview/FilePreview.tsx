@@ -2,13 +2,22 @@
 
 import { formatFileSize } from "@sincpro/web-ui/components/attachments/files";
 import {
+  type OfficeKind,
+  officeKind,
   type PreviewKind,
   previewKind,
 } from "@sincpro/web-ui/components/preview/previewKind";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { Button, ButtonLink } from "@sincpro/web-ui/primitives/button/Button";
 import { Empty, Failed, Skeleton } from "@sincpro/web-ui/primitives/notice/Notice";
-import { Download } from "lucide-react";
+import {
+  Download,
+  ExternalLink,
+  FileSpreadsheet,
+  FileText,
+  type LucideIcon,
+  Presentation,
+} from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
 
 /* ==================================================================== *
@@ -26,6 +35,10 @@ import { lazy, Suspense, useEffect, useState } from "react";
  *      pdf       pdf.js, loaded on demand (PdfPreview)
  *      markdown  streamdown, sanitized (Markdown)
  *      text      the text in mono, up to a limit (a log can be gigabytes)
+ *      video     the browser's own <video>, its controls, a poster if any
+ *      audio     the browser's own <audio>, its controls
+ *      office    a card with the icon of its family and «Abrir» — Word,
+ *                Excel and PowerPoint are drawn honestly only by their program
  *      other     the icon's name and the download — no preview pretended
  *
  *  ── The download is always there ────────────────────────────────────
@@ -48,8 +61,8 @@ const MAX_TEXT_BYTES = 1_000_000;
 
 /* Which renderer a file takes is plain (`previewKind.ts`), without the directive, so a server
    component reads it; re-exported so every path that read it here keeps reading it. */
-export type { PreviewKind };
-export { previewKind };
+export type { OfficeKind, PreviewKind };
+export { officeKind, previewKind };
 
 export type PreviewFile = {
   /** The file name as saved: it picks the kind together with `type`. */
@@ -60,6 +73,8 @@ export type PreviewFile = {
   type?: string;
   /** In bytes. Written for the locale in the header. */
   size?: number;
+  /** A video's still, shown before it plays — the server's thumbnail. */
+  poster?: string;
 };
 
 export type FilePreviewProps = {
@@ -119,7 +134,88 @@ function Body({
     );
   }
   if (kind === "markdown" || kind === "text") return <TextPreview kind={kind} file={file} />;
+  if (kind === "video") return <VideoPreview file={file} />;
+  if (kind === "audio") return <AudioPreview file={file} />;
+  if (kind === "office") return <OfficeCard file={file} />;
   return <Unsupported />;
+}
+
+/* The browser's own players: their controls are keyboard- and screen-reader-ready in every
+   engine, and a hand-made bar would be one more thing to get wrong. `preload="metadata"`: the
+   length and the first frame, not the whole file, until the person presses play. */
+function VideoPreview({ file }: { file: PreviewFile }) {
+  const copy = useUiCopy();
+  return (
+    <video
+      data-ui="file-preview.video"
+      src={file.url}
+      poster={file.poster}
+      controls
+      playsInline
+      preload="metadata"
+      aria-label={file.name}
+      className="max-h-full max-w-full rounded-control bg-scrim/95"
+    >
+      {copy.preview.unsupported}
+    </video>
+  );
+}
+
+function AudioPreview({ file }: { file: PreviewFile }) {
+  const copy = useUiCopy();
+  return (
+    <div className="flex w-full max-w-(--container-prose) items-center self-center">
+      <audio
+        data-ui="file-preview.audio"
+        src={file.url}
+        controls
+        preload="metadata"
+        aria-label={file.name}
+        className="w-full"
+      >
+        {copy.preview.unsupported}
+      </audio>
+    </div>
+  );
+}
+
+const OFFICE_ICON: Record<OfficeKind, LucideIcon> = {
+  doc: FileText,
+  sheet: FileSpreadsheet,
+  slides: Presentation,
+};
+
+/* An Office file has no honest drawing in a browser: a converted copy loses its formulas,
+   its page breaks, its fonts. The card says WHICH program it is for — an icon and a word,
+   never only a colour — and opens it in a tab of its own, where the browser hands it to its
+   program or keeps it; the download stays in the header, once. */
+function OfficeCard({ file }: { file: PreviewFile }) {
+  const copy = useUiCopy();
+  const family = officeKind(file.name, file.type) ?? "doc";
+  const Icon = OFFICE_ICON[family];
+  return (
+    <div
+      data-ui="file-preview.office"
+      data-kind={family}
+      className="flex max-w-(--container-short) flex-col items-center gap-3 self-center text-center"
+    >
+      <span className="flex size-16 items-center justify-center rounded-ui-card bg-surface text-primary shadow-raised">
+        <Icon aria-hidden className="size-8" strokeWidth={1.5} />
+      </span>
+      <p className="text-body font-medium text-ink">{copy.preview.office[family]}</p>
+      <p className="text-meta text-muted">{copy.preview.officeSentence}</p>
+      <ButtonLink
+        href={file.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        role="secondary"
+        size="sm"
+        icon={ExternalLink}
+      >
+        {copy.preview.open}
+      </ButtonLink>
+    </div>
+  );
 }
 
 function ImagePreview({ file }: { file: PreviewFile }) {

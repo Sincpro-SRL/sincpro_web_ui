@@ -262,6 +262,17 @@ One component or one measured refinement per iteration, all in one PR.
 | A QR for a payment, an invoice's link, a record: black on white in both themes, encoder loaded lazily | ✅ 11-22    | `QrCode` (`uqr` via `import()`), `--color-qr-*`; the shop's QR payment |
 | A list bar that says the title once, and «columnas» marked only when the person changed them          | ✅ 11-22    | `ListView` (sole crumb = title), `ColumnControl.changed`               |
 
+## 4g. Media and social: a site's and a portal's pieces (round of 2026-12-01, issue #87)
+
+| Need                                                                                             | Status   | Piece / owner                                                        |
+| ------------------------------------------------------------------------------------------------ | -------- | -------------------------------------------------------------------- |
+| Slides that turn: a hero, the news strip, a row of products; by width; autoplay that yields      | ✅ 12-01 | `Carousel` (CSS scroll-snap, no dependency; `slidesPerView`, `loop`) |
+| A community's stories: the rings, and the full-screen viewer with progress, hold, swipe to close | ✅ 12-01 | `StoryRing`, `StoryBar`, `StoryViewer` (`onSeen`)                    |
+| A notification centre for any header: «Hoy» / «Anteriores», an action per item, «Ver más»        | ✅ 12-01 | `NotificationBell`, `NotificationPanel` (controlled, on `Inbox`'s)   |
+| A video or an audio among a record's files; an Office file named, opened or downloaded           | ✅ 12-01 | `FilePreview` kinds `video`, `audio`, `office`; `PreviewFile.poster` |
+| A yes/no that lines up with its neighbours in `FormSection columns`, and the settings row        | ✅ 12-01 | `CheckField`                                                         |
+| A portal's side menu inside a site's page: the person, sections, counts, real links, folded      | ✅ 12-01 | `PortalNav` (`renderLink` for the application's own link)            |
+
 ## 5. Tests
 
 | Need                                                 | Status   | Owner                                                       |
