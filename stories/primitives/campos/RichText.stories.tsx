@@ -9,8 +9,9 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
-/* A file of the application's own, by a RELATIVE address (`/…` in dev, `./assets/…` built):
-   what a backend answers for a stored picture (`/v1/media/12`). `?no-inline` keeps it an
+/* A file of the application's own by its address — RELATIVE where the tests run (Vite's dev
+   server answers `/stories/support/…`), what a backend answers for a stored picture
+   (`/v1/media/12`); the static build resolves it to a full URL. `?no-inline` keeps it an
    address — inlined, it would be a `data:image/svg+xml`, which the policy drops. */
 import SEDE from "../../support/noticia-sede.svg?no-inline";
 
