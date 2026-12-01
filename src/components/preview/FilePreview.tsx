@@ -154,7 +154,7 @@ function VideoPreview({ file }: { file: PreviewFile }) {
       playsInline
       preload="metadata"
       aria-label={file.name}
-      className="max-h-full max-w-full rounded-control bg-scrim"
+      className="max-h-full max-w-full rounded-control bg-scrim/95"
     >
       {copy.preview.unsupported}
     </video>

@@ -1,4 +1,4 @@
-import { StoryBar, type StoryPerson, StoryViewer } from "@sincpro/web-ui";
+import { StoryBar, type StoryPerson, StoryRing, StoryViewer } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
@@ -101,5 +101,20 @@ export const Portal_: Story = {
     await waitFor(() => expect(canvas.getByText(/c1, c2/)).toBeInTheDocument());
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(viewer.queryByRole("dialog")).toBeNull());
+  },
+};
+
+/** **Un anillo**: nuevo (anillo de color, más grueso, y «nuevas» dicho) y visto (una línea). */
+export const Anillo: Story = {
+  render: () => (
+    <div className="flex gap-4">
+      <StoryRing name="Ana Quispe" />
+      <StoryRing name="Luis Mamani" seen />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("nuevas")).toBeInTheDocument();
+    await expect(canvas.getByText("vistas")).toBeInTheDocument();
   },
 };
