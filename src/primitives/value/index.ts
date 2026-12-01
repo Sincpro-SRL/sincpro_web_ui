@@ -54,6 +54,20 @@ export {
   isRichTextEmpty,
   richTextPlain,
 } from "@sincpro/web-ui/primitives/value/richTextPlain";
+/* The rich text's policy — the same allow-list for the browser, the editor and a server. */
+export {
+  EMBED_IFRAME_ATTRIBUTES,
+  embedOf,
+  type EmbedProvider,
+  embedProviderOf,
+  isRichTextUri,
+  RICH_TEXT_ALLOWED_ATTR,
+  RICH_TEXT_ALLOWED_TAGS,
+  RICH_TEXT_URI,
+  type RichTextPolicyOptions,
+  richTextPurifyConfig,
+  sanitizeRichTextWith,
+} from "@sincpro/web-ui/primitives/value/richTextPolicy";
 export {
   type Rounding,
   type RoundingMethod,
