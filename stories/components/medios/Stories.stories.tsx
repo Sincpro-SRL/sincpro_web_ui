@@ -91,7 +91,7 @@ export const Portal_: Story = {
   render: () => <Portal />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: /Historias de Club Sede/ }));
+    await userEvent.click(canvas.getByRole("button", { name: /Club Sede/ }));
     const viewer = within(document.body);
     const dialog = await viewer.findByRole("dialog", { name: "Historias de Club Sede" });
     await expect(within(dialog).getByRole("link", { name: "Inscribirme" })).toBeVisible();

@@ -69,10 +69,13 @@ export function StoryRing({
       data-ui="story-ring"
       data-seen={seen ? "" : undefined}
       onClick={onPress}
-      aria-label={fillCopy(copy.stories.open, { name })}
+      /* Named by the name it shows (axe: label-content-name-mismatch), plus «nuevas» said;
+         only a ring without its name carries a label of its own. */
+      {...(showName ? {} : { "aria-label": fillCopy(copy.stories.open, { name }) })}
       className="group/ring flex w-16 shrink-0 flex-col items-center gap-1 rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
     >
       <span
+        aria-hidden
         className={`flex rounded-pill ${seen ? "bg-line-strong p-px" : "bg-linear-to-tr from-accent to-primary p-0.5"}`}
       >
         <span className="flex rounded-pill bg-canvas p-0.5">
@@ -86,7 +89,7 @@ export function StoryRing({
           {name}
         </span>
       ) : null}
-      <span className="sr-only">{seen ? copy.stories.seen : copy.stories.unseen}</span>
+      <span className="sr-only">, {seen ? copy.stories.seen : copy.stories.unseen}</span>
     </button>
   );
 }

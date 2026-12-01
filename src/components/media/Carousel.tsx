@@ -198,13 +198,16 @@ export function Carousel({
         <div
           ref={track}
           data-ui="carousel.track"
+          /* A scroll box a keyboard can reach (axe: scrollable-region-focusable); its arrows
+             move the slides through the section's handler. */
+          tabIndex={0}
           aria-live={playing && !held ? "off" : "polite"}
           onScroll={measure}
           onPointerDown={down}
           onPointerMove={move}
           onPointerUp={up}
           onPointerCancel={up}
-          className="scroll-quiet -mx-2 flex snap-x snap-mandatory data-dragging:cursor-grabbing data-dragging:snap-none data-dragging:select-none"
+          className="scroll-quiet -mx-2 flex snap-x rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary snap-mandatory data-dragging:cursor-grabbing data-dragging:snap-none data-dragging:select-none"
         >
           {slides.map((slide, at) => (
             <div

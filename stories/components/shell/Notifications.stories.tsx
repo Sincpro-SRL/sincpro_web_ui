@@ -80,7 +80,8 @@ export const EnElEncabezado: Story = {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("button", { name: "Notificaciones: 2" }));
     const panel = within(await within(document.body).findByRole("dialog"));
-    await expect(panel.getByRole("region", { name: "Hoy" })).toBeVisible();
+    /* The popover fades in: visible once its entrance ends. */
+    await waitFor(() => expect(panel.getByRole("region", { name: "Hoy" })).toBeVisible());
     await expect(panel.getByRole("region", { name: "Anteriores" })).toBeVisible();
     await expect(panel.getByRole("button", { name: "Responder" })).toBeVisible();
     await userEvent.click(panel.getByRole("button", { name: "Marcar todo como leído" }));
