@@ -364,7 +364,11 @@ The parts: `button`, `icon-button`, `control`, `popover`, `menu`, `menu.trigger`
 `frame`, `frame.banner`, `frame.bar`, `frame.sidebar`, `frame.main`, `banner`, `banner.action`,
 `inbox`, `inbox.item` (with `data-unread`), `kbd`, `plans`, `plan` (with `data-highlight`, `data-current`), `plan.highlight`, `plan.price`,
 `plan.features`, `plan.action`, `qr`, `price`, `price.before`, `range-slider`, `rating`, `gallery`,
-`gallery.main`, `gallery.strip`, `lightbox`, `sidebar`, `sidebar.brand`,
+`gallery.main`, `gallery.strip`, `lightbox`, `carousel`, `carousel.track`, `carousel.slide`,
+`carousel.dots`, `story-ring` (with `data-seen`), `story-bar`, `story-viewer`, `story-viewer.progress`,
+`story-viewer.media`, `notification-bell`, `notification-panel`, `notification-panel.group`,
+`notification-panel.item` (with `data-unread`), `portal-nav`, `portal-nav.person`, `portal-nav.toggle`,
+`portal-nav.sections`, `check-field`, `file-preview.video`, `file-preview.audio`, `file-preview.office` (with `data-kind`), `sidebar`, `sidebar.brand`,
 `sidebar.user`, `sidebar.search`, `sidebar.nav`, `sidebar.account`, `navigation`,
 `navigation.item`, `dirty.blocked`, `dirty.bar`, `field`, `field.label`, `form.section`,
 `form.index`, `dock`, `dock.pill`, `dock.bare`, `pager`, `pagination`, `smart`, `guide`, `guide.veil`, `guide.spot`, `guide.card`,
@@ -394,6 +398,14 @@ For a shop's product page and a customer portal: `Price` (the price before struc
 computed), `Rating` (an average with its figure, or the opinion asked), `Gallery` (with a
 full-size `Lightbox`), `Inbox` (the bell in `TopBar systray`, or `InboxList` as a page), and
 `Banner` — a notice about the whole application, in `AppFrame banner`.
+
+For a public site and a member portal (server-rendered, as in Next.js): `Carousel` (a hero that
+turns, a news strip — scroll-snap, `slidesPerView` by width, autoplay that stops on hover, focus
+and «reduce motion»), the stories (`StoryBar` of `StoryRing`s and the full-screen `StoryViewer`),
+`NotificationBell` with a `NotificationPanel` in any header, `PortalNav` (a portal's menu with
+real links, folded into one button on a phone), and `CheckField` — a yes/no row that lines up in
+`FormSection columns` and is the «settings» row. `FilePreview` plays video and audio with the
+browser's own players and shows Word, Excel and PowerPoint as an «abrir o descargar» card.
 
 #### A form that explains itself: the «settings» style
 

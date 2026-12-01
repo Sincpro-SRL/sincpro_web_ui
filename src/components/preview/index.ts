@@ -5,6 +5,8 @@ export {
   type PreviewFile,
 } from "@sincpro/web-ui/components/preview/FilePreview";
 export {
+  type OfficeKind,
+  officeKind,
   type PreviewKind,
   previewKind,
 } from "@sincpro/web-ui/components/preview/previewKind";
