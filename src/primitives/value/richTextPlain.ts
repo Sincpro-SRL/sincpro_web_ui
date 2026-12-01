@@ -17,8 +17,8 @@ export function richTextPlain(html: string): string {
     .trim();
 }
 
-/** Nothing written: no text and no image — «<p></p>» from an emptied editor counts as nothing. */
+/** Nothing written: no text, no image, no video — «<p></p>» from an emptied editor counts as nothing. */
 export function isRichTextEmpty(html: string | null | undefined): boolean {
   if (html === null || html === undefined) return true;
-  return richTextPlain(html) === "" && !/<(?:img|hr|table)\b/i.test(html);
+  return richTextPlain(html) === "" && !/<(?:img|hr|table|iframe)\b/i.test(html);
 }

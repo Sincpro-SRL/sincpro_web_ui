@@ -2,8 +2,12 @@
 
 import { useFieldIds, useFormMode } from "@sincpro/web-ui/foundations/form";
 import type { ControlProps } from "@sincpro/web-ui/primitives/field/Field";
-import type { MentionItem } from "@sincpro/web-ui/primitives/field/RichTextEditor";
+import type {
+  MentionItem,
+  RichTextImages,
+} from "@sincpro/web-ui/primitives/field/RichTextEditor";
 import { RichTextValue } from "@sincpro/web-ui/primitives/value/RichText";
+import type { EmbedProvider } from "@sincpro/web-ui/primitives/value/richTextPolicy";
 import { lazy, Suspense } from "react";
 
 /* The editor (Tiptap + ProseMirror) is its own chunk: fetched the first time a rich-text
@@ -31,6 +35,12 @@ const RichTextEditor = lazy(() =>
  * `toolbar` picks how much to offer: `full` (headings, quote, table, undo), `basic` (bold,
  * italic, lists, link — a comment), `none` (only the keyboard shortcuts). `mentions` turns on
  * «@»: the application answers who matches what was typed.
+ *
+ * An article needs more, and asks for it: `images` adds pictures — the toolbar's button, a
+ * paste, a drop — each handed to the application's `upload`, which stores it and answers its
+ * address; `embeds` adds the player of a YouTube (`youtube-nocookie.com`) or Vimeo video by
+ * its address. Without them, the field is what it was. Read mode draws the players of the
+ * same `embeds`.
  */
 export function RichTextInput({
   id: ownId,
@@ -43,6 +53,8 @@ export function RichTextInput({
   mode,
   toolbar = "full",
   mentions,
+  images,
+  embeds,
   "aria-label": ariaLabel,
 }: ControlProps & {
   /** HTML. `""` is empty. */
@@ -52,6 +64,10 @@ export function RichTextInput({
   toolbar?: "full" | "basic" | "none";
   /** Who can be mentioned with «@», for what was typed after it. */
   mentions?: (query: string) => readonly MentionItem[] | Promise<readonly MentionItem[]>;
+  /** Pictures in the text: the application stores each one (`upload`) and answers where. */
+  images?: RichTextImages;
+  /** The video hosts whose players may be added by address, e.g. `["youtube", "vimeo"]`. */
+  embeds?: readonly EmbedProvider[];
 }) {
   const { id, labelledBy, describedBy, invalid } = useFieldIds({
     id: ownId,
@@ -59,7 +75,7 @@ export function RichTextInput({
     invalid: ownInvalid,
   });
 
-  if (useFormMode(mode) === "read") return <RichTextValue value={value} />;
+  if (useFormMode(mode) === "read") return <RichTextValue value={value} embeds={embeds} />;
 
   return (
     <Suspense
@@ -82,9 +98,11 @@ export function RichTextInput({
         disabled={disabled}
         toolbar={toolbar}
         mentions={mentions}
+        images={images}
+        embeds={embeds}
       />
     </Suspense>
   );
 }
 
-export type { MentionItem };
+export type { EmbedProvider, MentionItem, RichTextImages };
