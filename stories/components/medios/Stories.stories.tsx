@@ -114,7 +114,7 @@ export const Anillo: Story = {
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText("nuevas")).toBeInTheDocument();
-    await expect(canvas.getByText("vistas")).toBeInTheDocument();
+    await expect(canvas.getByText(/nuevas/)).toBeInTheDocument();
+    await expect(canvas.getByText(/vistas/)).toBeInTheDocument();
   },
 };
