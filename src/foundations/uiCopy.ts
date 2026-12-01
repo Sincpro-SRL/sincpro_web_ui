@@ -480,6 +480,20 @@ export type UiCopy = {
     /** The list that opens on «@»: people to mention. */
     mentions: string;
     noMatches: string;
+    /** The button that adds a picture (`images`): chosen, pasted or dropped. */
+    image: string;
+    /** Said while the application stores the picture. */
+    imageUploading: string;
+    /** A failed upload, when the application did not say why. */
+    imageFailed: string;
+    /** The button and the form that add a video (`embeds`). */
+    video: string;
+    videoUrl: string;
+    insertVideo: string;
+    /** Said when the address is not a video of an allowed host. `{providers}` lists them. */
+    badVideo: string;
+    /** The player's name, for whoever cannot see it. `{provider}` is the host. */
+    videoTitle: string;
   };
   /** Sorting, when the presentation has no headers to click on. */
   sorting: {
@@ -1509,6 +1523,14 @@ export const ENGLISH_COPY: UiCopy = {
     clear: "Clear formatting",
     mentions: "People",
     noMatches: "Nobody matches",
+    image: "Insert image",
+    imageUploading: "Uploading the image…",
+    imageFailed: "The image could not be uploaded.",
+    video: "Insert video",
+    videoUrl: "Video address",
+    insertVideo: "Insert",
+    badVideo: "Paste the link of a video from {providers}.",
+    videoTitle: "{provider} video",
   },
   sorting: {
     label: "Sort",

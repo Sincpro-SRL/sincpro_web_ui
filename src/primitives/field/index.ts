@@ -94,6 +94,7 @@ export { PasswordInput } from "@sincpro/web-ui/primitives/field/PasswordInput";
 /* Formatted text (an Odoo `html` field): Tiptap, loaded only on editing. */
 export {
   type MentionItem,
+  type RichTextImages,
   RichTextInput,
 } from "@sincpro/web-ui/primitives/field/RichTextInput";
 /* An identifier with a fixed shape: NIT, CI, account, IBAN. */

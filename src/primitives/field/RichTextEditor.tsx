@@ -1,20 +1,28 @@
 "use client";
 
-import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { Button, IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import { emailHref, telHref, urlHref } from "@sincpro/web-ui/primitives/field/contact";
 import { PopoverTrigger } from "@sincpro/web-ui/primitives/overlay/PopoverTrigger";
 import { Toolbar, ToolbarSeparator } from "@sincpro/web-ui/primitives/toolbar/Toolbar";
+import {
+  EMBED_IFRAME_ATTRIBUTES,
+  embedOf,
+  type EmbedProvider,
+  isRichTextUri,
+} from "@sincpro/web-ui/primitives/value/richTextPolicy";
+import Image from "@tiptap/extension-image";
 import Mention from "@tiptap/extension-mention";
 import { TableKit } from "@tiptap/extension-table";
 import { Placeholder } from "@tiptap/extensions";
-import { type Editor, EditorContent, useEditor, useEditorState } from "@tiptap/react";
+import { type Editor, EditorContent, Node, useEditor, useEditorState } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import type { SuggestionKeyDownProps, SuggestionProps } from "@tiptap/suggestion";
 import {
   Bold,
   Heading2,
   Heading3,
+  ImagePlus,
   Italic,
   Link as LinkIcon,
   List,
@@ -26,6 +34,7 @@ import {
   TextQuote,
   Underline,
   Undo2,
+  Video,
 } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
@@ -41,9 +50,27 @@ import { useEffect, useId, useRef, useState } from "react";
  *  and its pressed state), the link form is a `PopoverTrigger`, and the content
  *  is styled by the same `rich-text` utility that reads it. HTML in, HTML out —
  *  what an Odoo `html` field stores.
+ *
+ *  ── Pictures and videos, when the application opts in ──────────────
+ *
+ *  `images` hands each picture — chosen from the toolbar, pasted or dropped —
+ *  to the application's `upload`, which stores it and answers its address; the
+ *  editor never inlines a file as base64 (a note is not a file store). While a
+ *  picture travels, the button turns busy and the field says so; a failed upload
+ *  says it right there, under the text, where it happened. `embeds` adds the
+ *  player of a video by its address; what an address becomes, and which hosts
+ *  count, is the policy's (`richTextPolicy.ts`), the same one that cleans it
+ *  when it is read.
  * ==================================================================== */
 
 export type MentionItem = { id: string; label: string };
+
+/** Pictures in the text: the application stores each file and answers where it lives. */
+export type RichTextImages = {
+  /** Store the picture; answer its address (relative is fine: `/v1/media/12`) and,
+   *  if it has one, its description. A thrown `Error`'s message is shown as the failure. */
+  upload: (file: File) => Promise<{ src: string; alt?: string }>;
+};
 
 export type RichTextEditorProps = {
   id: string | undefined;
@@ -58,7 +85,52 @@ export type RichTextEditorProps = {
   toolbar: "full" | "basic" | "none";
   mentions:
     ((query: string) => readonly MentionItem[] | Promise<readonly MentionItem[]>) | undefined;
+  images?: RichTextImages | undefined;
+  embeds?: readonly EmbedProvider[] | undefined;
 };
+
+const PROVIDER_NAME: Record<EmbedProvider, string> = { youtube: "YouTube", vimeo: "Vimeo" };
+
+/** A video's player as one block: drawn as `<div data-embed><iframe></div>`, read back only
+ *  from an address the policy turns into an allowed player. */
+function embedNode(providers: readonly EmbedProvider[], title: (provider: string) => string) {
+  const read = (element: HTMLElement) => {
+    const frame = element.tagName === "IFRAME" ? element : element.querySelector("iframe");
+    const found = embedOf(frame?.getAttribute("src") ?? "", providers);
+    return found === null ? false : { src: found.src, provider: found.provider };
+  };
+  return Node.create({
+    name: "embed",
+    group: "block",
+    atom: true,
+    draggable: true,
+    addAttributes: () => ({ src: { default: null }, provider: { default: null } }),
+    parseHTML: () => [
+      { tag: "div[data-embed]", getAttrs: read },
+      { tag: "iframe[src]", getAttrs: read },
+    ],
+    renderHTML: ({ node }) => {
+      const provider = String(node.attrs["provider"]) as EmbedProvider;
+      return [
+        "div",
+        { "data-embed": provider },
+        [
+          "iframe",
+          {
+            src: node.attrs["src"],
+            title: title(PROVIDER_NAME[provider] ?? provider),
+            ...EMBED_IFRAME_ATTRIBUTES,
+          },
+        ],
+      ];
+    },
+  });
+}
+
+/** The pictures among some files — what a paste or a drop hands over. */
+function imagesIn(files: FileList | null | undefined): File[] {
+  return [...(files ?? [])].filter((file) => file.type.startsWith("image/"));
+}
 
 /** What the suggestion plugin hands over while «@…» is being typed. */
 type Asking = {
@@ -140,7 +212,75 @@ function LinkForm({ editor, close }: { editor: Editor; close: () => void }) {
   );
 }
 
-function Bar({ editor, full }: { editor: Editor; full: boolean }) {
+function VideoForm({
+  editor,
+  providers,
+  close,
+}: {
+  editor: Editor;
+  providers: readonly EmbedProvider[];
+  close: () => void;
+}) {
+  const copy = useUiCopy().richText;
+  const [text, setText] = useState("");
+  const [tried, setTried] = useState(false);
+  const inputId = useId();
+  const found = embedOf(text, providers);
+
+  const apply = () => {
+    setTried(true);
+    if (found === null) return;
+    editor.chain().focus().insertContent({ type: "embed", attrs: found }).run();
+    close();
+  };
+
+  return (
+    <form
+      className="flex w-72 max-w-full flex-col gap-2"
+      onSubmit={(event) => {
+        event.preventDefault();
+        apply();
+      }}
+    >
+      <label htmlFor={inputId} className="text-micro font-medium text-muted">
+        {copy.videoUrl}
+      </label>
+      <input
+        id={inputId}
+        value={text}
+        autoFocus
+        inputMode="url"
+        spellCheck={false}
+        aria-invalid={tried && found === null}
+        {...(tried && found === null ? { "aria-describedby": `${inputId}-error` } : {})}
+        onChange={(event) => setText(event.target.value)}
+        className="h-(--size-control-md) w-full min-w-0 rounded-control border border-line-strong bg-surface px-2.5 text-meta text-ink outline-0 focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      />
+      {tried && found === null ? (
+        <p id={`${inputId}-error`} role="alert" className="text-micro text-danger">
+          {fillCopy(copy.badVideo, {
+            providers: providers.map((one) => PROVIDER_NAME[one]).join(", "),
+          })}
+        </p>
+      ) : null}
+      <div className="flex items-center justify-end gap-2">
+        <Button role="secondary" size="sm" type="submit">
+          {copy.insertVideo}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+/** What the bar offers beyond formatting, when the application opted in. */
+type Media = {
+  /** Opens the file chooser; absent without `images`. */
+  pickImage: (() => void) | undefined;
+  uploading: boolean;
+  embeds: readonly EmbedProvider[] | undefined;
+};
+
+function Bar({ editor, full, media }: { editor: Editor; full: boolean; media: Media }) {
   const copy = useUiCopy().richText;
   const on = useEditorState({
     editor,
@@ -218,6 +358,28 @@ function Bar({ editor, full }: { editor: Editor; full: boolean }) {
         >
           {(close) => <LinkForm editor={editor} close={close} />}
         </PopoverTrigger>
+        {media.pickImage === undefined ? null : (
+          <IconButton
+            icon={ImagePlus}
+            label={copy.image}
+            busy={media.uploading}
+            disabled={!editor.isEditable}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={media.pickImage}
+          />
+        )}
+        {media.embeds === undefined || media.embeds.length === 0 ? null : (
+          <PopoverTrigger
+            title={copy.video}
+            trigger={
+              <IconButton icon={Video} label={copy.video} disabled={!editor.isEditable} />
+            }
+          >
+            {(close) => (
+              <VideoForm editor={editor} providers={media.embeds ?? []} close={close} />
+            )}
+          </PopoverTrigger>
+        )}
         {full ? (
           <IconButton
             icon={Table}
@@ -326,11 +488,21 @@ export function RichTextEditor({
   disabled,
   toolbar,
   mentions,
+  images,
+  embeds,
 }: RichTextEditorProps) {
+  const copy = useUiCopy().richText;
   const changed = useRef(onChange);
   changed.current = onChange;
   const searching = useRef(mentions);
   searching.current = mentions;
+
+  /* Pictures on their way to the application: how many, and the last failure. */
+  const [uploading, setUploading] = useState(0);
+  const [failure, setFailure] = useState<string | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+  /* Set below once the editor exists; the paste and drop handlers are fixed at creation. */
+  const uploadRef = useRef<((files: File[], at: number | null) => void) | null>(null);
 
   const [asking, setAsking] = useState<Asking | null>(null);
   const [active, setActive] = useState(0);
@@ -355,6 +527,10 @@ export function RichTextEditor({
       }),
       TableKit.configure({ table: { resizable: false } }),
       ...(placeholder === undefined ? [] : [Placeholder.configure({ placeholder })]),
+      ...(images === undefined ? [] : [Image.configure({ allowBase64: false })]),
+      ...(embeds === undefined || embeds.length === 0
+        ? []
+        : [embedNode(embeds, (provider) => fillCopy(copy.videoTitle, { provider }))]),
       ...(mentions === undefined
         ? []
         : [
@@ -410,6 +586,21 @@ export function RichTextEditor({
           ]),
     ],
     editorProps: {
+      handlePaste: (_view, event) => {
+        const files = imagesIn(event.clipboardData?.files);
+        if (files.length === 0 || uploadRef.current === null) return false;
+        event.preventDefault();
+        uploadRef.current(files, null);
+        return true;
+      },
+      handleDrop: (view, event, _slice, moved) => {
+        const files = imagesIn(event.dataTransfer?.files);
+        if (moved || files.length === 0 || uploadRef.current === null) return false;
+        event.preventDefault();
+        const at = view.posAtCoords({ left: event.clientX, top: event.clientY });
+        uploadRef.current(files, at?.pos ?? null);
+        return true;
+      },
       attributes: {
         class: "rich-text min-h-24 max-h-96 overflow-y-auto px-2.5 py-2 outline-0",
         role: "textbox",
@@ -451,6 +642,45 @@ export function RichTextEditor({
 
   useEffect(() => editor?.setEditable(!disabled), [editor, disabled]);
 
+  /* One picture after another, in the order given; each goes in where the caret is when it
+     arrives (or where it was dropped), so typing meanwhile is not lost. */
+  uploadRef.current =
+    editor === null || images === undefined
+      ? null
+      : (files, at) => {
+          if (!editor.isEditable) return;
+          setFailure(null);
+          setUploading((count) => count + 1);
+          void (async () => {
+            let place = at;
+            try {
+              for (const file of files) {
+                const stored = await images.upload(file);
+                if (!isRichTextUri(stored.src)) throw new Error(copy.imageFailed);
+                const node = {
+                  type: "image",
+                  attrs: { src: stored.src, alt: stored.alt ?? "" },
+                };
+                if (editor.isDestroyed) return;
+                if (place === null) editor.chain().focus().insertContent(node).run();
+                else {
+                  const inside = Math.min(place, editor.state.doc.content.size);
+                  editor.chain().insertContentAt(inside, node).run();
+                  place = editor.state.selection.to;
+                }
+              }
+            } catch (error) {
+              setFailure(
+                error instanceof Error && error.message !== ""
+                  ? error.message
+                  : copy.imageFailed,
+              );
+            } finally {
+              setUploading((count) => count - 1);
+            }
+          })();
+        };
+
   /* A value written from outside (a reset, a suggestion applied) replaces the content — but
      never while the person is typing, which would move their caret. */
   useEffect(() => {
@@ -460,8 +690,15 @@ export function RichTextEditor({
       editor.commands.setContent(value === "" ? "" : value, { emitUpdate: false });
   }, [editor, value]);
 
+  const media: Media = {
+    pickImage: images === undefined ? undefined : () => fileInput.current?.click(),
+    uploading: uploading > 0,
+    embeds,
+  };
+
   return (
     <div
+      {...(uploading > 0 ? { "aria-busy": true } : {})}
       className={`w-full min-w-0 overflow-clip rounded-control border bg-surface transition-colors duration-(--duration-instant) focus-within:outline-2 focus-within:outline-offset-2 ${
         invalid
           ? "border-danger focus-within:outline-danger"
@@ -469,9 +706,43 @@ export function RichTextEditor({
       } ${disabled ? "bg-ground text-muted" : ""}`}
     >
       {editor === null || toolbar === "none" ? null : (
-        <Bar editor={editor} full={toolbar === "full"} />
+        <Bar editor={editor} full={toolbar === "full"} media={media} />
+      )}
+      {images === undefined ? null : (
+        <input
+          ref={fileInput}
+          type="file"
+          accept="image/*"
+          multiple
+          hidden
+          tabIndex={-1}
+          aria-hidden
+          onChange={(event) => {
+            const files = imagesIn(event.target.files);
+            event.target.value = "";
+            if (files.length > 0) uploadRef.current?.(files, null);
+          }}
+        />
       )}
       <EditorContent editor={editor} />
+      {/* Present before anything is said, so the screen reader hears it when it is. */}
+      {images === undefined ? null : (
+        <p
+          role="status"
+          className={
+            uploading > 0
+              ? "border-t border-line px-2.5 py-1 text-micro text-muted"
+              : "sr-only"
+          }
+        >
+          {uploading > 0 ? copy.imageUploading : ""}
+        </p>
+      )}
+      {failure === null ? null : (
+        <p role="alert" className="border-t border-line px-2.5 py-1 text-micro text-danger">
+          {failure}
+        </p>
+      )}
       {asking === null ? null : (
         <MentionList asking={asking} active={active} listId={listId} />
       )}
