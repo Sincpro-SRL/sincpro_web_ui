@@ -237,6 +237,9 @@ export function sanitizeRichTextWith(
       }
       for (const [name, value] of Object.entries(EMBED_IFRAME_ATTRIBUTES))
         node.setAttribute(name, value);
+      /* A frame is named for whoever cannot see it; the editor writes «Video de …». */
+      if (!node.hasAttribute("title"))
+        node.setAttribute("title", provider === "youtube" ? "YouTube" : "Vimeo");
     }
   };
   purify.addHook("afterSanitizeAttributes", hook);
