@@ -235,11 +235,12 @@ export function sanitizeRichTextWith(
         node.remove();
         return;
       }
-      for (const [name, value] of Object.entries(EMBED_IFRAME_ATTRIBUTES))
-        node.setAttribute(name, value);
-      /* A frame is named for whoever cannot see it; the editor writes «Video de …». */
+      /* A frame is named for whoever cannot see it; the editor writes «Video de …». Named
+         BEFORE the written attributes, so cleaning the output again yields the same string. */
       if (!node.hasAttribute("title"))
         node.setAttribute("title", provider === "youtube" ? "YouTube" : "Vimeo");
+      for (const [name, value] of Object.entries(EMBED_IFRAME_ATTRIBUTES))
+        node.setAttribute(name, value);
     }
   };
   purify.addHook("afterSanitizeAttributes", hook);

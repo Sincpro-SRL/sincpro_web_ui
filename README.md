@@ -130,9 +130,10 @@ export default { plugins: { "@tailwindcss/postcss": {} } };
   `formatNumber`, `formatWith`, `formatDateTime`, `formatRelative`, `countText`), the words
   (`installCopy`, `currentCopy`, `fillCopy`, `ENGLISH_COPY`), the theme's names
   (`THEME_ATTRIBUTE`, `isTheme`), `writeXlsx`, the calendar, the pivot, the criteria and the
-  filter's tree (`describeFilter`, `treeFromFilter`) — `tests/serverBoundary.test.ts` holds
-  it. What needs a browser stays client: `downloadFile`, `downloadXlsx`, `applyTheme`,
-  `sanitizeRichText`. The views are client components: compose `Record` or `List` inside a
+  filter's tree (`describeFilter`, `treeFromFilter`), the rich text's policy
+  (`sanitizeRichTextWith`, `embedOf`, `isRichTextUri`, `RICH_TEXT_ALLOWED_TAGS`) —
+  `tests/serverBoundary.test.ts` holds it. What needs a browser stays client: `downloadFile`,
+  `downloadXlsx`, `applyTheme`, `sanitizeRichText`. The views are client components: compose `Record` or `List` inside a
   client component of your own.
 
   ```tsx
@@ -185,6 +186,55 @@ export default { plugins: { "@tailwindcss/postcss": {} } };
 
 - What only a browser can draw is drawn there: the Gantt (SVAR paints its grid on a canvas)
   renders its skeleton on the server and the chart after hydration.
+
+- **Rich text on the server.** DOMPurify needs a DOM, so on the server `RichTextValue` writes
+  a note's plain words and the browser upgrades them to the cleaned HTML. A page that must
+  carry its formatting in the server's HTML (an article, read by a search engine or before the
+  scripts arrive) cleans the HTML ON THE SERVER and says so with `sanitized`:
+
+  ```tsx
+  // app/noticias/[slug]/page.tsx — a Server Component
+  import { RichTextValue, sanitizeRichTextWith } from "@sincpro/web-ui";
+  import DOMPurify from "dompurify";
+  import { JSDOM } from "jsdom";
+
+  const purify = DOMPurify(new JSDOM("").window);
+
+  export default async function Noticia({ params }: { params: Promise<{ slug: string }> }) {
+    const { body } = await article((await params).slug);
+    const html = sanitizeRichTextWith(purify, body, { embeds: ["youtube", "vimeo"] });
+    return <RichTextValue value={html} embeds={["youtube", "vimeo"]} sanitized />;
+  }
+  ```
+
+  **The contract.** `sanitized` is the application's word, not a check: on the server the
+  value is written as it comes. The browser still cleans it again with DOMPurify after
+  hydration (and on every client render), so a mistake is caught there — but by then the
+  server's HTML has already been parsed. Whatever produces the value — this package's
+  `sanitizeRichTextWith`, or a backend's own sanitizer — must keep ONLY:
+  - **tags** in `RICH_TEXT_ALLOWED_TAGS`: `p`, `br`, `strong`, `b`, `em`, `i`, `u`, `s`,
+    `strike`, `del`, `code`, `pre`, `h1`–`h4`, `ul`, `ol`, `li`, `blockquote`, `hr`, `a`,
+    `span`, `table`, `thead`, `tbody`, `tr`, `th`, `td`, `colgroup`, `col`, `img` — plus
+    `div` and `iframe` when embeds are allowed;
+  - **attributes** in `RICH_TEXT_ALLOWED_ATTR`: `href`, `title`, `colspan`, `rowspan`, `src`,
+    `alt`, `data-type`, `data-id`, `data-label` — plus `data-embed` with embeds; no `on*`, no
+    `style`, no `srcdoc`;
+  - **addresses** (`href`, `src`) matching `RICH_TEXT_URI`: `https:`, `http:`, `mailto:`,
+    `tel:`, `data:image/(png|jpeg|gif|webp);`, or relative (`/v1/media/12`, `#a`, `?b`) —
+    never `javascript:`, `vbscript:`, `data:text/html`, `data:image/svg+xml` or any other
+    scheme, with whitespace and control characters stripped before testing;
+  - **iframes** only with a `src` that is exactly a YouTube player without cookies,
+    `https://www.youtube-nocookie.com/embed/<id>` (11 of `[A-Za-z0-9_-]`, optionally
+    `?start=<digits>`), or a Vimeo player, `https://player.vimeo.com/video/<digits>`
+    (optionally `?h=<hex>`) — `embedProviderOf` — carrying the attributes of
+    `EMBED_IFRAME_ATTRIBUTES` (`sandbox`, `allow`, `loading`, `referrerpolicy`) written by
+    the sanitizer, never taken from the input. The sandbox allows scripts, same origin,
+    presentation and popups, nothing else.
+
+  Cleaned by `sanitizeRichTextWith` with the same options, the browser's cleaning yields the
+  same string and nothing moves after hydration; another sanitizer's output may be rewritten
+  once (links get `target="_blank" rel="noopener noreferrer"`), which reloads a player.
+  `jsdom` is the application's dependency, on the server only — the package does not pull it.
 
 ### Theming (light / dark)
 
