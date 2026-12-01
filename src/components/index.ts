@@ -14,6 +14,7 @@ export * from "@sincpro/web-ui/components/gantt/index";
 export * from "@sincpro/web-ui/components/guide/index";
 export * from "@sincpro/web-ui/components/lines/index";
 export * from "@sincpro/web-ui/components/listing/index";
+export * from "@sincpro/web-ui/components/media/index";
 export * from "@sincpro/web-ui/components/navigation/index";
 export * from "@sincpro/web-ui/components/plans/index";
 export * from "@sincpro/web-ui/components/preview/index";

@@ -35,6 +35,15 @@ export {
   type InboxListProps,
   type InboxProps,
 } from "@sincpro/web-ui/components/shell/Inbox";
+/* The notification centre for any header: the bell with its count, and the panel grouped by
+   «Hoy» / «Anteriores» with an action per item. Controlled — it fetches nothing. */
+export {
+  NotificationBell,
+  type NotificationBellProps,
+  type NotificationItem,
+  NotificationPanel,
+  type NotificationPanelProps,
+} from "@sincpro/web-ui/components/shell/Notifications";
 /* A screen of N sets side by side — the reconciliation: each pane scrolls on its own. */
 export {
   KioskFrame,

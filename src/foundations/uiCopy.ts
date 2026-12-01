@@ -944,6 +944,46 @@ export type UiCopy = {
     empty: string;
   };
   /** The notifications (`Inbox`, `InboxList`). */
+  /** Slides that turn (`Carousel`). */
+  carousel: {
+    roledescription: string;
+    slide: string;
+    /** `{index}` of `{total}`. */
+    position: string;
+    previous: string;
+    next: string;
+    /** `{index}`: the dot that goes there. */
+    goTo: string;
+    pause: string;
+    play: string;
+  };
+  /** A person's stories (`StoryBar`, `StoryViewer`). */
+  stories: {
+    label: string;
+    /** `{name}`: the ring that opens them. */
+    open: string;
+    seen: string;
+    unseen: string;
+    /** `{name}`: the viewer's name. */
+    viewer: string;
+    /** `{index}` of `{total}`. */
+    position: string;
+    previous: string;
+    next: string;
+    pause: string;
+    play: string;
+    close: string;
+  };
+  /** The notification centre (`NotificationPanel`); the rest of its words are `inbox`'s. */
+  notifications: {
+    today: string;
+    before: string;
+    more: string;
+  };
+  /** A portal's side menu (`PortalNav`). */
+  portalNav: {
+    label: string;
+  };
   inbox: {
     label: string;
     unread: string;
@@ -1108,7 +1148,22 @@ export type UiCopy = {
     fit: string;
     actualSize: string;
     /** `{size}` is the file size, already written for the locale. */
-    kind: { image: string; pdf: string; text: string; markdown: string; other: string };
+    kind: {
+      image: string;
+      pdf: string;
+      text: string;
+      markdown: string;
+      video: string;
+      audio: string;
+      office: string;
+      other: string;
+    };
+    /** The Office card's heading, one per family: the word says which program. */
+    office: { doc: string; sheet: string; slides: string };
+    /** Under it: why there is no drawing, and what to do. */
+    officeSentence: string;
+    /** Opens the file in a tab of its own. */
+    open: string;
   };
   /** A conversation: the thread of messages and the composer under it. */
   chat: {
@@ -1857,6 +1912,31 @@ export const ENGLISH_COPY: UiCopy = {
     close: "Close",
     empty: "No images yet",
   },
+  carousel: {
+    roledescription: "carousel",
+    slide: "slide",
+    position: "{index} of {total}",
+    previous: "Previous slide",
+    next: "Next slide",
+    goTo: "Go to slide {index}",
+    pause: "Pause",
+    play: "Play",
+  },
+  stories: {
+    label: "Stories",
+    open: "Stories of {name}",
+    seen: "seen",
+    unseen: "new",
+    viewer: "Stories of {name}",
+    position: "{index} of {total}",
+    previous: "Previous",
+    next: "Next",
+    pause: "Pause",
+    play: "Play",
+    close: "Close",
+  },
+  notifications: { today: "Today", before: "Earlier", more: "See more" },
+  portalNav: { label: "My portal" },
   inbox: {
     label: "Notifications",
     unread: "Unread",
@@ -1978,7 +2058,19 @@ export const ENGLISH_COPY: UiCopy = {
     nextPage: "Next page",
     fit: "Fit",
     actualSize: "Actual size",
-    kind: { image: "Image", pdf: "PDF", text: "Text", markdown: "Document", other: "File" },
+    kind: {
+      image: "Image",
+      pdf: "PDF",
+      text: "Text",
+      markdown: "Document",
+      video: "Video",
+      audio: "Audio",
+      office: "Office document",
+      other: "File",
+    },
+    office: { doc: "Word document", sheet: "Spreadsheet", slides: "Presentation" },
+    officeSentence: "Its program draws it best. Open it or download it.",
+    open: "Open",
   },
   chat: {
     thread: "Conversation",

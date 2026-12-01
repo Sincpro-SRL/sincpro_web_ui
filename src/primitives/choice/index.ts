@@ -1,6 +1,11 @@
 /* THE CHOICES — pick one of many by typing (ComboBox), one of a few in sight
    (RadioGroup, SegmentedControl), turn on or off (Switch), a value in a range (Slider)
    and search for loose text (SearchField). The value is always plain data. */
+/* A yes/no as a form row: the sentence is its name, lined up with the inputs beside it. */
+export {
+  CheckField,
+  type CheckFieldProps,
+} from "@sincpro/web-ui/primitives/choice/CheckField";
 export { ComboBox, type ComboBoxProps } from "@sincpro/web-ui/primitives/choice/ComboBox";
 export {
   KanbanState,
