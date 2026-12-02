@@ -384,6 +384,11 @@ export type ListViewProps<T extends object> = {
    *  columns that declare `input` get a control in that row. See `DataTable`'s header.
    *  While a record is being written the table shows even if the set is empty. */
   create?: DataTableCreate<T>;
+  /** The records are in an order a person sets by hand (a `sequence`): a grip at the start of
+   *  each row of the table drags it, Alt + ↑ / ↓ moves it. `before` is the row it lands in
+   *  front of, `null` the end. Off while grouped or sorted by a column, and in the phone's
+   *  rows — see `DataTable`'s `onReorder`. */
+  onReorder?: (id: string, before: string | null) => void;
   /** The board presentation: the card of one record, with what a press on it does. */
   card?: (item: T, ways: CardWays) => ReactNode;
   /** The board by stages: one column each, cards moved between them. */

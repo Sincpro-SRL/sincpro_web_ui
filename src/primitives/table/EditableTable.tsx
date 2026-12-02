@@ -27,11 +27,11 @@ import {
   type TabTarget,
   tabTarget,
 } from "@sincpro/web-ui/primitives/table/editRules";
+import { useRowReorder } from "@sincpro/web-ui/primitives/table/rowReorder";
 import { useRowWindow, type WindowedRow } from "@sincpro/web-ui/primitives/table/rowWindow";
 import { HEADER_TEXT } from "@sincpro/web-ui/primitives/table/Table";
-import { AlertCircle, GripVertical, Plus, Trash2 } from "lucide-react";
+import { AlertCircle, Plus, Trash2 } from "lucide-react";
 import {
-  type DragEvent,
   Fragment,
   type HTMLAttributes,
   type ReactNode,
@@ -870,8 +870,6 @@ export function EditableTable<T>({
   );
   const stop = active !== null && order.includes(active) ? active : (order[0] ?? null);
 
-  /* REORDER — a grip at the start of each row. Dragged, the row shows where it would land (a
-     line over the row it goes in front of); Alt + ↑ / ↓ on the grip does the same by keyboard. */
   /* The notes of the rows the window does not draw. A drawn row's mark registers its note
      with the record (`NoteCard`); one scrolled out of the window would vanish from the
      record's activity — «2 avisos» for a document that has nine. The table registers those
@@ -932,61 +930,22 @@ export function EditableTable<T>({
     [registry],
   );
 
-  const reorderable = onReorder !== undefined && grouping === undefined && !stacked;
+  /* The row's move — `useRowReorder`, shared with `DataTable`. Off while grouped (the piles
+     decide the order) and on a phone's cards. */
+  const reorder = useRowReorder({
+    order,
+    onReorder,
+    enabled: grouping === undefined && !stacked,
+  });
+  const reorderable = reorder.on;
   /* Every cell of a row, the grip and the trash: what a spacer row spans. */
   const width = columns.length + (onRemove === undefined ? 0 : 1) + (reorderable ? 1 : 0);
-  /* A ref and not state: `dragover` can arrive before React re-renders after `dragstart`. */
-  const dragged = useRef<string | null>(null);
-  const [landing, setLanding] = useState<string | null | undefined>(undefined);
-  const after = (id: string) => order[order.indexOf(id) + 1] ?? null;
-  const land = (id: string, before: string | null) => {
-    if (before === id || before === after(id)) return;
-    onReorder?.(id, before);
-  };
-  const overRow = (event: DragEvent<HTMLElement>) => {
-    if (dragged.current === null) return;
-    const tr = (event.target as HTMLElement).closest<HTMLElement>("tr[data-row-id]");
-    if (tr === null) return;
-    event.preventDefault();
-    const id = tr.dataset["rowId"] ?? "";
-    const box = tr.getBoundingClientRect();
-    setLanding(event.clientY < box.top + box.height / 2 ? id : after(id));
-  };
-  const lineOver = (id: string) => (landing === id ? "border-t-2 border-t-primary" : "");
+  const lineOver = reorder.line;
+  /* Only the row holding the tab stop offers its grip to `Tab`; the others are reached with
+     the arrows first. */
   const grip = (id: string, mark: string) => (
     <td className={`w-0 py-1 pr-0 pl-1 align-middle ${mark} ${lineOver(id)}`}>
-      <button
-        type="button"
-        draggable
-        aria-label={copy.editable.reorder}
-        title={copy.editable.reorderHint}
-        aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
-        {...(editable && stop !== id ? { tabIndex: -1 } : {})}
-        onClick={(event) => event.stopPropagation()}
-        onKeyDown={(event) => {
-          if (!event.altKey || (event.key !== "ArrowUp" && event.key !== "ArrowDown")) return;
-          event.preventDefault();
-          event.stopPropagation();
-          const at = order.indexOf(id);
-          if (event.key === "ArrowUp" && at > 0) land(id, order[at - 1] ?? null);
-          if (event.key === "ArrowDown" && at < order.length - 1)
-            land(id, order[at + 2] ?? null);
-        }}
-        onDragStart={(event) => {
-          event.dataTransfer.setData("text/plain", id);
-          event.dataTransfer.effectAllowed = "move";
-          const tr = event.currentTarget.closest("tr");
-          if (tr !== null) event.dataTransfer.setDragImage(tr, 16, 16);
-          dragged.current = id;
-        }}
-        onDragEnd={() => {
-          dragged.current = null;
-          setLanding(undefined);
-        }}
-        className="flex cursor-grab items-center rounded-control p-0.5 text-muted opacity-40 transition-opacity duration-(--duration-instant) group-hover/row:opacity-100 hover:text-ink focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-primary active:cursor-grabbing"
-      >
-        <GripVertical aria-hidden className="size-(--size-icon-sm)" strokeWidth={2} />
-      </button>
+      {reorder.grip(id, { tabbable: !(editable && stop !== id) })}
     </td>
   );
 
@@ -1492,21 +1451,7 @@ export function EditableTable<T>({
                 </tr>
               </thead>
 
-              <tbody
-                ref={view.body.ref}
-                {...(reorderable
-                  ? {
-                      onDragOver: overRow,
-                      onDrop: (event: DragEvent<HTMLElement>) => {
-                        event.preventDefault();
-                        if (dragged.current !== null && landing !== undefined)
-                          land(dragged.current, landing);
-                        dragged.current = null;
-                        setLanding(undefined);
-                      },
-                    }
-                  : {})}
-              >
+              <tbody ref={view.body.ref} {...reorder.body}>
                 {rows.length === 0 ? (
                   <tr>
                     <td
