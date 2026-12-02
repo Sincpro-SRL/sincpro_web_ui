@@ -221,7 +221,10 @@ export function Th({
 /** The wash of a row lives on the cells, not on the `<tr>`. A background on the
  *  row paints edge to edge; on the cells the ends can round and the table's
  *  padding keeps the mark off the card. */
-const RowMark = createContext({ selected: false, interactive: false });
+const RowMark = createContext<{ selected: boolean; interactive: boolean; line?: string }>({
+  selected: false,
+  interactive: false,
+});
 
 const ROW_WASH = "group-hover/row:bg-ink/4";
 const ROW_ON = "bg-primary/8";
@@ -237,17 +240,32 @@ export function Tr({
   onClick,
   selected = false,
   windowed,
+  rowId,
+  line,
 }: {
   children: ReactNode;
   onClick?: () => void;
   selected?: boolean;
   /** Set by a table that draws only the rows in view (`useRowWindow`). */
   windowed?: WindowedRow;
+  /** The row's id as `data-row-id`: what a drag reads to know which row it is over
+   *  (`useRowReorder`). */
+  rowId?: string;
+  /** A class every cell of the row carries — the line where a dragged row would land
+   *  (`useRowReorder`'s `line`). On the cells: a separated table draws no border on a row. */
+  line?: string;
 }) {
   return (
-    <RowMark.Provider value={{ selected, interactive: onClick !== undefined }}>
+    <RowMark.Provider
+      value={{
+        selected,
+        interactive: onClick !== undefined,
+        ...(line === undefined ? {} : { line }),
+      }}
+    >
       <tr
         {...windowed}
+        {...(rowId === undefined ? {} : { "data-row-id": rowId })}
         onClick={onClick}
         className={`group/row ${onClick === undefined ? "" : "cursor-pointer"}`}
       >
@@ -357,8 +375,12 @@ export function Td({
    *  gets lost. */
   tone,
   title,
+  fit = false,
 }: {
   children: ReactNode;
+  /** As narrow as what it holds, without the side padding: a cell for a control — the grip
+   *  that moves the row — and not for a value. */
+  fit?: boolean;
   numeric?: boolean;
   /** Pushes without saying it is a number. See the note on `Th`. */
   align?: "left" | "right";
@@ -371,11 +393,13 @@ export function Td({
   return (
     <td
       title={title}
-      className={`border-b border-line px-3 py-1.5 text-meta text-ink first:rounded-l-control last:rounded-r-control ${
+      className={`border-b border-line py-1.5 text-meta text-ink first:rounded-l-control last:rounded-r-control ${
+        fit ? "w-0 pr-0 pl-1 align-middle" : "px-3"
+      } ${
         (align ?? (numeric ? "right" : "left")) === "right" ? "text-right" : "text-left"
       } ${mono ? "font-mono tabular-nums" : numeric ? "tabular-nums whitespace-nowrap" : ""} ${
         tone === undefined ? rowWash(mark) : CELL_TONE[tone]
-      }`}
+      } ${mark.line ?? ""}`}
     >
       {children}
     </td>

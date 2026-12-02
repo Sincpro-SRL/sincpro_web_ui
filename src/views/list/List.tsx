@@ -224,6 +224,11 @@ type TableProps<T extends object> = {
   /** Write a new record as one more row of the table (Odoo's editable
    *  list). See `DataTable`'s header. */
   create?: DataTableCreate<T>;
+  /** The records are in an order a person sets by hand (a `sequence`): a grip at the start of
+   *  each row of the table drags it, Alt + ↑ / ↓ moves it. `before` is the row it lands in
+   *  front of, `null` the end. Off while grouped or sorted by a column, and in the phone's
+   *  rows — see `DataTable`'s `onReorder`. */
+  onReorder?: (id: string, before: string | null) => void;
 };
 
 /** The board. Without `card`, the card comes from what `List.Rows` already says: the
@@ -554,6 +559,10 @@ export function List<T extends object>({
               ? {}
               : { rowActions: table.rowActions }),
             ...(table.create === undefined || readOnly ? {} : { create: table.create }),
+            /* Read-only: moving a record is writing its position. */
+            ...(table.onReorder === undefined || readOnly
+              ? {}
+              : { onReorder: table.onReorder }),
             ...(table.visibleColumnIds === undefined
               ? {}
               : { visibleColumnIds: table.visibleColumnIds }),

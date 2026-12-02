@@ -196,6 +196,7 @@ export function ListView<T extends object>({
   sortable,
   totals = false,
   rowActions,
+  onReorder,
   create,
   group,
   selection,
@@ -755,6 +756,7 @@ export function ListView<T extends object>({
         {...(selection === undefined ? {} : { selection })}
         totals={totals}
         {...(rowActions === undefined ? {} : { rowActions })}
+        {...(onReorder === undefined || choosing ? {} : { onReorder })}
         {...(create === undefined ? {} : { create })}
         {...(onPeek === undefined || choosing ? {} : { onPeek })}
         {...(onOpen === undefined || choosing ? {} : { onOpen })}

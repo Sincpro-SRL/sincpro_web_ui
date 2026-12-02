@@ -22,6 +22,7 @@ import { EditRow, firstControl } from "@sincpro/web-ui/primitives/table/Editable
 import { levelNameOf } from "@sincpro/web-ui/primitives/table/levels";
 import { PileFootLine } from "@sincpro/web-ui/primitives/table/PileFootLine";
 import { type RowAction, RowActions } from "@sincpro/web-ui/primitives/table/RowActions";
+import { useRowReorder } from "@sincpro/web-ui/primitives/table/rowReorder";
 import { useRowWindow } from "@sincpro/web-ui/primitives/table/rowWindow";
 import type { SortState } from "@sincpro/web-ui/primitives/table/sorting";
 import { SelectBox, Table, Td, Th, THead, Tr } from "@sincpro/web-ui/primitives/table/Table";
@@ -511,6 +512,7 @@ export function DataTable<T extends object>({
   onMore,
   create,
   copyable = true,
+  onReorder,
 }: {
   data: readonly T[];
   columns: readonly DataColumn<T>[];
@@ -560,6 +562,16 @@ export function DataTable<T extends object>({
   /** The cells' copy buttons, on by default. `false` takes them off the whole table; a
    *  column turns its own off with `copy: false`. */
   copyable?: boolean;
+  /**
+   * The records are in an order a person sets by hand (a `sequence`): a grip at the start of
+   * each row drags it, Alt + ↑ / ↓ moves it — `EditableTable`'s, the same `useRowReorder`.
+   * `before` is the row it lands in front of, `null` the end: one move, true on a page too.
+   *
+   * Off while grouped (the piles decide the order) and while sorted by a column (a row
+   * dropped would jump back to where the sort puts it): the order shown has to be the one
+   * being changed.
+   */
+  onReorder?: (id: string, before: string | null) => void;
 }) {
   const copy = useUiCopy();
   const draft = create?.draft ?? null;
@@ -745,7 +757,16 @@ export function DataTable<T extends object>({
           };
         });
   const selecting = onSelectedChange !== undefined;
-  const width = columns.length + (selecting ? 1 : 0) + (rowActions === undefined ? 0 : 1);
+  const reorder = useRowReorder({
+    order: entries.flatMap((entry) => (entry.kind === "row" ? [entry.id] : [])),
+    onReorder,
+    enabled: (levels ?? []).length === 0 && piles === undefined && (sort ?? []).length === 0,
+  });
+  const width =
+    columns.length +
+    (selecting ? 1 : 0) +
+    (reorder.on ? 1 : 0) +
+    (rowActions === undefined ? 0 : 1);
 
   /* Past a few hundred rows only the ones in view are drawn — see `rowWindow.tsx`. It
      windows what is DRAWN, pile headers included and folded rows left out: that is the
@@ -776,7 +797,7 @@ export function DataTable<T extends object>({
      first one that sums, and from there each column says what the pile adds up to UNDER
      itself — Odoo's grouped list. With no column that sums, the name spans the row. */
   const firstSum = columns.findIndex((c) => c.aggregate !== undefined && c.numeric === true);
-  const lead = selecting ? 1 : 0;
+  const lead = (selecting ? 1 : 0) + (reorder.on ? 1 : 0);
   const labelSpan = firstSum < 0 ? width : Math.max(1, lead + firstSum);
   const sumsFrom = firstSum < 0 ? columns.length : labelSpan - lead;
   const all = leaves.length > 0 && leaves.every((id) => selected?.has(id) === true);
@@ -799,6 +820,8 @@ export function DataTable<T extends object>({
         : {})}
     >
       <THead {...(view.on ? { rowIndex: 1 } : {})}>
+        {/* The grip's column carries no label, like the actions': it is a handle, not data. */}
+        {reorder.on ? <td className="w-0 border-b border-line-strong" /> : null}
         {selecting ? (
           <Th width={36}>
             <SelectBox
@@ -828,7 +851,7 @@ export function DataTable<T extends object>({
         )}
       </THead>
 
-      <tbody ref={view.body.ref}>
+      <tbody ref={view.body.ref} {...reorder.body}>
         {/* ONE flat list of keyed rows: arrays nested per slot would be matched by
             POSITION, and every scroll would remount every row — focus and open editors
             with it. */}
@@ -944,7 +967,9 @@ export function DataTable<T extends object>({
               {...(windowed === undefined ? {} : { windowed })}
               selected={selected?.has(id) === true}
               onClick={onRowClick === undefined ? undefined : () => onRowClick(original)}
+              {...(reorder.on ? { rowId: id, line: reorder.line(id) } : {})}
             >
+              {reorder.on ? <Td fit>{reorder.grip(id)}</Td> : null}
               {selecting ? (
                 <Td>
                   <SelectBox
@@ -1023,6 +1048,7 @@ export function DataTable<T extends object>({
               return true;
             }}
           >
+            {reorder.on ? <td className={DRAFT_CELL} /> : null}
             {selecting ? <td className={DRAFT_CELL} /> : null}
             {columns.map((c) => (
               <td
@@ -1049,6 +1075,7 @@ export function DataTable<T extends object>({
               view.on ? 2 + entries.length + (draft === null ? 0 : 1) : undefined
             }
           >
+            {reorder.on ? <td /> : null}
             {selecting ? <td /> : null}
             {columns.map((c, i) => {
               const value = footer[i] ?? null;

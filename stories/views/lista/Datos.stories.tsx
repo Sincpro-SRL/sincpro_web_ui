@@ -370,3 +370,117 @@ export const ListaEditable: Story = {
     );
   },
 };
+
+/* The record goes in front of `before`, or to the end: the one move `onReorder` answers. */
+function moveBefore<T extends { id: string }>(
+  all: readonly T[],
+  id: string,
+  before: string | null,
+) {
+  const moving = all.find((one) => one.id === id);
+  if (moving === undefined) return [...all];
+  const rest = all.filter((one) => one.id !== id);
+  const at = before === null ? rest.length : rest.findIndex((one) => one.id === before);
+  return [...rest.slice(0, at), moving, ...rest.slice(at)];
+}
+
+/**
+ * **Ordenada a mano.** Las tasas se aplican en el orden en que están (la `sequence` de Odoo), y
+ * ese orden lo pone una persona: el agarre al principio de cada fila la arrastra —una línea
+ * dice dónde va a caer— o, con el teclado, Alt + ↑ / ↓ sobre el agarre. Es el mismo arrastre
+ * que el de las líneas de un documento (`EditableTable`): un gesto, un comportamiento.
+ *
+ * La aplicación recibe UN movimiento —«esta fila, delante de esa» (o al final)—, no la lista
+ * entera: es lo que es arrastrar, y sigue siendo cierto en una página de una lista más larga.
+ * Ordenada por una columna, el agarre se va: lo que se ve ya no es el orden que se cambia.
+ */
+export const OrdenadaAMano: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const order = () =>
+      [...canvasElement.querySelectorAll("tbody tr[data-row-id]")].map((row) =>
+        row.getAttribute("data-row-id"),
+      );
+    const before = order();
+
+    /* Alt + ↓ moves the first one down, and the focus stays on its grip to move it again. */
+    const grip = canvas.getAllByRole("button", { name: "Mover la fila" })[0]!;
+    grip.focus();
+    await userEvent.keyboard("{Alt>}{ArrowDown}{/Alt}");
+    await expect(order()).toEqual([before[1], before[0], ...before.slice(2)]);
+    await expect(canvas.getByTestId("movida")).toHaveTextContent(
+      `${before[0]} → ${before[2]}`,
+    );
+    await expect(document.activeElement?.closest("tr")).toHaveAttribute(
+      "data-row-id",
+      before[0]!,
+    );
+
+    /* Sorted by a column, the sort decides: no grip. */
+    const header = canvas.getByRole("columnheader", { name: /nombre/ });
+    await userEvent.click(within(header).getByRole("button"));
+    await expect(canvas.queryAllByRole("button", { name: "Mover la fila" })).toHaveLength(0);
+  },
+  render: function Render() {
+    const [tasas, setTasas] = useState<Tasa[]>([
+      ...TASAS,
+      {
+        id: "t4",
+        nombre: "RC-IVA 13 %",
+        aplica: "compras",
+        porcentaje: 13,
+        cuenta: "2.1.03.03",
+      },
+    ]);
+    const [sort, setSort] = useState<SortState[]>([]);
+    const [movida, setMovida] = useState("ninguna todavía");
+    return (
+      <div className="flex flex-col gap-3 bg-ground p-8">
+        <div className="@container overflow-clip rounded-box border border-line-strong bg-surface">
+          <List<Tasa>
+            items={
+              sort.length === 0
+                ? tasas
+                : [...tasas].sort(compareBy<Tasa>(sort, (key) => (t) => t[key as keyof Tasa]))
+            }
+            keyOf={(t) => t.id}
+            present="table"
+            sort={sort}
+            onSortChange={setSort}
+          >
+            <List.Bar>
+              <List.Identity
+                title="Impuestos"
+                description="se aplican en este orden: arrastrá una fila para cambiarlo"
+              />
+            </List.Bar>
+            <List.Rows<Tasa> row={(t) => ({ name: t.nombre })} />
+            <List.Table<Tasa>
+              onReorder={(id, before) => {
+                setTasas((all) => moveBefore(all, id, before));
+                setMovida(`${id} → ${before ?? "al final"}`);
+              }}
+              columns={[
+                { id: "nombre", header: "nombre", value: (t: Tasa) => t.nombre },
+                { id: "aplica", header: "aplica a", value: (t: Tasa) => t.aplica },
+                {
+                  id: "porcentaje",
+                  header: "%",
+                  numeric: true,
+                  width: 120,
+                  value: (t: Tasa) => (t.porcentaje === "" ? null : t.porcentaje),
+                },
+              ]}
+            />
+          </List>
+        </div>
+        <p className="text-micro text-muted">
+          el movimiento que recibe la aplicación:{" "}
+          <code data-testid="movida" className="font-mono text-ink">
+            {movida}
+          </code>
+        </p>
+      </div>
+    );
+  },
+};
