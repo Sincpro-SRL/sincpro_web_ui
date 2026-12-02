@@ -654,6 +654,10 @@ export const SPANISH_COPY: UiCopyOverride = {
     pause: "Pausar",
     play: "Reproducir",
   },
+  ribbon: {
+    pause: "Pausar la cinta",
+    play: "Reanudar la cinta",
+  },
   stories: {
     label: "Historias",
     open: "Historias de {name}",

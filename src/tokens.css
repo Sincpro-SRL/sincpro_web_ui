@@ -803,6 +803,30 @@
      takes its opacity. Something set by Enter — the dropdown closes, the text clears — has to
      be seen landing, or the eye looks for where the question went. Behind `motion-safe:`. */
   --animate-chip-in: chip-in var(--duration-quick) var(--ease-out) both;
+
+  /* ---------------------------------------------------------------- *
+   *  A SITE'S PAGE — the second register, and the only one that may decorate.
+   *
+   *  Everything above is for a screen used eight hours a day, and there the rule holds.
+   *  A public site's landing is the opposite case: it is read once, by someone who has not
+   *  decided to stay, and an entrance that orders the eye — the headline first, then what
+   *  it promises, then what to do — is part of what it says. So it gets its own clock,
+   *  slower and declared here, and the components that use it (`Rise`, `Appear`,
+   *  `DrawOnScroll`, `EnterOnScroll`, `Ribbon`) are for a site's pages. A view (`List`,
+   *  `Record`) never uses them.
+   *
+   *      entrance  800ms   a line that rises, a block that appears, once per page
+   *      step      120ms   the gap between one and the next of the same entrance
+   *
+   *  Every one of them animates only under `prefers-reduced-motion: no-preference`. The
+   *  global rule at the end of this file shortens durations to 1ms, and that is NOT enough
+   *  here: it leaves the delays of a staggered entrance in place, a scroll-driven animation
+   *  converts its duration into a share of the scroll (1ms = all of it, so it keeps
+   *  moving), and a ribbon cut to one iteration stops on its last frame — half its track
+   *  away, showing the copy.
+   * ---------------------------------------------------------------- */
+  --duration-entrance: 800ms;
+  --duration-step: 120ms;
 }
 
 /* ==================================================================== *
@@ -938,6 +962,50 @@
   from {
     outline-offset: 5px;
     outline-color: transparent;
+  }
+}
+
+/* A site's page (see «A SITE'S PAGE» in the motion tokens). Individual properties —
+   `translate`, `scale` — and not `transform`: Tailwind v4's `translate-*` and `scale-*` write
+   these, so an application's own utility on the same element and the entrance do not fight
+   over one shorthand. */
+@keyframes rise {
+  from {
+    translate: 0 110%;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    translate: 0 0.875rem;
+  }
+}
+
+@keyframes draw-x {
+  from {
+    scale: 0 1;
+  }
+}
+
+@keyframes draw-y {
+  from {
+    scale: 1 0;
+  }
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    translate: 0 1.75rem;
+  }
+}
+
+/* One copy of the list away: the track holds `--ribbon-copies` equal copies, so this lands
+   exactly where the first began. */
+@keyframes ribbon {
+  to {
+    translate: calc(-100% / var(--ribbon-copies, 2)) 0;
   }
 }
 
@@ -1692,6 +1760,120 @@
 @utility text-vertical {
   writing-mode: vertical-rl;
   transform: rotate(180deg);
+}
+
+/* ==================================================================== *
+ *  A SITE'S MOTION — `Rise`, `Appear`, `DrawOnScroll`, `EnterOnScroll`, `Ribbon`.
+ *
+ *  Utilities and not only components, so a site can put them on an element of its own (a
+ *  timeline's line drawn absolutely, a rule inside a heading). Each one is the final state
+ *  first — what the server sends and what a browser without the feature, or a person who
+ *  asked for less motion, sees — and the motion is added on top, only under
+ *  `no-preference` (why the global rule is not enough: «A SITE'S PAGE», in the tokens).
+ *  The order of one entrance is `--motion-step` (0, 1, 2…): one clock for the lines of a
+ *  headline and for what follows them.
+ * ==================================================================== */
+
+/* A line of a headline that rises from behind its own lower edge. The mask is the line box,
+   widened by 0.12em above and below — padding given back with a negative margin, so the
+   layout does not move — or a tight leading cuts the accent of «Á» and the tail of «g». */
+@utility rise-line {
+  display: block;
+  overflow: clip;
+  padding-block: 0.12em;
+  margin-block: -0.12em;
+  & > * {
+    display: block;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    & > * {
+      animation: rise var(--duration-entrance) var(--ease-out) both;
+      animation-delay: calc((var(--motion-step, 0) + 1) * var(--duration-step));
+    }
+  }
+}
+
+/* What follows the headline, on the same clock. */
+@utility appear-in {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: appear var(--duration-entrance) var(--ease-out) both;
+    animation-delay: calc((var(--motion-step, 0) + 1) * var(--duration-step));
+  }
+}
+
+/* Drawn by the scroll itself. `animation-timeline` goes AFTER the shorthand: `animation`
+   resets it. Without scroll-driven animations the line is simply there.
+   The ranges end where every element can get to, even in the last screen of a page: `entry
+   100%` is its lower edge inside the window, which the page's end always reaches. A range
+   that ends at `cover 45%` leaves the last section half drawn — or half transparent — for
+   good. A thin rule is the exception: its entry lasts its own 4px, so it draws over the
+   first quarter of its way up, and in the last screen of a page it is drawn as far as the
+   scroll goes. */
+@utility draw-on-scroll-x {
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      transform-origin: left center;
+      animation: draw-x linear both;
+      animation-timeline: view();
+      animation-range: cover 0% cover 25%;
+    }
+  }
+}
+
+@utility draw-on-scroll-y {
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      transform-origin: center top;
+      animation: draw-y linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%;
+    }
+  }
+}
+
+@utility enter-on-scroll {
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      animation: enter linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%;
+    }
+  }
+}
+
+/* The ribbon's track. It moves only once `Ribbon` has measured it (`data-moving` on the
+   root, set in the browser and never under reduced motion), and it stops under the pointer,
+   with the focus inside, and with its pause button. */
+@utility ribbon-track {
+  display: flex;
+  width: max-content;
+  @media (prefers-reduced-motion: no-preference) {
+    :where([data-ui="ribbon"][data-moving]) & {
+      animation: ribbon var(--ribbon-duration, 40s) linear infinite;
+    }
+    :where([data-ui="ribbon"][data-direction="right"]) & {
+      animation-direction: reverse;
+    }
+    :where(
+        [data-ui="ribbon"]:hover,
+        [data-ui="ribbon"]:focus-within,
+        [data-ui="ribbon"][data-paused]
+      )
+      & {
+      animation-play-state: paused;
+    }
+  }
+}
+
+/* The edges fade instead of cutting a card in two: what leaves is seen leaving. */
+@utility ribbon-fade {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    black calc(var(--spacing) * 16),
+    black calc(100% - var(--spacing) * 16),
+    transparent
+  );
 }
 
 /* ==================================================================== *

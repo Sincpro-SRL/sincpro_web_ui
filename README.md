@@ -365,7 +365,9 @@ The parts: `button`, `icon-button`, `control`, `popover`, `menu`, `menu.trigger`
 `inbox`, `inbox.item` (with `data-unread`), `kbd`, `plans`, `plan` (with `data-highlight`, `data-current`), `plan.highlight`, `plan.price`,
 `plan.features`, `plan.action`, `qr`, `price`, `price.before`, `range-slider`, `rating`, `gallery`,
 `gallery.main`, `gallery.strip`, `lightbox`, `carousel`, `carousel.track`, `carousel.slide`,
-`carousel.dots`, `story-ring` (with `data-seen`), `story-bar`, `story-viewer`, `story-viewer.progress`,
+`carousel.dots`, `rise.line`, `appear`, `draw-on-scroll` (with `data-axis`), `enter-on-scroll`,
+`ribbon` (with `data-moving`, `data-paused`, `data-direction`), `ribbon.viewport`, `ribbon.list`,
+`ribbon.copy`, `story-ring` (with `data-seen`), `story-bar`, `story-viewer`, `story-viewer.progress`,
 `story-viewer.media`, `notification-bell`, `notification-panel`, `notification-panel.group`,
 `notification-panel.item` (with `data-unread`), `portal-nav`, `portal-nav.person`, `portal-nav.toggle`,
 `portal-nav.sections`, `check-field`, `file-preview.video`, `file-preview.audio`, `file-preview.office` (with `data-kind`), `sidebar`, `sidebar.brand`,
@@ -406,6 +408,27 @@ and «reduce motion»), the stories (`StoryBar` of `StoryRing`s and the full-scr
 real links, folded into one button on a phone), and `CheckField` — a yes/no row that lines up in
 `FormSection columns` and is the «settings» row. `FilePreview` plays video and audio with the
 browser's own players and shows Word, Excel and PowerPoint as an «abrir o descargar» card.
+
+A site's landing has its own motion — and only a site's page uses it (the register is explained
+under «A SITE'S PAGE» in `tokens.css`): `Rise` (a headline that rises line by line, inside the
+application's own `<h1>`), `Appear step` (what follows it, on the same clock), `DrawOnScroll`
+(a rule or a line drawn by the scroll itself) and `EnterOnScroll` (a section that enters), all
+CSS with no JavaScript; and `Ribbon` (items that pass in a loop, as many copies as the width
+needs, with a pause button). The same motion is open as utilities for an element of the site's
+own — `rise-line`, `appear-in` (with `--motion-step`), `draw-on-scroll-x`, `draw-on-scroll-y`,
+`enter-on-scroll`. Every one is the final state in the HTML, moves only under
+`prefers-reduced-motion: no-preference`, and the scroll-driven ones are simply drawn where the
+browser lacks `animation-timeline`; under reduced motion the ribbon is a row to scroll.
+
+```tsx
+<h1 className="font-serif text-6xl">
+  <Rise lines={["¿Tu auditor está", "habilitado para ejercer?"]} />
+</h1>
+<Appear step={2} as="p">Verifica en el registro del colegio…</Appear>
+<Ribbon label="Galería del colegio" speed="slow">
+  {albums.map((album) => <AlbumCover key={album.id} album={album} />)}
+</Ribbon>
+```
 
 #### A form that explains itself: the «settings» style
 

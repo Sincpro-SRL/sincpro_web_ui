@@ -273,6 +273,16 @@ One component or one measured refinement per iteration, all in one PR.
 | A yes/no that lines up with its neighbours in `FormSection columns`, and the settings row        | ✅ 12-01 | `CheckField`                                                         |
 | A portal's side menu inside a site's page: the person, sections, counts, real links, folded      | ✅ 12-01 | `PortalNav` (`renderLink` for the application's own link)            |
 
+## 4h. A site's landing motion (round of 2026-12-02, issue #89)
+
+| Need                                                                                      | Status   | Piece / owner                                                        |
+| ----------------------------------------------------------------------------------------- | -------- | -------------------------------------------------------------------- |
+| A second motion register, declared, for a page read once — never for a view               | ✅ 12-02 | `--duration-entrance`, `--duration-step` («A SITE'S PAGE»)           |
+| A headline that rises line by line, and what follows on the same clock                    | ✅ 12-02 | `Rise`, `Appear step`; utilities `rise-line`, `appear-in`            |
+| A rule or a timeline's line drawn by the scroll; a section that enters — no JavaScript    | ✅ 12-02 | `DrawOnScroll`, `EnterOnScroll` (`animation-timeline: view()`)       |
+| Items that pass in a loop without a jump or a hole, stoppable, read once                  | ✅ 12-02 | `Ribbon` (measured copies, `inert` copies, pause button)             |
+| Reduced motion stops all of it — the 1 ms global rule does not reach delays or the scroll | ✅ 12-02 | every utility behind `no-preference`; `tests/landingMotion.test.tsx` |
+
 ## 5. Tests
 
 | Need                                                 | Status   | Owner                                                       |

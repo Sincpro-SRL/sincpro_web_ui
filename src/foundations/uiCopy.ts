@@ -957,6 +957,11 @@ export type UiCopy = {
     pause: string;
     play: string;
   };
+  /** Items that pass by themselves (`Ribbon`). */
+  ribbon: {
+    pause: string;
+    play: string;
+  };
   /** A person's stories (`StoryBar`, `StoryViewer`). */
   stories: {
     label: string;
@@ -1921,6 +1926,10 @@ export const ENGLISH_COPY: UiCopy = {
     goTo: "Go to slide {index}",
     pause: "Pause",
     play: "Play",
+  },
+  ribbon: {
+    pause: "Pause the ribbon",
+    play: "Play the ribbon",
   },
   stories: {
     label: "Stories",
