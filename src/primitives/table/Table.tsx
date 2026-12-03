@@ -82,7 +82,7 @@ export function Table({
       <table
         data-ui="table"
         aria-rowcount={rowCount}
-        className="w-full border-separate border-spacing-0 px-1 text-left"
+        className="w-full border-separate border-spacing-0 text-left"
       >
         {children}
       </table>
@@ -218,8 +218,9 @@ export function Th({
   );
 }
 
-/** The wash of a row lives on the cells, not on the `<tr>`: the table is `border-separate`,
- *  and the table's padding keeps the mark off the card. */
+/** The wash of a row lives on the cells, not on the `<tr>`: the table is `border-separate`.
+ *  Edge to edge, like the head and the hairlines — the table had a 4 px side padding to keep a
+ *  rounded wash off the card, and with square stripes it only cut every line short of it. */
 const RowMark = createContext<{ selected: boolean; interactive: boolean; line?: string }>({
   selected: false,
   interactive: false,

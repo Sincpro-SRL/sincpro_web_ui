@@ -106,7 +106,7 @@ export function ModelCell({
     case "duration":
       return typeof value === "number" ? (
         /* Right aligned like `Numeric`: a column of hours lines up by the colon. */
-        <span className="block text-right text-body tabular-nums whitespace-nowrap text-ink">
+        <span className="block text-right tabular-nums whitespace-nowrap text-ink">
           {formatDuration(value)}
         </span>
       ) : (

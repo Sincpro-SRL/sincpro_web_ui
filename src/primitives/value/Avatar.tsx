@@ -75,14 +75,15 @@ export const SIZE = {
   xl: "size-12 text-body",
 } as const;
 
-/* Two initials, so the overlap stays short of the second letter. The ring is
-   1px: a 2px ring of the surface color reads as a gap between people, which
-   is the thing a stack is not. */
+/* Two initials, so the overlap stays short of the second letter: it covers only the room
+   between the disc's edge and its letters (two 12 px initials are ~16 px wide), never a stroke.
+   Deeper, «AG JM CR» read «AC JN CR». The ring is 1px: a 2px ring of the surface color reads
+   as a gap between people, which is the thing a stack is not. */
 export const OVERLAP: Record<AvatarSize, string> = {
-  xs: "-ml-1.5",
-  sm: "-ml-2",
-  md: "-ml-2.5",
-  lg: "-ml-2.5",
+  xs: "-ml-0.5",
+  sm: "-ml-1",
+  md: "-ml-1.5",
+  lg: "-ml-2",
   xl: "-ml-3.5",
 };
 

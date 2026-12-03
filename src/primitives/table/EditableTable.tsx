@@ -1182,7 +1182,7 @@ export function EditableTable<T>({
         key={id}
         as="li"
         {...rowWiring(id, row)}
-        className={`group/row flex min-w-0 flex-col gap-1 rounded-control border-b border-line ${pad} ${
+        className={`group/row flex min-w-0 flex-col gap-1 border-b border-line ${pad} ${
           isEditing ? "bg-primary/5" : "hover:bg-ink/4"
         } ${operable ? RING : ""} ${
           operable && !isEditing
@@ -1295,7 +1295,7 @@ export function EditableTable<T>({
         key={id}
         as="li"
         {...rowWiring(id, row)}
-        className={`flex min-w-0 flex-col gap-1.5 rounded-control border-b border-line ${pad} ${
+        className={`flex min-w-0 flex-col gap-1.5 border-b border-line ${pad} ${
           isEditing ? "bg-primary/5" : band === "section" ? "bg-ground" : ""
         } ${operable ? RING : ""}`}
       >
@@ -1405,7 +1405,7 @@ export function EditableTable<T>({
           ) : (
             <table
               data-ui="table"
-              className="w-full border-separate border-spacing-0 px-1 text-left"
+              className="w-full border-separate border-spacing-0 text-left"
               /* Windowed, the table says how many rows it really has: the header, every row
                drawn or not, and the footer. */
               {...(view.on

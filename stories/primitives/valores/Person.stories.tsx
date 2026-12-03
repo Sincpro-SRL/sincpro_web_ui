@@ -56,7 +56,8 @@ export const Equipo: Story = {
             <li key={person.name} className="flex items-center gap-4 px-4 py-3">
               <span className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
                 {chipOf(person, setOpened)}
-                <span className="truncate pl-8 text-micro text-muted">{person.role}</span>
+                {/* Under the name, not under the face: the md disc (28) and the chip's gap (8). */}
+                <span className="truncate pl-9 text-micro text-muted">{person.role}</span>
               </span>
               <span className="flex shrink-0 flex-col items-end">
                 <span className="text-meta tabular-nums text-ink">
