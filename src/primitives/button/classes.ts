@@ -82,10 +82,23 @@ const ROLE: Record<ButtonRole, Record<Surface, string>> = {
  *  and by the third copy they no longer match: that is exactly what happened
  *  with «＋ Crear», which was the only primary button in the product with a
  *  different height. */
+/* A quiet role that throws work away: «Descartar» beside «Guardar». Soft red, so the loss
+   reads before the press, and still under the gold — it is not the screen's last word, and
+   it is not `danger`, which is solid and cannot be undone. */
+const LOSES: Record<Surface, string> = {
+  canvas: "border border-transparent bg-bad/8 text-bad hover:bg-bad/14",
+  chrome: "border border-transparent bg-chrome-bad/12 text-chrome-bad hover:bg-chrome-bad/20",
+};
+
 export function buttonClasses(
   role: ButtonRole = "secondary",
   size: ButtonSize = "md",
   surface: Surface = "canvas",
+  destructive = false,
 ): string {
-  return `inline-flex shrink-0 items-center justify-center rounded-ui-button whitespace-nowrap transition-[background-color,border-color,filter,color] duration-(--duration-instant) ease-(--ease-out) disabled:pointer-events-none disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${SIZE[size]} ${WEIGHT[role]} ${ROLE[role][surface]}`;
+  const look =
+    destructive && (role === "secondary" || role === "ghost")
+      ? LOSES[surface]
+      : ROLE[role][surface];
+  return `inline-flex shrink-0 items-center justify-center rounded-ui-button whitespace-nowrap transition-[background-color,border-color,filter,color] duration-(--duration-instant) ease-(--ease-out) disabled:pointer-events-none disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${SIZE[size]} ${WEIGHT[role]} ${look}`;
 }

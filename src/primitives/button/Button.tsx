@@ -159,6 +159,10 @@ export type ButtonProps = NativeProps<
    * ignores presses until it is done.
    */
   busy?: boolean;
+  /** It throws work away — «Descartar» beside «Guardar». A `secondary` or `ghost` takes the
+   *  soft red: the loss reads before the press without a second solid button. It is not a
+   *  fifth role: the weight stays the role's, this only says what pressing it costs. */
+  destructive?: boolean;
 };
 
 export function Button({
@@ -173,6 +177,7 @@ export function Button({
   expanded,
   haspopup,
   busy = false,
+  destructive = false,
   ref,
   onClick,
   ...native
@@ -203,10 +208,11 @@ export function Button({
       data-emphasis={role}
       data-size={size}
       data-surface={surface}
+      {...(destructive ? { "data-destructive": true } : {})}
       className={
         busy
-          ? `${buttonClasses(role, size, surface)} cursor-progress`
-          : buttonClasses(role, size, surface)
+          ? `${buttonClasses(role, size, surface, destructive)} cursor-progress`
+          : buttonClasses(role, size, surface, destructive)
       }
     >
       {Mark === undefined ? null : (

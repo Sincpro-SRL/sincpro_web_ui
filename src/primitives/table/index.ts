@@ -39,7 +39,11 @@ export {
   ReportTable,
 } from "@sincpro/web-ui/primitives/table/ReportTable";
 export { type RowAction, RowActions } from "@sincpro/web-ui/primitives/table/RowActions";
-export { type SheetColumn, SheetTable } from "@sincpro/web-ui/primitives/table/SheetTable";
+export {
+  type SheetColumn,
+  type SheetFoot,
+  SheetTable,
+} from "@sincpro/web-ui/primitives/table/SheetTable";
 export {
   compareBy,
   flipSort,

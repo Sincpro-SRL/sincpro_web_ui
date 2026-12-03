@@ -91,6 +91,8 @@ export type UiCopy = {
     /** How many fields changed — the Save button's description, for a screen reader. */
     unsavedOne: string;
     unsavedMany: string;
+    /** The floating pill's sentence when nobody counted the changes. */
+    unsavedAny: string;
     save: string;
     saving: string;
     /** Said, briefly, once what was saved is saved. */
@@ -344,6 +346,12 @@ export type UiCopy = {
     pileMoreOf: string;
     /** Under a short pile with no next page: what it shows of what it counts. */
     pileShown: string;
+    /** After the last pile of a level that holds fewer piles than it counts. */
+    pilesMore: string;
+    /** The same, saying what one press brings: «Show 50 more groups of 760». */
+    pilesMoreOf: string;
+    /** After a short level with no next page: what it shows of the piles it counts. */
+    pilesShown: string;
   };
   menu: {
     empty: string;
@@ -1346,6 +1354,7 @@ export const ENGLISH_COPY: UiCopy = {
     unsaved: "unsaved",
     unsavedOne: "1 change unsaved",
     unsavedMany: "{count} changes unsaved",
+    unsavedAny: "Unsaved changes",
     save: "Save",
     saving: "Saving…",
     saved: "Saved",
@@ -1501,6 +1510,9 @@ export const ENGLISH_COPY: UiCopy = {
     pileMore: "Show {count} more",
     pileMoreOf: "Show {count} more of {left}",
     pileShown: "Showing {shown} of {count}",
+    pilesMore: "Show {count} more groups",
+    pilesMoreOf: "Show {count} more groups of {left}",
+    pilesShown: "Showing {shown} of {count} groups",
   },
   menu: {
     empty: "Nothing matches.",

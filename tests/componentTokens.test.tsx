@@ -170,7 +170,7 @@ test("each customizable component names its root and its parts", () => {
     "frame.main",
     "sidebar",
     "sidebar.brand",
-    "sidebar.user",
+    "sidebar.me",
     "sidebar.search",
     "search-entry",
     "sidebar.nav",

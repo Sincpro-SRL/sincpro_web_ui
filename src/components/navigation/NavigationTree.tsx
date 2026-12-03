@@ -67,6 +67,9 @@ export interface NavItem {
   /** What is waiting there: drafts, overdue, to approve. Zero is not drawn — a «0» beside
    *  every quiet screen is a column of noise the eye has to read to learn nothing. */
   count?: number;
+  /** A word about the place itself, not about what waits there: «Gratis en beta», «Configurar».
+   *  Quiet, at the end of the row; a `count` says how many, this says what kind. */
+  badge?: string;
   children?: readonly NavItem[];
 }
 
@@ -223,6 +226,17 @@ export function NavigationTree({
                 >
                   {item.label}
                 </span>
+                {item.badge === undefined ? null : (
+                  <span
+                    className={`shrink-0 rounded-ui-tag px-1.5 text-micro ${
+                      surface === "chrome"
+                        ? "bg-chrome-ink/10 text-chrome-muted"
+                        : "bg-ink/6 text-muted"
+                    }`}
+                  >
+                    {item.badge}
+                  </span>
+                )}
                 {item.count === undefined ? null : (
                   <Count value={item.count} current={isCurrent} />
                 )}

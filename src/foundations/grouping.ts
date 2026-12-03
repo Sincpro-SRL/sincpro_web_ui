@@ -130,6 +130,16 @@ export type Pile<T> = {
    * it shows. Absent, the button counts what is left, as it did before this existed.
    */
   more?: number | false;
+  /**
+   * How many piles the level BELOW holds — all of them, not the ones in `piles`.
+   *
+   * A pile split by surname inside a province can hold 800 surnames and bring 40: the 40 are
+   * `piles`, the 800 is this, and the foot under the 40th says «Ver 50 grupos más». Absent,
+   * `piles` is the whole level.
+   */
+  pilesCount?: number;
+  /** What the next «more groups» brings, as `more` does for rows: `false` = no next page. */
+  morePiles?: number | false;
 };
 
 /**
@@ -252,6 +262,20 @@ export type Grouping<T> = {
    * `pile.items`.
    */
   onMore?: (pile: Pile<T>) => void;
+  /**
+   * How many piles the FIRST level holds over the whole set — a register grouped by surname
+   * has ~800, and the server brings the first page of them. Absent, `piles` is all of it.
+   * The levels below say theirs in `Pile.pilesCount`.
+   */
+  pilesCount?: number;
+  /** What the next «more groups» at the first level brings: `false` = no next page. */
+  morePiles?: number | false;
+  /**
+   * Asks for the next page of piles: under `parent`, or of the first level when `null`.
+   * With this, each presentation offers «Ver N grupos más» after the last pile of a level
+   * that holds fewer than it counts; whoever stores the data adds the ones that arrive.
+   */
+  onMorePiles?: (parent: Pile<T> | null) => void;
 };
 
 /**
@@ -453,16 +477,50 @@ export type PileFoot =
   | { kind: "more"; left: number; next?: number }
   | { kind: "end"; shown: number; count: number };
 
-export function pileFoot<T>(pile: Pile<T>, canAsk: boolean): PileFoot | null {
-  if (pile.piles.length > 0) return null;
-  const left = pile.count - pile.items.length;
+function footOf(
+  shown: number,
+  count: number,
+  more: number | false | undefined,
+  canAsk: boolean,
+): PileFoot | null {
+  const left = count - shown;
   if (left <= 0) return null;
-  const next = pile.more ?? left;
-  if (!canAsk || next === false || next <= 0) {
-    return { kind: "end", shown: pile.items.length, count: pile.count };
-  }
+  const next = more ?? left;
+  if (!canAsk || next === false || next <= 0) return { kind: "end", shown, count };
   /* The last page brings what is left; «50 more of 12» would promise rows that are not there. */
   return next >= left ? { kind: "more", left } : { kind: "more", left, next };
+}
+
+export function pileFoot<T>(pile: Pile<T>, canAsk: boolean): PileFoot | null {
+  if (pile.piles.length > 0) return null;
+  return footOf(pile.items.length, pile.count, pile.more, canAsk);
+}
+
+/** Where a level's piles say how many there are and how the next page is asked for: the
+ *  first level in the grouping, the rest in the pile above them. */
+export type PilesPaging<T> = Pick<Grouping<T>, "pilesCount" | "morePiles" | "onMorePiles">;
+
+/**
+ * The foot of a LEVEL of piles: «Ver 50 grupos más de 760», or «Se muestran 40 de 800
+ * grupos» with no next page — drawn after the last pile of the level, indented like them.
+ *
+ * Context: the same question as `pileFoot`, one step up — `pileFoot` pages the rows of a
+ * pile, this pages the piles themselves. `parent` is the pile whose sub-piles these are, or
+ * `null` for the first level, whose count lives in the grouping (`root` are its piles).
+ * `null` when the level holds every pile it counts, or when nobody counted.
+ */
+export function pilesFoot<T>(
+  parent: Pile<T> | null,
+  root: readonly Pile<T>[],
+  paging: PilesPaging<T> | undefined,
+): PileFoot | null {
+  const canAsk = paging?.onMorePiles !== undefined;
+  if (parent === null) {
+    const count = paging?.pilesCount;
+    return count === undefined ? null : footOf(root.length, count, paging?.morePiles, canAsk);
+  }
+  if (parent.piles.length === 0 || parent.pilesCount === undefined) return null;
+  return footOf(parent.piles.length, parent.pilesCount, parent.morePiles, canAsk);
 }
 
 /** How many rows there are in total. Adds up the counts of the first level, which already

@@ -40,6 +40,7 @@ import {
   type Pile,
   pileFoot,
   pileIsOpen,
+  pilesFoot,
   pilesOf,
 } from "@sincpro/web-ui/foundations/grouping";
 import { type Pivot, pivotFrom, pivotIsEmpty } from "@sincpro/web-ui/foundations/pivot";
@@ -616,8 +617,8 @@ export function ListView<T extends object>({
   const isOpen = useCallback((pile: Pile<T>) => pileIsOpen(pile, group), [group]);
 
   const sheetRows = useMemo(
-    () => sheetRowsOf(piles, isOpen, columns),
-    [piles, isOpen, columns],
+    () => sheetRowsOf(piles, isOpen, columns, group),
+    [piles, isOpen, columns, group],
   );
 
   /* The shape of a row of THIS list, so that the header reserves the
@@ -640,11 +641,25 @@ export function ListView<T extends object>({
   /* What the server summed and wrote, else what the columns add up to — the table's numbers. */
   const withDetail = (detail: string | undefined) => (detail === undefined ? {} : { detail });
 
+  /* After the last pile of a level that holds fewer than it counts: «Ver 50 grupos más». */
+  function pilesFootOf(parent: Pile<T> | null, list: readonly Pile<T>[]) {
+    const foot = pilesFoot(parent, list, group);
+    return foot === null ? null : (
+      <GroupMore
+        foot={foot}
+        of="piles"
+        depth={parent === null ? 0 : parent.depth + 1}
+        onMore={() => group?.onMorePiles?.(parent)}
+      />
+    );
+  }
+
   function renderPiles(
     list: readonly Pile<T>[],
     nodes: (inside: readonly T[]) => ReactNode,
+    parent: Pile<T> | null = null,
   ): ReactNode {
-    return list.map((pile) => {
+    const drawn = list.map((pile) => {
       const key = pathKey(pile.path);
       const open = isOpen(pile);
       return (
@@ -663,12 +678,18 @@ export function ListView<T extends object>({
           {!open
             ? null
             : pile.piles.length > 0
-              ? renderPiles(pile.piles, nodes)
+              ? renderPiles(pile.piles, nodes, pile)
               : nodes(pile.items)}
           {open ? footOf(pile) : null}
         </Fragment>
       );
     });
+    return (
+      <>
+        {drawn}
+        {pilesFootOf(parent, list)}
+      </>
+    );
   }
 
   const reportRows = useMemo(
@@ -740,6 +761,18 @@ export function ListView<T extends object>({
           ? {}
           : { toggle: (pile: Pile<T>) => group.onToggle?.(pathKey(pile.path)) }),
         ...(group?.onMore === undefined ? {} : { more: group.onMore }),
+        ...(group === undefined ||
+        (group.pilesCount === undefined && group.onMorePiles === undefined)
+          ? {}
+          : {
+              pilesPaging: {
+                ...(group.pilesCount === undefined ? {} : { pilesCount: group.pilesCount }),
+                ...(group.morePiles === undefined ? {} : { morePiles: group.morePiles }),
+                ...(group.onMorePiles === undefined
+                  ? {}
+                  : { onMorePiles: group.onMorePiles }),
+              },
+            }),
         ...(selection === undefined
           ? {}
           : { selection: { has: selection.has, toggle: selection.toggle } }),

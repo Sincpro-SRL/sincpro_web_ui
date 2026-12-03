@@ -13,6 +13,8 @@ import {
   type PileFoot,
   pileFoot,
   pileItems,
+  pilesFoot,
+  type PilesPaging,
 } from "@sincpro/web-ui/foundations/grouping";
 import type { Tone } from "@sincpro/web-ui/foundations/types";
 import { Switch } from "@sincpro/web-ui/primitives/choice/Switch";
@@ -26,6 +28,7 @@ import { useRowReorder } from "@sincpro/web-ui/primitives/table/rowReorder";
 import { useRowWindow } from "@sincpro/web-ui/primitives/table/rowWindow";
 import type { SortState } from "@sincpro/web-ui/primitives/table/sorting";
 import { SelectBox, Table, Td, Th, THead, Tr } from "@sincpro/web-ui/primitives/table/Table";
+import { Tag } from "@sincpro/web-ui/primitives/tag/Tag";
 import { YesNo, type YesNoLook } from "@sincpro/web-ui/primitives/value/YesNo";
 import {
   aggregationFns,
@@ -265,6 +268,10 @@ export interface DataColumn<T> {
    *  which is the normal case — a table with everything colored highlights
    *  nothing. */
   tone?: (row: T) => Tone | undefined;
+  /** How the tone is carried: `fill` paints the cell (the default); `tag` writes the value
+   *  as a `Tag` of that tone — a column of STATES («Observado», «Habilitado») — and the sheet
+   *  derived from these columns draws it the same way (`SheetColumn.look`). */
+  look?: "fill" | "tag";
   /** Why it is painted, on hover. */
   note?: (row: T) => string | undefined;
   numeric?: boolean;
@@ -425,7 +432,8 @@ export type GroupColumn<T> = {
 };
 
 /** One line of the body, whoever grouped the set: a pile's header, a record, or the
- *  «show more» under a pile that holds fewer records than it counts. */
+ *  «show more» under a pile that holds fewer records than it counts — or after a level that
+ *  holds fewer piles than it counts («Ver 50 grupos más»). */
 type Entry<T> =
   | {
       kind: "pile";
@@ -442,19 +450,34 @@ type Entry<T> =
       toggle: (() => void) | undefined;
     }
   | { kind: "row"; id: string; item: T }
-  | { kind: "more"; id: string; depth: number; foot: PileFoot; more: () => void };
+  | {
+      kind: "more";
+      id: string;
+      depth: number;
+      foot: PileFoot;
+      of: "rows" | "piles";
+      more: () => void;
+    };
+
+type PileWalk<T> = {
+  columns: readonly DataColumn<T>[];
+  keyOf: (item: T) => string;
+  collapsed: readonly string[] | undefined;
+  onToggle: ((key: string) => void) | undefined;
+  onMore: ((pile: Pile<T>) => void) | undefined;
+  paging: PilesPaging<T> | undefined;
+};
 
 /** The piles someone else counted, as the body draws them: open ones with what is inside,
- *  the deepest with its records and, when it holds fewer than it counts, its «show more». */
+ *  the deepest with its records and, when it holds fewer than it counts, its «show more»;
+ *  a level that holds fewer piles than it counts ends with its «more groups». */
 function entriesOfPiles<T extends object>(
   piles: readonly Pile<T>[],
-  columns: readonly DataColumn<T>[],
-  keyOf: (item: T) => string,
-  collapsed: readonly string[] | undefined,
-  onToggle: ((key: string) => void) | undefined,
-  onMore: ((pile: Pile<T>) => void) | undefined,
+  walk: PileWalk<T>,
+  parent: Pile<T> | null = null,
 ): Entry<T>[] {
-  return piles.flatMap((pile): Entry<T>[] => {
+  const { columns, keyOf, collapsed, onToggle, onMore, paging } = walk;
+  const level = piles.flatMap((pile): Entry<T>[] => {
     const key = pathKey(pile.path);
     const open = collapsed?.includes(key) !== true;
     const head: Entry<T> = {
@@ -470,12 +493,7 @@ function entriesOfPiles<T extends object>(
       toggle: onToggle === undefined ? undefined : () => onToggle(key),
     };
     if (!open) return [head];
-    if (pile.piles.length > 0) {
-      return [
-        head,
-        ...entriesOfPiles(pile.piles, columns, keyOf, collapsed, onToggle, onMore),
-      ];
-    }
+    if (pile.piles.length > 0) return [head, ...entriesOfPiles(pile.piles, walk, pile)];
     const foot = pileFoot(pile, onMore !== undefined);
     return [
       head,
@@ -488,11 +506,25 @@ function entriesOfPiles<T extends object>(
               id: `\u0000more${key}`,
               depth: pile.depth,
               foot,
+              of: "rows" as const,
               more: () => onMore?.(pile),
             },
           ]),
     ];
   });
+  const foot = pilesFoot(parent, piles, paging);
+  if (foot === null) return level;
+  return [
+    ...level,
+    {
+      kind: "more",
+      id: `\u0000piles${parent === null ? "" : pathKey(parent.path)}`,
+      depth: parent === null ? 0 : parent.depth + 1,
+      foot,
+      of: "piles",
+      more: () => paging?.onMorePiles?.(parent),
+    },
+  ];
 }
 
 export function DataTable<T extends object>({
@@ -512,6 +544,9 @@ export function DataTable<T extends object>({
   onGroupToggle,
   piles,
   onMore,
+  pilesCount,
+  morePiles,
+  onMorePiles,
   create,
   copyable = true,
   onReorder,
@@ -559,6 +594,13 @@ export function DataTable<T extends object>({
   /** A pile shows its first page and counts them all: this asks for the next ones, and
    *  the table offers it under each pile that holds fewer than it counts. */
   onMore?: (pile: Pile<T>) => void;
+  /** How many piles the first level holds over the whole set, when `piles` is its first
+   *  page — see `Grouping.pilesCount`. The levels below say theirs in `Pile.pilesCount`. */
+  pilesCount?: number;
+  /** What the next «more groups» brings at the first level: `false` = no next page. */
+  morePiles?: number | false;
+  /** Asks for the next page of piles under `parent` (`null` = the first level). */
+  onMorePiles?: (parent: Pile<T> | null) => void;
   /** Write a new record as a row of the list. See the file's header. */
   create?: DataTableCreate<T>;
   /** The cells' copy buttons, on by default. `false` takes them off the whole table; a
@@ -726,7 +768,18 @@ export function DataTable<T extends object>({
      server, a list said «187» in rows and «12» in the table. */
   const entries: readonly Entry<T>[] =
     piles !== undefined
-      ? entriesOfPiles(piles, columns, getRowId, collapsed, onGroupToggle, onMore)
+      ? entriesOfPiles(piles, {
+          columns,
+          keyOf: getRowId,
+          collapsed,
+          onToggle: onGroupToggle,
+          onMore,
+          paging: {
+            ...(pilesCount === undefined ? {} : { pilesCount }),
+            ...(morePiles === undefined ? {} : { morePiles }),
+            ...(onMorePiles === undefined ? {} : { onMorePiles }),
+          },
+        })
       : shown.map((row): Entry<T> => {
           if (row.subRows.length === 0)
             return { kind: "row", id: row.id, item: row.original };
@@ -963,7 +1016,7 @@ export function DataTable<T extends object>({
               gap,
               <tr key={entry.id} {...windowed}>
                 <td colSpan={width} className="border-b border-line px-3 py-1" style={indent}>
-                  <PileFootLine foot={entry.foot} onMore={entry.more} />
+                  <PileFootLine foot={entry.foot} onMore={entry.more} of={entry.of} />
                 </td>
               </tr>,
             ];
@@ -994,12 +1047,15 @@ export function DataTable<T extends object>({
                 const t = c.tone?.(original);
                 const n = c.note?.(original);
                 const edit = c.edit?.when?.(original) === false ? undefined : c.edit;
+                const asTag = c.look === "tag" && t !== undefined;
+                const drawn = drawCell(copy, c, original);
+                const content = asTag ? <Tag tone={t}>{drawn}</Tag> : drawn;
                 return (
                   <Td
                     key={c.id}
                     numeric={c.numeric}
                     mono={c.mono === true}
-                    {...(t === undefined ? {} : { tone: t })}
+                    {...(t === undefined || asTag ? {} : { tone: t })}
                     {...(n === undefined ? {} : { title: n })}
                   >
                     {edit !== undefined ? (
@@ -1008,7 +1064,7 @@ export function DataTable<T extends object>({
                         numeric={c.numeric === true}
                         editor={(done) => edit.render(original, done)}
                       >
-                        {drawCell(copy, c, original)}
+                        {content}
                       </CellEditor>
                     ) : copyable && c.copy !== false ? (
                       <CellCopy
@@ -1016,10 +1072,10 @@ export function DataTable<T extends object>({
                         numeric={c.numeric === true}
                         {...(c.copy === undefined ? {} : { value: c.copy(original) })}
                       >
-                        {drawCell(copy, c, original)}
+                        {content}
                       </CellCopy>
                     ) : (
-                      drawCell(copy, c, original)
+                      content
                     )}
                   </Td>
                 );

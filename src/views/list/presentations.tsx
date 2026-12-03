@@ -150,6 +150,9 @@ export function TablePresentation<T extends object>({
       {...(group?.onToggle === undefined ? {} : { onGroupToggle: group.onToggle })}
       {...(group?.piles === undefined || levels.length === 0 ? {} : { piles: group.piles })}
       {...(group?.onMore === undefined ? {} : { onMore: group.onMore })}
+      {...(group?.pilesCount === undefined ? {} : { pilesCount: group.pilesCount })}
+      {...(group?.morePiles === undefined ? {} : { morePiles: group.morePiles })}
+      {...(group?.onMorePiles === undefined ? {} : { onMorePiles: group.onMorePiles })}
       {...(selection === undefined
         ? {}
         : {
@@ -218,6 +221,7 @@ export function SheetPresentation<T extends object>({
         ? {}
         : {
             band: (index: number) => entries[index]?.band,
+            foot: (index: number) => entries[index]?.foot,
             ...(group?.onToggle === undefined
               ? {}
               : {

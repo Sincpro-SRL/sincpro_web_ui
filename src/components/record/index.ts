@@ -20,8 +20,10 @@ export {
   dockOption,
   type DockPlan,
   dockPlan,
+  type DockStatus,
   moreGroups,
 } from "@sincpro/web-ui/components/record/dock";
+export { DockMessage } from "@sincpro/web-ui/components/record/DockMessage";
 export { Pager } from "@sincpro/web-ui/components/record/Pager";
 export { RecordAudit, type RecordStamp } from "@sincpro/web-ui/components/record/RecordAudit";
 export { RecordRibbon } from "@sincpro/web-ui/components/record/RecordRibbon";

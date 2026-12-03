@@ -1,8 +1,11 @@
 "use client";
 
 import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import type { PileFoot } from "@sincpro/web-ui/foundations/grouping";
 import { stickyTop, useScrollBox } from "@sincpro/web-ui/foundations/sticky";
 import type { Tone } from "@sincpro/web-ui/foundations/types";
+import { PileFootLine } from "@sincpro/web-ui/primitives/table/PileFootLine";
+import { Tag } from "@sincpro/web-ui/primitives/tag/Tag";
 import { Cell } from "@sincpro/web-ui/primitives/value/Value";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { ChevronRight, Plus } from "lucide-react";
@@ -72,7 +75,23 @@ export interface SheetColumn {
    *  its bands: `2` lines «6.057,10» up over «8.370,57». Absent, up to two, as each value has. */
   decimals?: number;
   width?: number;
+  /**
+   * How a toned cell carries its tone. `fill` (the default) paints the cell — an imputed or
+   * out-of-range value, which is what raw data is looked at for. `tag` writes the value as
+   * the table's `Tag`: a column that holds a STATE («Observado», «Habilitado») reads in the
+   * sheet as it reads in the table, and not as a stain behind a word.
+   */
+  look?: "fill" | "tag";
 }
+
+/** A row of the sheet that is the «show more» of the pile above it, or of a level of piles.
+ *  Like a band, it is one more row of another kind: the sheet stays virtualized. */
+export type SheetFoot = {
+  foot: PileFoot;
+  of: "rows" | "piles";
+  depth: number;
+  onMore: () => void;
+};
 
 const TONE: Record<Tone, string> = {
   neutral: "bg-ink/6",
@@ -103,6 +122,7 @@ export function SheetTable({
   rowLabel,
   band,
   onBandToggle,
+  foot,
   caption,
   onCommit,
   editable,
@@ -148,6 +168,8 @@ export function SheetTable({
       }
     | undefined;
   onBandToggle?: (row: number) => void;
+  /** This row is the foot of a pile or of a level: «Ver 50 más», «Ver 50 grupos más». */
+  foot?: (row: number) => SheetFoot | undefined;
   caption?: ReactNode;
   /** Present = the spreadsheet is editable. It receives the raw text just as it
    *  was typed; converting it to the column's type belongs to the domain, not
@@ -365,6 +387,31 @@ export function SheetTable({
 
           <div style={{ height: v.getTotalSize(), position: "relative" }}>
             {items.map((item) => {
+              const below = foot?.(item.index);
+              if (below !== undefined) {
+                /* Sticks to the left like the band's label: with forty columns the button
+                   must not scroll away with the grid it pages. */
+                return (
+                  <div
+                    key={item.key}
+                    role="row"
+                    aria-rowindex={item.index + 1}
+                    className="absolute top-0 left-0 flex w-full border-b border-line bg-surface"
+                    style={{ height: item.size, transform: `translateY(${item.start}px)` }}
+                  >
+                    <div
+                      role="gridcell"
+                      aria-colspan={columns.length + 1}
+                      className="sticky left-0 flex items-center px-2.5"
+                      style={{
+                        paddingLeft: `calc(${ROW_LABEL_WIDTH}px + var(--spacing-indent) * ${below.depth} + 0.625rem)`,
+                      }}
+                    >
+                      <PileFootLine foot={below.foot} onMore={below.onMore} of={below.of} />
+                    </div>
+                  </div>
+                );
+              }
               const montón = band?.(item.index);
               if (montón !== undefined) {
                 /* The band sticks to the LEFT like the row number:
@@ -505,7 +552,7 @@ export function SheetTable({
                         style={{ width: c.width ?? WIDTH }}
                         className={`relative flex shrink-0 items-center overflow-hidden border-r border-line px-2.5 text-meta tabular-nums whitespace-nowrap text-ink ${
                           c.numeric === true ? "justify-end" : "justify-start"
-                        } ${t === undefined ? "" : TONE[t]} ${
+                        } ${t === undefined || c.look === "tag" ? "" : TONE[t]} ${
                           /* The outline of the active cell goes on the inside
                            (`inset-ring`) and not on the outside: a 2 px border
                            would push the content and the whole row would dance
@@ -530,6 +577,21 @@ export function SheetTable({
                         ) : (
                           (() => {
                             const v = value(item.index, c, ci);
+                            if (
+                              c.look === "tag" &&
+                              t !== undefined &&
+                              v !== null &&
+                              v !== ""
+                            ) {
+                              return (
+                                <Tag
+                                  tone={t}
+                                  {...(typeof v === "string" ? { title: v } : {})}
+                                >
+                                  <span className="max-w-full truncate">{String(v)}</span>
+                                </Tag>
+                              );
+                            }
                             /* Cut by the column's WIDTH, with «…» and the whole text a hover
                                away: «TRASPASO CTA PROPIA BN» fit the character limit and not
                                the column, and was clipped mid-letter. */

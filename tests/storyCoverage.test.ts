@@ -45,6 +45,7 @@ const SHOWN_THROUGH: Readonly<Record<string, string>> = {
   RangeCalendar: "DateRangePicker — 2 · Primitivas/Campos/Fechas",
   RecordSkeleton: "Record.Skeleton — 4 · Vistas/Compartido/Estados · Cargando",
   DirtyActions: "Record's `dirty` — 5 · Plantillas · Factura (edit a field)",
+  DockMessage: "the pill's sentence — 4 · Vistas/Compartido/Acciones · El momento",
   AssistLabel:
     "AssistSuggestion, AssistPending and ChangeReview — 3 · Componentes/Ayuda/Asistente",
   AssistSourceLink:

@@ -242,6 +242,116 @@ export const AgrupadoEnElServidor: Story = {
   },
 };
 
+/* The register grouped by customer, as a server pages it: the groups come by pages of
+   three, and each group brings its first order. */
+const CLIENTES = [...new Set(ITEMS.map((d) => d.customer))].sort((a, b) =>
+  a.localeCompare(b, "es"),
+);
+const GRUPOS_POR_PAGINA = 2;
+
+/* The state reads as the table's tag in every presentation — the sheet derives it. */
+const COLUMNAS_CON_ESTADO = COLUMNAS.map((column) =>
+  column.id === "stage"
+    ? {
+        ...column,
+        tone: (d: Item) =>
+          d.stage === "invoiced" ? "good" : d.stage === "order" ? "info" : "neutral",
+        look: "tag" as const,
+      }
+    : column,
+);
+
+function PadronPorCliente({ present }: { present: ListPresent }) {
+  const [grupos, setGrupos] = useState(GRUPOS_POR_PAGINA);
+  const [abiertos, setAbiertos] = useState<ReadonlySet<string>>(new Set());
+  const piles: Pile<Item>[] = CLIENTES.slice(0, grupos).map((cliente) => {
+    const held = ITEMS.filter((d) => d.customer === cliente);
+    return {
+      path: [cliente],
+      depth: 0,
+      field: "customer",
+      key: cliente,
+      label: cliente,
+      count: held.length,
+      items: abiertos.has(cliente) ? held : held.slice(0, 1),
+      piles: [],
+    };
+  });
+  const left = CLIENTES.length - grupos;
+  return (
+    <div className="bg-ground p-8">
+      <div className="@container overflow-clip rounded-box border border-line-strong bg-surface">
+        <List<Item>
+          items={piles.flatMap((p) => p.items)}
+          keyOf={(d) => d.id}
+          present={present}
+          group={{
+            levels: [{ field: "customer" }],
+            of: (d) => d.customer,
+            piles,
+            onMore: (pile) => setAbiertos((now) => new Set([...now, pile.key])),
+            pilesCount: CLIENTES.length,
+            morePiles: Math.min(GRUPOS_POR_PAGINA, left),
+            onMorePiles: () => setGrupos((n) => n + GRUPOS_POR_PAGINA),
+          }}
+        >
+          <List.Bar>
+            <List.Identity title="Pedidos por cliente" />
+          </List.Bar>
+          <List.Rows<Item> row={filaDe} />
+          <List.Table<Item> columns={COLUMNAS_CON_ESTADO} />
+        </List>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * **Los grupos también se paginan.** Agrupado por cliente, un padrón tiene cientos de grupos y
+ * el servidor trae la primera página de ellos. Después del último grupo, «Ver 2 grupos más de
+ * N» pide la siguiente (`pilesCount`, `morePiles`, `onMorePiles`); dentro de cada grupo, «Ver
+ * N más» sigue pidiendo sus filas. El estado se lee como etiqueta (`look: "tag"`), no como una
+ * mancha detrás de una palabra.
+ */
+export const GruposPaginados: Story = {
+  render: () => <PadronPorCliente present="table" />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const left = CLIENTES.length - GRUPOS_POR_PAGINA;
+    await userEvent.click(
+      canvas.getByRole("button", { name: `Ver ${GRUPOS_POR_PAGINA} grupos más de ${left}` }),
+    );
+    await expect(
+      canvas.getByText(CLIENTES[GRUPOS_POR_PAGINA]!, { selector: "td *, td" }),
+    ).toBeInTheDocument();
+    await expect(canvasElement.querySelector('[data-ui="tag"]')).not.toBeNull();
+  },
+};
+
+/**
+ * **En la planilla, lo mismo.** La planilla agrupada dibujaba la primera página de cada grupo
+ * y callaba el resto. Ahora el pie de cada grupo y el de los grupos son filas de otra clase —
+ * como las bandas —, así la planilla sigue virtualizada; el botón queda pegado a la izquierda
+ * aunque la grilla se desplace.
+ */
+export const GruposPaginadosEnLaPlanilla: Story = {
+  render: () => <PadronPorCliente present="sheet" />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const masDeUno = CLIENTES.find((c) => ITEMS.filter((d) => d.customer === c).length > 1);
+    if (masDeUno !== undefined && CLIENTES.indexOf(masDeUno) < GRUPOS_POR_PAGINA) {
+      await expect(
+        canvas.getAllByRole("button", { name: /^Ver \d+ más$/ }).length,
+      ).toBeGreaterThan(0);
+    }
+    const left = CLIENTES.length - GRUPOS_POR_PAGINA;
+    await userEvent.click(
+      canvas.getByRole("button", { name: `Ver ${GRUPOS_POR_PAGINA} grupos más de ${left}` }),
+    );
+    await expect(canvas.getByText(CLIENTES[GRUPOS_POR_PAGINA]!)).toBeInTheDocument();
+  },
+};
+
 /**
  * **Una lista que se escribe.** La lista editable de Odoo para una tabla de configuración:
  * «Agregar» —abajo, o «Nueva tasa» en la barra— pone una fila con un control en cada columna

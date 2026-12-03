@@ -318,6 +318,124 @@ export const MigasAnidadas: Story = {
   },
 };
 
+/* A member of a professional association: the pill says where the record stands, and what
+   saving will do. */
+function Colegiado() {
+  const [observado, setObservado] = useState(true);
+  const [correo, setCorreo] = useState("ana.gutierrez@colegio.bo");
+  const [guardado, setGuardado] = useState(correo);
+  const [saving, setSaving] = useState(false);
+  return (
+    <div className="min-h-dvh bg-ground">
+      <ViewStyleProvider value="modern">
+        <Record
+          identity={{ icon: Users, title: "Ana Gutiérrez", subtitle: "Matrícula 4.512" }}
+          {...(correo === guardado && !saving
+            ? {}
+            : {
+                dirty: {
+                  saving,
+                  onDiscard: () => setCorreo(guardado),
+                  onSave: () => {
+                    setSaving(true);
+                    setTimeout(() => {
+                      setGuardado(correo);
+                      setSaving(false);
+                    }, 300);
+                  },
+                  detail: "Se le avisará al colegiado por correo",
+                  ...(correo.includes("@") ? {} : { blocked: "Escribí un correo válido" }),
+                },
+              })}
+        >
+          <Record.Rail>
+            <Record.Crumbs
+              crumbs={[
+                { label: "Colegiados", onClick: () => {} },
+                { label: "Ana Gutiérrez" },
+              ]}
+            />
+            <Record.Dock
+              label="Acciones del colegiado"
+              status={
+                observado
+                  ? {
+                      text: "Colegiado observado",
+                      detail: "Falta el certificado de antecedentes",
+                      tone: "warn",
+                    }
+                  : { text: "Colegiado habilitado", tone: "good" }
+              }
+              actions={[
+                {
+                  id: "print",
+                  label: "Imprimir credencial",
+                  icon: Printer,
+                  onSelect: () => {},
+                },
+                ...(observado
+                  ? [
+                      {
+                        id: "lift",
+                        label: "Levantar observación",
+                        primary: true,
+                        onSelect: () => setObservado(false),
+                      },
+                    ]
+                  : []),
+              ]}
+            />
+          </Record.Rail>
+          <Record.Paper>
+            <Field label="Correo">
+              <TextInput value={correo} onChange={setCorreo} />
+            </Field>
+          </Record.Paper>
+        </Record>
+      </ViewStyleProvider>
+    </div>
+  );
+}
+
+/**
+ * **La píldora dice el momento** (#96). Antes de las acciones, dónde está el registro y por
+ * qué — «Colegiado observado · falta el certificado» —, con el mismo aspecto en todas las
+ * pantallas: un punto de su tono, la frase y la ayuda debajo. Con cambios dice «Cambios sin
+ * guardar» y lo que hará guardar («se le avisará por correo»); si no se puede guardar, explica
+ * por qué ahí mismo. Al guardar, «Guardado» un momento, y vuelve el estado — un solo lugar que
+ * cambia, con una subida corta. Descartar va en rojo suave: se pierde lo escrito.
+ */
+export const ElMomento: Story = {
+  render: () => <Colegiado />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const pill = () => canvas.getByRole("toolbar", { name: "Acciones del colegiado" });
+    await waitFor(() =>
+      expect(within(pill()).getByText("Colegiado observado")).toBeVisible(),
+    );
+    const correo = canvas.getByRole("textbox", { name: "Correo" });
+    await userEvent.clear(correo);
+    await userEvent.type(correo, "ana");
+    await waitFor(() => expect(canvas.getByText("Cambios sin guardar")).toBeVisible());
+    await expect(canvas.getByText("Escribí un correo válido")).toBeVisible();
+    await expect(canvas.getByRole("button", { name: /Guardar/ })).toBeDisabled();
+    await userEvent.type(correo, "@colegio.bo");
+    await expect(canvas.getByText("Se le avisará al colegiado por correo")).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: /Guardar/ }));
+    await waitFor(() => expect(within(pill()).getByText("Guardado")).toBeVisible());
+    await waitFor(
+      () => expect(within(pill()).getByText("Colegiado observado")).toBeVisible(),
+      {
+        timeout: 4000,
+      },
+    );
+    await userEvent.click(canvas.getByRole("button", { name: "Levantar observación" }));
+    await waitFor(() =>
+      expect(within(pill()).getByText("Colegiado habilitado")).toBeVisible(),
+    );
+  },
+};
+
 /* A sales team: the record's actions floating, and its orders as a collection whose rows are
    chosen and acted on. */
 function EquipoConPedidos() {
