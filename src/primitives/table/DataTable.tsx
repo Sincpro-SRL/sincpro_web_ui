@@ -13,6 +13,8 @@ import {
   type PileFoot,
   pileFoot,
   pileItems,
+  type PilePage,
+  pilePage,
   pilesFoot,
   type PilesPaging,
 } from "@sincpro/web-ui/foundations/grouping";
@@ -23,6 +25,7 @@ import { CellEditor } from "@sincpro/web-ui/primitives/table/CellEditor";
 import { EditRow, firstControl } from "@sincpro/web-ui/primitives/table/EditableTable";
 import { levelNameOf } from "@sincpro/web-ui/primitives/table/levels";
 import { PileFootLine } from "@sincpro/web-ui/primitives/table/PileFootLine";
+import { PilePager } from "@sincpro/web-ui/primitives/table/PilePager";
 import { type RowAction, RowActions } from "@sincpro/web-ui/primitives/table/RowActions";
 import { useRowReorder } from "@sincpro/web-ui/primitives/table/rowReorder";
 import { useRowWindow } from "@sincpro/web-ui/primitives/table/rowWindow";
@@ -448,6 +451,8 @@ type Entry<T> =
       totals: readonly (number | null)[];
       open: boolean;
       toggle: (() => void) | undefined;
+      /** Its pager, when it is open and pages a page at a time: «51–100 / 2.328 ‹ ›». */
+      page: PilePage | null;
     }
   | { kind: "row"; id: string; item: T }
   | {
@@ -465,6 +470,7 @@ type PileWalk<T> = {
   collapsed: readonly string[] | undefined;
   onToggle: ((key: string) => void) | undefined;
   onMore: ((pile: Pile<T>) => void) | undefined;
+  onPage: ((pile: Pile<T>, step: 1 | -1) => void) | undefined;
   paging: PilesPaging<T> | undefined;
 };
 
@@ -476,7 +482,7 @@ function entriesOfPiles<T extends object>(
   walk: PileWalk<T>,
   parent: Pile<T> | null = null,
 ): Entry<T>[] {
-  const { columns, keyOf, collapsed, onToggle, onMore, paging } = walk;
+  const { columns, keyOf, collapsed, onToggle, onMore, onPage, paging } = walk;
   const level = piles.flatMap((pile): Entry<T>[] => {
     const key = pathKey(pile.path);
     const open = collapsed?.includes(key) !== true;
@@ -491,6 +497,7 @@ function entriesOfPiles<T extends object>(
       totals: columns.map((column) => pileAggregate(column, pile)),
       open,
       toggle: onToggle === undefined ? undefined : () => onToggle(key),
+      page: open ? pilePage(pile, onPage) : null,
     };
     if (!open) return [head];
     if (pile.piles.length > 0) return [head, ...entriesOfPiles(pile.piles, walk, pile)];
@@ -544,6 +551,7 @@ export function DataTable<T extends object>({
   onGroupToggle,
   piles,
   onMore,
+  onPage,
   pilesCount,
   morePiles,
   onMorePiles,
@@ -594,6 +602,9 @@ export function DataTable<T extends object>({
   /** A pile shows its first page and counts them all: this asks for the next ones, and
    *  the table offers it under each pile that holds fewer than it counts. */
   onMore?: (pile: Pile<T>) => void;
+  /** Turns an open pile's page (`1` next, `-1` before): its header then carries a pager —
+   *  see `Grouping.onPage`. «Ver N más» stays under the pile. */
+  onPage?: (pile: Pile<T>, step: 1 | -1) => void;
   /** How many piles the first level holds over the whole set, when `piles` is its first
    *  page — see `Grouping.pilesCount`. The levels below say theirs in `Pile.pilesCount`. */
   pilesCount?: number;
@@ -774,6 +785,7 @@ export function DataTable<T extends object>({
           collapsed,
           onToggle: onGroupToggle,
           onMore,
+          onPage,
           paging: {
             ...(pilesCount === undefined ? {} : { pilesCount }),
             ...(morePiles === undefined ? {} : { morePiles }),
@@ -809,6 +821,8 @@ export function DataTable<T extends object>({
             open: collapsed === undefined ? row.getIsExpanded() : !collapsed.includes(key),
             toggle: () =>
               onGroupToggle === undefined ? row.toggleExpanded() : onGroupToggle(key),
+            // Grouped from the page in hand: every row of the pile is here, nothing to page.
+            page: null,
           };
         });
   const selecting = onSelectedChange !== undefined;
@@ -973,23 +987,27 @@ export function DataTable<T extends object>({
                   className={`px-3 py-1.5 whitespace-nowrap ${PILE_CELL}`}
                   style={indent}
                 >
-                  {entry.toggle === undefined ? (
-                    <span className="inline-flex items-center gap-1.5 text-meta font-medium text-ink">
-                      {head}
-                    </span>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        entry.toggle?.();
-                      }}
-                      aria-expanded={entry.open}
-                      className="inline-flex items-center gap-1.5 rounded-control text-meta font-medium text-ink transition-colors duration-(--duration-instant) group-hover/pile:text-primary focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
-                    >
-                      {head}
-                    </button>
-                  )}
+                  <span className="flex items-center justify-between gap-3">
+                    {entry.toggle === undefined ? (
+                      <span className="inline-flex items-center gap-1.5 text-meta font-medium text-ink">
+                        {head}
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          entry.toggle?.();
+                        }}
+                        aria-expanded={entry.open}
+                        className="inline-flex items-center gap-1.5 rounded-control text-meta font-medium text-ink transition-colors duration-(--duration-instant) group-hover/pile:text-primary focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
+                      >
+                        {head}
+                      </button>
+                    )}
+                    {/* Odoo's pager on the open pile's line: which rows, and the page around. */}
+                    {entry.page === null ? null : <PilePager page={entry.page} />}
+                  </span>
                 </td>
                 {columns.slice(sumsFrom).map((c, i) => {
                   const value = entry.totals[sumsFrom + i] ?? null;

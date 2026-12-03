@@ -131,6 +131,11 @@ export type Pile<T> = {
    */
   more?: number | false;
   /**
+   * Where `items` start among the pile's rows, when it is paged a page at a time (`onPage`):
+   * `50` = they are rows 51 onwards. Absent, `0` — the first page, and «show more» adds to it.
+   */
+  from?: number;
+  /**
    * How many piles the level BELOW holds — all of them, not the ones in `piles`.
    *
    * A pile split by surname inside a province can hold 800 surnames and bring 40: the 40 are
@@ -262,6 +267,13 @@ export type Grouping<T> = {
    * `pile.items`.
    */
   onMore?: (pile: Pile<T>) => void;
+  /**
+   * Turns an open pile's page — `1` the next, `-1` the one before — in place of the rows it
+   * shows, as Odoo's pager on a group's line: «1–80 / 2.131 ‹ ›». With this, each presentation
+   * draws that pager on the header of an open pile that holds fewer rows than it counts;
+   * «Ver N más» stays under it, for whoever scrolled down and wants the next ones added.
+   */
+  onPage?: (pile: Pile<T>, step: 1 | -1) => void;
   /**
    * How many piles the FIRST level holds over the whole set — a register grouped by surname
    * has ~800, and the server brings the first page of them. Absent, `piles` is all of it.
@@ -493,7 +505,41 @@ function footOf(
 
 export function pileFoot<T>(pile: Pile<T>, canAsk: boolean): PileFoot | null {
   if (pile.piles.length > 0) return null;
-  return footOf(pile.items.length, pile.count, pile.more, canAsk);
+  /* What is left is counted after the rows shown — a pile paged to its third page has left
+     what follows it, not what precedes it. */
+  return footOf((pile.from ?? 0) + pile.items.length, pile.count, pile.more, canAsk);
+}
+
+/**
+ * The pager on an open pile's header: which of its rows are shown — «51–100 / 2.328» — and
+ * the steps to the page before and after, each only where there is one.
+ *
+ * `null` when the pile holds piles and not rows, shows nothing, holds every row it counts, or
+ * nobody turns its pages (`onPage`). The range is 1-based, as people read it.
+ */
+export type PilePage = {
+  from: number;
+  to: number;
+  count: number;
+  prev?: () => void;
+  next?: () => void;
+};
+
+export function pilePage<T>(
+  pile: Pile<T>,
+  onPage: ((pile: Pile<T>, step: 1 | -1) => void) | undefined,
+): PilePage | null {
+  if (onPage === undefined || pile.piles.length > 0 || pile.items.length === 0) return null;
+  const from = pile.from ?? 0;
+  const to = from + pile.items.length;
+  if (from === 0 && to >= pile.count) return null;
+  return {
+    from: from + 1,
+    to,
+    count: pile.count,
+    ...(from > 0 ? { prev: () => onPage(pile, -1) } : {}),
+    ...(to < pile.count ? { next: () => onPage(pile, 1) } : {}),
+  };
 }
 
 /** Where a level's piles say how many there are and how the next page is asked for: the
