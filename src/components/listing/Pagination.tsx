@@ -7,7 +7,7 @@ import { bySurface, useSurface } from "@sincpro/web-ui/foundations/surface";
 import type { Surface } from "@sincpro/web-ui/foundations/types";
 import { useViewStyle } from "@sincpro/web-ui/foundations/viewStyle";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 /* ---------------------------------------------------------------- *
  *  THE FOOTER AND ITS PAGINATION
@@ -68,6 +68,14 @@ export function Pagination({
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const listId = useId();
+  const range = useRef<HTMLButtonElement>(null);
+  /* Back to the range once the size is set or dropped: the field goes away under the focus,
+     and a focus left on the page's body sends the next Tab to its first control. */
+  const wasEditing = useRef(false);
+  useEffect(() => {
+    if (wasEditing.current && !editing) range.current?.focus();
+    wasEditing.current = editing;
+  }, [editing]);
 
   /* The modern style's position is the record's pager's: one translucent primary pill, so a
      list and a record say «where I am in the set» the same way. */
@@ -102,6 +110,8 @@ export function Pagination({
       : pageSizes;
 
   function commitSize(raw: string) {
+    /* Enter commits and the field leaves; its blur on the way out must not commit twice. */
+    if (!editing) return;
     const next = Number(raw);
     if (!Number.isFinite(next) || next < 1) {
       setEditing(false);
@@ -147,9 +157,17 @@ export function Pagination({
               if (e.key === "Escape") setEditing(false);
             }}
             aria-label={copy.pager.size}
-            className={`h-(--size-control-sm) w-24 rounded-control border px-1.5 text-micro tabular-nums focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary ${bySurface(
+            /* Inside the pill it is a pill: a square box there broke the one shape the
+               position has. */
+            className={`h-(--size-control-sm) w-24 border px-1.5 tabular-nums focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary ${
+              pill
+                ? "rounded-pill px-2.5 text-meta font-semibold"
+                : "rounded-control text-micro"
+            } ${bySurface(
               activeSurface,
-              "border-line-strong bg-surface text-ink",
+              pill
+                ? "border-primary/30 bg-surface text-primary"
+                : "border-line-strong bg-surface text-ink",
               "border-chrome-ink/45 bg-chrome-ink/8 text-chrome-ink",
             )}`}
           />
@@ -165,17 +183,29 @@ export function Pagination({
         >
           {canEdit ? (
             <button
+              ref={range}
               type="button"
               onClick={() => {
                 setDraft(String(pageSize));
                 setEditing(true);
               }}
               title={fillCopy(copy.pager.sizeHint, { size: pageSize ?? 0 })}
-              className={`rounded-control underline decoration-dotted underline-offset-4 transition-colors duration-(--duration-instant) ${strong} ${bySurface(
-                activeSurface,
-                "decoration-line-strong hover:decoration-primary",
-                "decoration-chrome-ink/40 hover:decoration-chrome-link",
-              )} focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary`}
+              /* Plain, the range says it is touchable with a dotted underline. In the pill an
+                 underline read as a typo under a label: there it lights up like the arrows
+                 beside it, which are the pill's other buttons. */
+              className={`transition-colors duration-(--duration-instant) ${strong} ${
+                pill
+                  ? `-mx-1.5 -my-1 rounded-pill px-1.5 py-1 ${bySurface(
+                      activeSurface,
+                      "hover:bg-primary/15",
+                      "hover:bg-chrome-link/20",
+                    )}`
+                  : `rounded-control underline decoration-dotted underline-offset-4 ${bySurface(
+                      activeSurface,
+                      "decoration-line-strong hover:decoration-primary",
+                      "decoration-chrome-ink/40 hover:decoration-chrome-link",
+                    )}`
+              } focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary`}
             >
               {from.toLocaleString(copy.locale)}–{to.toLocaleString(copy.locale)}
             </button>

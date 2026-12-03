@@ -89,8 +89,10 @@ export function Numeric({
   const negative = signed && shown < 0;
 
   return (
+    /* No size of its own: it takes its container's, like a date or a yes/no beside it. At
+       `text-body` a quantity in a 13 px row stood a size above its row and off its baseline. */
     <span
-      className={`${align === "left" ? "inline-block text-left" : "block text-right"} text-body tabular-nums whitespace-nowrap ${negative ? "text-danger" : "text-ink"}`}
+      className={`${align === "left" ? "inline-block text-left" : "block text-right"} tabular-nums whitespace-nowrap ${negative ? "text-danger" : "text-ink"}`}
     >
       <span className="tabular-nums">{text}</span>
       {unit === undefined ? null : <span className="ml-1 text-muted">{unit}</span>}

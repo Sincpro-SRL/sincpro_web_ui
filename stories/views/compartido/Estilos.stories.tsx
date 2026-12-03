@@ -87,11 +87,14 @@ function Pedidos({
   const [criteria, setCriteria] = useState<SearchCriteria[]>([]);
   const [chosen, setChosen] = useState<readonly string[]>(initial);
   const [present, setPresent] = useState<"table" | "rows">("table");
+  const [pageSize, setPageSize] = useState(80);
+  const all = few ? ITEMS.slice(0, 6) : ITEMS;
+  const shown = all.slice(0, pageSize);
   const nada = () => {};
   return (
     <div className="min-h-dvh bg-ground">
       <List<Item>
-        items={few ? ITEMS.slice(0, 6) : ITEMS}
+        items={shown}
         keyOf={(d) => d.id}
         sortable={ORDENABLES}
         sort={[]}
@@ -129,7 +132,14 @@ function Pedidos({
             <SearchBar facets={FACETAS} criteria={criteria} onCriteriaChange={setCriteria} />
           </List.Search>
           <List.Pagination>
-            <Pagination from={1} to={12} total={12} pageSize={80} onNext={nada} />
+            <Pagination
+              from={1}
+              to={shown.length}
+              total={all.length}
+              pageSize={pageSize}
+              onPageSizeChange={setPageSize}
+              {...(shown.length < all.length ? { onNext: nada } : {})}
+            />
           </List.Pagination>
           <List.Dock
             label="Acciones de los pedidos"

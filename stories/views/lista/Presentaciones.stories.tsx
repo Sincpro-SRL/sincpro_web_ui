@@ -247,6 +247,25 @@ export const TablaAgrupada: Story = {
   },
 };
 
+/**
+ * **Filas agrupadas**: el mismo agrupado que la tabla, en la presentación de filas — cada grupo
+ * es una franja con su campo, su valor y cuántos tiene, que se abre y se cierra. Cambiar de
+ * presentación no pierde el agrupado: el agrupado es del CONJUNTO.
+ */
+export const FilasAgrupadas: Story = {
+  render: () => <Presentacion present="rows" groupBy={["stage"]} />,
+  play: async ({ canvasElement }) => {
+    const heads = [...canvasElement.querySelectorAll<HTMLElement>('[data-ui="list.pile"]')];
+    await expect(heads.length).toBe(3);
+    // Each band draws its own hairline: consecutive folded piles are told apart.
+    await expect(getComputedStyle(heads[0]!).borderBottomWidth).toBe("1px");
+    // And it says what it adds up to, with the table's numbers: no column to write them under.
+    const pedido = heads.find((head) => /pedido/.test(head.textContent ?? ""));
+    await expect(pedido?.textContent).toContain("185.200,50");
+    await expect(pedido?.textContent).toContain("máx 5");
+  },
+};
+
 /** Tablero: una tarjeta por registro. */
 export const Tablero: Story = {
   render: () => <Presentacion present="board" />,

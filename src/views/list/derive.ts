@@ -7,8 +7,10 @@ import {
   pileItems,
   pileLabel,
 } from "@sincpro/web-ui/foundations/grouping";
+import type { UiCopy } from "@sincpro/web-ui/foundations/uiCopy";
 import {
   aggregateFormat,
+  aggregateLabel,
   aggregateOf,
   aggregateText,
   type DataColumn,
@@ -298,4 +300,25 @@ export function reportColumnsOf<T extends object>(
       ? column
       : { ...column, format };
   });
+}
+
+/**
+ * What a pile adds up to, in one line — for the presentations without columns (rows, tiles,
+ * cards), where there is no column to write each total under.
+ *
+ * Context: the table's pile said «185.200,50 · máx 5» under its columns, and the same pile in
+ * rows said only «5». Switching presentation lost the answer the grouping was asked for. The
+ * numbers are the table's (`pileAggregate`, `aggregateLabel`), so the two never disagree.
+ */
+export function pileSummaryOf<T extends object>(
+  pile: Pile<T>,
+  columns: readonly DataColumn<T>[] | undefined,
+  copy: UiCopy,
+): string | undefined {
+  if (columns === undefined) return undefined;
+  const parts = columns.flatMap((column) => {
+    const value = pileAggregate(column, pile);
+    return value === null ? [] : [`${column.header} ${aggregateLabel(copy, column, value)}`];
+  });
+  return parts.length === 0 ? undefined : parts.join(" · ");
 }

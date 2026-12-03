@@ -43,8 +43,11 @@ function ChipButton({
       {...(expanded === undefined ? {} : { "aria-expanded": expanded })}
       /* The hover tint is a pseudo-element that spills past the box, not padding: padding
          moved the chip off the column of values, and negative margins to undo it made the
-         chip wider than the room its parent measured — and it truncated itself. */
-      className="relative isolate inline-flex max-w-full min-w-0 cursor-pointer items-center gap-2 rounded-control text-left outline-primary outline-offset-4 before:absolute before:-inset-x-1 before:-inset-y-0.5 before:-z-10 before:rounded-control before:transition-colors before:duration-(--duration-instant) hover:before:bg-ink/6 focus-visible:outline-2 aria-expanded:before:bg-ink/6 forced-colors:outline-[Highlight]"
+         chip wider than the room its parent measured — and it truncated itself.
+         It is a CAPSULE around the face: the same 2 px all around the disc, so its left end
+         is concentric with it. A rounded rectangle there let the disc's curve poke out of
+         the tint's corners. */
+      className="relative isolate inline-flex max-w-full min-w-0 cursor-pointer items-center gap-2 rounded-pill text-left outline-primary outline-offset-2 before:absolute before:-inset-y-0.5 before:-right-2 before:-left-0.5 before:-z-10 before:rounded-pill before:transition-colors before:duration-(--duration-instant) hover:before:bg-ink/6 focus-visible:outline-2 aria-expanded:before:bg-ink/6 forced-colors:outline-[Highlight]"
     >
       {children}
     </button>
@@ -169,10 +172,13 @@ export function UserStack({
         </span>
       ))}
       {rest <= 0 ? null : (
+        /* Opaque, like every disc of the stack: a translucent «+3» let the face under it
+           show through and its «+» read as a smudge. */
         <span
-          className={`${OVERLAP[size]} inline-flex items-center justify-center rounded-pill bg-ink/10 font-medium tabular-nums text-muted ring-1 ring-surface ${SIZE[size]}`}
+          className={`${OVERLAP[size]} relative inline-flex items-center justify-center overflow-hidden rounded-pill bg-surface font-medium tabular-nums text-muted ring-1 ring-surface ${SIZE[size]}`}
         >
-          +{rest}
+          <span aria-hidden className="absolute inset-0 bg-ink/10" />
+          <span className="relative">+{rest}</span>
         </span>
       )}
     </span>

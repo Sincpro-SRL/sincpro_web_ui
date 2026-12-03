@@ -1182,7 +1182,7 @@ export function EditableTable<T>({
         key={id}
         as="li"
         {...rowWiring(id, row)}
-        className={`group/row flex min-w-0 flex-col gap-1 rounded-control border-b border-line ${pad} ${
+        className={`group/row flex min-w-0 flex-col gap-1 border-b border-line ${pad} ${
           isEditing ? "bg-primary/5" : "hover:bg-ink/4"
         } ${operable ? RING : ""} ${
           operable && !isEditing
@@ -1295,7 +1295,7 @@ export function EditableTable<T>({
         key={id}
         as="li"
         {...rowWiring(id, row)}
-        className={`flex min-w-0 flex-col gap-1.5 rounded-control border-b border-line ${pad} ${
+        className={`flex min-w-0 flex-col gap-1.5 border-b border-line ${pad} ${
           isEditing ? "bg-primary/5" : band === "section" ? "bg-ground" : ""
         } ${operable ? RING : ""}`}
       >
@@ -1405,7 +1405,7 @@ export function EditableTable<T>({
           ) : (
             <table
               data-ui="table"
-              className="w-full border-separate border-spacing-0 px-1 text-left"
+              className="w-full border-separate border-spacing-0 text-left"
               /* Windowed, the table says how many rows it really has: the header, every row
                drawn or not, and the footer. */
               {...(view.on
@@ -1525,7 +1525,7 @@ export function EditableTable<T>({
                         : band === "section"
                           ? "bg-ground group-hover/row:bg-ink/6"
                           : "group-hover/row:bg-ink/4";
-                      const bandMark = `border-b border-line first:rounded-l-control last:rounded-r-control ${bandWash}`;
+                      const bandMark = `border-b border-line ${bandWash}`;
                       const control = isEditing && editable && bands?.edit !== undefined;
                       return [
                         gap,
@@ -1582,10 +1582,9 @@ export function EditableTable<T>({
                         </EditRow>,
                       ];
                     }
-                    /* The wash lives on the cells. A background on the row paints
-                   edge to edge, and `border-collapse` would ignore a radius. */
+                    /* The wash lives on the cells, like `Td`'s: the table is `border-separate`. */
                     const wash = isEditing ? "bg-primary/5" : "group-hover/row:bg-ink/4";
-                    const mark = `border-b border-line first:rounded-l-control last:rounded-r-control ${wash}`;
+                    const mark = `border-b border-line ${wash}`;
                     const set = setter(id);
                     return [
                       gap,

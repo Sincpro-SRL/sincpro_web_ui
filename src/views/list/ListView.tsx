@@ -55,6 +55,7 @@ import { ProgressBar } from "@sincpro/web-ui/primitives/value/ProgressBar";
 import { groupedColumnIds, WIDE_PRESENTS } from "@sincpro/web-ui/views/list/columns";
 import {
   groupLevelsOf,
+  pileSummaryOf,
   reportColumnsOf,
   reportRowsOf,
   sheetFromColumns,
@@ -636,6 +637,9 @@ export function ListView<T extends object>({
   /** The buckets, with their rows inside. It calls itself because the tree
    *  has N levels: a bucket draws its header and, inside, either the buckets
    *  below or the rows — never both. */
+  /* What the server summed and wrote, else what the columns add up to — the table's numbers. */
+  const withDetail = (detail: string | undefined) => (detail === undefined ? {} : { detail });
+
   function renderPiles(
     list: readonly Pile<T>[],
     nodes: (inside: readonly T[]) => ReactNode,
@@ -649,7 +653,7 @@ export function ListView<T extends object>({
             field={levelNameOf(pile.field, columns)}
             label={pile.label}
             count={pile.count}
-            {...(pile.detail === undefined ? {} : { detail: pile.detail })}
+            {...withDetail(pile.detail ?? pileSummaryOf(pile, columns, copy))}
             depth={pile.depth}
             open={open}
             {...(group?.onToggle === undefined

@@ -161,7 +161,9 @@ export function aggregateText<T>(column: DataColumn<T>, value: number): string |
   return format === undefined ? value : format(value);
 }
 
-function aggregateLabel<T>(copy: UiCopy, column: DataColumn<T>, v: number): string {
+/** A pile's or the footer's number as the table writes it: «Bs. 185.200,50», «máx 5». Exported
+ *  for the presentations without columns, so a pile says the same thing in rows and tiles. */
+export function aggregateLabel<T>(copy: UiCopy, column: DataColumn<T>, v: number): string {
   const n = v.toLocaleString(copy.locale);
   /* Raw, a sum of amounts read «78.752,9»: one decimal lost and no currency, under a
      column whose every cell says «Bs. 12.300,00». */
@@ -907,11 +909,15 @@ export function DataTable<T extends object>({
                 key={entry.id}
                 {...windowed}
                 data-ui="table.pile"
-                className="border-b border-line bg-ground"
+                /* The whole band opens the pile, not only its words: the button is what the
+                   keyboard reaches, the row is what the pointer aims at. */
+                {...(entry.toggle === undefined
+                  ? {}
+                  : { onClick: entry.toggle, className: "group/pile cursor-pointer" })}
               >
                 <td
                   colSpan={labelSpan}
-                  className="px-3 py-1.5 whitespace-nowrap"
+                  className={`px-3 py-1.5 whitespace-nowrap ${PILE_CELL}`}
                   style={indent}
                 >
                   {entry.toggle === undefined ? (
@@ -921,9 +927,12 @@ export function DataTable<T extends object>({
                   ) : (
                     <button
                       type="button"
-                      onClick={entry.toggle}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        entry.toggle?.();
+                      }}
                       aria-expanded={entry.open}
-                      className="inline-flex items-center gap-1.5 rounded-control text-meta font-medium text-ink transition-colors duration-(--duration-instant) hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
+                      className="inline-flex items-center gap-1.5 rounded-control text-meta font-medium text-ink transition-colors duration-(--duration-instant) group-hover/pile:text-primary focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
                     >
                       {head}
                     </button>
@@ -934,7 +943,7 @@ export function DataTable<T extends object>({
                   return (
                     <td
                       key={c.id}
-                      className={`px-3 py-1.5 text-meta font-semibold tabular-nums whitespace-nowrap text-ink ${
+                      className={`px-3 py-1.5 text-meta font-semibold tabular-nums whitespace-nowrap text-ink ${PILE_CELL} ${
                         c.numeric === true ? "text-right" : ""
                       }`}
                     >
@@ -942,7 +951,9 @@ export function DataTable<T extends object>({
                     </td>
                   );
                 })}
-                {firstSum < 0 || rowActions === undefined ? null : <td />}
+                {firstSum < 0 || rowActions === undefined ? null : (
+                  <td className={PILE_CELL} />
+                )}
               </tr>,
             ];
           }
@@ -950,8 +961,8 @@ export function DataTable<T extends object>({
           if (entry.kind === "more") {
             return [
               gap,
-              <tr key={entry.id} {...windowed} className="border-b border-line">
-                <td colSpan={width} className="px-3 py-1" style={indent}>
+              <tr key={entry.id} {...windowed}>
+                <td colSpan={width} className="border-b border-line px-3 py-1" style={indent}>
                   <PileFootLine foot={entry.foot} onMore={entry.more} />
                 </td>
               </tr>,
@@ -1070,19 +1081,18 @@ export function DataTable<T extends object>({
       {footer === null ? null : (
         <tfoot className="sticky bottom-0 z-10 bg-ground">
           <tr
-            className="border-t border-line-strong"
             aria-rowindex={
               view.on ? 2 + entries.length + (draft === null ? 0 : 1) : undefined
             }
           >
-            {reorder.on ? <td /> : null}
-            {selecting ? <td /> : null}
+            {reorder.on ? <td className={FOOT_CELL} /> : null}
+            {selecting ? <td className={FOOT_CELL} /> : null}
             {columns.map((c, i) => {
               const value = footer[i] ?? null;
               return (
                 <td
                   key={c.id}
-                  className={`px-3 py-1.5 text-meta font-semibold text-ink ${
+                  className={`px-3 py-1.5 text-meta font-semibold text-ink ${FOOT_CELL} ${
                     c.numeric === true ? "text-right tabular-nums" : ""
                   }`}
                 >
@@ -1100,7 +1110,7 @@ export function DataTable<T extends object>({
                 </td>
               );
             })}
-            {rowActions === undefined ? null : <td />}
+            {rowActions === undefined ? null : <td className={FOOT_CELL} />}
           </tr>
         </tfoot>
       )}
@@ -1135,4 +1145,10 @@ export function DataTable<T extends object>({
 
 /* A cell of the row being written: the table's cell, washed like an edited row. */
 const DRAFT_CELL =
-  "border-b border-line bg-primary/5 px-3 py-1 align-middle text-meta text-ink first:rounded-l-control last:rounded-r-control";
+  "border-b border-line bg-primary/5 px-3 py-1 align-middle text-meta text-ink";
+
+/* The rows that are not records draw their hairline and their band on the CELLS. The table is
+   `border-separate` (a sticky header needs it), and in that model the browser ignores a
+   border set on a `<tr>`: the piles' bands had no line under them and the footer none over it. */
+const PILE_CELL = "border-b border-line bg-ground group-hover/pile:bg-ink/5";
+const FOOT_CELL = "border-t border-line-strong";
