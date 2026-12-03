@@ -3,7 +3,9 @@
 import type { DockMoment } from "@sincpro/web-ui/components/record/dock";
 import { useSurface } from "@sincpro/web-ui/foundations/surface";
 import type { Tone } from "@sincpro/web-ui/foundations/types";
+import { Tooltip, TooltipTrigger } from "@sincpro/web-ui/primitives/overlay/Tooltip";
 import { DOT_TONE } from "@sincpro/web-ui/primitives/tag/Tag";
+import { type ReactNode, useLayoutEffect, useState } from "react";
 
 /* The mark in each tone when it is an icon; the dot is `Tag`'s own (`DOT_TONE`). */
 const INK: Record<Tone, { canvas: string; chrome: string }> = {
@@ -25,7 +27,9 @@ const INK: Record<Tone, { canvas: string; chrome: string }> = {
  * The visible part is keyed by its text: a new sentence enters with a short rise, so dirty → saved → the record's state reads as one place
  * changing, not as a pill rebuilt. The global reduced-motion rule flattens it.
  *
- * It gives way first: one row on a phone too, the sentence truncates and the buttons stay.
+ * It gives way first: one row on a phone too, the sentence truncates and the buttons stay —
+ * and, cut, it is still read whole: its text and help in a `Tooltip`, on hover and on keyboard
+ * focus (`Entero`). Nothing cut, nothing added: no tooltip, no extra Tab stop.
  */
 export function DockMessage({
   moment,
@@ -65,8 +69,9 @@ export function DockMessage({
               className={`size-(--size-icon-sm) shrink-0 ${INK[tone][surface]}`}
             />
           )}
-          <span className="flex min-w-0 flex-col leading-tight">
+          <Entero text={moment.text} detail={moment.detail}>
             <span
+              data-ui="dock.text"
               className={`truncate text-meta font-medium ${surface === "chrome" ? "text-chrome-ink" : "text-ink"}`}
             >
               {moment.text}
@@ -74,14 +79,77 @@ export function DockMessage({
             {moment.detail === undefined ? null : (
               <span
                 {...(detailId === undefined ? {} : { id: detailId })}
+                data-ui="dock.detail"
                 className={`truncate text-micro ${surface === "chrome" ? "text-chrome-muted" : "text-muted"}`}
               >
                 {moment.detail}
               </span>
             )}
-          </span>
+          </Entero>
         </span>
       )}
     </>
+  );
+}
+
+/**
+ * The sentence and its help, and — only when one of them is cut — the whole of both in a
+ * `Tooltip`. Measured after layout and again on every resize: a pill that widens shows it all
+ * and drops the tooltip; one that narrows takes it.
+ *
+ * Context: cut, the block is a button — a tooltip's trigger must take focus and have a role —
+ * that shows it on hover and on keyboard focus, and pins it on a press: the pill is cut mostly
+ * on a phone, where nothing hovers. Not cut, it is plain text: no extra Tab stop.
+ */
+function Entero({
+  text,
+  detail,
+  children,
+}: {
+  text: string;
+  detail: string | undefined;
+  children: ReactNode;
+}) {
+  // The node by state, not by a ref object: becoming a button mounts a new one, and the
+  // measuring has to follow it.
+  const [nodo, setNodo] = useState<HTMLElement | null>(null);
+  const [cortado, setCortado] = useState(false);
+  const [abierto, setAbierto] = useState(false);
+  useLayoutEffect(() => {
+    if (nodo === null) return;
+    const medir = () =>
+      setCortado(
+        [...nodo.children].some(
+          (linea) => (linea as HTMLElement).scrollWidth > (linea as HTMLElement).clientWidth,
+        ),
+      );
+    medir();
+    const observador = new ResizeObserver(medir);
+    observador.observe(nodo);
+    return () => observador.disconnect();
+  }, [nodo, text, detail]);
+  const clase = "flex min-w-0 flex-col leading-tight";
+  if (!cortado)
+    return (
+      <span ref={setNodo} data-ui="dock.sentence" className={clase}>
+        {children}
+      </span>
+    );
+  return (
+    <TooltipTrigger open={abierto} onOpenChange={setAbierto} closeOnPress={false}>
+      <button
+        ref={setNodo}
+        type="button"
+        data-ui="dock.sentence"
+        onClick={() => setAbierto((ahora) => !ahora)}
+        className={`${clase} cursor-default rounded-control text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary`}
+      >
+        {children}
+      </button>
+      <Tooltip>
+        <span className="block font-medium">{text}</span>
+        {detail === undefined ? null : <span className="mt-0.5 block">{detail}</span>}
+      </Tooltip>
+    </TooltipTrigger>
   );
 }

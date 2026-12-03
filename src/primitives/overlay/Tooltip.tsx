@@ -122,6 +122,9 @@ export function TooltipTrigger({
   delay,
   closeDelay,
   disabled = false,
+  open,
+  onOpenChange,
+  closeOnPress = true,
 }: {
   /** The control — one element that forwards `ref` and spreads native props, like every
    *  system button — then the `Tooltip`. */
@@ -130,10 +133,24 @@ export function TooltipTrigger({
   delay?: number;
   closeDelay?: number;
   disabled?: boolean;
+  /** Open by the consumer — a tooltip a press pins, for a screen with no pointer to hover —,
+   *  told every change by `onOpenChange`. Absent, React Aria decides. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  /** Pressing the control closes the tooltip (on by default): off when the press is what
+   *  opens it. */
+  closeOnPress?: boolean;
 }) {
   const [control, ...tooltip] = Children.toArray(children);
   return (
-    <AriaTooltipTrigger delay={delay} closeDelay={closeDelay} isDisabled={disabled}>
+    <AriaTooltipTrigger
+      delay={delay}
+      closeDelay={closeDelay}
+      isDisabled={disabled}
+      shouldCloseOnPress={closeOnPress}
+      {...(open === undefined ? {} : { isOpen: open })}
+      {...(onOpenChange === undefined ? {} : { onOpenChange })}
+    >
       <InTooltipTrigger.Provider value>
         {/* `Focusable` wants exactly one element; anything else is a consumer error React
             reports by itself. A disabled control is not focusable, and it has to be told so
