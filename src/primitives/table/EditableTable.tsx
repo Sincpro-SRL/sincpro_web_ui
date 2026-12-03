@@ -1525,7 +1525,7 @@ export function EditableTable<T>({
                         : band === "section"
                           ? "bg-ground group-hover/row:bg-ink/6"
                           : "group-hover/row:bg-ink/4";
-                      const bandMark = `border-b border-line first:rounded-l-control last:rounded-r-control ${bandWash}`;
+                      const bandMark = `border-b border-line ${bandWash}`;
                       const control = isEditing && editable && bands?.edit !== undefined;
                       return [
                         gap,
@@ -1582,10 +1582,9 @@ export function EditableTable<T>({
                         </EditRow>,
                       ];
                     }
-                    /* The wash lives on the cells. A background on the row paints
-                   edge to edge, and `border-collapse` would ignore a radius. */
+                    /* The wash lives on the cells, like `Td`'s: the table is `border-separate`. */
                     const wash = isEditing ? "bg-primary/5" : "group-hover/row:bg-ink/4";
-                    const mark = `border-b border-line first:rounded-l-control last:rounded-r-control ${wash}`;
+                    const mark = `border-b border-line ${wash}`;
                     const set = setter(id);
                     return [
                       gap,

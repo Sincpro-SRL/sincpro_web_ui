@@ -513,7 +513,8 @@ export function GroupHeader({
       {field === undefined ? null : (
         <span className="shrink-0 text-micro text-muted">{field}</span>
       )}
-      <span className="truncate text-micro font-medium text-ink">{label}</span>
+      {/* The value is what the band is about, written the size the table's band writes it. */}
+      <span className="truncate text-meta font-medium text-ink">{label}</span>
       {count === undefined ? null : (
         <span className="inline-flex shrink-0 items-center rounded-pill border border-line-strong bg-ink/5 px-2 py-0.5 text-micro tabular-nums text-muted">
           {count.toLocaleString(copy.locale)}
@@ -544,12 +545,13 @@ export function GroupHeader({
   );
 
   return onToggle === undefined ? (
-    <div className={box} style={indent}>
+    <div data-ui="list.pile" className={box} style={indent}>
       {content}
     </div>
   ) : (
     <button
       type="button"
+      data-ui="list.pile"
       onClick={onToggle}
       aria-expanded={open}
       style={indent}

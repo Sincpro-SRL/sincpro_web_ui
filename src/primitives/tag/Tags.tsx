@@ -414,7 +414,7 @@ function Inside({ item }: { item: TagItem }): ReactNode {
         <span aria-hidden className="-my-0.5 -ml-1.5 flex shrink-0">
           <Avatar
             name={item.label}
-            size="sm"
+            size="xs"
             {...(typeof item.avatar === "string" ? { src: item.avatar } : {})}
           />
         </span>

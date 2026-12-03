@@ -127,7 +127,7 @@ export function RecordCalendar<T>({
         {person === undefined ? null : (
           <Avatar
             name={person.name}
-            size="sm"
+            size="xs"
             {...(person.src === undefined ? {} : { src: person.src })}
           />
         )}

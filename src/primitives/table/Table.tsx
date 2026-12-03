@@ -218,14 +218,16 @@ export function Th({
   );
 }
 
-/** The wash of a row lives on the cells, not on the `<tr>`. A background on the
- *  row paints edge to edge; on the cells the ends can round and the table's
- *  padding keeps the mark off the card. */
+/** The wash of a row lives on the cells, not on the `<tr>`: the table is `border-separate`,
+ *  and the table's padding keeps the mark off the card. */
 const RowMark = createContext<{ selected: boolean; interactive: boolean; line?: string }>({
   selected: false,
   interactive: false,
 });
 
+/* Square, edge to edge: a table row is a stripe. Its cells used to round their outer corners
+   so the wash read as a pill, and the hairline under a rounded corner follows the curve — every
+   separator of every table hooked up at both ends, read-only rows included. */
 const ROW_WASH = "group-hover/row:bg-ink/4";
 const ROW_ON = "bg-primary/8";
 
@@ -312,7 +314,7 @@ export function TrDetail({
       <>
         <tr onClick={onToggle} className="group/row cursor-pointer">
           <td
-            className={`border-b border-line py-1.5 pr-0 pl-2.5 align-middle first:rounded-l-control ${rowWash({ selected, interactive: true })}`}
+            className={`border-b border-line py-1.5 pr-0 pl-2.5 align-middle ${rowWash({ selected, interactive: true })}`}
           >
             <button
               type="button"
@@ -393,7 +395,7 @@ export function Td({
   return (
     <td
       title={title}
-      className={`border-b border-line py-1.5 text-meta text-ink first:rounded-l-control last:rounded-r-control ${
+      className={`border-b border-line py-1.5 text-meta text-ink ${
         fit ? "w-0 pr-0 pl-1 align-middle" : "px-3"
       } ${
         (align ?? (numeric ? "right" : "left")) === "right" ? "text-right" : "text-left"

@@ -172,7 +172,7 @@ function ReportLine({
           {clickable ? (
             <span
               aria-hidden
-              className="pointer-events-none absolute inset-0 rounded-l-control group-hover/row:bg-primary/5"
+              className="pointer-events-none absolute inset-0 group-hover/row:bg-primary/5"
             />
           ) : null}
           <span
@@ -237,7 +237,7 @@ function ReportLine({
           {clickable ? (
             <span
               aria-hidden
-              className="pointer-events-none absolute inset-0 rounded-r-control group-hover/row:bg-primary/5"
+              className="pointer-events-none absolute inset-0 group-hover/row:bg-primary/5"
             />
           ) : null}
           {row.note === undefined ? null : (

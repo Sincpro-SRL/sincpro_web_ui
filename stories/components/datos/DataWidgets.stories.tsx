@@ -7,11 +7,13 @@ import {
   Row,
   SearchBar,
   type SearchCriteria,
+  ViewStyleProvider,
   ViewSwitcher,
 } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { FileText, LayoutGrid, List, Receipt, ShoppingCart, Table2 } from "lucide-react";
 import { useState } from "react";
+import { expect, userEvent, within } from "storybook/test";
 
 /**
  * Context: acá van las PIEZAS de una lista, cada una sola. La lista armada vive
@@ -195,6 +197,38 @@ export const Paginación: Story = {
       </Caja>
     </div>
   ),
+};
+
+/** **En el estilo moderno el rango también se edita.** La píldora no escondía nada: se toca
+ *  «1–50», se escribe cuántas filas caben y Enter. El rango se ilumina como las flechas —son
+ *  los botones de la píldora— y el campo que aparece también es una píldora. Al confirmar, el
+ *  foco vuelve al rango. */
+export const PaginaciónModerna: Story = {
+  render: () => (
+    <ViewStyleProvider value="modern">
+      <div className="flex flex-col gap-6 bg-ground p-8">
+        <Pagination
+          from={1}
+          to={50}
+          total={96}
+          pageSize={50}
+          onPageSizeChange={() => {}}
+          onNext={() => {}}
+        />
+      </div>
+    </ViewStyleProvider>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const pager = canvasElement.querySelector<HTMLElement>('[data-ui="pagination"]')!;
+    await expect(pager.dataset.look).toBe("pill");
+    await userEvent.click(canvas.getByRole("button", { name: /1–50/ }));
+    const size = canvas.getByRole("spinbutton", { name: "Filas por página" });
+    await expect(size.className).toContain("rounded-pill");
+    await userEvent.clear(size);
+    await userEvent.type(size, "80");
+    await expect(size).toHaveValue(80);
+  },
 };
 
 /** Las tres presentaciones del mismo conjunto. Van pegadas —un grupo segmentado

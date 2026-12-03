@@ -115,7 +115,7 @@ export function RowActions({
     /* The row's hairline runs under its actions too: without it the separators stopped one
        column short and the actions read as outside the table. */
     <td
-      className={`w-0 border-b border-line py-1 pr-2 pl-1 align-middle whitespace-nowrap last:rounded-r-control ${wash}`}
+      className={`w-0 border-b border-line py-1 pr-2 pl-1 align-middle whitespace-nowrap ${wash}`}
     >
       <div
         onClick={(e) => e.stopPropagation()}

@@ -62,10 +62,14 @@ function toneOf(name: string, surface: "canvas" | "chrome" = "canvas"): string {
 
 /* The text doesn't go below `micro`: two initials at 10 px can't be read, and an
    unreadable initial is a colored circle — which is exactly what we don't want.
-   What changes between sizes is the circle. */
+   What changes between sizes is the circle — and it leaves the initials room: two 12 px
+   letters filled a 20 px disc edge to edge («NF» in a table cell read as a stamp, not a face),
+   so the small one is 24 and the default 28. `xs` keeps the 20 px disc for where height is
+   fixed by something else — inside a tag, on a calendar event. */
 export const SIZE = {
-  sm: "size-5 text-micro",
-  md: "size-6 text-micro",
+  xs: "size-5 text-micro",
+  sm: "size-6 text-micro",
+  md: "size-7 text-micro",
   lg: "size-8 text-meta",
   /* The head of a contact card: the face is what the card is about. */
   xl: "size-12 text-body",
@@ -75,8 +79,9 @@ export const SIZE = {
    1px: a 2px ring of the surface color reads as a gap between people, which
    is the thing a stack is not. */
 export const OVERLAP: Record<AvatarSize, string> = {
-  sm: "-ml-1.5",
-  md: "-ml-2",
+  xs: "-ml-1.5",
+  sm: "-ml-2",
+  md: "-ml-2.5",
   lg: "-ml-2.5",
   xl: "-ml-3.5",
 };
