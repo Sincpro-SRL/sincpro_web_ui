@@ -328,3 +328,31 @@ export const NoticiaConImagenesYVideo: Story = {
     );
   },
 };
+
+/** **Abrirlo no lo cambia.** Un texto guardado como lo escribió otro editor (`<b>`, sin `<p>`)
+ *  se abre y no se toca: el campo no avisa ningún cambio — una ficha que lo tiene no pide
+ *  «Guardar» por haberla abierto. Tiptap lo reescribe a su forma (`<strong>`), pero eso no es
+ *  algo que la persona hizo. */
+export const AbrirloNoLoCambia: Story = {
+  render: function Render() {
+    const [avisos, setAvisos] = useState(0);
+    return (
+      <div className="flex max-w-xl flex-col gap-3">
+        <Field label="Descripción">
+          <RichTextInput
+            value="Un curso de <b>auditoría</b> para colegiados."
+            onChange={() => setAvisos((n) => n + 1)}
+          />
+        </Field>
+        <p data-testid="avisos">{avisos}</p>
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByRole("textbox", { name: "Descripción" }, { timeout: 8000 });
+    // Give the editor its mount and its effects: nothing the person did, nothing to tell.
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    await expect(canvas.getByTestId("avisos")).toHaveTextContent("0");
+  },
+};

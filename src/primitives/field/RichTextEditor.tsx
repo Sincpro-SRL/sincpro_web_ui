@@ -640,7 +640,10 @@ export function RichTextEditor({
     listId,
   ]);
 
-  useEffect(() => editor?.setEditable(!disabled), [editor, disabled]);
+  /* Without emitting: tiptap's `setEditable` tells an `update` by default, and on mount that
+     handed the field its own serialization of the stored HTML as if the person had typed it —
+     every record with a rich text opened asking to be saved (#99). */
+  useEffect(() => editor?.setEditable(!disabled, false), [editor, disabled]);
 
   /* One picture after another, in the order given; each goes in where the caret is when it
      arrives (or where it was dropped), so typing meanwhile is not lost. */
