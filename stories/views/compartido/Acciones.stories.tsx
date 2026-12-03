@@ -461,6 +461,72 @@ export const ElMomento: Story = {
   },
 };
 
+/* A long observation in a narrow pill: the sentence and its help are cut. */
+const OBSERVACION_LARGA =
+  "Debe presentar su título en provisión nacional legalizado y el certificado de antecedentes del colegio de origen";
+
+function MomentoLargo() {
+  return (
+    <div className="mx-auto min-h-dvh max-w-sm bg-ground">
+      <ViewStyleProvider value="modern">
+        <Record
+          identity={{ icon: Users, title: "Ana Gutiérrez", subtitle: "Matrícula 4.512" }}
+        >
+          <Record.Rail>
+            <Record.Dock
+              label="Acciones del colegiado"
+              moment={{
+                text: "Observado · portal congelado hasta que regularice su situación",
+                detail: OBSERVACION_LARGA,
+                tone: "bad",
+              }}
+              actions={[
+                {
+                  id: "lift",
+                  label: "Levantar observación",
+                  primary: true,
+                  onSelect: () => {},
+                },
+              ]}
+            />
+          </Record.Rail>
+          <Record.Paper>
+            <Field label="Correo">
+              <TextInput value="ana@colegio.bo" onChange={() => {}} />
+            </Field>
+          </Record.Paper>
+        </Record>
+      </ViewStyleProvider>
+    </div>
+  );
+}
+
+/**
+ * **La frase cortada se lee entera** (#103). En una píldora angosta la frase y su ayuda se
+ * cortan antes que los botones; entonces la frase se vuelve un botón: al pasar el puntero o
+ * llegar con el teclado un `Tooltip` dice las dos enteras, y tocarla lo deja abierto — en un
+ * celular nada «pasa por encima». Si nada se corta, nada cambia: ni tooltip ni una parada más
+ * del Tab.
+ */
+export const LaFraseCortada: Story = {
+  render: () => <MomentoLargo />,
+  play: async ({ canvasElement }) => {
+    const frase = await waitFor(() => {
+      const nodo = canvasElement.querySelector<HTMLElement>('[data-ui="dock.sentence"]');
+      if (nodo === null || nodo.tagName !== "BUTTON")
+        throw new Error("la frase aún no se cortó");
+      return nodo;
+    });
+    // A press pins it — what a phone does, where nothing hovers.
+    await userEvent.click(frase);
+    const tooltip = await waitFor(() => within(document.body).getByRole("tooltip"));
+    await expect(tooltip).toHaveTextContent(OBSERVACION_LARGA);
+    // A second press puts it away.
+    await userEvent.click(frase);
+    await waitFor(() => expect(within(document.body).queryByRole("tooltip")).toBeNull());
+  },
+};
+
 /* A sales team: the record's actions floating, and its orders as a collection whose rows are
    chosen and acted on. */
 function EquipoConPedidos() {
