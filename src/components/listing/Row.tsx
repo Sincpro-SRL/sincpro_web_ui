@@ -482,6 +482,7 @@ export function GroupHeader({
   depth = 0,
   open = true,
   onToggle,
+  pager,
 }: {
   /** By which field this pile was cut. Without it a value is ambiguous as soon
    *  as there is more than one level. */
@@ -496,6 +497,10 @@ export function GroupHeader({
   depth?: number;
   open?: boolean;
   onToggle?: () => void;
+  /** At the band's end, on an open pile paged a page at a time: «51–100 / 2.328 ‹ ›»
+   *  (`PilePager`). A button cannot hold buttons: with it, the band is a strip that holds
+   *  the folding button and the pager side by side. */
+  pager?: ReactNode;
 }) {
   const d = useDensity();
   const copy = useUiCopy();
@@ -543,6 +548,26 @@ export function GroupHeader({
       className="pointer-events-none absolute inset-x-1 inset-y-0.5 rounded-control group-hover/head:bg-ink/4"
     />
   );
+
+  if (pager !== undefined && pager !== null)
+    return (
+      <div data-ui="list.pile" className={`${box} justify-between`} style={indent}>
+        {onToggle === undefined ? (
+          <span className="flex min-w-0 items-center gap-2">{content}</span>
+        ) : (
+          <button
+            type="button"
+            onClick={onToggle}
+            aria-expanded={open}
+            className="group/head relative flex min-w-0 flex-1 items-center gap-2 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+          >
+            {mark}
+            {content}
+          </button>
+        )}
+        {pager}
+      </div>
+    );
 
   return onToggle === undefined ? (
     <div data-ui="list.pile" className={box} style={indent}>

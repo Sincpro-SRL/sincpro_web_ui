@@ -594,3 +594,91 @@ export const OrdenadaAMano: Story = {
     );
   },
 };
+
+const POR_PAGINA = 3;
+
+/**
+ * **Un grupo se recorre por páginas, como en Odoo.** Abierto, la línea del grupo dice qué filas
+ * muestra de cuántas — «1–3 / N» — y sus flechas pasan a la página anterior o siguiente en lugar
+ * de las que están (`onPage`, `Pile.from`). Abajo sigue «Ver N más», para quien bajó y quiere
+ * sumar las siguientes sin perder las que lee.
+ */
+export const UnGrupoSePagina: Story = {
+  render: function Render() {
+    const [desde, setDesde] = useState<Record<string, number>>({});
+    const [sumadas, setSumadas] = useState<Record<string, number>>({});
+    const piles: Pile<Item>[] = (["quotation", "order", "invoiced"] as const).map((stage) => {
+      const held = ITEMS.filter((d) => d.stage === stage);
+      const from = desde[stage] ?? 0;
+      const cuantas = POR_PAGINA + (sumadas[stage] ?? 0);
+      const items = held.slice(from, from + cuantas);
+      const left = held.length - from - items.length;
+      return {
+        path: [stage],
+        depth: 0,
+        field: "stage",
+        key: stage,
+        label: LABEL[stage],
+        count: held.length,
+        items,
+        piles: [],
+        from,
+        more: left > 0 ? Math.min(POR_PAGINA, left) : false,
+      };
+    });
+    return (
+      <div className="bg-ground p-8">
+        <div className="@container overflow-clip rounded-box border border-line-strong bg-surface">
+          <List<Item>
+            items={piles.flatMap((p) => p.items)}
+            keyOf={(d) => d.id}
+            group={{
+              levels: [{ field: "stage" }],
+              of: (d) => d.stage,
+              piles,
+              onPage: (pile, step) => {
+                setSumadas((now) => ({ ...now, [pile.key]: 0 }));
+                setDesde((now) => ({
+                  ...now,
+                  [pile.key]: Math.max(0, (now[pile.key] ?? 0) + step * POR_PAGINA),
+                }));
+              },
+              onMore: (pile) =>
+                setSumadas((now) => ({
+                  ...now,
+                  [pile.key]: (now[pile.key] ?? 0) + (pile.more || 0),
+                })),
+            }}
+          >
+            <List.Bar>
+              <List.Identity title="Pedidos por estado" />
+            </List.Bar>
+            <List.Table<Item> columns={COLUMNAS} />
+          </List>
+        </div>
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const pager = () => canvasElement.querySelector<HTMLElement>('[data-ui="pile.pager"]')!;
+    // The first pile that holds more than a page says which of its rows it shows: «1–3/5».
+    const total = Number(/\/\s*(\d+)/.exec(pager().textContent ?? "")?.[1]);
+    await expect(pager()).toHaveTextContent(new RegExp(`^1.3\\s*/\\s*${total}$`));
+    const enElPager = within(pager());
+    await expect(enElPager.getByRole("button", { name: "Página anterior" })).toBeDisabled();
+    await userEvent.click(enElPager.getByRole("button", { name: "Página siguiente" }));
+    // Its next page, in place of the first — and the pile still open.
+    await expect(pager()).toHaveTextContent(
+      new RegExp(`^4.${Math.min(6, total)}\\s*/\\s*${total}$`),
+    );
+    await expect(enElPager.getByRole("button", { name: "Página anterior" })).toBeEnabled();
+    // Back on the first page, «Ver más» is still under it: it adds the next rows to the ones
+    // being read, for whoever scrolled down.
+    await userEvent.click(enElPager.getByRole("button", { name: "Página anterior" }));
+    await expect(pager()).toHaveTextContent(new RegExp(`^1.3\\s*/\\s*${total}$`));
+    await expect(
+      canvas.getAllByRole("button", { name: /^Ver \d+ más/ }).length,
+    ).toBeGreaterThan(0);
+  },
+};

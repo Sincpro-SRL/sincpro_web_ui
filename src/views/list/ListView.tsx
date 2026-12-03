@@ -40,6 +40,7 @@ import {
   type Pile,
   pileFoot,
   pileIsOpen,
+  pilePage,
   pilesFoot,
   pilesOf,
 } from "@sincpro/web-ui/foundations/grouping";
@@ -49,6 +50,7 @@ import { useViewStyle } from "@sincpro/web-ui/foundations/viewStyle";
 import { Button } from "@sincpro/web-ui/primitives/button/Button";
 import { Empty, Failed, Skeleton } from "@sincpro/web-ui/primitives/notice/Notice";
 import { levelNameOf } from "@sincpro/web-ui/primitives/table/levels";
+import { PilePager } from "@sincpro/web-ui/primitives/table/PilePager";
 import { PivotTable } from "@sincpro/web-ui/primitives/table/PivotTable";
 import { ReportTable } from "@sincpro/web-ui/primitives/table/ReportTable";
 import { Metric, Metrics } from "@sincpro/web-ui/primitives/value/Metric";
@@ -674,6 +676,11 @@ export function ListView<T extends object>({
             {...(group?.onToggle === undefined
               ? {}
               : { onToggle: () => group.onToggle?.(key) })}
+            {...(() => {
+              /* Odoo's pager on the open pile's band, as the table draws it on its row. */
+              const page = open ? pilePage(pile, group?.onPage) : null;
+              return page === null ? {} : { pager: <PilePager page={page} /> };
+            })()}
           />
           {!open
             ? null

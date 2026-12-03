@@ -150,6 +150,8 @@ export {
   pileLabel,
   type PileLabelOf,
   type PileOf,
+  type PilePage,
+  pilePage,
   pilesFoot,
   pilesFrom,
   pilesOf,
