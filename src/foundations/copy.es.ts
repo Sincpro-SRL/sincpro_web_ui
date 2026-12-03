@@ -82,6 +82,7 @@ export const SPANISH_COPY: UiCopyOverride = {
     unsaved: "sin guardar",
     unsavedOne: "1 cambio sin guardar",
     unsavedMany: "{count} cambios sin guardar",
+    unsavedAny: "Cambios sin guardar",
     save: "Guardar",
     saving: "Guardando…",
     saved: "Guardado",
@@ -268,6 +269,9 @@ export const SPANISH_COPY: UiCopyOverride = {
     pileMore: "Ver {count} más",
     pileMoreOf: "Ver {count} más de {left}",
     pileShown: "Se muestran {shown} de {count}",
+    pilesMore: "Ver {count} grupos más",
+    pilesMoreOf: "Ver {count} grupos más de {left}",
+    pilesShown: "Se muestran {shown} de {count} grupos",
   },
   menu: { empty: "Nada coincide." },
   list: {
@@ -435,6 +439,7 @@ export const SPANISH_COPY: UiCopyOverride = {
   stepFlow: {
     steps: "Pasos",
     position: "Paso {index} de {total}",
+    where: "Paso {index} de {total} · {label}",
     announce: "{position}: {title}",
     done: "hecho",
     pending: "pendiente",

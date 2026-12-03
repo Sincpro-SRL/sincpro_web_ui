@@ -1,3 +1,4 @@
+import type { Tone } from "@sincpro/web-ui/foundations/types";
 import type { MenuGroup, MenuOption } from "@sincpro/web-ui/primitives/menu/Menu";
 import type { LucideIcon } from "lucide-react";
 
@@ -19,6 +20,31 @@ import type { LucideIcon } from "lucide-react";
  *  A «Más» that would hold ONE action is not drawn: that action is drawn instead. A menu
  *  of one is a click to find what could have been seen.
  * ==================================================================== */
+
+/**
+ * What the pill SAYS about the moment, before its actions — «Colegiado observado · falta el
+ * certificado», «Cambios sin guardar · se avisará al cliente al guardar», «Guardado».
+ *
+ * Context: the pill only offered buttons, and an application that wanted to say something
+ * wrote its own node in `lead`: each screen styled its message, and the pills stopped looking
+ * alike. This is the common case, drawn the same everywhere (`DockMessage`): a dot of the
+ * tone, the sentence, and under it the help that explains it. It is DATA the screen changes
+ * with its state — the record's stage, why it cannot go on, what saving will do —, not copy
+ * fixed in the component.
+ */
+export interface DockMoment {
+  /** The sentence, short: it truncates before the buttons give way. */
+  text: string;
+  /** The help under it, quieter: why, or what happens next. */
+  detail?: string;
+  /** What the moment means: `warn` something waits for you, `bad` something failed, `good`
+   *  done, `info` news. Without this, `neutral`. Never alone: the text says it too. */
+  tone?: Tone;
+  /** In place of the dot, when a mark says it faster. */
+  icon?: LucideIcon;
+  /** Something is happening right now (saving, sending): the dot breathes. */
+  busy?: boolean;
+}
 
 /** One action of a dock. */
 export interface DockAction {

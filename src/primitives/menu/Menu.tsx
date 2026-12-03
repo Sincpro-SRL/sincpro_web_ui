@@ -129,6 +129,11 @@ export interface MenuOption {
   /** It destroys or undoes — «Anular», «Eliminar»: the label and its icon in the danger tone,
    *  so it is read before it is pressed. Put such options in a group of their own, last. */
   danger?: boolean;
+  /** A real link: the row is an `<a>` — a new tab with the middle button or ⌘, the
+   *  application's router (React Aria's `RouterProvider`), «copy link». «Ver el sitio». */
+  href?: string;
+  /** With `href`, where it opens: `_blank` for another tab (`rel="noreferrer"` is added). */
+  target?: "_blank";
   /** The option opens a SUBMENU with these options instead of running. Its own `onSelect`
    *  and `checked` are ignored — a row that opens something does not also do something.
    *  Children may carry `items` too, but a third level is usually a dialog in disguise. */
@@ -156,6 +161,12 @@ export interface MenuGroup {
    * would hide what the search finds.
    */
   collapsible?: boolean;
+  /**
+   * The options in ONE row beside the label, as icon toggles: «Tema  ☀ ☾ 🖥». For a short
+   * choice of three that reads faster as marks than as three rows — the theme in an account
+   * menu. Each option needs its `icon`; its `label` names it (title and accessible name).
+   */
+  inline?: boolean;
   options: MenuOption[];
 }
 
@@ -227,6 +238,9 @@ export function Menu({
   count,
   current = false,
   layout = "list",
+  header,
+  trigger,
+  placement,
 }: {
   label: string;
   groups: readonly MenuGroup[];
@@ -278,6 +292,16 @@ export function Menu({
   /** `columns` lays the sections side by side: a big menu of an application bar, seen
    *  whole. Stacked on a phone. */
   layout?: "list" | "columns";
+  /** Above the options, not one of them: who the account menu belongs to — the avatar, the
+   *  name, the organization. Read, not pressed. */
+  header?: ReactNode;
+  /** The trigger's content in place of the icon and the label — a whole row («(AG) Ana
+   *  Gutiérrez · Admin ⌃⌄») that opens the menu. It names the button by what it shows;
+   *  `label` names the panel. */
+  trigger?: ReactNode;
+  /** Where the panel opens. Below by default (`align` picks the side); a trigger at the
+   *  bottom of the window — the account at the foot of a sidebar — opens it above. */
+  placement?: "bottom start" | "bottom end" | "top start" | "top end";
 }) {
   const copy = useUiCopy();
   const { contains } = useFilter({ sensitivity: "base" });
@@ -305,44 +329,62 @@ export function Menu({
     <MenuTrigger>
       <AriaButton
         data-ui="menu.trigger"
-        aria-label={iconOnly ? label : undefined}
+        /* A drawn trigger is named by what it shows (WCAG 2.5.3); the panel keeps `label`. */
+        aria-label={iconOnly && trigger === undefined ? label : undefined}
         {...(role === undefined ? {} : { "data-emphasis": role })}
         className={({ isPressed, isFocusVisible }) =>
-          role === undefined
-            ? menuTriggerClasses({
-                variant,
-                surface,
-                active,
-                current,
-                open: isPressed,
-                focusVisible: isFocusVisible,
-                iconOnly,
-              })
-            : `${buttonClasses(role, size, surface)} gap-1.5`
+          trigger !== undefined
+            ? `flex w-full min-w-0 cursor-default items-center gap-2 rounded-control p-1.5 text-left outline-0 transition-colors duration-(--duration-instant) ${
+                surface === "chrome"
+                  ? "hover:bg-chrome-ink/10 data-pressed:bg-chrome-ink/10"
+                  : "hover:bg-ink/6 data-pressed:bg-ink/6"
+              } ${isFocusVisible ? "outline-2 -outline-offset-2 outline-primary" : ""}`
+            : role === undefined
+              ? menuTriggerClasses({
+                  variant,
+                  surface,
+                  active,
+                  current,
+                  open: isPressed,
+                  focusVisible: isFocusVisible,
+                  iconOnly,
+                })
+              : `${buttonClasses(role, size, surface)} gap-1.5`
         }
       >
-        {/* `title` on a span: React Aria's button does not forward it. */}
-        <span className="contents" title={title ?? (iconOnly ? label : undefined)}>
-          {/* Without an icon, `iconOnly` used to draw an empty square. The chevron
+        {trigger !== undefined ? (
+          trigger
+        ) : (
+          /* `title` on a span: React Aria's button does not forward it. */
+          <span className="contents" title={title ?? (iconOnly ? label : undefined)}>
+            {/* Without an icon, `iconOnly` used to draw an empty square. The chevron
               is the honest default: it says "there is more here". */}
-          {Trigger === undefined ? (
-            iconOnly ? (
+            {Trigger === undefined ? (
+              iconOnly ? (
+                <ChevronDown className="size-(--size-icon-sm)" strokeWidth={2} aria-hidden />
+              ) : null
+            ) : (
+              <Trigger className="size-(--size-icon-sm)" strokeWidth={2} aria-hidden />
+            )}
+            {iconOnly ? null : label}
+            {iconOnly || count === undefined ? null : (
+              <Count value={count} surface={surface} />
+            )}
+            {chevron && !iconOnly ? (
               <ChevronDown className="size-(--size-icon-sm)" strokeWidth={2} aria-hidden />
-            ) : null
-          ) : (
-            <Trigger className="size-(--size-icon-sm)" strokeWidth={2} aria-hidden />
-          )}
-          {iconOnly ? null : label}
-          {iconOnly || count === undefined ? null : <Count value={count} surface={surface} />}
-          {chevron && !iconOnly ? (
-            <ChevronDown className="size-(--size-icon-sm)" strokeWidth={2} aria-hidden />
-          ) : null}
-        </span>
+            ) : null}
+          </span>
+        )}
       </AriaButton>
       <Popover
-        placement={align === "end" ? "bottom end" : "bottom start"}
+        placement={placement ?? (align === "end" ? "bottom end" : "bottom start")}
         className={layout === "columns" ? COLUMNS_WIDTH : WIDTH[width]}
       >
+        {header === undefined ? null : (
+          <div data-ui="menu.header" className="border-b border-line px-3 py-2.5">
+            {header}
+          </div>
+        )}
         {searchPlaceholder === undefined ? (
           menu
         ) : (
@@ -444,6 +486,12 @@ export function MenuList({
         id={o.id}
         textValue={o.hint === undefined ? o.label : `${o.label} ${o.hint}`}
         isDisabled={o.disabled}
+        {...(o.href === undefined || opens
+          ? {}
+          : {
+              href: o.href,
+              ...(o.target === undefined ? {} : { target: o.target, rel: "noreferrer" }),
+            })}
         data-ui="menu.item"
         className={`flex w-full cursor-default rounded-ui-option ${
           hasHints ? "items-start py-1.5" : "items-center py-1"
@@ -543,6 +591,58 @@ export function MenuList({
         const key = sectionKey(g, gi);
         const folding = folds(g);
         const open = !folding || unfolded.has(key);
+        if (g.inline === true) {
+          /* One row: the label, then each option as an icon toggle. They are still menu
+             items — the arrows walk them and Enter picks — only laid side by side. */
+          return (
+            <MenuSection
+              key={key}
+              data-ui="menu.section"
+              data-inline
+              /* A choice of one: each mark is a `menuitemradio`, and the chosen one is
+                 `aria-checked` — the tint alone told a screen reader nothing. */
+              selectionMode="single"
+              disallowEmptySelection
+              selectedKeys={g.options.filter((o) => o.checked === true).map((o) => o.id)}
+              className={`${SECTION[layout]} flex items-center gap-1 px-2 py-1`}
+            >
+              {g.label === undefined ? null : (
+                <Header className="min-w-0 flex-1 truncate text-meta text-ink">
+                  {g.label}
+                </Header>
+              )}
+              {g.options.map((o) => {
+                const Icon = o.icon;
+                return (
+                  <MenuItem
+                    key={o.id}
+                    id={o.id}
+                    textValue={o.label}
+                    aria-label={o.label}
+                    isDisabled={o.disabled}
+                    /* Picking a theme shows it at once: the menu stays to compare. */
+                    shouldCloseOnSelect={false}
+                    data-ui="menu.item"
+                    {...(o.checked === true ? { "data-checked": true } : {})}
+                    className={`flex size-(--size-control-sm) shrink-0 cursor-default items-center justify-center rounded-control outline-0 transition-colors duration-(--duration-instant) data-focused:bg-ui-option-active ${
+                      o.checked === true
+                        ? "bg-ink/8 text-ink inset-ring inset-ring-line-strong"
+                        : "text-muted"
+                    }`}
+                  >
+                    <span title={o.label} className="contents">
+                      {Icon === undefined ? (
+                        <span className="text-micro">{o.label}</span>
+                      ) : (
+                        <Icon className="size-(--size-icon-sm)" strokeWidth={2} aria-hidden />
+                      )}
+                    </span>
+                  </MenuItem>
+                );
+              })}
+            </MenuSection>
+          );
+        }
         return (
           <MenuSection key={key} data-ui="menu.section" className={SECTION[layout]}>
             {g.label === undefined ? null : folding ? (

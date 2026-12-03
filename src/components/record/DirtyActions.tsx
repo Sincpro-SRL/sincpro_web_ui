@@ -1,5 +1,6 @@
 "use client";
 
+import { DockMessage } from "@sincpro/web-ui/components/record/DockMessage";
 import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { useKeysHint, useShortcuts } from "@sincpro/web-ui/foundations/shortcut";
 import { bySurface, SurfaceProvider, useSurface } from "@sincpro/web-ui/foundations/surface";
@@ -23,6 +24,12 @@ export interface DirtyState {
   /** How many fields changed. Not drawn: it describes the Save button, «Guardar — 2 cambios
    *  sin guardar», for whoever cannot see the fields' own `Field changed` marks. */
   changes?: number;
+  /** What the floating pill says in place of «Cambios sin guardar», when the screen knows
+   *  better: «La regla tiene cambios», «Respuesta sin enviar». */
+  message?: string;
+  /** The help under it in the floating pill: what saving will do — «se avisará al cliente»,
+   *  «aplica desde el próximo mes». `blocked` takes its place while it cannot be saved. */
+  detail?: string;
 }
 
 /** Save and discard, in the rail and in place of the action buttons.
@@ -31,9 +38,10 @@ export interface DirtyState {
  *  the same rule as `FormActions`, and here it matters more: the rail is where
  *  the hand is after editing.
  *
- *  There is no «sin guardar» mark. The two buttons only exist while something changed, and
- *  each changed field already says so (`Field changed`): a third signal repeating the other
- *  two was noise beside the one action that matters. The only thing written here is what
+ *  There is no «sin guardar» mark in the rail. The two buttons only exist while something
+ *  changed, and each changed field already says so (`Field changed`): a third signal
+ *  repeating the other two was noise beside the one action that matters. The floating pill
+ *  is the exception — it says the moment, because the fields may be out of sight. The only thing written here is what
  *  the buttons cannot say — WHY it cannot be saved yet (`blocked`). The count of changes
  *  still reaches a screen reader, as the Save button's description. */
 export function DirtyActions({
@@ -43,11 +51,14 @@ export function DirtyActions({
   label,
   blocked,
   changes,
+  message,
+  detail,
   floating = false,
 }: DirtyState & {
-  /** In the floating bar (`DirtyBar`): the count is WRITTEN — the changed fields may be far
-   *  up a long form, out of sight, and their marks with them — and Discard is the quiet
-   *  ghost, so the bar reads «what is pending · undo · save» and not two equal boxes. */
+  /** In the floating pill (`DirtyBar`, `ActionDock`): what is pending is WRITTEN — the
+   *  changed fields may be far up a long form, out of sight, and their marks with them — as
+   *  the pill's sentence (`DockMessage`, `message`/`detail`), and Discard takes the soft red,
+   *  so the pill reads «what is pending · drop it · save» and not two equal boxes. */
   floating?: boolean;
 }) {
   const copy = useUiCopy();
@@ -65,6 +76,60 @@ export function DirtyActions({
     ...(blocked === undefined ? [] : [blockedId]),
     ...(counted ? [changesId] : []),
   ].join(" ");
+  if (floating) {
+    /* The pill's sentence (`DockMessage`), the same one a record's state uses: what is
+       pending, and under it why it cannot be saved yet or what saving will do. The dot is the
+       accent of a field's own «changed» mark; it turns warn while saving is not possible. */
+    const said =
+      message ??
+      (counted
+        ? fillCopy(changes === 1 ? copy.record.unsavedOne : copy.record.unsavedMany, {
+            count: changes.toLocaleString(copy.locale),
+          })
+        : copy.record.unsavedAny);
+    const help = blocked ?? detail;
+    return (
+      <>
+        <DockMessage
+          moment={{
+            text: saving ? copy.record.saving : said,
+            tone: blocked === undefined ? "accent" : "warn",
+            busy: saving,
+            ...(help === undefined || saving ? {} : { detail: help }),
+          }}
+          detailId={blockedId}
+        />
+        <Button surface={surface} onClick={onDiscard} disabled={saving} destructive>
+          {copy.record.discard}
+        </Button>
+        <Button
+          role="primary"
+          surface={surface}
+          onClick={onSave}
+          busy={saving}
+          disabled={blocked !== undefined}
+          icon={Save}
+          {...(saveHint === undefined
+            ? {}
+            : {
+                title: `${copy.record.save} (${saveHint.label})`,
+                "aria-keyshortcuts": saveHint.aria,
+              })}
+          {...(describedBy === "" ? {} : { "aria-describedby": describedBy })}
+        >
+          {label ?? copy.record.save}
+        </Button>
+        {/* The count describes Save even when the screen wrote its own sentence. */}
+        {counted ? (
+          <span id={changesId} hidden>
+            {fillCopy(changes === 1 ? copy.record.unsavedOne : copy.record.unsavedMany, {
+              count: changes.toLocaleString(copy.locale),
+            })}
+          </span>
+        ) : null}
+      </>
+    );
+  }
   return (
     <>
       {blocked === undefined ? null : (
@@ -85,26 +150,14 @@ export function DirtyActions({
           id={changesId}
           /* In the rail the changed fields are in sight and the count only describes Save;
              in the floating bar it is written. */
-          {...(floating
-            ? {
-                /* One row on a phone too: the count gives way (it truncates), never the
-                   buttons — a pill broken in two rows is a blob. */
-                className: `min-w-0 shrink! truncate px-2.5 text-meta ${bySurface(surface, "text-muted", "text-chrome-muted")}`,
-              }
-            : { hidden: true })}
+          hidden
         >
           {fillCopy(changes === 1 ? copy.record.unsavedOne : copy.record.unsavedMany, {
             count: changes.toLocaleString(copy.locale),
           })}
         </span>
       ) : null}
-      <Button
-        {...(floating ? { role: "ghost" as const } : {})}
-        surface={surface}
-        onClick={onDiscard}
-        disabled={saving}
-        icon={Undo2}
-      >
+      <Button surface={surface} onClick={onDiscard} disabled={saving} icon={Undo2}>
         {copy.record.discard}
       </Button>
       {/* Busy, not disabled, while it saves: the focus stays on it and a second press is
@@ -284,7 +337,11 @@ export function DirtyBar({
             style={PILL}
             className="pointer-events-auto flex max-w-full min-w-0 items-center gap-1 rounded-pill border border-chrome-edge bg-chrome p-1.5 shadow-float *:shrink-0"
           >
-            {dirty === undefined ? <SavedChip /> : <DirtyActions {...dirty} floating />}
+            {dirty === undefined ? (
+              <DockMessage moment={{ text: copy.record.saved, tone: "good", icon: Check }} />
+            ) : (
+              <DirtyActions {...dirty} floating />
+            )}
           </div>
         </SurfaceProvider>
       ) : null}

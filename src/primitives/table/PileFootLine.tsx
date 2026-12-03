@@ -5,20 +5,41 @@ import type { PileFoot } from "@sincpro/web-ui/foundations/grouping";
 
 /**
  * The foot of a short pile, as words: «Show 50 more of 49,950», or «Showing 500 of 49,950»
- * when there is no next page.
+ * when there is no next page — and of a short LEVEL of piles: «Show 50 more groups of 760».
  *
  * Context: the table's row and the list's line both draw it, each in its own frame (a `td`
  * with a `colSpan`, an indented line), so this is only what goes inside. The end is quiet
  * text and not a disabled button: there is nothing to press, and a control that does
  * nothing is the bug this replaced.
  */
-export function PileFootLine({ foot, onMore }: { foot: PileFoot; onMore: () => void }) {
+export function PileFootLine({
+  foot,
+  onMore,
+  of = "rows",
+}: {
+  foot: PileFoot;
+  onMore: () => void;
+  /** What the foot pages: a pile's rows (`pileFoot`) or a level's piles (`pilesFoot`). */
+  of?: "rows" | "piles";
+}) {
   const copy = useUiCopy();
   const n = (value: number) => value.toLocaleString(copy.locale);
+  const words =
+    of === "piles"
+      ? {
+          more: copy.table.pilesMore,
+          moreOf: copy.table.pilesMoreOf,
+          shown: copy.table.pilesShown,
+        }
+      : {
+          more: copy.table.pileMore,
+          moreOf: copy.table.pileMoreOf,
+          shown: copy.table.pileShown,
+        };
   if (foot.kind === "end") {
     return (
       <span className="text-meta text-muted">
-        {fillCopy(copy.table.pileShown, { shown: n(foot.shown), count: n(foot.count) })}
+        {fillCopy(words.shown, { shown: n(foot.shown), count: n(foot.count) })}
       </span>
     );
   }
@@ -29,8 +50,8 @@ export function PileFootLine({ foot, onMore }: { foot: PileFoot; onMore: () => v
       className="rounded-control text-meta text-primary transition-colors duration-(--duration-instant) hover:underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
     >
       {foot.next === undefined
-        ? fillCopy(copy.table.pileMore, { count: n(foot.left) })
-        : fillCopy(copy.table.pileMoreOf, { count: n(foot.next), left: n(foot.left) })}
+        ? fillCopy(words.more, { count: n(foot.left) })
+        : fillCopy(words.moreOf, { count: n(foot.next), left: n(foot.left) })}
     </button>
   );
 }

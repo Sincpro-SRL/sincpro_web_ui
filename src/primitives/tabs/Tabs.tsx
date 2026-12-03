@@ -3,6 +3,7 @@
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import type { Tone } from "@sincpro/web-ui/foundations/types";
 import { Count } from "@sincpro/web-ui/primitives/tag/Count";
+import { Tag } from "@sincpro/web-ui/primitives/tag/Tag";
 import type { LucideIcon } from "lucide-react";
 import {
   createContext,
@@ -89,7 +90,24 @@ export type TabItem = {
   count?: number;
   /** That something in here asks you to look. Apart from the counter: see `TabNotice`. */
   notice?: TabNotice;
+  /** A word about the tab itself, not about what is behind it: «Beta», «Nuevo». Quiet, after
+   *  the label — a counter says how many, this says what kind. */
+  badge?: string;
+  /** The tabs that belong together. Where the group changes, a hairline separates them:
+   *  «Ajustes · Verificar | Aprendizajes» — what you configure, and what you read. */
+  group?: string;
 };
+
+/**
+ * How the strip draws the open tab.
+ *
+ *  folder      the open tab sticks out of the border and covers the line: what is below is
+ *              ITS content. A record's faces, the activity's two sources.
+ *  underline   a bar under the open one, on a strip with a hairline: the SECTIONS of a page —
+ *              settings, the sub-screens of a module — where the content below is a different
+ *              screen, not the same paper. It takes `end`: the page's own action, on the right.
+ */
+export type TabsLook = "folder" | "underline";
 
 /**
  * The strip only: what each tab opens is drawn by whoever uses it (`Record`, `Activity`).
@@ -155,12 +173,18 @@ export function Tabs({
   current,
   onSelect,
   label,
+  look = "folder",
+  end,
 }: {
   tabs: readonly TabItem[];
   current: string;
   onSelect?: (id: string) => void;
   /** The strip's accessible label. Without this, «las caras del registro». */
   label?: string;
+  look?: TabsLook;
+  /** At the strip's right end, outside the tab list: the page's action («Añadir
+   *  repositorios»). It sits on the strip's line, where the eye already is. */
+  end?: ReactNode;
 }) {
   const copy = useUiCopy();
   const base = useContext(Scope);
@@ -189,21 +213,37 @@ export function Tabs({
     go(to);
   };
 
-  return (
+  const underline = look === "underline";
+  const list = (
     <div
       ref={strip}
       role="tablist"
       aria-label={label ?? copy.record.faces}
       onKeyDown={onKeyDown}
-      className="flex min-w-0 flex-wrap items-end gap-1"
+      data-ui="tabs"
+      data-look={look}
+      className={
+        underline
+          ? "flex min-w-0 flex-1 items-stretch gap-1 overflow-x-auto"
+          : "flex min-w-0 flex-wrap items-end gap-1"
+      }
     >
-      {tabs.map((a) => {
+      {tabs.map((a, at) => {
         const Icon = a.icon;
+        const before = tabs[at - 1];
+        const parted = before !== undefined && before.group !== a.group;
         /* A zero asks for nothing, so it is not drawn. That is the difference from the
            counter, where «0» is an answer. */
         const notice = a.notice?.count === 0 ? undefined : a.notice;
         const isSelected = a.id === current;
-        return (
+        return [
+          parted ? (
+            <span
+              key={`${a.id}-sep`}
+              aria-hidden
+              className="mx-1.5 my-auto h-(--size-icon-md) w-px shrink-0 bg-line-strong"
+            />
+          ) : null,
           <button
             key={a.id}
             type="button"
@@ -215,10 +255,19 @@ export function Tabs({
               ? {}
               : { id: tabIdOf(base, a.id), "aria-controls": panelIdOf(base, a.id) })}
             onClick={() => onSelect?.(a.id)}
-            className={`inline-flex shrink-0 cursor-default items-center px-3 py-2 text-meta outline-0 transition-colors duration-(--duration-instant) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary ${
-              isSelected
-                ? "-mb-px rounded-t-control border border-b-0 border-line-strong bg-surface font-medium text-ink"
-                : "border border-transparent text-muted hover:text-ink"
+            data-ui="tabs.tab"
+            className={`inline-flex shrink-0 cursor-default items-center px-3 text-meta outline-0 transition-colors duration-(--duration-instant) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary ${
+              underline
+                ? `relative py-2.5 after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-pill after:transition-colors after:duration-(--duration-instant) ${
+                    isSelected
+                      ? "font-medium text-ink after:bg-primary"
+                      : "text-muted after:bg-transparent hover:text-ink hover:after:bg-line-strong"
+                  }`
+                : `py-2 ${
+                    isSelected
+                      ? "-mb-px rounded-t-control border border-b-0 border-line-strong bg-surface font-medium text-ink"
+                      : "border border-transparent text-muted hover:text-ink"
+                  }`
             }`}
           >
             {/* The word of the notice rides on the content's `title`: a native tooltip
@@ -235,6 +284,7 @@ export function Tabs({
                 />
               )}
               {a.label}
+              {a.badge === undefined ? null : <Tag>{a.badge}</Tag>}
               {a.count === undefined ? null : (
                 <Count value={a.count} showZero current={isSelected} />
               )}
@@ -254,9 +304,22 @@ export function Tabs({
                 />
               )}
             </span>
-          </button>
-        );
+          </button>,
+        ];
       })}
+    </div>
+  );
+  if (!underline && end === undefined) return list;
+  return (
+    <div
+      /* A page's sections open the page: the strip keeps the page's side margin, so the first
+         tab lines up with the content under it and the action does not touch the edge. */
+      className={`flex min-w-0 gap-3 ${underline ? "items-center border-b border-line px-4 pt-1.5" : "items-end"}`}
+    >
+      {list}
+      {end === undefined ? null : (
+        <div className="flex shrink-0 items-center gap-2">{end}</div>
+      )}
     </div>
   );
 }

@@ -17,6 +17,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import {
   Bell,
   BookOpen,
+  Copy,
   ExternalLink,
   Images,
   KeyRound,
@@ -30,8 +31,8 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 
 /**
  * Context: **un back office sin barra arriba.** El portal de un colegio profesional: toda su
- * navegación cabe en una columna, así que la columna ES el cromo — la marca y el usuario
- * arriba, las secciones con sus pantallas y lo que espera en cada una, y la cuenta abajo.
+ * navegación cabe en una columna, así que la columna ES el cromo — la marca arriba, las
+ * secciones con sus pantallas y lo que espera en cada una, y la persona abajo: su cuenta.
  * `AppFrame` la hace tan alta como la ventana; en el teléfono la esconde y la abre, la misma,
  * como un cajón desde la barra de arriba.
  */
@@ -43,7 +44,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          "`Sidebar` va en `AppFrame sidebar` sin `menu`: marca y usuario arriba, la navegación (`NavigationTree`) en el medio con su propio scroll, y las acciones de la cuenta abajo. `search` dibuja «Buscar…  ⌘K» bajo el usuario: la paleta de la aplicación, a la vista. En el teléfono `AppFrame` la abre como un cajón desde `narrowMenu` (una `TopBar` con el nombre del producto, que dibuja el botón primero).",
+          '`Sidebar` va en `AppFrame sidebar` sin `menu`: la marca arriba, la navegación (`NavigationTree`) en el medio con su propio scroll, y la persona abajo — un botón que abre el menú de su cuenta (quién es, el tema, sus acciones, salir) con la campana al lado (`account="menu"`, por defecto). `account="list"` deja a la persona arriba y las acciones listadas abajo. `search` dibuja «Buscar…  ⌘K» bajo el usuario: la paleta de la aplicación, a la vista. En el teléfono `AppFrame` la abre como un cajón desde `narrowMenu` (una `TopBar` con el nombre del producto, que dibuja el botón primero).',
       },
     },
   },
@@ -81,16 +82,17 @@ const SECCIONES: NavItem[] = [
       { id: "tienda.pedidos", label: "Pedidos", count: 3 },
     ],
   },
-  { id: "galeria", label: "Galería", icon: Images },
+  { id: "galeria", label: "Galería", icon: Images, badge: "Nuevo" },
 ];
 
 const CUENTA: readonly SidebarAction[] = [
   { id: "clave", label: "Cambiar contraseña", icon: KeyRound },
   { id: "sitio", label: "Ver el sitio", icon: ExternalLink, href: "#sitio", external: true },
-  { id: "salir", label: "Salir", icon: LogOut },
+  { id: "codigo", label: "Copiar código de soporte CC-0042", icon: Copy, copy: "CC-0042" },
+  { id: "salir", label: "Salir", icon: LogOut, apart: true },
 ];
 
-const MARCA = { label: "Colegio de Contadores", icon: Landmark };
+const MARCA = { label: "Colegio de Contadores", icon: Landmark, badge: "Pruebas" };
 
 /* An inline crest: it paints with the tokens — the gold of the chrome and the ink around
    it — so it follows the theme and the surface, which an image with its colours baked in
@@ -122,10 +124,12 @@ function Portal({
   start = "socios.cuotas",
   surface,
   logo,
+  account = "menu",
 }: {
   start?: string;
   surface?: Surface;
   logo?: ReactElement;
+  account?: "menu" | "list";
 }) {
   const [actual, setActual] = useState(start);
   const [ultima, setUltima] = useState<string | null>(null);
@@ -135,11 +139,24 @@ function Portal({
       sidebar={
         <Sidebar
           brand={logo === undefined ? MARCA : { ...MARCA, logo }}
-          user={{ name: "Ana Gutiérrez", detail: "Tesorería" }}
+          user={{ name: "Ana Gutiérrez", detail: "Tesorería", org: "Colegio de Contadores" }}
           search={{ onSearch: () => setUltima("buscar") }}
           actions={CUENTA}
           onAction={setUltima}
-          footer={<ThemeSwitcher />}
+          account={account}
+          {...(account === "menu"
+            ? {
+                theme: true,
+                bell: (
+                  <SystrayButton
+                    icon={Bell}
+                    label="Comprobantes por revisar"
+                    count={7}
+                    tone="warn"
+                  />
+                ),
+              }
+            : { footer: <ThemeSwitcher /> })}
         >
           <NavigationTree items={SECCIONES} current={actual} onNavigate={setActual} />
         </Sidebar>
@@ -176,8 +193,9 @@ function Portal({
 
 /** **La columna es el cromo.** Tan alta como la ventana: el producto arriba a la izquierda,
  *  «Buscar…» con su atajo debajo — la paleta de la aplicación, a la vista —, las secciones con
- *  lo que espera en cada una, y la cuenta abajo, siempre a la vista aunque el mapa scrollee.
- *  Elegí «Teléfono» en la barra de tamaños para verla como cajón. */
+ *  lo que espera en cada una, y la persona abajo, siempre a la vista aunque el mapa scrollee:
+ *  un botón que abre su cuenta — quién es, el tema, sus acciones y salir —, con la campana al
+ *  lado. Elegí «Teléfono» en la barra de tamaños para verla como cajón. */
 export const ComoCromo: Story = {
   render: () => <Portal />,
   play: async ({ canvasElement }) => {
@@ -195,6 +213,39 @@ export const ComoCromo: Story = {
     await expect(canvasElement.textContent).toContain("buscar");
     await userEvent.click(canvas.getByRole("link", { name: /Comprobantes por revisar/ }));
     await expect(canvas.getByTestId("pantalla").textContent).toBe("Comprobantes por revisar");
+    /* The person at the foot is ONE button: it opens the account, upward. */
+    await expect(canvas.queryByRole("button", { name: "Salir" })).toBeNull();
+    const yo = canvas.getByRole("button", { name: /Ana Gutiérrez/ });
+    await userEvent.click(yo);
+    const page = within(canvasElement.ownerDocument.body);
+    const menu = await page.findByRole("menu");
+    const panel = menu.parentElement!;
+    // Whose account it is, above the options — read, not pressed.
+    await expect(within(panel).getByText("Colegio de Contadores")).toBeTruthy();
+    await expect(menu.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      yo.getBoundingClientRect().top + 1,
+    );
+    // The theme is one row of three marks; the chosen one says so.
+    const tema = within(menu).getAllByRole("menuitemradio", {
+      name: /^(Claro|Oscuro|Sistema)$/,
+    });
+    await expect(tema).toHaveLength(3);
+    await userEvent.click(within(menu).getByRole("menuitem", { name: "Salir" }));
+    await expect(canvasElement.textContent).toContain("salir");
+    // The bell sits beside the person.
+    await expect(
+      canvas.getByRole("button", { name: /Comprobantes por revisar/ }),
+    ).toBeTruthy();
+  },
+};
+
+/** **La cuenta en lista.** `account="list"`: la persona arriba, bajo el producto, y las
+ *  acciones de la cuenta listadas abajo — como era antes del menú. Para un producto con dos o
+ *  tres verbos que se usan a diario y conviene ver sin abrir nada. */
+export const CuentaEnLista: Story = {
+  render: () => <Portal account="list" />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("button", { name: "Salir" }));
     await expect(canvasElement.textContent).toContain("salir");
   },

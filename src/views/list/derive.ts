@@ -1,11 +1,14 @@
 import {
+  type Grouping,
   type GroupLevel,
   levelKey,
   pathKey,
   type Pile,
   pileCount,
+  pileFoot,
   pileItems,
   pileLabel,
+  pilesFoot,
 } from "@sincpro/web-ui/foundations/grouping";
 import type { UiCopy } from "@sincpro/web-ui/foundations/uiCopy";
 import {
@@ -18,7 +21,7 @@ import {
 } from "@sincpro/web-ui/primitives/table/DataTable";
 import { levelNameOf } from "@sincpro/web-ui/primitives/table/levels";
 import type { ReportColumn, ReportRow } from "@sincpro/web-ui/primitives/table/ReportTable";
-import type { SheetColumn } from "@sincpro/web-ui/primitives/table/SheetTable";
+import type { SheetColumn, SheetFoot } from "@sincpro/web-ui/primitives/table/SheetTable";
 import type { ListGroup, ListSheet, RowOf } from "@sincpro/web-ui/views/list/types";
 
 /**
@@ -83,6 +86,7 @@ export function sheetFromColumns<T extends object>(
       header: column.header,
       ...(column.numeric === true ? { numeric: true } : {}),
       ...(column.width === undefined ? {} : { width: column.width }),
+      ...(column.look === undefined ? {} : { look: column.look }),
     })),
     cell: (item, column) => {
       const declared = byId.get(column.id);
@@ -116,6 +120,8 @@ export type SheetEntry<T> = {
     total?: (column: SheetColumn, columnIndex: number) => string | number | null;
   };
   item?: T;
+  /** The «show more» of the pile above, or the «more groups» of a level — `SheetTable foot`. */
+  foot?: SheetFoot;
   /* The row number counts ROWS, not positions in the sequence: with the
      bands taking an index, numbering by position skipped —1, 2…11, 13—
      and a row number that skips is useless. */
@@ -141,6 +147,7 @@ export function sheetRowsOf<T extends object>(
   piles: readonly Pile<T>[] | null,
   isOpen: (pile: Pile<T>) => boolean,
   columns: readonly DataColumn<T>[] | undefined,
+  group?: Pick<Grouping<T>, "onMore" | "pilesCount" | "morePiles" | "onMorePiles">,
 ): SheetEntry<T>[] | null {
   if (piles === null) return null;
   const out: SheetEntry<T>[] = [];
@@ -149,7 +156,7 @@ export function sheetRowsOf<T extends object>(
   /* Flattening is recursive because the tree is. The sheet cannot receive
      the tree: it is virtualised by index, and an index is a position in a
      sequence — so the hierarchy is expressed in each band's indentation. */
-  const walk = (list: readonly Pile<T>[]) => {
+  const walk = (list: readonly Pile<T>[], parent: Pile<T> | null) => {
     for (const pile of list) {
       const open = isOpen(pile);
       out.push({
@@ -179,16 +186,40 @@ export function sheetRowsOf<T extends object>(
       });
       if (!open) continue;
       if (pile.piles.length > 0) {
-        walk(pile.piles);
+        walk(pile.piles, pile);
         continue;
       }
       for (const one of pile.items) {
         n += 1;
         out.push({ item: one, n });
       }
+      /* The table's «Ver 50 más»: without it a pile of 200 showed its first page and the
+         sheet said nothing of the rest. */
+      const rows = pileFoot(pile, group?.onMore !== undefined);
+      if (rows !== null) {
+        out.push({
+          foot: {
+            foot: rows,
+            of: "rows",
+            depth: pile.depth,
+            onMore: () => group?.onMore?.(pile),
+          },
+        });
+      }
+    }
+    const more = pilesFoot(parent, list, group);
+    if (more !== null) {
+      out.push({
+        foot: {
+          foot: more,
+          of: "piles",
+          depth: parent === null ? 0 : parent.depth + 1,
+          onMore: () => group?.onMorePiles?.(parent),
+        },
+      });
     }
   };
-  walk(piles);
+  walk(piles, null);
   return out;
 }
 

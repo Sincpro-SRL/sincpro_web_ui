@@ -63,29 +63,31 @@ export function FormSection({
     hint !== undefined ||
     actions !== undefined;
   if (settings) {
-    /* «settings»: the section is a card of rows, one under the other, a hairline between
-       them — `columns` does not apply, a row already has its two. Its help is written under
-       the title, like a field's under its label. `@container`: each row measures the card
-       to decide whether its label still fits beside the control (`grid-setting`). */
+    /* «settings»: the section is a TITLE over a card of rows, one under the other, a hairline
+       between them — `columns` does not apply, a row already has its two. The title and its
+       help sit above the card, on the ground: the card holds only what is answered, so a page
+       of five cards reads as five named blocks and not as five boxes that each start with a
+       heading. `@container`: each row measures the card to decide whether its label still
+       fits beside the control (`grid-setting`). */
     return (
       <section
         {...(indexed === undefined ? {} : { id: indexed })}
         data-ui="form.section"
-        className="@container flex min-w-0 scroll-mt-3 flex-col gap-1 rounded-ui-card border border-ui-card-border bg-ui-card px-5 py-4"
+        className="flex min-w-0 scroll-mt-3 flex-col gap-2.5"
       >
         {withHeader ? (
-          <header className="flex min-w-0 flex-wrap items-start gap-x-2.5 gap-y-1 pb-2">
+          <header className="flex min-w-0 flex-wrap items-end gap-x-2.5 gap-y-1">
             {title === undefined && hint === undefined ? null : (
               <div className="flex min-w-0 flex-col gap-0.5">
                 {/* `h2`: a card is a part of the screen under its title, not a group inside
                     another — the dense sheet's `h3` skipped a level here. In the title step,
-                    not the label's: at the same size and weight as «Usuario» the card's
+                    not the label's: at the same size and weight as «Usuario» the section's
                     name read as one more field. */}
                 {title === undefined ? null : (
                   <h2 className="min-w-0 text-title font-semibold text-ink">{title}</h2>
                 )}
                 {hint === undefined ? null : (
-                  <p className="max-w-prose text-micro text-muted">{hint}</p>
+                  <p className="max-w-prose text-meta text-muted">{hint}</p>
                 )}
               </div>
             )}
@@ -95,7 +97,10 @@ export function FormSection({
             )}
           </header>
         ) : null}
-        <div className="flex min-w-0 flex-col divide-y divide-line *:py-3.5 *:first:pt-0 *:last:pb-0">
+        <div
+          data-ui="form.card"
+          className="@container flex min-w-0 flex-col divide-y divide-line rounded-ui-card border border-ui-card-border bg-ui-card px-5 *:py-3.5"
+        >
           {children}
         </div>
       </section>

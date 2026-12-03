@@ -17,11 +17,13 @@ export {
 } from "@sincpro/web-ui/components/record/DirtyActions";
 export {
   type DockAction,
+  type DockMoment,
   dockOption,
   type DockPlan,
   dockPlan,
   moreGroups,
 } from "@sincpro/web-ui/components/record/dock";
+export { DockMessage } from "@sincpro/web-ui/components/record/DockMessage";
 export { Pager } from "@sincpro/web-ui/components/record/Pager";
 export { RecordAudit, type RecordStamp } from "@sincpro/web-ui/components/record/RecordAudit";
 export { RecordRibbon } from "@sincpro/web-ui/components/record/RecordRibbon";

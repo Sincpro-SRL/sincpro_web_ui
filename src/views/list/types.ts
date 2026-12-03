@@ -11,7 +11,12 @@ import type { DockAction } from "@sincpro/web-ui/components/record/dock";
 import type { RecordTimelineProps } from "@sincpro/web-ui/components/timeline/RecordTimeline";
 import type { ChartKind, ChartOrder } from "@sincpro/web-ui/foundations/chart";
 import type { GroupableField } from "@sincpro/web-ui/foundations/grouping";
-import type { Grouping, GroupLevel, Pile } from "@sincpro/web-ui/foundations/grouping";
+import type {
+  Grouping,
+  GroupLevel,
+  Pile,
+  PilesPaging,
+} from "@sincpro/web-ui/foundations/grouping";
 import type { Pivot, PivotKey, PivotSpec } from "@sincpro/web-ui/foundations/pivot";
 import type { OpenTarget } from "@sincpro/web-ui/foundations/types";
 import type { Surface, Tone } from "@sincpro/web-ui/foundations/types";
@@ -84,6 +89,10 @@ export type ListSet<T> = {
   /** Asks for the next page of a pile that holds fewer records than it counts
    *  (`pile.items.length < pile.count`) — present when whoever keeps the data can. */
   more?: (pile: Pile<T>) => void;
+  /** How the levels of piles page, when the first one was counted over the whole set: hand
+   *  it to `pilesFoot(parent, piles, pilesPaging)` after the last pile of each level and
+   *  draw `PileFootLine of="piles"` — the «Ver 50 grupos más» the built-in faces draw. */
+  pilesPaging?: PilesPaging<T>;
   selection?: { has: (id: string) => boolean; toggle: (id: string) => void };
   /** What a press on a record does in THIS list: choose it, look at it or open it, as the
    *  list decided (`onChoose`, `rowClick`). Call this from the body of a card or a marker. */

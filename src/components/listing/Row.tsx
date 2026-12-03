@@ -564,15 +564,19 @@ export function GroupHeader({
 }
 
 /** Under a short pile: «Ver 50 más de 49.950», or «Se muestran 500 de 49.950» when there is
- *  no next page. Indented like the pile's rows. */
+ *  no next page — and after a short level of piles, «Ver 50 grupos más». Indented like the
+ *  pile's rows. */
 export function GroupMore({
   foot,
   depth = 0,
   onMore,
+  of = "rows",
 }: {
   foot: PileFoot;
   depth?: number;
   onMore: () => void;
+  /** What it pages: the rows of a pile, or the piles of a level («Ver 50 grupos más»). */
+  of?: "rows" | "piles";
 }) {
   const d = useDensity();
   return (
@@ -582,7 +586,7 @@ export function GroupMore({
         depth === 0 ? undefined : { paddingLeft: `calc(var(--spacing-indent) * ${depth})` }
       }
     >
-      <PileFootLine foot={foot} onMore={onMore} />
+      <PileFootLine foot={foot} onMore={onMore} of={of} />
     </div>
   );
 }

@@ -74,9 +74,10 @@ test("a top bar outside a frame with a sidebar draws no button that opens nothin
   assert.doesNotMatch(html, ABRIR);
 });
 
-test("the sidebar: brand and user on top, the map in the middle, the account at the bottom", () => {
+test("account='list': brand and user on top, the map in the middle, the account at the bottom", () => {
   const html = es(
     <Sidebar
+      account="list"
       brand={{ label: "Colegio de Contadores", icon: Landmark }}
       user={{ name: "Ana Gutiérrez", detail: "Tesorería" }}
       actions={[
@@ -95,6 +96,27 @@ test("the sidebar: brand and user on top, the map in the middle, the account at 
   /* A link that opens another tab says so to whoever cannot see the icon. */
   assert.match(html, /<a href="\/"[^>]*target="_blank"[^>]*rel="noreferrer"/);
   assert.match(html, /se abre en otra pestaña/);
+});
+
+test("by default the person sits at the foot, one button that opens the account, the bell beside", () => {
+  const html = es(
+    <Sidebar
+      brand={{ label: "Colegio de Contadores", icon: Landmark }}
+      user={{ name: "Ana Gutiérrez", detail: "Tesorería" }}
+      actions={[{ id: "clave", label: "Cambiar contraseña", icon: KeyRound }]}
+      bell={<button type="button">campana</button>}
+    >
+      <nav>mapa</nav>
+    </Sidebar>,
+  );
+  const at = (text: string) => html.indexOf(text);
+  assert.ok(at("Colegio de Contadores") < at("mapa"));
+  assert.ok(at("mapa") < at("Ana Gutiérrez"));
+  assert.ok(at("Ana Gutiérrez") < at("campana"));
+  assert.doesNotMatch(html, /data-ui="sidebar\.user"/);
+  /* The verbs wait in the menu: not drawn until it opens. */
+  assert.doesNotMatch(html, /Cambiar contraseña/);
+  assert.match(html, /data-ui="sidebar\.me"[\s\S]*aria-haspopup="true"/);
 });
 
 test("a drop zone that takes several files asks for them in the plural", () => {

@@ -80,6 +80,7 @@ test("on the server the platform is unknown: the entry draws no shortcut rather 
 test("the sidebar draws «Buscar…» under the product and the user, before the navigation", () => {
   const html = es(
     <Sidebar
+      account="list"
       brand={{ label: "Colegio" }}
       user={{ name: "Ana" }}
       search={{ onSearch: () => {}, label: "Buscar socios…" }}

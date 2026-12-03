@@ -150,8 +150,10 @@ export {
   pileLabel,
   type PileLabelOf,
   type PileOf,
+  pilesFoot,
   pilesFrom,
   pilesOf,
+  type PilesPaging,
 } from "@sincpro/web-ui/foundations/grouping";
 /* THE PIVOT — the same split: the vocabulary here, the grid in `primitives`.
    That margins come from the base and that a hole is not a zero are rules

@@ -6,6 +6,7 @@ import { useSurface } from "@sincpro/web-ui/foundations/surface";
 import type { Surface } from "@sincpro/web-ui/foundations/types";
 import { focusRing, tv } from "@sincpro/web-ui/foundations/variants";
 import { Count } from "@sincpro/web-ui/primitives/tag/Count";
+import { Tag } from "@sincpro/web-ui/primitives/tag/Tag";
 import { ChevronRight, type LucideIcon } from "lucide-react";
 import { type CSSProperties, type ReactNode, useMemo } from "react";
 import {
@@ -67,6 +68,9 @@ export interface NavItem {
   /** What is waiting there: drafts, overdue, to approve. Zero is not drawn — a «0» beside
    *  every quiet screen is a column of noise the eye has to read to learn nothing. */
   count?: number;
+  /** A word about the place itself, not about what waits there: «Gratis en beta», «Configurar».
+   *  Quiet, at the end of the row; a `count` says how many, this says what kind. */
+  badge?: string;
   children?: readonly NavItem[];
 }
 
@@ -223,6 +227,9 @@ export function NavigationTree({
                 >
                   {item.label}
                 </span>
+                {item.badge === undefined ? null : (
+                  <Tag surface={surface === "chrome" ? "chrome" : "canvas"}>{item.badge}</Tag>
+                )}
                 {item.count === undefined ? null : (
                   <Count value={item.count} current={isCurrent} />
                 )}
