@@ -22,7 +22,7 @@ test("the pill says the record's state before its actions, in the same look ever
   const out = renderToStaticMarkup(
     <ActionDock
       actions={ACTIONS}
-      status={{
+      moment={{
         text: "Member under review",
         detail: "The certificate is missing",
         tone: "warn",
@@ -40,7 +40,7 @@ test("while dirty the pill keeps its sentence: unsaved changes · Discard · Sav
   const out = renderToStaticMarkup(
     <ActionDock
       actions={ACTIONS}
-      status={{ text: "Member under review" }}
+      moment={{ text: "Member under review" }}
       dirty={{ onSave: noop, onDiscard: noop, detail: "The member will be notified" }}
     />,
   );
@@ -78,7 +78,7 @@ test("a screen's own words replace the default, and «blocked» explains in plac
 
 test("«Guardado» takes the sentence's place for a moment, in good", () => {
   const out = renderToStaticMarkup(
-    <ActionDock actions={ACTIONS} status={{ text: "Member under review" }} saved />,
+    <ActionDock actions={ACTIONS} moment={{ text: "Member under review" }} saved />,
   );
   assert.equal(message(out), "good");
   assert.match(out, />Saved</);

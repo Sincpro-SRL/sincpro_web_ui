@@ -32,7 +32,7 @@ import type { LucideIcon } from "lucide-react";
  * with its state — the record's stage, why it cannot go on, what saving will do —, not copy
  * fixed in the component.
  */
-export interface DockStatus {
+export interface DockMoment {
   /** The sentence, short: it truncates before the buttons give way. */
   text: string;
   /** The help under it, quieter: why, or what happens next. */

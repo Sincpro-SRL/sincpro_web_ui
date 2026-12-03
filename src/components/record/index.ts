@@ -17,10 +17,10 @@ export {
 } from "@sincpro/web-ui/components/record/DirtyActions";
 export {
   type DockAction,
+  type DockMoment,
   dockOption,
   type DockPlan,
   dockPlan,
-  type DockStatus,
   moreGroups,
 } from "@sincpro/web-ui/components/record/dock";
 export { DockMessage } from "@sincpro/web-ui/components/record/DockMessage";

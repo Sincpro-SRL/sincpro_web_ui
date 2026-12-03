@@ -439,6 +439,7 @@ export const SPANISH_COPY: UiCopyOverride = {
   stepFlow: {
     steps: "Pasos",
     position: "Paso {index} de {total}",
+    where: "Paso {index} de {total} · {label}",
     announce: "{position}: {title}",
     done: "hecho",
     pending: "pendiente",

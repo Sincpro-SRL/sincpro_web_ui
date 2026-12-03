@@ -7,10 +7,10 @@ import {
 } from "@sincpro/web-ui/components/record/DirtyActions";
 import {
   type DockAction,
+  type DockMoment,
   dockOption,
   dockPlan,
   dockShortcuts,
-  type DockStatus,
   moreGroups,
 } from "@sincpro/web-ui/components/record/dock";
 import { DockMessage } from "@sincpro/web-ui/components/record/DockMessage";
@@ -42,7 +42,7 @@ import { createContext, type CSSProperties, type ReactNode, type Ref, use } from
  *
  *  What it holds is DECIDED from the actions (see `dockPlan`): the primary, gold and last;
  *  `visible` secondary ones; the rest in «Más ⋯», sub-actions as submenus, the destructive
- *  ones apart. Before them, what the moment is (`status`: «Colegiado observado · falta el
+ *  ones apart. Before them, what the moment is (`moment`: «Colegiado observado · falta el
  *  certificado»). While there are changes it holds «Cambios sin guardar · Descartar · Guardar»
  *  instead — the same precedence as the rail: with unsaved changes the only thing to do is
  *  keep or drop them —, «Guardado» for a moment after, and the state again.
@@ -79,7 +79,7 @@ export interface ActionDockProps {
   /** The toolbar's accessible name: «Acciones de la factura». */
   label?: string;
   /** What the pill says before its actions — «3 elegidas ✕» over a list's chosen rows. Drawn
-   *  on the pill's band: write it with `useSurface()` colours. For a sentence, `status`. */
+   *  on the pill's band: write it with `useSurface()` colours. For a sentence, `moment`. */
   lead?: ReactNode;
   /**
    * What the moment is, said before the actions and the same on every screen: «Colegiado
@@ -87,7 +87,7 @@ export interface ActionDockProps {
    * there are changes the pill says those instead (`DirtyState.message`/`detail`), then
    * «Guardado» for a moment, and then this again — one place that changes, with a short rise.
    */
-  status?: DockStatus;
+  moment?: DockMoment;
 }
 
 const PILL = { "--ui-button-radius": "var(--radius-pill)" } as CSSProperties;
@@ -139,9 +139,9 @@ function Bare({
   dirty,
   saved,
   label,
-  status,
+  moment,
 }: Required<Pick<ActionDockProps, "actions" | "visible">> &
-  Pick<ActionDockProps, "dirty" | "saved" | "label" | "status">) {
+  Pick<ActionDockProps, "dirty" | "saved" | "label" | "moment">) {
   const copy = useUiCopy();
   const surface = useSurface();
   const platform = useKeyboardPlatform();
@@ -163,7 +163,7 @@ function Bare({
       data-ui="dock.bare"
       className="flex min-w-0 shrink-0 items-center gap-1.5"
     >
-      <DockMessage status={status} />
+      <DockMessage moment={moment} />
       {plan.primary === undefined ? null : (
         <DockButton action={plan.primary} role="primary" size="sm" surface={tone} />
       )}
@@ -213,10 +213,10 @@ function Pill({
   look,
   label,
   lead,
-  status,
+  moment,
 }: Required<Pick<ActionDockProps, "actions" | "visible">> & {
   look: "chrome" | "canvas";
-} & Pick<ActionDockProps, "dirty" | "saved" | "label" | "lead" | "status">) {
+} & Pick<ActionDockProps, "dirty" | "saved" | "label" | "lead" | "moment">) {
   const copy = useUiCopy();
   const platform = useKeyboardPlatform();
   const label_ = (keys: string) => keysLabel(keys, platform);
@@ -235,16 +235,26 @@ function Pill({
             : "border border-line bg-surface"
         }`}
       >
+        {/* ONE live region for the pill, mounted with it and outside the branch that swaps:
+            a region inserted together with its words is not reliably read. What is pending is
+            not announced on every keystroke — Save carries the count as its description. */}
+        <span role="status" className="sr-only">
+          {dirty !== undefined
+            ? ""
+            : saved === true
+              ? copy.record.saved
+              : (moment?.text ?? "")}
+        </span>
         {dirty !== undefined ? (
           <DirtyActions {...dirty} floating />
         ) : (
           <>
             {/* «Guardado» takes the sentence's place for a moment, then the state again. */}
             <DockMessage
-              status={
+              moment={
                 saved === true
                   ? { text: copy.record.saved, tone: "good", icon: Check }
-                  : status
+                  : moment
               }
             />
             {lead}
@@ -294,7 +304,7 @@ export function ActionDock({
   look = "chrome",
   label,
   lead,
-  status,
+  moment,
 }: ActionDockProps) {
   /* The combinations run while the dock is on screen; while there are changes Save answers
      Mod+S itself. */
@@ -307,7 +317,7 @@ export function ActionDock({
         {...(dirty === undefined ? {} : { dirty })}
         {...(saved === undefined ? {} : { saved })}
         {...(label === undefined ? {} : { label })}
-        {...(status === undefined ? {} : { status })}
+        {...(moment === undefined ? {} : { moment })}
       />
     ) : (
       <Pill
@@ -315,7 +325,7 @@ export function ActionDock({
         visible={visible}
         look={look}
         {...(lead === undefined ? {} : { lead })}
-        {...(status === undefined ? {} : { status })}
+        {...(moment === undefined ? {} : { moment })}
         {...(dirty === undefined ? {} : { dirty })}
         {...(saved === undefined ? {} : { saved })}
         {...(label === undefined ? {} : { label })}

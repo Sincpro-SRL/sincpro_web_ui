@@ -91,7 +91,7 @@ export function DirtyActions({
     return (
       <>
         <DockMessage
-          status={{
+          moment={{
             text: saving ? copy.record.saving : said,
             tone: blocked === undefined ? "accent" : "warn",
             busy: saving,
@@ -115,10 +115,18 @@ export function DirtyActions({
                 title: `${copy.record.save} (${saveHint.label})`,
                 "aria-keyshortcuts": saveHint.aria,
               })}
-          {...(blocked === undefined ? {} : { "aria-describedby": blockedId })}
+          {...(describedBy === "" ? {} : { "aria-describedby": describedBy })}
         >
           {label ?? copy.record.save}
         </Button>
+        {/* The count describes Save even when the screen wrote its own sentence. */}
+        {counted ? (
+          <span id={changesId} hidden>
+            {fillCopy(changes === 1 ? copy.record.unsavedOne : copy.record.unsavedMany, {
+              count: changes.toLocaleString(copy.locale),
+            })}
+          </span>
+        ) : null}
       </>
     );
   }
@@ -330,10 +338,7 @@ export function DirtyBar({
             className="pointer-events-auto flex max-w-full min-w-0 items-center gap-1 rounded-pill border border-chrome-edge bg-chrome p-1.5 shadow-float *:shrink-0"
           >
             {dirty === undefined ? (
-              <DockMessage
-                status={{ text: copy.record.saved, tone: "good", icon: Check }}
-                live={false}
-              />
+              <DockMessage moment={{ text: copy.record.saved, tone: "good", icon: Check }} />
             ) : (
               <DirtyActions {...dirty} floating />
             )}

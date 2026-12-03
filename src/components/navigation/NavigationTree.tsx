@@ -6,6 +6,7 @@ import { useSurface } from "@sincpro/web-ui/foundations/surface";
 import type { Surface } from "@sincpro/web-ui/foundations/types";
 import { focusRing, tv } from "@sincpro/web-ui/foundations/variants";
 import { Count } from "@sincpro/web-ui/primitives/tag/Count";
+import { Tag } from "@sincpro/web-ui/primitives/tag/Tag";
 import { ChevronRight, type LucideIcon } from "lucide-react";
 import { type CSSProperties, type ReactNode, useMemo } from "react";
 import {
@@ -227,15 +228,7 @@ export function NavigationTree({
                   {item.label}
                 </span>
                 {item.badge === undefined ? null : (
-                  <span
-                    className={`shrink-0 rounded-ui-tag px-1.5 text-micro ${
-                      surface === "chrome"
-                        ? "bg-chrome-ink/10 text-chrome-muted"
-                        : "bg-ink/6 text-muted"
-                    }`}
-                  >
-                    {item.badge}
-                  </span>
+                  <Tag surface={surface === "chrome" ? "chrome" : "canvas"}>{item.badge}</Tag>
                 )}
                 {item.count === undefined ? null : (
                   <Count value={item.count} current={isCurrent} />

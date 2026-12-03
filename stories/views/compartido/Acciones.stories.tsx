@@ -357,7 +357,7 @@ function Colegiado() {
             />
             <Record.Dock
               label="Acciones del colegiado"
-              status={
+              moment={
                 observado
                   ? {
                       text: "Colegiado observado",
@@ -398,7 +398,7 @@ function Colegiado() {
 }
 
 /**
- * **La píldora dice el momento** (#96). Antes de las acciones, dónde está el registro y por
+ * **La píldora dice el momento** (#96, `moment`). Antes de las acciones, dónde está el registro y por
  * qué — «Colegiado observado · falta el certificado» —, con el mismo aspecto en todas las
  * pantallas: un punto de su tono, la frase y la ayuda debajo. Con cambios dice «Cambios sin
  * guardar» y lo que hará guardar («se le avisará por correo»); si no se puede guardar, explica
@@ -411,27 +411,52 @@ export const ElMomento: Story = {
     const canvas = within(canvasElement);
     const pill = () => canvas.getByRole("toolbar", { name: "Acciones del colegiado" });
     await waitFor(() =>
-      expect(within(pill()).getByText("Colegiado observado")).toBeVisible(),
+      expect(
+        within(pill()).getByText("Colegiado observado", {
+          ignore: "[hidden], [role=status], script, style",
+        }),
+      ).toBeVisible(),
     );
     const correo = canvas.getByRole("textbox", { name: "Correo" });
     await userEvent.clear(correo);
     await userEvent.type(correo, "ana");
-    await waitFor(() => expect(canvas.getByText("Cambios sin guardar")).toBeVisible());
+    await waitFor(() =>
+      expect(
+        canvas.getByText("Cambios sin guardar", {
+          ignore: "[hidden], [role=status], script, style",
+        }),
+      ).toBeVisible(),
+    );
     await expect(canvas.getByText("Escribí un correo válido")).toBeVisible();
     await expect(canvas.getByRole("button", { name: /Guardar/ })).toBeDisabled();
     await userEvent.type(correo, "@colegio.bo");
     await expect(canvas.getByText("Se le avisará al colegiado por correo")).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: /Guardar/ }));
-    await waitFor(() => expect(within(pill()).getByText("Guardado")).toBeVisible());
+    await waitFor(() =>
+      expect(
+        within(pill()).getByText("Guardado", {
+          ignore: "[hidden], [role=status], script, style",
+        }),
+      ).toBeVisible(),
+    );
     await waitFor(
-      () => expect(within(pill()).getByText("Colegiado observado")).toBeVisible(),
+      () =>
+        expect(
+          within(pill()).getByText("Colegiado observado", {
+            ignore: "[hidden], [role=status], script, style",
+          }),
+        ).toBeVisible(),
       {
         timeout: 4000,
       },
     );
     await userEvent.click(canvas.getByRole("button", { name: "Levantar observación" }));
     await waitFor(() =>
-      expect(within(pill()).getByText("Colegiado habilitado")).toBeVisible(),
+      expect(
+        within(pill()).getByText("Colegiado habilitado", {
+          ignore: "[hidden], [role=status], script, style",
+        }),
+      ).toBeVisible(),
     );
   },
 };

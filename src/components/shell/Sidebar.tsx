@@ -11,6 +11,7 @@ import { SurfaceProvider, useSurface } from "@sincpro/web-ui/foundations/surface
 import { useTheme } from "@sincpro/web-ui/foundations/theme";
 import type { Surface } from "@sincpro/web-ui/foundations/types";
 import { Menu, type MenuGroup, type MenuOption } from "@sincpro/web-ui/primitives/menu/Menu";
+import { Tag } from "@sincpro/web-ui/primitives/tag/Tag";
 import { Avatar } from "@sincpro/web-ui/primitives/value/Person";
 import { ChevronsUpDown, type LucideIcon, Monitor, Moon, Sun } from "lucide-react";
 import type { ReactNode } from "react";
@@ -99,7 +100,8 @@ export type SidebarProps = {
   account?: "menu" | "list";
   /** The theme (system / light / dark) as one row of the account menu. */
   theme?: boolean;
-  /** Beside the person at the bottom: the notifications (`SystrayButton`, `Notifications`). */
+  /** Beside the person — at the foot with `account="menu"`, beside the name on top with
+   *  `"list"`: the notifications (`SystrayButton`, `Notifications`). */
   bell?: ReactNode;
   /** «Buscar…  ⌘K» under the product and the user: the application's palette, made visible.
    *  `onSearch` opens it; the palette keeps listening for its own key. */
@@ -127,6 +129,8 @@ const SKIN = {
     mark: "text-primary",
     line: "border-line",
     row: "text-ink hover:bg-ink/6 focus-visible:outline-primary",
+    /* «Salir» in the danger tone: the word is what warns, the colour helps. */
+    danger: "text-danger hover:bg-danger/10 focus-visible:outline-primary",
   },
   chrome: {
     root: "bg-chrome",
@@ -135,6 +139,7 @@ const SKIN = {
     mark: "text-chrome-link",
     line: "border-chrome-ink/12",
     row: "text-chrome-ink hover:bg-chrome-ink/10 focus-visible:outline-chrome-link",
+    danger: "text-chrome-bad hover:bg-chrome-bad/10 focus-visible:outline-chrome-link",
   },
 } as const;
 
@@ -143,7 +148,15 @@ type Skin = (typeof SKIN)[Surface];
 const ROW =
   "flex h-(--size-control-sm) w-full min-w-0 cursor-pointer items-center gap-2 rounded-control px-2 text-meta no-underline transition-colors duration-(--duration-instant) focus-visible:outline-2 focus-visible:-outline-offset-2";
 
-function Brand({ brand, skin }: { brand: NonNullable<SidebarProps["brand"]>; skin: Skin }) {
+function Brand({
+  brand,
+  skin,
+  surface,
+}: {
+  brand: NonNullable<SidebarProps["brand"]>;
+  skin: Skin;
+  surface: "canvas" | "chrome";
+}) {
   const Icon = brand.icon;
   return (
     <div data-ui="sidebar.brand" className="flex min-w-0 items-center gap-2 px-4 pt-4 pb-2">
@@ -161,13 +174,7 @@ function Brand({ brand, skin }: { brand: NonNullable<SidebarProps["brand"]>; ski
       <span className={`min-w-0 truncate text-lead font-semibold ${skin.ink}`}>
         {brand.label}
       </span>
-      {brand.badge === undefined ? null : (
-        <span
-          className={`shrink-0 rounded-ui-tag border px-1.5 text-micro font-medium ${skin.line} ${skin.muted}`}
-        >
-          {brand.badge}
-        </span>
-      )}
+      {brand.badge === undefined ? null : <Tag surface={surface}>{brand.badge}</Tag>}
     </div>
   );
 }
@@ -190,6 +197,13 @@ function User({ user, skin }: { user: NonNullable<SidebarProps["user"]>; skin: S
   );
 }
 
+/** What choosing an account action does, in the list and in the menu alike: copy what it
+ *  carries, then report it. */
+function run(action: SidebarAction, onAction: ((id: string) => void) | undefined) {
+  if (action.copy !== undefined) void navigator.clipboard?.writeText(action.copy);
+  onAction?.(action.id);
+}
+
 function Action({
   action,
   skin,
@@ -202,11 +216,12 @@ function Action({
   const copy = useUiCopy();
   const drawer = useSidebarDrawer();
   const Icon = action.icon;
+  const row = `${ROW} ${action.danger === true ? skin.danger : skin.row}`;
   const content = (
     <>
       {Icon === undefined ? null : (
         <Icon
-          className={`size-(--size-icon-md) shrink-0 ${skin.muted}`}
+          className={`size-(--size-icon-md) shrink-0 ${action.danger === true ? "" : skin.muted}`}
           strokeWidth={2}
           aria-hidden
         />
@@ -218,7 +233,7 @@ function Action({
     return (
       <a
         href={action.href}
-        className={`${ROW} ${skin.row}`}
+        className={row}
         {...(action.external === true ? { target: "_blank", rel: "noreferrer" } : {})}
       >
         {content}
@@ -231,9 +246,9 @@ function Action({
   return (
     <button
       type="button"
-      className={`${ROW} ${skin.row}`}
+      className={row}
       onClick={() => {
-        onAction?.(action.id);
+        run(action, onAction);
         drawer?.close();
       }}
     >
@@ -257,6 +272,7 @@ function Who({
       <Avatar
         name={user.name}
         size="md"
+        decorative
         {...(user.avatar === undefined ? {} : { src: user.avatar })}
       />
       <span className="flex min-w-0 flex-1 flex-col leading-tight">
@@ -297,14 +313,19 @@ function Account({
     ...(action.icon === undefined ? {} : { icon: action.icon }),
     ...(action.apart === true ? { divider: true } : {}),
     ...(action.danger === true ? { danger: true } : {}),
+    /* A link stays a link: the row is an `<a>` (new tab, the router, «copy link»). */
+    ...(action.href === undefined
+      ? {}
+      : {
+          href: action.href,
+          ...(action.external === true ? { target: "_blank" as const } : {}),
+        }),
+    ...(action.href === undefined || action.external !== true
+      ? {}
+      : { hint: copy.field.newTab }),
     onSelect: () => {
-      if (action.copy !== undefined) void navigator.clipboard?.writeText(action.copy);
-      if (action.href !== undefined) {
-        if (action.external === true) window.open(action.href, "_blank", "noreferrer");
-        else window.location.assign(action.href);
-        return;
-      }
-      onAction?.(action.id);
+      if (action.href !== undefined) return;
+      run(action, onAction);
       drawer?.close();
     },
   });
@@ -336,7 +357,7 @@ function Account({
     <div data-ui="sidebar.me" className="flex min-w-0 items-center gap-1">
       <div className="min-w-0 flex-1">
         <Menu
-          label={`${copy.shell.account} · ${user.name}`}
+          label={copy.shell.account}
           groups={groups}
           surface={surface === "chrome" ? "chrome" : "canvas"}
           placement="top start"
@@ -382,9 +403,11 @@ export function Sidebar({
   const copy = useUiCopy();
   const sup = useSurface(surface);
   const skin = SKIN[sup];
-  /* The person goes to the foot as a menu only when there is a person: an application with
-     verbs and no user keeps them listed. */
-  const asMenu = account === "menu" && user !== undefined;
+  /* The person goes to the foot as a menu only when there is a person AND something to put
+     in it: verbs and no user stay listed, and a person with nothing to choose stays a name —
+     a button that opens «nothing matches» is a door to an empty room. */
+  const asMenu =
+    account === "menu" && user !== undefined && ((actions?.length ?? 0) > 0 || theme);
   const head = brand !== undefined || (user !== undefined && !asMenu) || search !== undefined;
   const foot =
     asMenu || (actions !== undefined && actions.length > 0) || footer !== undefined;
@@ -397,8 +420,21 @@ export function Sidebar({
       >
         {head ? (
           <div className={`shrink-0 border-b pb-2 ${skin.line}`}>
-            {brand === undefined ? null : <Brand brand={brand} skin={skin} />}
-            {user === undefined || asMenu ? null : <User user={user} skin={skin} />}
+            {brand === undefined ? null : (
+              <Brand
+                brand={brand}
+                skin={skin}
+                surface={sup === "chrome" ? "chrome" : "canvas"}
+              />
+            )}
+            {user === undefined || asMenu ? null : (
+              <div className="flex min-w-0 items-center pr-2">
+                <div className="min-w-0 flex-1">
+                  <User user={user} skin={skin} />
+                </div>
+                {bell}
+              </div>
+            )}
             {search === undefined ? null : (
               <div data-ui="sidebar.search" className="px-2 pt-2">
                 <SearchEntry {...search} />
@@ -433,7 +469,12 @@ export function Sidebar({
             ) : actions === undefined || actions.length === 0 ? null : (
               <ul aria-label={copy.shell.account} className="flex flex-col gap-px">
                 {actions.map((action) => (
-                  <li key={action.id}>
+                  <li
+                    key={action.id}
+                    {...(action.apart === true
+                      ? { className: `mt-1 border-t pt-1 ${skin.line}` }
+                      : {})}
+                  >
                     <Action
                       action={action}
                       skin={skin}

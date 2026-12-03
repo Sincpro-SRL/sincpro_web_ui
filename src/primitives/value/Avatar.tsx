@@ -95,8 +95,12 @@ export function Avatar({
   /** The photo, if there is one. Without it the initials go, which is the normal
    *  case here. */
   src,
+  decorative = false,
 }: {
   name: string;
+  /** The name is written beside it (a person row, an account button): the photo then says
+   *  nothing a screen reader has not heard, and naming it twice is noise. */
+  decorative?: boolean;
   size?: AvatarSize;
   src?: string;
 }) {
@@ -114,7 +118,11 @@ export function Avatar({
         <span aria-hidden className="invisible">
           {initials(name)}
         </span>
-        <img src={src} alt={name} className="absolute inset-0 size-full object-cover" />
+        <img
+          src={src}
+          alt={decorative ? "" : name}
+          className="absolute inset-0 size-full object-cover"
+        />
       </span>
     );
   }

@@ -1,9 +1,19 @@
-import { Callout, Field, Select, StepFlow, TextInput } from "@sincpro/web-ui";
+import {
+  Button,
+  Callout,
+  ChatThread,
+  Field,
+  Select,
+  SetupCard,
+  StepFlow,
+  TextInput,
+} from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type ReactNode, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { BANKS } from "../../support/erp-forms";
+import { INVOICE_CHANNEL } from "../../support/erp-settings";
 
 /**
  * Context: **una operación en varios pasos, de una sentada.** Un paso a la vista, «Atrás» y
@@ -159,5 +169,32 @@ export const Terminando: Story = {
     await expect(canvas.getByRole("button", { name: "Atrás" })).toBeDisabled();
     await expect(canvas.queryByRole("button", { name: /Subir el archivo/ })).toBeNull();
     await expect(canvas.getByText("Procesando…")).toBeInTheDocument();
+  },
+};
+
+/** **Encender algo, con el resultado a la vista** (`SetupCard`). No es un paso a paso: no hay
+ *  nada que llenar, solo algo que empezar. A la izquierda por qué y la única acción; a la
+ *  derecha cómo se verá una vez encendido. Angosto, la vista previa va debajo. */
+export const EncenderAlgo: Story = {
+  render: () => (
+    <SetupCard
+      step={{ index: 1, total: 2, label: "Conectar Impuestos Nacionales" }}
+      title="Facturá sin salir de la venta."
+      action={<Button role="primary">Conectar con Impuestos</Button>}
+      preview={<ChatThread messages={INVOICE_CHANNEL} label="Canal #facturacion" />}
+      caption="Cuando Impuestos observa una factura, el asistente deja lista la corrección."
+    >
+      <p>
+        Cada venta confirmada se factura sola, y la factura le llega al cliente por correo.
+      </p>
+    </SetupCard>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const card = canvas.getByRole("region", { name: "Facturá sin salir de la venta." });
+    await expect(
+      within(card).getByText("Paso 1 de 2 · Conectar Impuestos Nacionales"),
+    ).toBeVisible();
+    await expect(within(card).getAllByRole("button")).toHaveLength(1);
   },
 };

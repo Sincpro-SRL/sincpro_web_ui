@@ -103,7 +103,8 @@ export function Tag({
   );
 }
 
-const DOT_TONE: Record<Tone, { canvas: string; chrome: string }> = {
+/** The dot in each tone — shared with the dock's sentence, so a tone has one dot. */
+export const DOT_TONE: Record<Tone, { canvas: string; chrome: string }> = {
   neutral: { canvas: "bg-muted", chrome: "bg-chrome-muted" },
   info: { canvas: "bg-info", chrome: "bg-chrome-link" },
   good: { canvas: "bg-good", chrome: "bg-chrome-good" },

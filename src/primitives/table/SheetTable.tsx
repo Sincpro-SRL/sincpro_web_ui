@@ -259,6 +259,9 @@ export function SheetTable({
      each cell is how you end up with spreadsheets whose arrows sometimes move
      and sometimes scroll. */
   function onKey(e: KeyboardEvent<HTMLDivElement>) {
+    /* A key on a button inside the grid — a band's toggle, a «Ver más» — is that button's:
+       Enter, Space and Tab belong to it, not to the active cell. */
+    if (e.target instanceof HTMLButtonElement) return;
     if (active === null) return;
     const { r, c } = active;
 

@@ -226,7 +226,9 @@ export const ComoCromo: Story = {
       yo.getBoundingClientRect().top + 1,
     );
     // The theme is one row of three marks; the chosen one says so.
-    const tema = within(menu).getAllByRole("menuitem", { name: /^(Claro|Oscuro|Sistema)$/ });
+    const tema = within(menu).getAllByRole("menuitemradio", {
+      name: /^(Claro|Oscuro|Sistema)$/,
+    });
     await expect(tema).toHaveLength(3);
     await userEvent.click(within(menu).getByRole("menuitem", { name: "Salir" }));
     await expect(canvasElement.textContent).toContain("salir");

@@ -56,6 +56,34 @@ export const Roles: Story = {
   ),
 };
 
+/** **Lo que se pierde.** `destructive` en un botón tranquilo (`secondary` o `ghost`): rojo
+ *  suave, para que «Descartar» se lea antes de tocarlo sin ser un segundo botón lleno al lado
+ *  de «Guardar». No es un quinto rol — el peso sigue siendo el del rol; `danger` sigue siendo
+ *  lo sólido que no se deshace. */
+export const LoQueSePierde: Story = {
+  args: { children: "" },
+  render: (args) => (
+    <>
+      <OnCanvas>
+        <Button {...args} destructive>
+          Descartar
+        </Button>
+        <Button {...args} role="primary">
+          Guardar
+        </Button>
+      </OnCanvas>
+      <OnChrome>
+        <Button {...args} destructive>
+          Descartar
+        </Button>
+        <Button {...args} role="primary">
+          Guardar
+        </Button>
+      </OnChrome>
+    </>
+  ),
+};
+
 /** La misma barra sobre el cromo.
  *
  *  Acá se ve por qué `surface` existe: «fantasma» sobre el lienzo usa el azul

@@ -7,6 +7,7 @@ import {
   FormSection,
   FormStyleProvider,
   NavigationTree,
+  Page,
   Record,
   Select,
   SetupCard,
@@ -192,32 +193,40 @@ function Settings_() {
           {section === "empresa" ? (
             <Company />
           ) : section === "factura" ? (
-            <SetupCard
-              step={{ index: 1, total: 2, label: "Conectar Impuestos Nacionales" }}
-              title="Facturá sin salir de la venta."
-              action={
-                <Button role="primary" icon={FileCheck2} onClick={() => setLast("conectar")}>
-                  Conectar con Impuestos
-                </Button>
-              }
-              preview={<ChatThread messages={INVOICE_CHANNEL} label="Canal #facturacion" />}
-              caption="Cuando Impuestos observa una factura, el asistente encuentra la causa y deja lista la corrección para que la apruebes."
-            >
-              <p>
-                Cada venta confirmada se factura sola con el código de control de Impuestos, y
-                la factura le llega al cliente por correo.
-              </p>
-              <p>
-                Lo que Impuestos observe aparece en el canal de facturación, con la corrección
-                preparada. Nada se envía sin tu aprobación.
-              </p>
-            </SetupCard>
+            <Page>
+              <SetupCard
+                step={{ index: 1, total: 2, label: "Conectar Impuestos Nacionales" }}
+                title="Facturá sin salir de la venta."
+                action={
+                  <Button
+                    role="primary"
+                    icon={FileCheck2}
+                    onClick={() => setLast("conectar")}
+                  >
+                    Conectar con Impuestos
+                  </Button>
+                }
+                preview={<ChatThread messages={INVOICE_CHANNEL} label="Canal #facturacion" />}
+                caption="Cuando Impuestos observa una factura, el asistente encuentra la causa y deja lista la corrección para que la apruebes."
+              >
+                <p>
+                  Cada venta confirmada se factura sola con el código de control de Impuestos,
+                  y la factura le llega al cliente por correo.
+                </p>
+                <p>
+                  Lo que Impuestos observe aparece en el canal de facturación, con la
+                  corrección preparada. Nada se envía sin tu aprobación.
+                </p>
+              </SetupCard>
+            </Page>
           ) : (
-            <Empty
-              title="Todavía no hay actividad"
-              sentence="Los cambios a los ajustes aparecen aquí, con quién los hizo y cuándo."
-              icon={History}
-            />
+            <Page>
+              <Empty
+                title="Todavía no hay actividad"
+                sentence="Los cambios a los ajustes aparecen aquí, con quién los hizo y cuándo."
+                icon={History}
+              />
+            </Page>
           )}
         </TabsPanel>
       </TabsScope>
@@ -242,12 +251,24 @@ export const ConfiguracionDeLaEmpresa: Story = {
     await expect(canvas.getByRole("heading", { name: "La empresa" })).toBeVisible();
     const nit = canvas.getByRole("textbox", { name: /NIT/ });
     await userEvent.type(nit, "1");
-    await waitFor(() => expect(canvas.getByText("1 cambio sin guardar")).toBeVisible());
+    await waitFor(() =>
+      expect(
+        canvas.getByText("1 cambio sin guardar", {
+          ignore: "[hidden], [role=status], script, style",
+        }),
+      ).toBeVisible(),
+    );
     await expect(
       canvas.getByText("Cambiar el NIT vuelve a registrar la empresa en Impuestos"),
     ).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: /Descartar/ }));
-    await waitFor(() => expect(canvas.queryByText("1 cambio sin guardar")).toBeNull());
+    await waitFor(() =>
+      expect(
+        canvas.queryByText("1 cambio sin guardar", {
+          ignore: "[hidden], [role=status], script, style",
+        }),
+      ).toBeNull(),
+    );
     // The electronic invoice: the reason, one action, the channel as it will be.
     await userEvent.click(canvas.getByRole("tab", { name: /Factura electrónica/ }));
     const setup = canvas.getByRole("region", { name: "Facturá sin salir de la venta." });

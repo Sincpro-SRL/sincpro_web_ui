@@ -129,6 +129,11 @@ export interface MenuOption {
   /** It destroys or undoes — «Anular», «Eliminar»: the label and its icon in the danger tone,
    *  so it is read before it is pressed. Put such options in a group of their own, last. */
   danger?: boolean;
+  /** A real link: the row is an `<a>` — a new tab with the middle button or ⌘, the
+   *  application's router (React Aria's `RouterProvider`), «copy link». «Ver el sitio». */
+  href?: string;
+  /** With `href`, where it opens: `_blank` for another tab (`rel="noreferrer"` is added). */
+  target?: "_blank";
   /** The option opens a SUBMENU with these options instead of running. Its own `onSelect`
    *  and `checked` are ignored — a row that opens something does not also do something.
    *  Children may carry `items` too, but a third level is usually a dialog in disguise. */
@@ -481,6 +486,12 @@ export function MenuList({
         id={o.id}
         textValue={o.hint === undefined ? o.label : `${o.label} ${o.hint}`}
         isDisabled={o.disabled}
+        {...(o.href === undefined || opens
+          ? {}
+          : {
+              href: o.href,
+              ...(o.target === undefined ? {} : { target: o.target, rel: "noreferrer" }),
+            })}
         data-ui="menu.item"
         className={`flex w-full cursor-default rounded-ui-option ${
           hasHints ? "items-start py-1.5" : "items-center py-1"
@@ -588,6 +599,11 @@ export function MenuList({
               key={key}
               data-ui="menu.section"
               data-inline
+              /* A choice of one: each mark is a `menuitemradio`, and the chosen one is
+                 `aria-checked` — the tint alone told a screen reader nothing. */
+              selectionMode="single"
+              disallowEmptySelection
+              selectedKeys={g.options.filter((o) => o.checked === true).map((o) => o.id)}
               className={`${SECTION[layout]} flex items-center gap-1 px-2 py-1`}
             >
               {g.label === undefined ? null : (

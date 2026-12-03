@@ -1,6 +1,21 @@
-import { Menu } from "@sincpro/web-ui";
+import { Avatar, Menu } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Copy, Mail, MoreHorizontal, Plus, Printer, Truck } from "lucide-react";
+import {
+  ChevronsUpDown,
+  Copy,
+  ExternalLink,
+  LogOut,
+  Mail,
+  Monitor,
+  Moon,
+  MoreHorizontal,
+  Plus,
+  Printer,
+  Sun,
+  Truck,
+} from "lucide-react";
+import { useState } from "react";
+import { expect, userEvent, within } from "storybook/test";
 
 import { OnCanvas, OnChrome } from "../../support/surface";
 
@@ -215,4 +230,97 @@ export const Submenus: Story = {
       </span>
     </OnCanvas>
   ),
+};
+
+/** **Una cuenta.** `trigger` dibuja el botón entero (la persona), `header` dice de quién es el
+ *  menú sin ser una opción, un grupo `inline` pone el tema en una fila de marcas — cada una es
+ *  un `menuitemradio` y la elegida está `aria-checked` —, `href` deja un enlace como enlace y
+ *  `placement="top start"` lo abre hacia arriba, como al pie de una barra lateral. */
+export const UnaCuenta: Story = {
+  args: { label: "", groups: [] },
+  render: function Render() {
+    const [tema, setTema] = useState("system");
+    return (
+      <OnCanvas>
+        <div className="mt-80 w-60">
+          <Menu
+            label="Mi cuenta"
+            placement="top start"
+            header={
+              <span className="text-meta font-medium text-ink">
+                Ana Gutiérrez · Tesorería
+              </span>
+            }
+            trigger={
+              <>
+                <Avatar name="Ana Gutiérrez" size="md" decorative />
+                <span className="min-w-0 flex-1 truncate text-meta text-ink">
+                  Ana Gutiérrez
+                </span>
+                <ChevronsUpDown className="size-(--size-icon-sm) text-muted" aria-hidden />
+              </>
+            }
+            groups={[
+              {
+                label: "Tema",
+                inline: true,
+                options: [
+                  {
+                    id: "light",
+                    label: "Claro",
+                    icon: Sun,
+                    checked: tema === "light",
+                    onSelect: () => setTema("light"),
+                  },
+                  {
+                    id: "dark",
+                    label: "Oscuro",
+                    icon: Moon,
+                    checked: tema === "dark",
+                    onSelect: () => setTema("dark"),
+                  },
+                  {
+                    id: "system",
+                    label: "Sistema",
+                    icon: Monitor,
+                    checked: tema === "system",
+                    onSelect: () => setTema("system"),
+                  },
+                ],
+              },
+              {
+                options: [
+                  {
+                    id: "sitio",
+                    label: "Ver el sitio",
+                    icon: ExternalLink,
+                    href: "#sitio",
+                    target: "_blank",
+                  },
+                  { id: "salir", label: "Salir", icon: LogOut, danger: true, divider: true },
+                ],
+              },
+            ]}
+          />
+        </div>
+      </OnCanvas>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: /Ana Gutiérrez/ }));
+    const page = within(canvasElement.ownerDocument.body);
+    const menu = await page.findByRole("menu");
+    await expect(
+      within(menu).getByRole("menuitemradio", { name: "Sistema" }),
+    ).toHaveAttribute("aria-checked", "true");
+    await userEvent.click(within(menu).getByRole("menuitemradio", { name: "Oscuro" }));
+    await expect(within(menu).getByRole("menuitemradio", { name: "Oscuro" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    // A link stays a link.
+    const sitio = within(menu).getByRole("menuitem", { name: /Ver el sitio/ });
+    await expect(sitio.tagName).toBe("A");
+  },
 };

@@ -653,6 +653,8 @@ export type UiCopy = {
     steps: string;
     /** Over the step's title: «Step 2 of 3». */
     position: string;
+    /** A `SetupCard`'s step with its name: «Step 1 of 2 · Connect Slack». */
+    where: string;
     /** Read by the live region on every move: `{position}` is the line above, `{title}`
      *  the step's. */
     announce: string;
@@ -1720,6 +1722,7 @@ export const ENGLISH_COPY: UiCopy = {
   stepFlow: {
     steps: "Steps",
     position: "Step {index} of {total}",
+    where: "Step {index} of {total} · {label}",
     announce: "{position}: {title}",
     done: "done",
     pending: "to do",

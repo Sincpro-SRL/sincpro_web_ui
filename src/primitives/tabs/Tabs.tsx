@@ -3,6 +3,7 @@
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import type { Tone } from "@sincpro/web-ui/foundations/types";
 import { Count } from "@sincpro/web-ui/primitives/tag/Count";
+import { Tag } from "@sincpro/web-ui/primitives/tag/Tag";
 import type { LucideIcon } from "lucide-react";
 import {
   createContext,
@@ -283,11 +284,7 @@ export function Tabs({
                 />
               )}
               {a.label}
-              {a.badge === undefined ? null : (
-                <span className="rounded-ui-tag bg-ink/6 px-1.5 text-micro font-medium text-muted">
-                  {a.badge}
-                </span>
-              )}
+              {a.badge === undefined ? null : <Tag>{a.badge}</Tag>}
               {a.count === undefined ? null : (
                 <Count value={a.count} showZero current={isSelected} />
               )}
@@ -317,7 +314,7 @@ export function Tabs({
     <div
       /* A page's sections open the page: the strip keeps the page's side margin, so the first
          tab lines up with the content under it and the action does not touch the edge. */
-      className={`flex min-w-0 items-center gap-3 ${underline ? "border-b border-line px-4 pt-1.5" : ""}`}
+      className={`flex min-w-0 gap-3 ${underline ? "items-center border-b border-line px-4 pt-1.5" : "items-end"}`}
     >
       {list}
       {end === undefined ? null : (
