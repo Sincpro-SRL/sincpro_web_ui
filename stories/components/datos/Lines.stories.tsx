@@ -149,6 +149,94 @@ export const EnLinea: Story = {
   },
 };
 
+/** Several lines at once, as «Agregar varios…» makes them: one per product chosen. */
+function severalOf(products: readonly string[]): InvoiceLine[] {
+  return products.map((product) => ({ ...blankLine(), product, unitPrice: 10 }));
+}
+
+/**
+ * **Agregar varios.** Además de «Agregar una línea», otra forma de agregar (`moreAdds`): elegir
+ * varios productos de una vez y que llegue una línea por cada uno. Va en la fila de agregar,
+ * al lado de una sección y una nota, más callada que agregar una línea; con el editor, al lado
+ * del botón. En una factura publicada no está.
+ */
+export const AgregarVarios: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const rows = () => canvasElement.querySelectorAll("tbody tr[data-row-id]").length;
+    const before = rows();
+    await userEvent.click(canvas.getByRole("button", { name: "Agregar varios…" }));
+    await expect(rows()).toBe(before + 2);
+    await expect(canvas.getAllByText("Tornillo 3/8").length).toBeGreaterThan(0);
+  },
+  render: function Render() {
+    const state = useLines(DRAFT_LINES);
+    const several = () => {
+      for (const line of severalOf(["Tornillo 3/8", "Tuerca 3/8"])) state.onAdd(line);
+    };
+    return (
+      <Sheet>
+        <LineItems
+          {...state}
+          columns={lineColumns({ productInCell: true })}
+          getLineId={(l) => l.id}
+          lineLabel={(l) => l.product || "línea nueva"}
+          newLine={blankLine}
+          adding="inline"
+          moreAdds={[{ label: "Agregar varios…", onAdd: several }]}
+          editor={lineEditor}
+          isValid={lineIsValid}
+          context={CONTEXT}
+        />
+      </Sheet>
+    );
+  },
+};
+
+/** The props a story of «Agregar varios» passes, but its mode. */
+const severalProps = {
+  columns: lineColumns({}),
+  getLineId: (l: InvoiceLine) => l.id,
+  newLine: blankLine,
+  moreAdds: [{ label: "Agregar varios…", onAdd: () => undefined }],
+  editor: lineEditor,
+  isValid: lineIsValid,
+  context: CONTEXT,
+};
+
+/** With the dialog, «Agregar varios…» sits beside the add button. */
+export const AgregarVariosConElEditor: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole("button", { name: "Agregar varios…" })).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Agregar una línea" })).toBeVisible();
+  },
+  render: function Render() {
+    const state = useLines(DRAFT_LINES);
+    return (
+      <Sheet>
+        <LineItems {...state} {...severalProps} adding="editor" />
+      </Sheet>
+    );
+  },
+};
+
+/** Published, there is no way to add — «Agregar varios…» neither. */
+export const AgregarVariosPublicada: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.queryByRole("button", { name: "Agregar varios…" })).toBeNull();
+  },
+  render: function Render() {
+    const state = useLines(DRAFT_LINES);
+    return (
+      <Sheet>
+        <LineItems {...state} {...severalProps} mode="read" />
+      </Sheet>
+    );
+  },
+};
+
 /**
  * **Publicada.** La misma factura cuando ya no puede cambiar: sin agregar, sin editar, sin
  * quitar — sólo las líneas y el total.

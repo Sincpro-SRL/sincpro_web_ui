@@ -99,7 +99,7 @@ export type {
   Tone,
 } from "@sincpro/web-ui/foundations/types";
 /** The system's Spanish, for whoever wants to install it whole. */
-export { SPANISH_COPY } from "@sincpro/web-ui/foundations/copy.es";
+export { SPANISH_COPY, SPANISH_COPY_TU } from "@sincpro/web-ui/foundations/copy.es";
 /* THE SLOTS — how an archetype is written as a TREE. It lives here and not inside
    one because all of them speak it: while it was hidden in
    `Record.tsx`, being a tree was a privilege of records. */

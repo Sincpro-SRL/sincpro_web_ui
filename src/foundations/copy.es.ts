@@ -1,3 +1,4 @@
+import { mergeCopyOver } from "@sincpro/web-ui/foundations/copyStore";
 import type { UiCopyOverride } from "@sincpro/web-ui/foundations/uiCopy";
 
 /* ==================================================================== *
@@ -892,3 +893,58 @@ export const SPANISH_COPY: UiCopyOverride = {
     signature: "Firma",
   },
 };
+
+/**
+ * The same Spanish, in tú — what most of the region writes (Bolivia, Perú, México, Colombia…);
+ * `SPANISH_COPY` is in vos, as Argentina and Uruguay write. An application chooses once, with
+ * the framework's and the composer's tables in the same voice: three voices on one screen read
+ * as three authors.
+ *
+ * Only what is said TO the person changes — «Elegí» / «Elige», «podés» / «puedes» —; every other
+ * word is the vos table's. A new sentence that tells the person to do something goes in both.
+ */
+export const SPANISH_COPY_TU: UiCopyOverride = mergeCopyOver(SPANISH_COPY, {
+  field: {
+    drop: "Suelta un archivo acá, o elige uno.",
+    dropMany: "Suelta archivos acá, o elígelos.",
+    tryAnother: "Prueba con otro",
+  },
+  search: { typeValue: "escribe el valor", askAttribute: "elige un atributo" },
+  activity: { messagePlaceholder: "Escribe un mensaje…" },
+  richText: {
+    badLink: "Escribe una web (empresa.bo), un correo o un teléfono.",
+    badVideo: "Pega el enlace de un video de {providers}.",
+  },
+  editable: { reorderHint: "Arrástrala, o Alt + ↑ / ↓" },
+  picker: { placeholder: "elige uno…", refine: "— afina el filtro" },
+  chart: { pieNegative: "Una torta no puede mostrar valores negativos: prueba con barras." },
+  board: { moveHint: "Arrástrala, o Alt + ← / → para pasarla a otra etapa" },
+  kiosk: { start: "Toca para empezar" },
+  timeline: {
+    moveHint:
+      "Arrástrala para moverla, su borde derecho para estirarla; Alt + flechas con el teclado",
+  },
+  attachments: {
+    emptyAdd: "Todavía no hay archivos adjuntos. Suéltalos acá o elígelos.",
+    add: "Suelta más archivos acá o elígelos.",
+  },
+  fieldPath: {
+    failedHint:
+      "Prueba de nuevo en un momento, o copia el error para quien mantiene el modelo.",
+  },
+  preview: {
+    unsupported: "No hay vista previa para este tipo de archivo. Igual lo puedes descargar.",
+    officeSentence: "Se ve mejor en su programa. Ábrelo o descárgalo.",
+  },
+  chat: {
+    empty: "Todavía no hay mensajes. Escribe el primero.",
+    placeholder: "Escribe un mensaje… Enter lo envía, Shift+Enter hace otro renglón",
+  },
+  assist: { noneChosen: "Elige al menos un cambio." },
+  media: {
+    dropImage: "Suelta una imagen acá, pégala o elígela.",
+    notImage: "El archivo no es una imagen. Elige un PNG, JPG o WebP.",
+    cropHelp: "Arrastra la imagen o muévela con las flechas; + y − acercan y alejan.",
+    signatureHelp: "Firma con el mouse o con el dedo sobre la línea.",
+  },
+});
