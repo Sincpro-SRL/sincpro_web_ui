@@ -193,6 +193,41 @@ export const AgregarVarios: Story = {
   },
 };
 
+/**
+ * With the search in use (more than eight lines), what «Agregar varios…» adds is SHOWN: the
+ * search is cleared first, as adding a line, a section or a note does — a line added out of sight
+ * reads as a press that did nothing.
+ */
+export const AgregarVariosConLaBusqueda: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.type(canvas.getByRole("searchbox"), "zzz-nada");
+    await userEvent.click(canvas.getByRole("button", { name: "Agregar varios…" }));
+    await expect((await canvas.findAllByText("Tornillo 3/8"))[0]).toBeVisible();
+  },
+  render: function Render() {
+    const state = useLines(MANY_LINES);
+    const several = () => {
+      for (const line of severalOf(["Tornillo 3/8", "Tuerca 3/8"])) state.onAdd(line);
+    };
+    return (
+      <Sheet>
+        <LineItems
+          {...state}
+          columns={lineColumns({ productInCell: true })}
+          getLineId={(l) => l.id}
+          newLine={blankLine}
+          adding="inline"
+          moreAdds={[{ label: "Agregar varios…", onAdd: several }]}
+          editor={lineEditor}
+          isValid={lineIsValid}
+          context={CONTEXT}
+        />
+      </Sheet>
+    );
+  },
+};
+
 /** The props a story of «Agregar varios» passes, but its mode. */
 const severalProps = {
   columns: lineColumns({}),
