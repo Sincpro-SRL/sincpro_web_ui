@@ -84,6 +84,8 @@ the tokens once — fonts, theme and Tailwind come with it:
 import { Field, installCopy, SPANISH_COPY, TextInput } from "@sincpro/web-ui";
 
 installCopy(SPANISH_COPY); // optional: the interface in Spanish — once, where the app starts
+// SPANISH_COPY is written in vos («Elegí»); SPANISH_COPY_TU in tú («Elige»). Choose one, the
+// same voice as the framework's and the composer's tables.
 
 export function CompanyName({
   value,

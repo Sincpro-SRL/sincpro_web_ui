@@ -164,6 +164,12 @@ export type LineItemColumn<T> = Pick<
     subtotal?: (lines: readonly T[]) => ReactNode;
   };
 
+/** Another way to add lines, beside «Agregar una línea»: its words, and what starts it. */
+export type LineAdd = {
+  label: string;
+  onAdd: () => void;
+};
+
 /** Which lines are sections or notes, and how their text is read and written. See
  *  «Sections and notes» in the file's header. */
 export type LineStructure<T> = {
@@ -203,6 +209,13 @@ export type LineItemsProps<T> = {
   /** The blank line «Agregar una línea» starts from. Required for adding. It carries its
    *  local key from here — `{ key: crypto.randomUUID(), … }` — since it has no server id. */
   newLine?: () => T;
+  /**
+   * Other ways to add, beside «Agregar una línea» and quieter than it: several at once («Agregar
+   * varios…», one line per record chosen), from a catalog. Each starts its own flow; the lines it
+   * makes arrive in `lines` as any other. In place they sit in the table's add row, beside a
+   * section and a note; with the dialog, beside the add button. None in `read`.
+   */
+  moreAdds?: readonly LineAdd[];
   /** A line was removed. It is gone at once; the notice offers to undo it. */
   onRemove?: (id: string) => void;
   /** Put a removed line back where it was. Without it the notice has no «Deshacer». */
@@ -291,6 +304,7 @@ export function LineItems<T>({
   onChange,
   onAdd,
   newLine,
+  moreAdds,
   onRemove,
   onRestore,
   editor,
@@ -472,6 +486,9 @@ export function LineItems<T>({
             : [{ label: copy.lines.addNote, onAdd: () => addInline(structure.newNote) }]),
         ];
   const inPlace = inline || bandAdds.length > 0;
+  /* The other ways to add: in the table's add row in place, beside the button otherwise. */
+  const others: readonly LineAdd[] = read ? [] : (moreAdds ?? []);
+  const tableAdds: EditAdd[] = inline ? [...bandAdds, ...others] : bandAdds;
 
   const bands: EditBands<T> | undefined =
     structure === undefined
@@ -606,9 +623,16 @@ export function LineItems<T>({
   /* In place, «add» is the table's own row under the grid: where the line will appear. */
   const addButton =
     canAdd && !inline ? (
-      <Button role="secondary" size="sm" icon={Plus} onClick={add} data-line-add="">
-        {copy.lines.add}
-      </Button>
+      <span className="flex items-center gap-2">
+        {others.map((other) => (
+          <Button key={other.label} role="ghost" size="sm" onClick={other.onAdd}>
+            {other.label}
+          </Button>
+        ))}
+        <Button role="secondary" size="sm" icon={Plus} onClick={add} data-line-add="">
+          {copy.lines.add}
+        </Button>
+      </span>
     ) : null;
 
   const count =
@@ -686,7 +710,7 @@ export function LineItems<T>({
               }
               layout={layout}
               {...(inline ? { onAdd: () => addInline(), addLabel: copy.lines.add } : {})}
-              {...(bandAdds.length === 0 ? {} : { adds: bandAdds })}
+              {...(tableAdds.length === 0 ? {} : { adds: tableAdds })}
               {...(bands === undefined ? {} : { bands })}
               {...(flag === undefined ? {} : { flag })}
               {...(cellState === undefined ? {} : { cellState })}
