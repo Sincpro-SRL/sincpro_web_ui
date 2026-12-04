@@ -486,8 +486,19 @@ export function LineItems<T>({
             : [{ label: copy.lines.addNote, onAdd: () => addInline(structure.newNote) }]),
         ];
   const inPlace = inline || bandAdds.length > 0;
-  /* The other ways to add: in the table's add row in place, beside the button otherwise. */
-  const others: readonly LineAdd[] = read ? [] : (moreAdds ?? []);
+  /* The other ways to add: in the table's add row in place, beside the button otherwise. Each
+     clears the search first, as adding a line does — what it adds would land out of sight —, and
+     answers nothing: its lines arrive through `lines`, never as the table's new draft row (which
+     the table would take back, with no «Deshacer», if left untouched). */
+  const others: readonly LineAdd[] = read
+    ? []
+    : (moreAdds ?? []).map((other) => ({
+        label: other.label,
+        onAdd: () => {
+          setQuery("");
+          other.onAdd();
+        },
+      }));
   const tableAdds: EditAdd[] = inline ? [...bandAdds, ...others] : bandAdds;
 
   const bands: EditBands<T> | undefined =
