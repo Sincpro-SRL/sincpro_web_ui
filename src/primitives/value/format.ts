@@ -43,11 +43,18 @@ export const formatDistance = (value: number, locale = currentCopyLocale()) =>
 /** A number written with any `Intl.NumberFormatOptions` — a currency, a percentage, fixed
  *  decimals — in the session locale. The same options `NumberInput` takes, so a value reads
  *  the same in its form and in the cell or the figure that shows it elsewhere. */
+/**
+ * A number in the locale — or a decimal as its text (`"1299.50"`, what a backend sends for money):
+ * `Intl` writes the text as it is, every digit, never through a float.
+ */
 export const formatWith = (
-  value: number,
+  value: number | string,
   options: Intl.NumberFormatOptions,
   locale = currentCopyLocale(),
-) => new Intl.NumberFormat(locale, options).format(value);
+) =>
+  new Intl.NumberFormat(locale, options).format(
+    typeof value === "number" ? value : (value as Intl.StringNumericLiteral),
+  );
 
 /* ── Dates — see `DateValue.tsx` for why the relative stops at a week ── */
 
