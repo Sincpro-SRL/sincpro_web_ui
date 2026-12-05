@@ -155,8 +155,12 @@ export const LoBuscaElServidor: Story = {
     const [elegidos, setElegidos] = useState<string[]>([]);
     const [opciones, setOpciones] = useState<TagOption[]>([]);
     const nombres = useRef(new Map<string, TagOption>());
+    // The server is asked once the person stops typing, as a search box asks it: one answer
+    // for «SKU-02500», never nine — and none landing while the next key is still being typed.
+    const pendiente = useRef<number | undefined>(undefined);
     const buscar = (texto: string) => {
-      window.setTimeout(() => {
+      window.clearTimeout(pendiente.current);
+      pendiente.current = window.setTimeout(() => {
         const q = texto.trim().toLowerCase();
         const hallados = PRODUCTOS.filter(
           (p) => q === "" || `${p.label} ${p.code}`.toLowerCase().includes(q),

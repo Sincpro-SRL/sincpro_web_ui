@@ -418,9 +418,13 @@ export const LoBuscaElServidor: Story = {
     const [pedidos, setPedidos] = useState<string[]>([]);
     const [elegido, setElegido] = useState("");
     const vistos = useRef(new Map<string, string>());
+    // Asked once the person stops typing, as a search box asks a server: the hint counts what
+    // really went, and no answer lands while the next key is still being typed.
+    const pendiente = useRef<number | undefined>(undefined);
     const buscar = (texto: string) => {
-      setPedidos((ya) => [...ya, texto]);
-      window.setTimeout(() => {
+      window.clearTimeout(pendiente.current);
+      pendiente.current = window.setTimeout(() => {
+        setPedidos((ya) => [...ya, texto]);
         const q = texto.trim().toLowerCase();
         const todos = Array.from({ length: TOTAL }, (_, i) => cliente(i));
         const hallados = todos
