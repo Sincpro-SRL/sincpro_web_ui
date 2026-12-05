@@ -71,3 +71,17 @@ test("zero is «Gratis», and the unit is said, not only slashed", () => {
     /<span aria-hidden="true"> \/ <\/span><span class="sr-only"> por <\/span>mes/,
   );
 });
+
+test("a decimal's text — what a backend sends for money — is written as it is, never through a float", () => {
+  assert.equal(plain(formatPrice("1299.50", {}, "es-BO")), "1.299,50");
+  assert.equal(plain(formatPrice("80.10", { currency: "BOB" }, "es-BO")), "Bs 80,10");
+  // Past what a float keeps: every digit stays.
+  assert.equal(
+    plain(formatPrice("12345678901234567.89", {}, "es-BO")),
+    "12.345.678.901.234.567,89",
+  );
+  assert.equal(discountPercent("80.00", "100.00"), 20);
+  assert.match(es(<Price value="120.50" currency="BOB" />), /Bs 120,50/);
+  assert.match(es(<Price value="0.00" currency="BOB" />), /Gratis/);
+  assert.match(es(<Price value="80.00" compareAt="100.00" currency="BOB" />), /−20|-20/);
+});

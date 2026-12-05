@@ -15,12 +15,14 @@ const SIZE = {
 } as const;
 
 export type PriceProps = {
-  value: number;
+  /** A number, or a decimal as its text (`"120.50"`, what a backend sends for money): written as
+   *  it is, never through a float. */
+  value: number | string;
   /** ISO 4217 — `BOB`, `USD`. Without it the number goes with two decimals and no symbol. */
   currency?: string;
   /** The price before: drawn struck through, beside the discount it makes. Not drawn when
    *  it is not higher — a «before» that is not more is not a discount. */
-  compareAt?: number;
+  compareAt?: number | string;
   /** What the price is for — «mes», «kg», «persona» — written after it: «Bs 120,00 / mes». */
   per?: string;
   size?: keyof typeof SIZE;
@@ -41,7 +43,7 @@ export type PriceProps = {
  */
 export function Price({ value, currency, compareAt, per, size = "md", format }: PriceProps) {
   const copy = useUiCopy();
-  const write = (n: number) => formatPrice(n, { currency, format }, copy.locale);
+  const write = (n: number | string) => formatPrice(n, { currency, format }, copy.locale);
   const off = discountPercent(value, compareAt);
   const before = off === undefined ? undefined : compareAt;
   return (
@@ -52,7 +54,7 @@ export function Price({ value, currency, compareAt, per, size = "md", format }: 
     >
       <span className={`font-semibold whitespace-nowrap text-ink tabular-nums ${SIZE[size]}`}>
         {before === undefined ? null : <span className="sr-only">{copy.price.now} </span>}
-        {value === 0 ? copy.price.free : write(value)}
+        {Number(value) === 0 ? copy.price.free : write(value)}
         {per === undefined ? null : (
           <span className="text-meta font-normal text-muted">
             <span aria-hidden> / </span>
