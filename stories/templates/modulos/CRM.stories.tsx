@@ -209,7 +209,7 @@ function OpportunityCard({
           />
           <ActivityBadge
             state={o.activity}
-            {...(o.activityDetail === "" ? {} : { detail: o.activityDetail })}
+            detail={o.activityDetail === "" ? undefined : o.activityDetail}
             onClick={onActivity}
           />
           <KanbanState value={o.state} onChange={(state) => onChange({ ...o, state })} />

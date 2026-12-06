@@ -927,7 +927,7 @@ export const DatosSensibles: Story = {
           <Field label="Contraseña" hint="Al menos 12 caracteres.">
             <PasswordInput value={clave} onChange={setClave} autoComplete="new-password" />
           </Field>
-          <Field label="Número de tarjeta" {...(error === undefined ? {} : { error })}>
+          <Field label="Número de tarjeta" error={error}>
             {/* The error is said on leaving the field, not while the number is half typed. */}
             <div onBlur={() => setIntento(true)} className="contents">
               <CardNumberInput
@@ -1068,7 +1068,7 @@ export const TarjetaCompleta: Story = {
           </Field>
           <Field
             label="Vence"
-            {...(vencida ? { error: "La tarjeta ya venció: usá otra." } : {})}
+            error={vencida ? "La tarjeta ya venció: usá otra." : undefined}
           >
             <CardExpiryInput value={vence} onChange={setVence} />
           </Field>
@@ -1254,9 +1254,11 @@ export const Identificadores: Story = {
           </Field>
           <Field
             label="Cuenta bancaria"
-            {...(cuenta === "" || isPatternComplete(cuenta, "####-#######-#")
-              ? {}
-              : { error: "Faltan dígitos: son 12." })}
+            error={
+              cuenta === "" || isPatternComplete(cuenta, "####-#######-#")
+                ? undefined
+                : "Faltan dígitos: son 12."
+            }
           >
             <PatternInput value={cuenta} onChange={setCuenta} pattern="####-#######-#" />
           </Field>

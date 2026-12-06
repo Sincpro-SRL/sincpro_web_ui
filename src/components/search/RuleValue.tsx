@@ -141,9 +141,9 @@ function RecordValue({
             ...(one.meta === undefined ? {} : { meta: one.meta }),
           }))}
           onSearch={found.search}
-          {...(browse === undefined
-            ? {}
-            : { onBrowseAll: (text: string) => browse(text, true) })}
+          onBrowseAll={
+            browse === undefined ? undefined : (text: string) => browse(text, true)
+          }
           onChange={(next) =>
             onValues(
               next
@@ -168,13 +168,10 @@ function RecordValue({
           ...(one.meta === undefined ? {} : { meta: one.meta }),
         }))}
         loading={found.loading && found.options.length === 0}
-        {...(chosen === undefined
-          ? {}
-          : { value: String(chosen.id), valueLabel: shown(chosen) })}
+        value={chosen === undefined ? undefined : String(chosen.id)}
+        valueLabel={chosen === undefined ? undefined : shown(chosen)}
         onSearch={found.search}
-        {...(browse === undefined
-          ? {}
-          : { onBrowseAll: (text: string) => browse(text, false) })}
+        onBrowseAll={browse === undefined ? undefined : (text: string) => browse(text, false)}
         onChange={(id) => {
           const one = found.options.find((each) => String(each.id) === id);
           if (one !== undefined) onValues([one]);
@@ -219,7 +216,7 @@ export function RuleValue({
         props={props}
         target={target}
         searchRecords={searchRecords}
-        {...(browseRecords === undefined ? {} : { browseRecords })}
+        browseRecords={browseRecords}
         relationLabel={relationLabel ?? props.name}
       />
     );

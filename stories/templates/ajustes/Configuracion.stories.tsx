@@ -93,10 +93,10 @@ function Company() {
       <Record
         identity={{ title: "Datos de la empresa" }}
         placement="page"
-        {...(changes === 0 && !saving
-          ? {}
-          : {
-              dirty: {
+        dirty={
+          changes === 0 && !saving
+            ? undefined
+            : {
                 onSave: save,
                 onDiscard: () => setCompany(saved),
                 saving,
@@ -109,8 +109,8 @@ function Company() {
                 ...(company.email.includes("@")
                   ? {}
                   : { blocked: "Escribí el correo de facturación" }),
-              },
-            })}
+              }
+        }
       >
         <Record.Paper layout="horizontal">
           <FormSection title="La empresa" hint="Cómo aparece en las facturas y los correos.">

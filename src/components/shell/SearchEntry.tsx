@@ -67,7 +67,7 @@ export function SearchEntry({
         if (drawer?.isOpen === true) drawer.close();
         onSearch();
       }}
-      {...(keys === null ? {} : { "aria-keyshortcuts": keys.aria })}
+      aria-keyshortcuts={keys?.aria}
       className={`flex h-(--size-control-sm) min-w-0 cursor-pointer items-center gap-2 rounded-ui-control border px-2 text-meta transition-colors duration-(--duration-instant) focus-visible:outline-2 focus-visible:outline-offset-2 ${
         bar ? "shrink-0 max-sm:w-(--size-control-sm) max-sm:justify-center" : "w-full"
       } ${skin.box}`}

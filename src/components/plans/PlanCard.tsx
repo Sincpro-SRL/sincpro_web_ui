@@ -56,8 +56,8 @@ export function PlanCard({
   return (
     <article
       data-ui="plan"
-      {...(highlight === undefined ? {} : { "data-highlight": "" })}
-      {...(current ? { "data-current": "" } : {})}
+      data-highlight={highlight === undefined ? undefined : ""}
+      data-current={current ? "" : undefined}
       aria-label={name}
       className={`relative flex min-w-0 flex-col gap-4 rounded-ui-card border bg-ui-card p-5 ${
         highlight === undefined

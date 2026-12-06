@@ -139,11 +139,7 @@ export function PivotExplorer<T>({
           </Button>
         </div>
       </div>
-      <PivotTable
-        pivot={pivot}
-        {...(onCell === undefined ? {} : { onCell })}
-        {...(height === undefined ? {} : { height })}
-      />
+      <PivotTable pivot={pivot} onCell={onCell} height={height} />
     </div>
   );
 }

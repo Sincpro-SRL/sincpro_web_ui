@@ -71,7 +71,7 @@ export function FormSection({
        fits beside the control (`grid-setting`). */
     return (
       <section
-        {...(indexed === undefined ? {} : { id: indexed })}
+        id={indexed}
         data-ui="form.section"
         className="flex min-w-0 scroll-mt-3 flex-col gap-2.5"
       >
@@ -111,7 +111,7 @@ export function FormSection({
        not rows that explain themselves. A group inside stays a group (`InCardScope`). */
     return (
       <section
-        {...(indexed === undefined ? {} : { id: indexed })}
+        id={indexed}
         data-ui="form.section"
         className={`@container flex min-w-0 scroll-mt-3 flex-col rounded-ui-card border border-ui-card-border bg-ui-card ${byDensity(d, "gap-3 px-5 py-4", "gap-2 px-3 py-3")}`}
       >

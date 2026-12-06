@@ -276,8 +276,8 @@ export function ListView<T extends object>({
       <ViewSwitcher
         options={options}
         current={present}
-        {...(onPresentChange === undefined ? {} : { onSelect: onPresentChange })}
-        {...(surface === undefined ? {} : { surface })}
+        onSelect={onPresentChange}
+        surface={surface}
       />
     ) : undefined);
 
@@ -292,7 +292,7 @@ export function ListView<T extends object>({
   const columnsMenu =
     (present === "table" || (present === "sheet" && sheet === undefined)) &&
     columnControl.hasOptional ? (
-      <ColumnsMenu control={columnControl} {...(surface === undefined ? {} : { surface })} />
+      <ColumnsMenu control={columnControl} surface={surface} />
     ) : null;
   /* SORTING. The control goes in the bar and not inside the table because the order
      belongs to the SET, like the levels and what is folded: switching
@@ -322,7 +322,7 @@ export function ListView<T extends object>({
         fields={sortable as readonly SortField<never>[]}
         sort={sort ?? []}
         onSortChange={(next) => onSortChange?.(next)}
-        {...(surface === undefined ? {} : { surface })}
+        surface={surface}
       />
     );
   const rightViews = views ?? switcher;
@@ -377,22 +377,20 @@ export function ListView<T extends object>({
           (embedded || choosingGold) && dockAt === "bar" ? quiet(dock.actions) : dock.actions
         }
         look={dock.look ?? (dockAt === "bottom" ? "chrome" : "bare")}
-        {...(dock.visible === undefined ? {} : { visible: dock.visible })}
-        {...(dock.label === undefined ? {} : { label: dock.label })}
-        {...(dockAt === "bottom" && identity?.title !== undefined
-          ? { lead: <DockName name={identity.title} /> }
-          : {})}
+        visible={dock.visible}
+        label={dock.label}
+        lead={
+          dockAt === "bottom" && identity?.title !== undefined ? (
+            <DockName name={identity.title} />
+          ) : undefined
+        }
       />
     );
   const actions =
     dock?.actions === undefined ? written : dockAt === "bar" ? listPill : undefined;
   const chosenLead =
     selection === undefined ? null : (
-      <DockCount
-        count={chosen}
-        onClear={selection.clear}
-        {...(selection.matching === undefined ? {} : { matching: selection.matching })}
-      />
+      <DockCount count={chosen} onClear={selection.clear} matching={selection.matching} />
     );
   const chosenPill =
     selectionDock === undefined ? null : (
@@ -401,9 +399,9 @@ export function ListView<T extends object>({
         placement={floatsChosen && !taking ? "bottom" : "inline"}
         actions={embedded && !floatsChosen ? quiet(selectionDock) : selectionDock}
         /* Floating, the pill says how many and offers the rest; in the bar the bar does. */
-        {...(floatsChosen ? { lead: chosenLead } : {})}
+        lead={floatsChosen ? chosenLead : undefined}
         look={dock?.look ?? (floatsChosen ? "chrome" : "bare")}
-        {...(dock?.visible === undefined ? {} : { visible: dock.visible })}
+        visible={dock?.visible}
         label={dock?.selectionLabel ?? copy.selection.more}
       />
     );
@@ -449,10 +447,9 @@ export function ListView<T extends object>({
             key={c.label}
             value={c.value}
             label={c.label}
-            {...(c.tone === undefined ? {} : { tone: c.tone })}
-            {...(c.onClick === undefined
-              ? {}
-              : { onClick: c.onClick, active: c.active === true })}
+            tone={c.tone}
+            onClick={c.onClick}
+            active={c.onClick === undefined ? undefined : c.active === true}
           />
         ))}
       </Metrics>
@@ -483,34 +480,31 @@ export function ListView<T extends object>({
     <ListingBar
       surface={surface}
       look={viewStyle}
-      {...(embedded ? { inline: true, count: items.length } : {})}
-      {...(embedded ||
-      crumbs === undefined ||
-      crumbs.length === 0 ||
-      density === "compact" ||
-      soleCrumbIsTitle
-        ? {}
-        : {
-            crumbs: (
-              <Breadcrumb
-                crumbs={crumbs}
-                size={viewStyle === "modern" ? "lg" : "md"}
-                {...(surface === undefined ? {} : { surface })}
-              />
-            ),
-          })}
-      {...(actions === undefined ? {} : { actions })}
-      {...(identity?.title === undefined ? {} : { title: identity.title })}
-      {...(identity?.description === undefined ? {} : { description: identity.description })}
-      {...(identity?.counters === undefined || statsBelow
-        ? {}
-        : { counters: identity.counters })}
-      {...(barSelection === undefined
-        ? {}
-        : {
-            /* In the bar the chosen rows are the bar's own — the count, ✕ and «Elegir los 187
-               que coinciden» —, with the dock's buttons as their actions when there is one. */
-            selection: {
+      inline={embedded ? true : undefined}
+      count={embedded ? items.length : undefined}
+      crumbs={
+        embedded ||
+        crumbs === undefined ||
+        crumbs.length === 0 ||
+        density === "compact" ||
+        soleCrumbIsTitle ? undefined : (
+          <Breadcrumb
+            crumbs={crumbs}
+            size={viewStyle === "modern" ? "lg" : "md"}
+            surface={surface}
+          />
+        )
+      }
+      actions={actions ?? undefined}
+      title={identity?.title}
+      description={identity?.description}
+      counters={
+        identity?.counters === undefined || statsBelow ? undefined : identity.counters
+      }
+      selection={
+        barSelection === undefined
+          ? undefined
+          : {
               count: barSelection.count,
               onClear: barSelection.clear,
               ...(chosenPill !== null
@@ -521,11 +515,11 @@ export function ListView<T extends object>({
               ...(barSelection.matching === undefined
                 ? {}
                 : { matching: barSelection.matching }),
-            },
-          })}
-      {...(search === undefined ? {} : { search })}
-      {...(pagination === undefined ? {} : { pagination })}
-      {...(viewsSlot === undefined ? {} : { views: viewsSlot })}
+            }
+      }
+      search={search ?? undefined}
+      pagination={pagination ?? undefined}
+      views={viewsSlot}
     />
   );
 
@@ -544,12 +538,12 @@ export function ListView<T extends object>({
     return (
       <Row
         key={id}
-        {...(d.icon === undefined ? {} : { icon: d.icon })}
-        {...(d.avatar === undefined ? {} : { avatar: d.avatar })}
+        icon={d.icon}
+        avatar={d.avatar}
         name={d.name}
-        {...(d.tags === undefined ? {} : { tags: d.tags })}
-        {...(d.meta === undefined ? {} : { meta: d.meta })}
-        {...(d.actions === undefined ? {} : { actions: d.actions })}
+        tags={d.tags ?? undefined}
+        meta={d.meta}
+        actions={d.actions ?? undefined}
         {...(choosing
           ? { onOpen: () => onChoose(item), openers: false }
           : {
@@ -557,9 +551,8 @@ export function ListView<T extends object>({
               ...(onPeek === undefined ? {} : { onPeek: () => onPeek(item) }),
             })}
         click={rowClick}
-        {...(selection === undefined
-          ? {}
-          : { selected: selection.has(id), onSelectedChange: () => selection.toggle(id) })}
+        selected={selection === undefined ? undefined : selection.has(id)}
+        onSelectedChange={selection === undefined ? undefined : () => selection.toggle(id)}
       >
         {d.children}
       </Row>
@@ -673,9 +666,7 @@ export function ListView<T extends object>({
             {...withDetail(pile.detail ?? pileSummaryOf(pile, columns, copy))}
             depth={pile.depth}
             open={open}
-            {...(group?.onToggle === undefined
-              ? {}
-              : { onToggle: () => group.onToggle?.(key) })}
+            onToggle={group?.onToggle === undefined ? undefined : () => group.onToggle?.(key)}
             {...(() => {
               /* Odoo's pager on the open pile's band, as the table draws it on its row. */
               const page = open ? pilePage(pile, group?.onPage) : null;
@@ -724,10 +715,10 @@ export function ListView<T extends object>({
       <RecordCard
         key={keyOf(item)}
         title={d.name}
-        {...(d.tags === undefined ? {} : { tags: d.tags })}
-        {...(d.meta === undefined ? {} : { meta: d.meta })}
+        tags={d.tags ?? undefined}
+        meta={d.meta}
         /* A card answers a click like a row does: a look first when there is one. */
-        {...(press === undefined ? {} : { onOpen: () => press(item) })}
+        onOpen={press === undefined ? undefined : () => press(item)}
       />
     );
   };
@@ -744,10 +735,10 @@ export function ListView<T extends object>({
         key={keyOf(item)}
         layout="tile"
         title={d.name}
-        {...(d.tags === undefined ? {} : { tags: d.tags })}
-        {...(d.meta === undefined ? {} : { meta: d.meta })}
-        {...(d.icon === undefined ? {} : { media: { icon: d.icon } })}
-        {...(press === undefined ? {} : { onOpen: () => press(item) })}
+        tags={d.tags ?? undefined}
+        meta={d.meta}
+        media={d.icon === undefined ? undefined : { icon: d.icon }}
+        onOpen={press === undefined ? undefined : () => press(item)}
       />
     );
   };
@@ -794,20 +785,27 @@ export function ListView<T extends object>({
         columns={shownColumns}
         keyOf={keyOf}
         levels={groupLevels}
-        {...(sort === undefined ? {} : { sort })}
-        {...(onSortChange === undefined ? {} : { onSortChange })}
-        {...(group === undefined ? {} : { group })}
-        {...(selection === undefined ? {} : { selection })}
+        sort={sort}
+        onSortChange={onSortChange}
+        group={group}
+        selection={selection}
         totals={totals}
-        {...(rowActions === undefined ? {} : { rowActions })}
-        {...(onReorder === undefined || choosing ? {} : { onReorder })}
-        {...(create === undefined ? {} : { create })}
-        {...(onPeek === undefined || choosing ? {} : { onPeek })}
-        {...(onOpen === undefined || choosing ? {} : { onOpen })}
-        {...(openTargets === undefined || onOpenIn === undefined || choosing
-          ? {}
-          : { openTargets, onOpenIn })}
-        {...(choosing ? { onChoose } : {})}
+        rowActions={rowActions}
+        onReorder={onReorder === undefined || choosing ? undefined : onReorder}
+        create={create}
+        onPeek={onPeek === undefined || choosing ? undefined : onPeek}
+        onOpen={onOpen === undefined || choosing ? undefined : onOpen}
+        openTargets={
+          openTargets === undefined || onOpenIn === undefined || choosing
+            ? undefined
+            : openTargets
+        }
+        onOpenIn={
+          openTargets === undefined || onOpenIn === undefined || choosing
+            ? undefined
+            : onOpenIn
+        }
+        onChoose={choosing ? onChoose : undefined}
         rowClick={rowClick}
       />
     ) : present === "sheet" && sheetSpec !== undefined ? (
@@ -816,7 +814,7 @@ export function ListView<T extends object>({
         spec={sheetSpec}
         entries={sheetRows}
         ordered={ordered}
-        {...(group === undefined ? {} : { group })}
+        group={group}
       />
     ) : present === "report" && report !== undefined ? (
       /* The report declared by the domain is not SORTED from the bar: the
@@ -833,8 +831,8 @@ export function ListView<T extends object>({
             : report.columns
         }
         rows={report.rows ?? reportRows}
-        {...(report.defaultOpen === undefined ? {} : { defaultOpen: report.defaultOpen })}
-        {...(report.height === undefined ? {} : { height: report.height })}
+        defaultOpen={report.defaultOpen}
+        height={report.height}
       />
     ) : present === "pivot" && pivot?.spec !== undefined && pivot.fields !== undefined ? (
       /* Explored: the person moves the axes. Its rows follow the search bar's grouping. */
@@ -844,14 +842,12 @@ export function ListView<T extends object>({
           of={pivot.spec.of}
           fields={pivot.fields}
           measures={pivot.spec.measures}
-          {...(pivot.defaultMeasures === undefined
-            ? {}
-            : { defaultMeasures: pivot.defaultMeasures })}
-          {...((group?.levels.length ?? 0) > 0 ? { rows: group!.levels } : {})}
+          defaultMeasures={pivot.defaultMeasures}
+          rows={(group?.levels.length ?? 0) > 0 ? group!.levels : undefined}
           defaultRows={pivot.spec.rows}
           defaultColumns={pivot.spec.columns}
-          {...(pivot.onCell === undefined ? {} : { onCell: pivot.onCell })}
-          {...(pivot.height === undefined ? {} : { height: pivot.height })}
+          onCell={pivot.onCell}
+          height={pivot.height}
         />
       </div>
     ) : present === "pivot" && pivotShown !== undefined ? (
@@ -860,11 +856,7 @@ export function ListView<T extends object>({
          order —each axis comes in the order of its keys— and no columns
          menu, because the columns are an axis and not a list of fields that
          can be hidden one by one. */
-      <PivotTable
-        pivot={pivotShown}
-        {...(pivot?.onCell === undefined ? {} : { onCell: pivot.onCell })}
-        {...(pivot?.height === undefined ? {} : { height: pivot.height })}
-      />
+      <PivotTable pivot={pivotShown} onCell={pivot?.onCell} height={pivot?.height} />
     ) : present === "chart" &&
       chart !== undefined &&
       (chart.folded !== undefined || chart.spec !== undefined) ? (
@@ -873,7 +865,7 @@ export function ListView<T extends object>({
       <div className="p-3">
         <Suspense fallback={<Skeleton label={copy.failed.loading} />}>
           <ChartExplorer<T>
-            {...(chart.folded === undefined ? {} : { folded: chart.folded })}
+            folded={chart.folded}
             {...(chart.spec === undefined
               ? {}
               : {
@@ -886,58 +878,37 @@ export function ListView<T extends object>({
                     ? {}
                     : { labelOf: chart.spec.labelOf }),
                 })}
-            {...(chart.fields === undefined ? {} : { fields: chart.fields })}
-            {...(chart.defaultMeasure === undefined
-              ? {}
-              : { defaultMeasure: chart.defaultMeasure })}
-            {...(chart.kind === undefined ? {} : { defaultKind: chart.kind })}
-            {...(chart.defaultMeasures === undefined
-              ? {}
-              : { defaultMeasures: chart.defaultMeasures })}
-            {...(chart.stacked === undefined ? {} : { defaultStacked: chart.stacked })}
-            {...(chart.cumulative === undefined
-              ? {}
-              : { defaultCumulative: chart.cumulative })}
-            {...(chart.order === undefined ? {} : { defaultOrder: chart.order })}
-            {...(chart.compare === undefined ? {} : { compare: chart.compare })}
-            {...((group?.levels.length ?? 0) > 0 ? { levels: group!.levels } : {})}
-            {...(chart.onPoint === undefined ? {} : { onPoint: chart.onPoint })}
-            {...(chart.height === undefined ? {} : { height: chart.height })}
-            {...(chart.fileName === undefined ? {} : { fileName: chart.fileName })}
-            {...(identity?.title === undefined ? {} : { label: identity.title })}
+            fields={chart.fields}
+            defaultMeasure={chart.defaultMeasure}
+            defaultKind={chart.kind}
+            defaultMeasures={chart.defaultMeasures}
+            defaultStacked={chart.stacked}
+            defaultCumulative={chart.cumulative}
+            defaultOrder={chart.order}
+            compare={chart.compare}
+            levels={(group?.levels.length ?? 0) > 0 ? group!.levels : undefined}
+            onPoint={chart.onPoint}
+            height={chart.height}
+            fileName={chart.fileName}
+            label={identity?.title}
           />
         </Suspense>
       </div>
     ) : present === "calendar" && calendar !== undefined ? (
       <div className="p-3">
         <Suspense fallback={<Skeleton label={copy.failed.loading} />}>
-          <RecordCalendar
-            {...calendar}
-            items={ordered}
-            keyOf={keyOf}
-            {...(press === undefined ? {} : { onOpen: press })}
-          />
+          <RecordCalendar {...calendar} items={ordered} keyOf={keyOf} onOpen={press} />
         </Suspense>
       </div>
     ) : present === "gantt" && gantt !== undefined ? (
       <div className="p-3">
         <Suspense fallback={<Skeleton label={copy.failed.loading} />}>
-          <RecordGantt
-            {...gantt}
-            items={ordered}
-            keyOf={keyOf}
-            {...(press === undefined ? {} : { onOpen: press })}
-          />
+          <RecordGantt {...gantt} items={ordered} keyOf={keyOf} onOpen={press} />
         </Suspense>
       </div>
     ) : present === "timeline" && timeline !== undefined ? (
       <div className="p-3">
-        <RecordTimeline
-          {...timeline}
-          items={ordered}
-          keyOf={keyOf}
-          {...(press === undefined ? {} : { onOpen: press })}
-        />
+        <RecordTimeline {...timeline} items={ordered} keyOf={keyOf} onOpen={press} />
       </div>
     ) : present === "tiles" ? (
       <div className="flex flex-col">
@@ -967,8 +938,8 @@ export function ListView<T extends object>({
         {rowHeader === undefined || items.length === 0 ? null : (
           <RowHeader
             name={rowHeader.name}
-            {...(rowHeader.meta === undefined ? {} : { meta: rowHeader.meta })}
-            {...(rowHeader.tags === undefined ? {} : { tags: rowHeader.tags })}
+            meta={rowHeader.meta}
+            tags={rowHeader.tags}
             withSelection={selection !== undefined}
             /* The spacers are asked about the FIRST row: the icon and the
                actions belong to the whole list, not to a row — if the first has
@@ -993,7 +964,7 @@ export function ListView<T extends object>({
     <div
       ref={frame}
       aria-busy={refreshing || loading}
-      {...(reach === undefined ? {} : { style: { minHeight: reach } })}
+      style={reach === undefined ? undefined : { minHeight: reach }}
       className="@container flex min-w-0 flex-1 flex-col bg-surface"
     >
       <Listing
@@ -1005,12 +976,8 @@ export function ListView<T extends object>({
            which is what a sticky list bar does under a sidebar — would cover the record
            for a collection of a dozen rows. */
         sticky={!embedded}
-        {...(surface === undefined ? {} : { surface })}
-        {...(stats === undefined
-          ? {}
-          : {
-              metrics: <div className="px-3.5">{stats}</div>,
-            })}
+        surface={surface}
+        metrics={stats === undefined ? undefined : <div className="px-3.5">{stats}</div>}
       >
         {/* It waits in the shape of what is coming: cards for a grid, lanes for a board, columns
             for a table — rows for the rest. */}
@@ -1041,14 +1008,10 @@ export function ListView<T extends object>({
             />
           ) : (
             <Empty
-              {...(empty === undefined
-                ? {}
-                : {
-                    action: empty.action,
-                    title: empty.title,
-                    icon: empty.icon,
-                    illustration: empty.illustration,
-                  })}
+              action={empty?.action}
+              title={empty?.title}
+              icon={empty?.icon}
+              illustration={empty?.illustration}
               sentence={empty?.sentence ?? copy.list.empty}
             />
           )

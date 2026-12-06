@@ -62,11 +62,7 @@ export const Numeros: Story = {
             <tr key={label}>
               <td className="px-4 py-2 text-meta text-muted">{label}</td>
               <td className="px-4 py-2">
-                <Numeric
-                  value={valor}
-                  {...(unidad === undefined ? {} : { unit: unidad })}
-                  format={formato}
-                />
+                <Numeric value={valor} unit={unidad} format={formato} />
               </td>
             </tr>
           ))}
@@ -108,11 +104,7 @@ export const ConFormato: Story = {
             <tr key={label}>
               <td className="px-4 py-2 text-meta text-muted">{label}</td>
               <td className="px-4 py-2">
-                <Numeric
-                  value={valor}
-                  {...(unidad === undefined ? {} : { unit: unidad })}
-                  format={formato}
-                />
+                <Numeric value={valor} unit={unidad} format={formato} />
               </td>
             </tr>
           ))}

@@ -53,9 +53,11 @@ export const EditarSinAcciones: Story = {
     return (
       <Record
         identity={{ title: saved }}
-        {...(changed
-          ? { dirty: { onSave: save, onDiscard: () => setName(saved), saving, changes: 1 } }
-          : {})}
+        dirty={
+          changed
+            ? { onSave: save, onDiscard: () => setName(saved), saving, changes: 1 }
+            : undefined
+        }
       >
         <Record.Paper>
           <Field label="Razón social" changed={changed}>
@@ -144,16 +146,16 @@ export const Ajustes: Story = {
         <Record
           identity={{ title: "Editar cuenta" }}
           placement="page"
-          {...(cambios === 0
-            ? {}
-            : {
-                dirty: {
+          dirty={
+            cambios === 0
+              ? undefined
+              : {
                   onSave: guardar,
                   onDiscard: () => setCuenta(guardado),
                   saving: guardando,
                   changes: cambios,
-                },
-              })}
+                }
+          }
         >
           <Record.Rail>
             <Record.Crumbs crumbs={[{ label: "Cuentas", onClick: () => undefined }]} />

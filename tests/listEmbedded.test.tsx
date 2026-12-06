@@ -49,7 +49,7 @@ function Apuntes({
     <List<Apunte>
       items={APUNTES}
       keyOf={(a) => a.id}
-      {...(embedded === undefined ? {} : { embedded })}
+      embedded={embedded}
       sortable={faces === 2 ? [{ field: "cuenta", label: "cuenta" }] : []}
       selection={{
         has: () => false,

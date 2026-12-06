@@ -177,7 +177,7 @@ function CardDatumBox({
       className="w-full min-w-0"
     >
       <Input
-        {...(inputRef === undefined ? {} : { ref: inputRef })}
+        ref={inputRef ?? undefined}
         aria-describedby={describedBy}
         placeholder={placeholder}
         spellCheck={false}

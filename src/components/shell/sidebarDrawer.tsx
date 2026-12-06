@@ -46,7 +46,7 @@ export function SidebarToggle({ surface = "chrome" }: { surface?: "canvas" | "ch
         surface={surface}
         expanded={drawer.isOpen}
         haspopup="dialog"
-        {...(drawer.isOpen ? { "aria-controls": drawer.id } : {})}
+        aria-controls={drawer.isOpen ? drawer.id : undefined}
         onClick={drawer.open}
       />
     </span>

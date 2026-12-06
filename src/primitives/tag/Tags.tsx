@@ -199,13 +199,17 @@ function StillStrip({
 }) {
   const listed = label !== undefined;
   return (
-    <span className={layout} {...(listed ? { role: "list", "aria-label": label } : {})}>
+    <span
+      className={layout}
+      role={listed ? "list" : undefined}
+      aria-label={listed ? label : undefined}
+    >
       {items.map((item) => (
         <span
           key={item.id}
           data-ui="tags.item"
-          {...(listed ? { role: "listitem" } : {})}
-          {...(item.title === undefined ? {} : { title: item.title })}
+          role={listed ? "listitem" : undefined}
+          title={item.title}
           data-size={size}
           className={shell({
             item,
@@ -276,14 +280,10 @@ function ChipGroup({
       {...(labelledBy === undefined
         ? { "aria-label": label ?? items.map((i) => i.label).join(", ") }
         : { "aria-labelledby": labelledBy })}
-      {...(removable ? { onRemove } : {})}
-      {...(selecting
-        ? {
-            selectionMode: multiple ? "multiple" : "single",
-            selectedKeys: chosen,
-            onSelectionChange,
-          }
-        : {})}
+      onRemove={removable ? onRemove : undefined}
+      selectionMode={selecting ? (multiple ? "multiple" : "single") : undefined}
+      selectedKeys={selecting ? chosen : undefined}
+      onSelectionChange={selecting ? onSelectionChange : undefined}
       /* Escape belongs to whatever holds the strip — the popover it lives in closes with it —
          and not to «clear the selection», which would erase the choice without a word. */
       escapeKeyBehavior="none"
@@ -296,10 +296,9 @@ function ChipGroup({
             data-size={size}
             id={item.id}
             textValue={item.note === undefined ? item.label : `${item.label} ${item.note}`}
-            {...(!selecting && item.onSelect !== undefined
-              ? { onAction: item.onSelect }
-              : {})}
-            {...(item.title === undefined ? {} : { title: item.title })}
+            onAction={!selecting && item.onSelect !== undefined ? item.onSelect : undefined}
+            // React Aria's Tag forwards the global DOM attributes but does not type them.
+            {...{ title: item.title }}
             className={({ isFocusVisible, isHovered }) =>
               cn(
                 shell({
@@ -415,7 +414,7 @@ function Inside({ item }: { item: TagItem }): ReactNode {
           <Avatar
             name={item.label}
             size="xs"
-            {...(typeof item.avatar === "string" ? { src: item.avatar } : {})}
+            src={typeof item.avatar === "string" ? item.avatar : undefined}
           />
         </span>
       )}
@@ -441,7 +440,7 @@ function Remove({ item, surface }: { item: TagItem; surface: Surface }) {
   return (
     <AriaButton
       slot="remove"
-      {...(item.removeLabel === undefined ? {} : { "aria-label": item.removeLabel })}
+      aria-label={item.removeLabel}
       className={({ isFocusVisible }) =>
         cn(
           "hit-target inline-flex size-4 shrink-0 cursor-default items-center justify-center rounded-pill transition-colors duration-(--duration-instant)",

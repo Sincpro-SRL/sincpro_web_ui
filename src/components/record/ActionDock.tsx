@@ -108,14 +108,13 @@ function DockButton({
   return (
     <Button
       role={role}
-      {...(size === undefined ? {} : { size })}
+      size={size}
       surface={surface}
-      {...(action.icon === undefined ? {} : { icon: action.icon })}
-      {...(action.disabled === undefined ? {} : { disabled: action.disabled })}
-      {...(action.onSelect === undefined ? {} : { onClick: action.onSelect })}
-      {...(hint === undefined
-        ? {}
-        : { title: `${action.label} (${hint.label})`, "aria-keyshortcuts": hint.aria })}
+      icon={action.icon}
+      disabled={action.disabled}
+      onClick={action.onSelect}
+      title={hint === undefined ? undefined : `${action.label} (${hint.label})`}
+      aria-keyshortcuts={hint?.aria}
     >
       {action.label}
     </Button>
@@ -183,7 +182,7 @@ function Bare({
             size="sm"
             surface={surface === "chrome" ? "chrome" : "canvas"}
             label={action.label}
-            {...(action.icon === undefined ? {} : { icon: action.icon })}
+            icon={action.icon}
             groups={[{ options: action.items.map((one) => dockOption(one, label_)) }]}
           />
         ),
@@ -267,7 +266,7 @@ function Pill({
                   role="ghost"
                   surface={look}
                   label={action.label}
-                  {...(action.icon === undefined ? {} : { icon: action.icon })}
+                  icon={action.icon}
                   groups={[{ options: action.items.map((one) => dockOption(one, label_)) }]}
                 />
               ),
@@ -314,21 +313,21 @@ export function ActionDock({
       <Bare
         actions={actions}
         visible={visible}
-        {...(dirty === undefined ? {} : { dirty })}
-        {...(saved === undefined ? {} : { saved })}
-        {...(label === undefined ? {} : { label })}
-        {...(moment === undefined ? {} : { moment })}
+        dirty={dirty}
+        saved={saved}
+        label={label}
+        moment={moment}
       />
     ) : (
       <Pill
         actions={actions}
         visible={visible}
         look={look}
-        {...(lead === undefined ? {} : { lead })}
-        {...(moment === undefined ? {} : { moment })}
-        {...(dirty === undefined ? {} : { dirty })}
-        {...(saved === undefined ? {} : { saved })}
-        {...(label === undefined ? {} : { label })}
+        lead={lead ?? undefined}
+        moment={moment}
+        dirty={dirty}
+        saved={saved}
+        label={label}
       />
     );
   if (placement === "inline") return pill;

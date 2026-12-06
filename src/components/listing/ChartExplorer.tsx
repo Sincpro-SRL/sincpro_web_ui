@@ -374,8 +374,8 @@ export function ChartExplorer<T>({
                 ? describe(data.measure.header, label ?? data.categoryTitle)
                 : (label ?? describe(data.measure.header, data.categoryTitle))
             }
-            {...(onPoint === undefined ? {} : { onPoint })}
-            {...(height === undefined ? {} : { height })}
+            onPoint={onPoint}
+            height={height}
           />
         </section>
       ))}

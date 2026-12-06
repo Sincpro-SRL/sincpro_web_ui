@@ -205,10 +205,10 @@ function Express({ api }: ViewProps) {
                   title={m.name}
                   figure={bs(m.price)}
                   media={{ src: m.photo, alt: "" }}
-                  {...(m.stock === 0 ? { meta: "Agotado" } : {})}
-                  {...(taken === 0 ? {} : { badge: taken })}
+                  meta={m.stock === 0 ? "Agotado" : undefined}
+                  badge={taken === 0 ? undefined : taken}
                   disabled={m.stock === 0}
-                  {...(ways.press === undefined ? {} : { onOpen: ways.press })}
+                  onOpen={ways.press}
                 />
               );
             }}

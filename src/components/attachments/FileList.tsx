@@ -197,7 +197,7 @@ export function FileList({
             <ProgressBar
               label={fillCopy(copy.attachments.uploading, { name: file.name })}
               width="w-full"
-              {...(file.progress === undefined ? {} : { value: file.progress })}
+              value={file.progress}
             />
           ) : status === "failed" || failed.has(file.id) ? (
             <span
@@ -223,7 +223,7 @@ export function FileList({
                 </span>
               )}
               {!cards && file.at !== undefined ? (
-                <DateValue when={file.at} {...(now === undefined ? {} : { now })} />
+                <DateValue when={file.at} now={now} />
               ) : null}
             </span>
           );

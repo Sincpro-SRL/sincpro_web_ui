@@ -182,7 +182,7 @@ function LinkForm({ editor, close }: { editor: Editor; close: () => void }) {
         inputMode="url"
         spellCheck={false}
         aria-invalid={tried && href === null}
-        {...(tried && href === null ? { "aria-describedby": `${inputId}-error` } : {})}
+        aria-describedby={tried && href === null ? `${inputId}-error` : undefined}
         onChange={(event) => setText(event.target.value)}
         className="h-(--size-control-md) w-full min-w-0 rounded-control border border-line-strong bg-surface px-2.5 text-meta text-ink outline-0 focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
       />
@@ -252,7 +252,7 @@ function VideoForm({
         inputMode="url"
         spellCheck={false}
         aria-invalid={tried && found === null}
-        {...(tried && found === null ? { "aria-describedby": `${inputId}-error` } : {})}
+        aria-describedby={tried && found === null ? `${inputId}-error` : undefined}
         onChange={(event) => setText(event.target.value)}
         className="h-(--size-control-md) w-full min-w-0 rounded-control border border-line-strong bg-surface px-2.5 text-meta text-ink outline-0 focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
       />
@@ -701,7 +701,7 @@ export function RichTextEditor({
 
   return (
     <div
-      {...(uploading > 0 ? { "aria-busy": true } : {})}
+      aria-busy={uploading > 0 ? true : undefined}
       className={`w-full min-w-0 overflow-clip rounded-control border bg-surface transition-colors duration-(--duration-instant) focus-within:outline-2 focus-within:outline-offset-2 ${
         invalid
           ? "border-danger focus-within:outline-danger"

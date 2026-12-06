@@ -142,15 +142,14 @@ export function lineColumns({
         return (
           <CellStack
             primary={l.product === "" ? "—" : l.product}
-            {...(p === undefined ? {} : { secondary: `${p.description} · ${p.sku}` })}
-            {...(pictures
-              ? {
-                  media:
-                    p?.photo === undefined
-                      ? { icon: Package }
-                      : { src: p.photo, alt: p.name },
-                }
-              : {})}
+            secondary={p === undefined ? undefined : `${p.description} · ${p.sku}`}
+            media={
+              pictures
+                ? p?.photo === undefined
+                  ? { icon: Package }
+                  : { src: p.photo, alt: p.name }
+                : undefined
+            }
           />
         );
       },

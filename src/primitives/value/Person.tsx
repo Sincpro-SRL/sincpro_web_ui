@@ -94,7 +94,7 @@ export function UserChip({
     <>
       {/* The name is written beside it: the photo's `alt` would say it twice. */}
       <span aria-hidden className="flex shrink-0">
-        <Avatar name={name} size={size} {...(src === undefined ? {} : { src })} />
+        <Avatar name={name} size={size} src={src} />
       </span>
       <span className="min-w-0 truncate text-meta text-ink">{name}</span>
       {detail === undefined ? null : (
@@ -117,16 +117,16 @@ export function UserChip({
         <RelationCard
           name={name}
           media={{ person: true, ...(src === undefined ? {} : { src }) }}
-          {...(role === undefined ? {} : { secondary: role })}
-          {...(contact === undefined ? {} : { contact })}
-          {...(onOpen === undefined
-            ? {}
-            : {
-                onOpen: () => {
+          secondary={role}
+          contact={contact}
+          onOpen={
+            onOpen === undefined
+              ? undefined
+              : () => {
                   close();
                   onOpen();
-                },
-              })}
+                }
+          }
         />
       )}
     </PopoverTrigger>

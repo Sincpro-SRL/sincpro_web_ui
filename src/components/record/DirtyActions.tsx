@@ -109,13 +109,11 @@ export function DirtyActions({
           busy={saving}
           disabled={blocked !== undefined}
           icon={Save}
-          {...(saveHint === undefined
-            ? {}
-            : {
-                title: `${copy.record.save} (${saveHint.label})`,
-                "aria-keyshortcuts": saveHint.aria,
-              })}
-          {...(describedBy === "" ? {} : { "aria-describedby": describedBy })}
+          title={
+            saveHint === undefined ? undefined : `${copy.record.save} (${saveHint.label})`
+          }
+          aria-keyshortcuts={saveHint?.aria}
+          aria-describedby={describedBy === "" ? undefined : describedBy}
         >
           {label ?? copy.record.save}
         </Button>
@@ -170,13 +168,9 @@ export function DirtyActions({
         busy={saving}
         disabled={blocked !== undefined}
         icon={Save}
-        {...(saveHint === undefined
-          ? {}
-          : {
-              title: `${copy.record.save} (${saveHint.label})`,
-              "aria-keyshortcuts": saveHint.aria,
-            })}
-        {...(describedBy === "" ? {} : { "aria-describedby": describedBy })}
+        title={saveHint === undefined ? undefined : `${copy.record.save} (${saveHint.label})`}
+        aria-keyshortcuts={saveHint?.aria}
+        aria-describedby={describedBy === "" ? undefined : describedBy}
       >
         {saving ? copy.record.saving : (label ?? copy.record.save)}
       </Button>

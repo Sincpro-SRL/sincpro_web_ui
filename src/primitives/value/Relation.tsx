@@ -107,19 +107,10 @@ export function RelationCard({
         {media === undefined ? null : media.person === true ? (
           /* The name is written beside it: the photo's `alt` would say it twice. */
           <span aria-hidden className="flex shrink-0">
-            <Avatar
-              name={name}
-              size="xl"
-              {...(media.src === undefined ? {} : { src: media.src })}
-            />
+            <Avatar name={name} size="xl" src={media.src} />
           </span>
         ) : (
-          <Thumb
-            size="lg"
-            {...(media.src === undefined ? {} : { src: media.src })}
-            {...(media.alt === undefined ? {} : { alt: media.alt })}
-            {...(media.icon === undefined ? {} : { icon: media.icon })}
-          />
+          <Thumb size="lg" src={media.src} alt={media.alt} icon={media.icon} />
         )}
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="text-lead leading-tight font-semibold text-ink">{title}</span>
@@ -149,13 +140,7 @@ export function RelationCard({
 
       {href !== undefined ? (
         <div className="flex justify-end border-t border-line pt-2">
-          <ButtonLink
-            href={href}
-            role="ghost"
-            size="sm"
-            icon={ArrowRight}
-            {...(onOpen === undefined ? {} : { onClick: onOpen })}
-          >
+          <ButtonLink href={href} role="ghost" size="sm" icon={ArrowRight} onClick={onOpen}>
             {copy.relation.open}
           </ButtonLink>
         </div>
@@ -243,11 +228,11 @@ export function RelationValue({
   const card = (open?: () => void) => (
     <RelationCard
       name={name}
-      {...(summary === undefined ? {} : { summary })}
-      {...(secondary === undefined ? {} : { secondary })}
-      {...(media === undefined ? {} : { media })}
-      {...(href === undefined ? {} : { href })}
-      {...(open === undefined ? {} : { onOpen: open })}
+      summary={summary}
+      secondary={secondary ?? undefined}
+      media={media}
+      href={href}
+      onOpen={open}
     />
   );
   /* What floats from the name: the card, or the consumer's own content. */
@@ -264,8 +249,8 @@ export function RelationValue({
 
   const link = goes ? (
     <Link
-      {...(href === undefined ? {} : { href })}
-      {...(onOpen === undefined ? {} : { onPress: onOpen })}
+      href={href}
+      onPress={onOpen}
       className={({ isFocusVisible }) =>
         cn(
           "cursor-pointer rounded-mark text-primary no-underline underline-offset-2 hover:underline",
@@ -296,7 +281,7 @@ export function RelationValue({
     <span className="inline-flex max-w-full min-w-0 items-center gap-1">
       <CellStack
         primary={primary}
-        {...(secondary === undefined ? {} : { secondary })}
+        secondary={secondary ?? undefined}
         {...(media === undefined
           ? {}
           : media.person === true

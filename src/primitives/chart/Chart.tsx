@@ -231,9 +231,11 @@ export function Chart({
                 stroke="var(--color-surface)"
                 strokeWidth={2}
                 isAnimationActive={false}
-                {...(onPoint === undefined
-                  ? {}
-                  : { onClick: (_: unknown, at: number) => open(slices[at]?.index ?? -1) })}
+                onClick={
+                  onPoint === undefined
+                    ? undefined
+                    : (_: unknown, at: number) => open(slices[at]?.index ?? -1)
+                }
                 cursor={onPoint === undefined ? "default" : "pointer"}
               >
                 {slices.map((slice) => (
@@ -387,9 +389,11 @@ export function Chart({
                     : ([RADIUS, RADIUS, 0, 0] as [number, number, number, number]),
                 })}
             cursor={onPoint === undefined ? "default" : "pointer"}
-            {...(onPoint === undefined
-              ? {}
-              : { onClick: (_: unknown, at: number) => open(at, one.index) })}
+            onClick={
+              onPoint === undefined
+                ? undefined
+                : (_: unknown, at: number) => open(at, one.index)
+            }
           >
             {tips ? (
               <LabelList

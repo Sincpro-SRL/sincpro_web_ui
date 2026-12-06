@@ -627,12 +627,7 @@ export function RecordHeader({
         /* Given away: an empty band where the taker draws its pill. */
         <DockBand ref={setSlot} />
       ) : (
-        <ActionDock
-          {...dock}
-          {...(dirty === undefined ? {} : { dirty })}
-          saved={saved}
-          placement="bottom"
-        />
+        <ActionDock {...dock} dirty={dirty} saved={saved} placement="bottom" />
       )}
     </DockHostContext>
   );

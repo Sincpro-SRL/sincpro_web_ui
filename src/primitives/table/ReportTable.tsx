@@ -222,10 +222,7 @@ function ReportLine({
                 columns is three marks that say nothing. */}
             {kind === "section" ? null : (
               <span className="relative">
-                <Amount
-                  value={row.values[i] ?? null}
-                  {...(c.format === undefined ? {} : { format: c.format })}
-                />
+                <Amount value={row.values[i] ?? null} format={c.format} />
               </span>
             )}
           </td>

@@ -540,12 +540,8 @@ export function EditRow({
         rowRef(node);
         windowed?.ref(node);
       }}
-      {...(windowed === undefined
-        ? {}
-        : {
-            "data-index": windowed["data-index"],
-            "aria-rowindex": windowed["aria-rowindex"],
-          })}
+      data-index={windowed === undefined ? undefined : windowed["data-index"]}
+      aria-rowindex={windowed === undefined ? undefined : windowed["aria-rowindex"]}
       {...props}
     >
       {children}
@@ -668,13 +664,7 @@ export function EditableTable<T>({
       <Flag tone={said.tone} label={said.label}>
         {said.detail}
       </Flag>
-      {withCard ? (
-        <NoteCard
-          id={noteId}
-          {...(said.owner === undefined ? {} : { owner: said.owner })}
-          note={noteOf(said)}
-        />
-      ) : null}
+      {withCard ? <NoteCard id={noteId} owner={said.owner} note={noteOf(said)} /> : null}
     </>
   );
   /* The row's mark, before its first value — and, in a record's margin, its card. */
@@ -1408,16 +1398,16 @@ export function EditableTable<T>({
               className="w-full border-separate border-spacing-0 text-left"
               /* Windowed, the table says how many rows it really has: the header, every row
                drawn or not, and the footer. */
-              {...(view.on
-                ? { "aria-rowcount": 1 + drawn.length + (totals === undefined ? 0 : 1) }
-                : {})}
+              aria-rowcount={
+                view.on ? 1 + drawn.length + (totals === undefined ? 0 : 1) : undefined
+              }
             >
               <thead
                 className="sticky z-10 bg-ui-table-head"
                 style={stickyTop}
                 data-ui="table.head"
               >
-                <tr {...(view.on ? { "aria-rowindex": 1 } : {})}>
+                <tr aria-rowindex={view.on ? 1 : undefined}>
                   {reorderable ? <td className="w-0 border-b border-line-strong" /> : null}
                   {/* A column of buttons has no header: its top is a cell, not an empty one. */}
                   {columns.map((c, ci) =>
@@ -1541,7 +1531,7 @@ export function EditableTable<T>({
                           {reorderable ? grip(id, bandMark) : null}
                           <td
                             colSpan={span}
-                            {...(control ? { "data-edit": "" } : {})}
+                            data-edit={control ? "" : undefined}
                             className={`text-meta ${bandMark} ${lineOver(id)} ${cell} ${
                               band === "section"
                                 ? "font-semibold text-ink"
@@ -1573,7 +1563,7 @@ export function EditableTable<T>({
                                   label={copy.editable.remove}
                                   size="sm"
                                   tone="danger"
-                                  {...(editable && stop !== id ? { tabIndex: -1 } : {})}
+                                  tabIndex={editable && stop !== id ? -1 : undefined}
                                   onClick={() => onRemove(id)}
                                 />
                               </span>
@@ -1616,7 +1606,7 @@ export function EditableTable<T>({
                           return (
                             <td
                               key={c.id}
-                              {...(control ? { "data-edit": "" } : {})}
+                              data-edit={control ? "" : undefined}
                               className={`text-meta text-ink ${mark} ${lineOver(id)} ${cell} ${
                                 c.numeric === true ? "text-right tabular-nums" : ""
                               }`}
@@ -1651,7 +1641,7 @@ export function EditableTable<T>({
                                 tone="danger"
                                 /* Only the row holding the tab stop offers its trash to
                                `Tab`; the others are reached with the arrows first. */
-                                {...(editable && stop !== id ? { tabIndex: -1 } : {})}
+                                tabIndex={editable && stop !== id ? -1 : undefined}
                                 onClick={() => onRemove(id)}
                               />
                             </span>

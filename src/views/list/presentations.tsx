@@ -143,22 +143,26 @@ export function TablePresentation<T extends object>({
       data={items}
       columns={columns}
       getRowId={keyOf}
-      {...(sort === undefined ? {} : { sort })}
-      {...(onSortChange === undefined ? {} : { onSortChange })}
-      {...(levels.length === 0 ? {} : { levels: levels })}
-      {...(group?.collapsed === undefined ? {} : { collapsed: group.collapsed })}
-      {...(group?.onToggle === undefined ? {} : { onGroupToggle: group.onToggle })}
-      {...(group?.piles === undefined || levels.length === 0 ? {} : { piles: group.piles })}
-      {...(group?.onMore === undefined ? {} : { onMore: group.onMore })}
-      {...(group?.onPage === undefined ? {} : { onPage: group.onPage })}
-      {...(group?.pilesCount === undefined ? {} : { pilesCount: group.pilesCount })}
-      {...(group?.morePiles === undefined ? {} : { morePiles: group.morePiles })}
-      {...(group?.onMorePiles === undefined ? {} : { onMorePiles: group.onMorePiles })}
-      {...(selection === undefined
-        ? {}
-        : {
-            selected: new Set(items.filter((i) => selection.has(keyOf(i))).map(keyOf)),
-            onSelectedChange: (next: Set<string>) => {
+      sort={sort}
+      onSortChange={onSortChange}
+      levels={levels.length === 0 ? undefined : levels}
+      collapsed={group?.collapsed}
+      onGroupToggle={group?.onToggle}
+      piles={group?.piles === undefined || levels.length === 0 ? undefined : group.piles}
+      onMore={group?.onMore}
+      onPage={group?.onPage}
+      pilesCount={group?.pilesCount}
+      morePiles={group?.morePiles}
+      onMorePiles={group?.onMorePiles}
+      selected={
+        selection === undefined
+          ? undefined
+          : new Set(items.filter((i) => selection.has(keyOf(i))).map(keyOf))
+      }
+      onSelectedChange={
+        selection === undefined
+          ? undefined
+          : (next: Set<string>) => {
               /* `DataTable` sends the whole set; the view's selection speaks
                  one at a time. It is translated here and not there because the
                  one who knows what changed is the one holding the before and
@@ -167,16 +171,16 @@ export function TablePresentation<T extends object>({
                 const id = keyOf(item);
                 if (next.has(id) !== selection.has(id)) selection.toggle(id);
               }
-            },
-          })}
-      {...(totals ? { totals: true } : {})}
-      {...(withOpeners === undefined ? {} : { rowActions: withOpeners })}
-      {...(create === undefined ? {} : { create })}
-      {...(onReorder === undefined ? {} : { onReorder })}
+            }
+      }
+      totals={totals ? true : undefined}
+      rowActions={withOpeners}
+      create={create}
+      onReorder={onReorder}
       /* `onPeek` with `onOpen` as a fallback — see the same comment in
          `Listing.tsx`: without peek turned on, a click on the row
          has to open when it is the only thing they declared. */
-      {...(press === undefined ? {} : { onRowClick: press })}
+      onRowClick={press}
     />
   );
 }
@@ -232,23 +236,23 @@ export function SheetPresentation<T extends object>({
                   },
                 }),
           })}
-      {...(spec.tone === undefined
-        ? {}
-        : {
-            tone: (index: number, column: SheetColumn, columnIndex: number) => {
+      tone={
+        spec.tone === undefined
+          ? undefined
+          : (index: number, column: SheetColumn, columnIndex: number) => {
               const item = sheetItemAt(index);
               return item === undefined ? undefined : spec.tone?.(item, column, columnIndex);
-            },
-          })}
-      {...(spec.note === undefined
-        ? {}
-        : {
-            note: (index: number, column: SheetColumn, columnIndex: number) => {
+            }
+      }
+      note={
+        spec.note === undefined
+          ? undefined
+          : (index: number, column: SheetColumn, columnIndex: number) => {
               const item = sheetItemAt(index);
               return item === undefined ? undefined : spec.note?.(item, column, columnIndex);
-            },
-          })}
-      {...(spec.height === undefined ? {} : { height: spec.height })}
+            }
+      }
+      height={spec.height}
       {...(spec.rowLabel !== undefined
         ? {
             rowLabel: (index: number) => {
@@ -264,36 +268,25 @@ export function SheetPresentation<T extends object>({
                 return n === undefined ? "" : n.toLocaleString(copy.locale);
               },
             })}
-      {...(spec.onCommit === undefined
-        ? {}
-        : {
-            onCommit: (
-              index: number,
-              column: SheetColumn,
-              columnIndex: number,
-              next: string,
-            ) => {
+      onCommit={
+        spec.onCommit === undefined
+          ? undefined
+          : (index: number, column: SheetColumn, columnIndex: number, next: string) => {
               const item = sheetItemAt(index);
               if (item !== undefined) spec.onCommit?.(item, column, columnIndex, next);
-            },
-          })}
-      {...(spec.editable === undefined
-        ? {}
-        : {
-            editable: (index: number, column: SheetColumn, columnIndex: number) => {
+            }
+      }
+      editable={
+        spec.editable === undefined
+          ? undefined
+          : (index: number, column: SheetColumn, columnIndex: number) => {
               const item = sheetItemAt(index);
               return item === undefined
                 ? false
                 : (spec.editable?.(item, column, columnIndex) ?? false);
-            },
-          })}
-      {
-        /* Only ungrouped: a new row lands at the end of the sheet, and in a grouped one
-           the end is the last group — not where the new record belongs. */
-        ...(spec.onAddRow === undefined || entries !== null
-          ? {}
-          : { onAddRow: spec.onAddRow })
+            }
       }
+      onAddRow={spec.onAddRow === undefined || entries !== null ? undefined : spec.onAddRow}
     />
   );
 }

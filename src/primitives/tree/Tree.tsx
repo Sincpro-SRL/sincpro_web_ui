@@ -260,15 +260,17 @@ export function Tree({
         selectionBehavior={selectionMode === "single" ? "replace" : "toggle"}
         disabledBehavior="selection"
         escapeKeyBehavior="none"
-        {...(selected === undefined ? {} : { selectedKeys: selected })}
-        {...(defaultSelected === undefined ? {} : { defaultSelectedKeys: defaultSelected })}
-        {...(expanded === undefined ? {} : { expandedKeys: expanded })}
-        {...(defaultExpanded === undefined ? {} : { defaultExpandedKeys: defaultExpanded })}
-        {...(onExpandedChange === undefined
-          ? {}
-          : { onExpandedChange: (keys) => onExpandedChange([...keys].map(String)) })}
-        {...(onSelectedChange === undefined ? {} : { onSelectionChange })}
-        {...(onAction === undefined ? {} : { onAction: (key) => onAction(String(key)) })}
+        selectedKeys={selected}
+        defaultSelectedKeys={defaultSelected}
+        expandedKeys={expanded}
+        defaultExpandedKeys={defaultExpanded}
+        onExpandedChange={
+          onExpandedChange === undefined
+            ? undefined
+            : (keys) => onExpandedChange([...keys].map(String))
+        }
+        onSelectionChange={onSelectedChange === undefined ? undefined : onSelectionChange}
+        onAction={onAction === undefined ? undefined : (key) => onAction(String(key))}
         renderEmptyState={() => (
           <p className="px-2 py-3 text-meta text-muted">{empty ?? copy.tree.empty}</p>
         )}

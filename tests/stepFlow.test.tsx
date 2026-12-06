@@ -29,28 +29,19 @@ type Opts = {
 
 function flow({ current, busy, blocked, lastLabel }: Opts = {}) {
   return (
-    <StepFlow
-      {...(current === undefined ? {} : { current })}
-      onFinish={noop}
-      onCancel={noop}
-      busy={busy ?? false}
-    >
+    <StepFlow current={current} onFinish={noop} onCancel={noop} busy={busy ?? false}>
       <StepFlow.Step
         id="file"
         title="Subir el archivo"
         description="Una planilla con un contacto por fila."
-        {...(blocked === undefined ? {} : { blocked })}
+        blocked={blocked}
       >
         <p>contenido-archivo</p>
       </StepFlow.Step>
       <StepFlow.Step id="map" title="Mapear columnas">
         <p>contenido-mapeo</p>
       </StepFlow.Step>
-      <StepFlow.Step
-        id="review"
-        title="Revisar"
-        {...(lastLabel === undefined ? {} : { nextLabel: lastLabel })}
-      >
+      <StepFlow.Step id="review" title="Revisar" nextLabel={lastLabel}>
         <p>contenido-revisar</p>
       </StepFlow.Step>
     </StepFlow>

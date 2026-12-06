@@ -226,11 +226,9 @@ export function GroupingLevels({
             look="button"
             icon={Plus}
             model={addPath.model}
-            {...(addPath.loadModel === undefined ? {} : { loadModel: addPath.loadModel })}
-            {...(addPath.filter === undefined ? {} : { filter: addPath.filter })}
-            {...(addPath.followRelations === undefined
-              ? {}
-              : { followRelations: addPath.followRelations })}
+            loadModel={addPath.loadModel}
+            filter={addPath.filter}
+            followRelations={addPath.followRelations}
             value={[]}
             label={copy.fieldPath.addLevel}
             placeholder={copy.fieldPath.addLevel}

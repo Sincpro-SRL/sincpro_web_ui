@@ -188,18 +188,12 @@ function ShopWindow({ api }: ViewProps) {
               layout="tile"
               title={m.name}
               subtitle={m.description}
-              figure={
-                <Price
-                  value={m.price}
-                  currency="BOB"
-                  {...(m.before === undefined ? {} : { compareAt: m.before })}
-                />
-              }
+              figure={<Price value={m.price} currency="BOB" compareAt={m.before} />}
               media={{ src: m.photo, alt: "" }}
-              {...(m.stock === 0 ? { meta: "Agotado" } : {})}
-              {...(count === 0 ? {} : { badge: count })}
+              meta={m.stock === 0 ? "Agotado" : undefined}
+              badge={count === 0 ? undefined : count}
               disabled={m.stock === 0}
-              {...(ways.press === undefined ? {} : { onOpen: ways.press })}
+              onOpen={ways.press}
             />
           );
         }}

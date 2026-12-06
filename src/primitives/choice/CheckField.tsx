@@ -81,12 +81,7 @@ export function CheckField({
         </div>
         <FieldIdsContext.Provider value={ids}>
           <span className="shrink-0">
-            <Switch
-              checked={checked}
-              onChange={onChange}
-              disabled={disabled}
-              {...(mode === undefined ? {} : { mode })}
-            />
+            <Switch checked={checked} onChange={onChange} disabled={disabled} mode={mode} />
           </span>
         </FieldIdsContext.Provider>
       </div>
@@ -100,7 +95,7 @@ export function CheckField({
         onChange={onChange}
         disabled={disabled}
         describedBy={hintId}
-        {...(mode === undefined ? {} : { mode })}
+        mode={mode}
       >
         {label}
       </Switch>
@@ -111,7 +106,7 @@ export function CheckField({
         label={label}
         disabled={disabled}
         describedBy={hintId}
-        {...(mode === undefined ? {} : { mode })}
+        mode={mode}
       />
     );
   /* Its own context: inside a `Field` by mistake it would be named twice. */

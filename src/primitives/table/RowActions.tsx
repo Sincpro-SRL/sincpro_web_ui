@@ -85,7 +85,7 @@ function WayButton({ way, pill }: { way: RowAction; pill: boolean }) {
         : way.tone === undefined
           ? {}
           : { tone: way.tone })}
-      {...(way.disabled === undefined ? {} : { disabled: way.disabled })}
+      disabled={way.disabled}
       onClick={way.onSelect}
     />
   );
@@ -140,8 +140,8 @@ export function RowActions({
             icon={a.icon}
             label={a.label}
             size="sm"
-            {...(a.tone === undefined ? {} : { tone: a.tone })}
-            {...(a.disabled === undefined ? {} : { disabled: a.disabled })}
+            tone={a.tone}
+            disabled={a.disabled}
             onClick={a.onSelect}
           />
         ))}

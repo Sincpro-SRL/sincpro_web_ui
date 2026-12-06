@@ -71,7 +71,8 @@ function Link({
       className={LINK}
       /* The row opens its record on a click; writing to its email must not ALSO open it. */
       onClick={(event) => event.stopPropagation()}
-      {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+      target={external ? "_blank" : undefined}
+      rel={external ? "noopener noreferrer" : undefined}
     >
       {label ?? text}
       {external ? <span className="sr-only"> ({copy.field.newTab})</span> : null}

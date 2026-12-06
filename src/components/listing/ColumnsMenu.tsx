@@ -38,11 +38,9 @@ export function ColumnsMenu({
         look="button"
         icon={Plus}
         model={addPath.model}
-        {...(addPath.loadModel === undefined ? {} : { loadModel: addPath.loadModel })}
-        {...(addPath.filter === undefined ? {} : { filter: addPath.filter })}
-        {...(addPath.followRelations === undefined
-          ? {}
-          : { followRelations: addPath.followRelations })}
+        loadModel={addPath.loadModel}
+        filter={addPath.filter}
+        followRelations={addPath.followRelations}
         value={[]}
         label={copy.fieldPath.addColumn}
         placeholder={copy.fieldPath.addColumn}
@@ -83,7 +81,7 @@ export function ColumnsMenu({
       /* Marked when the person changed the columns — not when the view's own defaults hide an
          optional one: at rest every such list read as «something is set here». */
       active={control.changed}
-      {...(surface === undefined ? {} : { surface })}
+      surface={surface}
       size="sm"
     />
   );

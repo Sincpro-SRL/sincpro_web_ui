@@ -720,32 +720,31 @@ export function LineItems<T>({
                   : fillCopy(copy.lineItems.noMatch, { query: query.trim() })
               }
               layout={layout}
-              {...(inline ? { onAdd: () => addInline(), addLabel: copy.lines.add } : {})}
-              {...(tableAdds.length === 0 ? {} : { adds: tableAdds })}
-              {...(bands === undefined ? {} : { bands })}
-              {...(flag === undefined ? {} : { flag })}
-              {...(cellState === undefined ? {} : { cellState })}
-              {...(rowState === undefined ? {} : { rowState })}
-              {...(onReorder === undefined || read ? {} : { onReorder })}
-              {...(inPlace && onRemove !== undefined
-                ? /* A blank row nobody wrote in is taken back without a notice: nobody
-                   removed anything, so there is nothing to undo. */
-                  { onDiscard: onRemove }
-                : {})}
-              {...(canEdit
-                ? {
-                    onOpen: (id: string) => {
+              onAdd={inline ? () => addInline() : undefined}
+              addLabel={inline ? copy.lines.add : undefined}
+              adds={tableAdds.length === 0 ? undefined : tableAdds}
+              bands={bands}
+              flag={flag}
+              cellState={cellState}
+              rowState={rowState}
+              onReorder={onReorder === undefined || read ? undefined : onReorder}
+              onDiscard={inPlace && onRemove !== undefined ? onRemove : undefined}
+              onOpen={
+                canEdit
+                  ? (id: string) => {
                       const line = lines.find((l) => getLineId(l) === id);
                       /* A read-only line opens no form to change it. */
                       if (line !== undefined && rowState?.(line)?.readonly !== true) {
                         openLine(id, line);
                       }
-                    },
-                  }
-                : {})}
-              {...(canChange && columns.some((c) => c.edit !== undefined)
-                ? { onChange: (id: string, next: T) => onChange?.(id, next) }
-                : {})}
+                    }
+                  : undefined
+              }
+              onChange={
+                canChange && columns.some((c) => c.edit !== undefined)
+                  ? (id: string, next: T) => onChange?.(id, next)
+                  : undefined
+              }
             />
           </div>
         )}
@@ -762,8 +761,8 @@ export function LineItems<T>({
             open={open}
             width="sm"
             title={session.id === null ? copy.lineItems.newLine : copy.lines.edit}
-            {...(context === undefined ? {} : { context })}
-            {...(session.id === null ? {} : { subtitle: labelOf(session.draft) })}
+            context={context}
+            subtitle={session.id === null ? undefined : labelOf(session.draft)}
             onClose={() => setOpen(false)}
             footer={
               <>

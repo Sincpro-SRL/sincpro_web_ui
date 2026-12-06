@@ -138,7 +138,7 @@ function Pedidos({
               total={all.length}
               pageSize={pageSize}
               onPageSizeChange={setPageSize}
-              {...(shown.length < all.length ? { onNext: nada } : {})}
+              onNext={shown.length < all.length ? nada : undefined}
             />
           </List.Pagination>
           <List.Dock

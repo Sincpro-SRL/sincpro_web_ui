@@ -107,17 +107,11 @@ function Catalog({ size = "md" }: { size?: "sm" | "md" | "lg" }) {
           <RecordCard
             layout="tile"
             title={m.name}
-            figure={
-              <Price
-                value={m.price}
-                currency="BOB"
-                {...(m.before === undefined ? {} : { compareAt: m.before })}
-              />
-            }
+            figure={<Price value={m.price} currency="BOB" compareAt={m.before} />}
             media={{ src: m.photo, alt: "" }}
             meta={m.stock === 0 ? "Agotado" : m.stock < 5 ? `Quedan ${m.stock}` : undefined}
             disabled={m.stock === 0}
-            {...(ways.press === undefined ? {} : { onOpen: ways.press })}
+            onOpen={ways.press}
           />
         )}
       />

@@ -46,15 +46,13 @@ function EnElMarco() {
   const [open, setOpen] = useState(true);
   return (
     <AppFrame
-      {...(open
-        ? {
-            banner: (
-              <Banner tone="warn" onDismiss={() => setOpen(false)}>
-                El sistema se actualiza hoy a las 22:00.
-              </Banner>
-            ),
-          }
-        : {})}
+      banner={
+        open ? (
+          <Banner tone="warn" onDismiss={() => setOpen(false)}>
+            El sistema se actualiza hoy a las 22:00.
+          </Banner>
+        ) : undefined
+      }
       menu={<TopBar app={{ label: "Ventas" }} />}
     >
       <p className="p-6 text-body text-ink">La vista.</p>

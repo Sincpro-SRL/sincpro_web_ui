@@ -194,12 +194,16 @@ function Bubble({
           <div className="mt-1.5">
             <FileList
               files={message.files}
-              {...(onOpenFile === undefined
-                ? {}
-                : { onOpen: (file: AttachmentFile) => onOpenFile(file, message) })}
-              {...(onDownloadFile === undefined
-                ? {}
-                : { onDownload: (file: AttachmentFile) => onDownloadFile(file, message) })}
+              onOpen={
+                onOpenFile === undefined
+                  ? undefined
+                  : (file: AttachmentFile) => onOpenFile(file, message)
+              }
+              onDownload={
+                onDownloadFile === undefined
+                  ? undefined
+                  : (file: AttachmentFile) => onDownloadFile(file, message)
+              }
             />
           </div>
         )}

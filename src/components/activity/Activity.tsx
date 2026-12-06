@@ -285,12 +285,16 @@ function MessageEntry({
         {message.files === undefined ? null : (
           <FileList
             files={message.files}
-            {...(onOpenFile === undefined
-              ? {}
-              : { onOpen: (file: AttachmentFile) => onOpenFile(file, message) })}
-            {...(onDownloadFile === undefined
-              ? {}
-              : { onDownload: (file: AttachmentFile) => onDownloadFile(file, message) })}
+            onOpen={
+              onOpenFile === undefined
+                ? undefined
+                : (file: AttachmentFile) => onOpenFile(file, message)
+            }
+            onDownload={
+              onDownloadFile === undefined
+                ? undefined
+                : (file: AttachmentFile) => onDownloadFile(file, message)
+            }
           />
         )}
       </div>
@@ -514,10 +518,7 @@ function EventEntry({ event }: { event: ActivityEvent }) {
       {!open ? null : (
         <div className="mb-1 ml-10.5 flex min-w-0 flex-col gap-1.5 rounded-control bg-ground px-2.5 py-2">
           {event.moved === undefined ? null : (
-            <Moved
-              {...(event.moved.from === undefined ? {} : { from: event.moved.from })}
-              to={event.moved.to}
-            />
+            <Moved from={event.moved.from} to={event.moved.to} />
           )}
           {event.detail === undefined ? null : (
             <div className="min-w-0 text-micro text-muted">{event.detail}</div>

@@ -73,11 +73,7 @@ test("with onMove the cards drag and take the keyboard; without it they only sho
 
 const tile = (state?: Parameters<typeof BoardTile>[0]["state"]) =>
   draw(
-    <BoardTile
-      title="Por canal"
-      description="por canal"
-      {...(state === undefined ? {} : { state })}
-    >
+    <BoardTile title="Por canal" description="por canal" state={state}>
       <figure>gráfico</figure>
     </BoardTile>,
   );

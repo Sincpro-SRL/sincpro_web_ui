@@ -5,6 +5,7 @@ import {
   type ValueEditor,
 } from "@sincpro/web-ui/components/search/context";
 import type { BuiltFilter } from "@sincpro/web-ui/components/search/criteria";
+import { useModelCache } from "@sincpro/web-ui/components/search/FieldPath";
 import {
   blankGroup,
   describeFilter,
@@ -16,6 +17,7 @@ import {
   type TreeGroup,
   type TreeNode,
   treeToFilter,
+  useLiftedRelations,
   useRecordNames,
 } from "@sincpro/web-ui/components/search/FilterBuilder";
 import { LazyJsonEditor } from "@sincpro/web-ui/components/search/LazyJsonEditor";
@@ -23,6 +25,7 @@ import {
   filterableNames,
   type ModelDefinition,
 } from "@sincpro/web-ui/components/search/model";
+import type { LoadModel, ModelCache } from "@sincpro/web-ui/components/search/paths";
 import type { BrowseRecords, SearchRecords } from "@sincpro/web-ui/components/search/records";
 import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { GRAIN_ORDER } from "@sincpro/web-ui/foundations/grouping";
@@ -221,6 +224,8 @@ export function CriteriaBuilder({
   focus,
   onApply,
   onCancel,
+  loadModel,
+  models: shared,
   searchRecords: ownSearchRecords,
   browseRecords: ownBrowseRecords,
   valueEditor: ownValueEditor,
@@ -228,6 +233,11 @@ export function CriteriaBuilder({
   model: ModelDefinition;
   /** The criteria that was already set. Reopening has to continue where it was left. */
   initial?: BuiltCriteria;
+  /** Opens a relation's own model, so a rule can be about the related record's fields
+   *  («Cliente › Ciudad»). Absent, the rules stay on this model's fields. */
+  loadModel?: LoadModel;
+  /** The models already opened, shared with whoever draws the builder. Without this, its own. */
+  models?: ModelCache;
   /** Searches the records of a relation: a rule can then be about a relation itself, its
    *  records picked by name (see `records.ts`). Absent, the `SearchProvider`'s. */
   searchRecords?: SearchRecords;
@@ -251,10 +261,11 @@ export function CriteriaBuilder({
   onCancel?: () => void;
 }) {
   const surface = useSurface();
+  const models = useModelCache(model, loadModel, shared);
   const settings = useSearchSettings({
-    ...(ownSearchRecords === undefined ? {} : { searchRecords: ownSearchRecords }),
-    ...(ownBrowseRecords === undefined ? {} : { browseRecords: ownBrowseRecords }),
-    ...(ownValueEditor === undefined ? {} : { valueEditor: ownValueEditor }),
+    searchRecords: ownSearchRecords,
+    browseRecords: ownBrowseRecords,
+    valueEditor: ownValueEditor,
   });
   /* A filter read back carries keys; with records searchable, the rules about records are
      drawn as such again — by name. */
@@ -262,7 +273,7 @@ export function CriteriaBuilder({
     const node = treeFromFilter(filter);
     return node === null || settings.searchRecords === undefined
       ? node
-      : liftRecords(node, model);
+      : liftRecords(node, model, models.peek);
   };
   const names = Object.keys(model.fields).sort();
   /* Never a relational nor a value-object: neither has a comparison of its own
@@ -322,6 +333,7 @@ export function CriteriaBuilder({
   useRecordNames(tree, settings.searchRecords, (named) =>
     setTree((current) => named(current) as TreeGroup),
   );
+  useLiftedRelations(tree, setTree, model, models, settings.searchRecords);
 
   /** What the controls say, together: it is what is applied and what the JSON shows. */
   function assemble(next: {
@@ -446,15 +458,16 @@ export function CriteriaBuilder({
           {lockedSelection !== null ? (
             <>
               <p className="mb-2 text-meta text-muted">{copy.search.unreadable}</p>
-              <ExpressionView node={lockedSelection} model={model} />
+              <ExpressionView node={lockedSelection} model={model} modelAt={models.peek} />
             </>
           ) : (
             <SelectionTree
               model={model}
               group={tree}
               onChange={(next) => push({ tree: next })}
+              models={models}
               {...settings}
-              {...(focus === undefined ? {} : { focus })}
+              focus={focus}
             />
           )}
         </div>
@@ -805,7 +818,7 @@ export function CriteriaBuilder({
               built,
               built?.selection === undefined
                 ? undefined
-                : describeFilter(built.selection, model, undefined, namesOf(tree)),
+                : describeFilter(built.selection, model, models.peek, namesOf(tree)),
             );
           }}
         >

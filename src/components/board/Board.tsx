@@ -81,16 +81,14 @@ function Failure({
     <Failed
       heading={heading}
       sentence={state.sentence}
-      {...(state.detail === undefined ? {} : { detail: state.detail })}
-      {...(state.onRetry === undefined
-        ? {}
-        : {
-            action: (
-              <Button role="secondary" size="sm" onClick={state.onRetry}>
-                {copy.failed.retry}
-              </Button>
-            ),
-          })}
+      detail={state.detail}
+      action={
+        state.onRetry === undefined ? undefined : (
+          <Button role="secondary" size="sm" onClick={state.onRetry}>
+            {copy.failed.retry}
+          </Button>
+        )
+      }
     />
   );
 }
@@ -140,7 +138,7 @@ export function Board({
     /* Its own gutter: a board is a page (or a whole panel), not a piece inside one. */
     <div
       className="@container flex min-w-0 flex-col gap-5 p-4 sm:p-6"
-      {...(state.status === "loading" ? { "aria-busy": true } : {})}
+      aria-busy={state.status === "loading" ? true : undefined}
     >
       <header className="flex min-w-0 flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
@@ -256,7 +254,7 @@ export function BoardTile({
   return (
     <section
       aria-label={title}
-      {...(state.status === "loading" ? { "aria-busy": true } : {})}
+      aria-busy={state.status === "loading" ? true : undefined}
       data-ui="board.tile"
       className={`flex min-w-0 flex-col gap-4 p-5 ${TILE} ${SPAN[span]} ${ROWS[rows]}`}
     >
@@ -376,9 +374,9 @@ export function BoardStat({
   return (
     <section
       aria-label={label}
-      {...(loading ? { "aria-busy": true } : {})}
+      aria-busy={loading ? true : undefined}
       data-ui="board.stat"
-      {...(tone === undefined ? {} : { "data-tone": tone })}
+      data-tone={tone}
       /* Its own container: the lead figure's step is the tile's width, not the window's. */
       className={`@container flex min-w-0 flex-col gap-3 p-5 ${TILE} ${shade} ${span === 2 ? "@xl:col-span-2" : ""}`}
     >

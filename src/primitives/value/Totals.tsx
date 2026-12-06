@@ -328,11 +328,7 @@ export function Totals({
             balanceLeads ? (
               <ClosingRow key={i} row={row} />
             ) : (
-              <LeadRow
-                key={i}
-                row={row}
-                {...(settled === undefined ? {} : { mark: settled })}
-              />
+              <LeadRow key={i} row={row} mark={settled} />
             )
           ) : (
             <PlainRow key={i} row={row} />
@@ -342,7 +338,7 @@ export function Totals({
           <DeductionRow key={i} item={item} />
         ))}
         {balance === undefined ? null : balanceLeads ? (
-          <LeadRow row={balance} {...(settled === undefined ? {} : { mark: settled })} />
+          <LeadRow row={balance} mark={settled} />
         ) : (
           <ClosingRow row={balance} />
         )}

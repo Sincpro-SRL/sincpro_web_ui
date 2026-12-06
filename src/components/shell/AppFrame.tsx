@@ -329,7 +329,7 @@ export function AppFrame({
             {aside}
             <main
               className={`flex min-w-0 flex-1 flex-col self-stretch ${mainScroll}`}
-              {...(fills ? { style: stickyReset() } : {})}
+              style={fills ? stickyReset() : undefined}
               data-ui="frame.main"
             >
               {children}
@@ -350,7 +350,7 @@ export function AppFrame({
                 {aside}
                 <main
                   className={`flex min-w-0 flex-1 flex-col self-stretch ${mainScroll}`}
-                  {...(fills ? { style: stickyReset() } : {})}
+                  style={fills ? stickyReset() : undefined}
                   data-ui="frame.main"
                 >
                   {children}

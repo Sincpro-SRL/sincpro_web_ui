@@ -68,7 +68,8 @@ export function ContactRows({ contact }: { contact: PersonContact }) {
           <a
             href={href}
             data-contact={key}
-            {...(key === "whatsapp" ? { target: "_blank", rel: "noreferrer" } : {})}
+            target={key === "whatsapp" ? "_blank" : undefined}
+            rel={key === "whatsapp" ? "noreferrer" : undefined}
             className="flex min-w-0 items-center gap-2.5 rounded-control px-1 py-1.5 no-underline outline-primary outline-offset-2 hover:bg-ink/6 focus-visible:outline-2 forced-colors:outline-[Highlight]"
           >
             <Icon

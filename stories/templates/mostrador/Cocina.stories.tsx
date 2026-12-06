@@ -139,14 +139,14 @@ function Kitchen({ api }: ViewProps) {
             tags={<Tag>{CHANNEL_LABEL[o.channel]}</Tag>}
             elapsed={{ since: o.since, warnAfter: WARN, badAfter: BAD }}
             fields={o.lines.map((l) => ({ label: l.name, value: `× ${l.quantity}` }))}
-            {...(o.lines.some((l) => l.note !== undefined)
-              ? {
-                  meta: o.lines
+            meta={
+              o.lines.some((l) => l.note !== undefined)
+                ? o.lines
                     .filter((l) => l.note !== undefined)
                     .map((l) => `${l.name}: ${l.note}`)
-                    .join(" · "),
-                }
-              : {})}
+                    .join(" · ")
+                : undefined
+            }
             footer={
               <Button
                 role="secondary"

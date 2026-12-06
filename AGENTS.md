@@ -100,6 +100,13 @@ idea; this file is how to keep it.
   and parts with `data-ui` (plus its variant: `data-emphasis`, `data-size`, `data-tone`). A new
   token or part goes in the README («Customizing a component»);
   `tests/componentTokens.test.tsx` fails on a token nobody reads or one left undocumented.
+- **An `undefined` prop is an absent prop.** Write `detail={item.detail}`, never
+  `{...(item.detail === undefined ? {} : { detail: item.detail })}`: no repository here turns
+  on `exactOptionalPropertyTypes`, destructuring defaults apply on `undefined`, and React Aria's
+  `mergeProps` keeps the other value when one is `undefined`. A spread also hides a prop the
+  component does not take — two were found that way (a `title` on React Aria's `Tag`, and a
+  `loadModel` the criteria builder dropped). A conditional spread is right only after a
+  `{...rest}` that can carry the same key, and in a DATA object read with `in`.
 
 ## Known traps
 

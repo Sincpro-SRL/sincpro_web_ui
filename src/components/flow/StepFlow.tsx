@@ -304,7 +304,7 @@ export function StepFlow({
           onClick={forward}
           busy={busy}
           disabled={step.blocked !== undefined}
-          {...(step.blocked === undefined ? {} : { "aria-describedby": blockedId })}
+          aria-describedby={step.blocked === undefined ? undefined : blockedId}
         >
           {step.nextLabel ?? (last ? words.finish : words.next)}
         </Button>

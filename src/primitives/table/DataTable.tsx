@@ -882,13 +882,11 @@ export function DataTable<T extends object>({
   const grid = (
     <Table
       height={height}
-      {...(view.on
-        ? {
-            rowCount: 1 + entries.length + (draft === null ? 0 : 1) + (totals ? 1 : 0),
-          }
-        : {})}
+      rowCount={
+        view.on ? 1 + entries.length + (draft === null ? 0 : 1) + (totals ? 1 : 0) : undefined
+      }
     >
-      <THead {...(view.on ? { rowIndex: 1 } : {})}>
+      <THead rowIndex={view.on ? 1 : undefined}>
         {/* The grip's column carries no label, like the actions': it is a handle, not data. */}
         {reorder.on ? <td className="w-0 border-b border-line-strong" /> : null}
         {selecting ? (
@@ -978,9 +976,10 @@ export function DataTable<T extends object>({
                 data-ui="table.pile"
                 /* The whole band opens the pile, not only its words: the button is what the
                    keyboard reaches, the row is what the pointer aims at. */
-                {...(entry.toggle === undefined
-                  ? {}
-                  : { onClick: entry.toggle, className: "group/pile cursor-pointer" })}
+                onClick={entry.toggle}
+                className={
+                  entry.toggle === undefined ? undefined : "group/pile cursor-pointer"
+                }
               >
                 <td
                   colSpan={labelSpan}
@@ -1046,10 +1045,11 @@ export function DataTable<T extends object>({
             gap,
             <Tr
               key={id}
-              {...(windowed === undefined ? {} : { windowed })}
+              windowed={windowed}
               selected={selected?.has(id) === true}
               onClick={onRowClick === undefined ? undefined : () => onRowClick(original)}
-              {...(reorder.on ? { rowId: id, line: reorder.line(id) } : {})}
+              rowId={reorder.on ? id : undefined}
+              line={reorder.on ? reorder.line(id) : undefined}
             >
               {reorder.on ? <Td fit>{reorder.grip(id)}</Td> : null}
               {selecting ? (
@@ -1073,8 +1073,8 @@ export function DataTable<T extends object>({
                     key={c.id}
                     numeric={c.numeric}
                     mono={c.mono === true}
-                    {...(t === undefined || asTag ? {} : { tone: t })}
-                    {...(n === undefined ? {} : { title: n })}
+                    tone={t === undefined || asTag ? undefined : t}
+                    title={n}
                   >
                     {edit !== undefined ? (
                       <CellEditor
@@ -1088,7 +1088,7 @@ export function DataTable<T extends object>({
                       <CellCopy
                         header={c.header}
                         numeric={c.numeric === true}
-                        {...(c.copy === undefined ? {} : { value: c.copy(original) })}
+                        value={c.copy === undefined ? undefined : c.copy(original)}
                       >
                         {content}
                       </CellCopy>
@@ -1138,7 +1138,7 @@ export function DataTable<T extends object>({
             {columns.map((c) => (
               <td
                 key={c.id}
-                {...(c.input === undefined ? {} : { "data-edit": "" })}
+                data-edit={c.input === undefined ? undefined : ""}
                 className={`${DRAFT_CELL} ${c.numeric === true ? "text-right tabular-nums" : ""}`}
               >
                 {c.input?.(draft, (next) => {

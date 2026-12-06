@@ -91,7 +91,7 @@ function Trail({
             align="end"
             width="sm"
             variant="text"
-            {...(onMoreSelect === undefined ? {} : { onSelect: onMoreSelect })}
+            onSelect={onMoreSelect}
           />
         </span>
       )}
@@ -226,11 +226,7 @@ export function Row({
         )}
 
         {avatar !== undefined ? (
-          <Avatar
-            name={avatar.name}
-            size="sm"
-            {...(avatar.src === undefined ? {} : { src: avatar.src })}
-          />
+          <Avatar name={avatar.name} size="sm" src={avatar.src} />
         ) : Icon === undefined ? null : (
           <Icon
             className="size-(--size-icon-md) shrink-0 text-muted"
@@ -271,9 +267,7 @@ export function Row({
                   preview — the name used to swallow the click (`stopPropagation`) and do
                   nothing. */}
               <RecordLink
-                {...((onOpen ?? onPeek) === undefined
-                  ? {}
-                  : { onClick: (onOpen ?? onPeek)! })}
+                onClick={(onOpen ?? onPeek) === undefined ? undefined : (onOpen ?? onPeek)!}
                 title={name}
               >
                 {name}
@@ -309,12 +303,12 @@ export function Row({
           <Trail
             name={name}
             openAs={openAs}
-            {...(actions === undefined ? {} : { actions })}
+            actions={actions ?? undefined}
             copy={copyAs}
-            {...(onPeek === undefined || !openers ? {} : { onPeek })}
-            {...(onOpen === undefined || !openers ? {} : { onOpen })}
-            {...(more === undefined ? {} : { more })}
-            {...(onMoreSelect === undefined ? {} : { onMoreSelect })}
+            onPeek={onPeek === undefined || !openers ? undefined : onPeek}
+            onOpen={onOpen === undefined || !openers ? undefined : onOpen}
+            more={more}
+            onMoreSelect={onMoreSelect}
           />
         </span>
       </div>
@@ -448,10 +442,10 @@ export function RowHeader({
           <Trail
             name=""
             openAs=""
-            {...(trail.actions === undefined ? {} : { actions: trail.actions })}
-            {...(trail.copy === false ? { copy: false as const } : {})}
-            {...(trail.peek === true ? { onPeek: () => {} } : {})}
-            {...(trail.open === true ? { onOpen: () => {} } : {})}
+            actions={trail.actions ?? undefined}
+            copy={trail.copy === false ? (false as const) : undefined}
+            onPeek={trail.peek === true ? () => {} : undefined}
+            onOpen={trail.open === true ? () => {} : undefined}
           />
         </span>
       ) : !withActions ? null : (

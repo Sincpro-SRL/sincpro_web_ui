@@ -145,9 +145,9 @@ export function DockedInvoice(args: DockArgs) {
               value: money(INVOICE.lines.reduce((a, l) => a + lineTotal(l), 0)),
             },
           }}
-          {...(changed
-            ? {
-                dirty: {
+          dirty={
+            changed
+              ? {
                   changes: 1,
                   saving,
                   onDiscard: () => setReference(kept),
@@ -158,9 +158,9 @@ export function DockedInvoice(args: DockArgs) {
                       setSaving(false);
                     }, 400);
                   },
-                },
-              }
-            : {})}
+                }
+              : undefined
+          }
         >
           <Record.Rail>
             <Record.Crumbs
@@ -186,7 +186,7 @@ export function DockedInvoice(args: DockArgs) {
             <Record.Dock
               actions={invoiceActions(setLast)}
               label="Acciones de la factura"
-              {...(args.placement === "auto" ? {} : { placement: args.placement })}
+              placement={args.placement === "auto" ? undefined : args.placement}
               align={args.align}
               look={args.look}
               visible={args.visible}

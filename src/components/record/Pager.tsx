@@ -117,7 +117,7 @@ export function Pager({
         disabled={atStart}
         aria-label={copy.record.prev}
         title={titled(copy.record.prev, prevHint)}
-        {...(prevHint === undefined ? {} : { "aria-keyshortcuts": prevHint.aria })}
+        aria-keyshortcuts={prevHint?.aria}
         className={arrow}
       >
         <ChevronLeft className="size-(--size-icon-md)" strokeWidth={2} />
@@ -128,7 +128,7 @@ export function Pager({
         disabled={atEnd}
         aria-label={copy.record.next}
         title={titled(copy.record.next, nextHint)}
-        {...(nextHint === undefined ? {} : { "aria-keyshortcuts": nextHint.aria })}
+        aria-keyshortcuts={nextHint?.aria}
         className={arrow}
       >
         <ChevronRight className="size-(--size-icon-md)" strokeWidth={2} />

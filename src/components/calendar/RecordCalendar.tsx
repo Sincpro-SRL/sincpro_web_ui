@@ -125,11 +125,7 @@ export function RecordCalendar<T>({
     return (
       <span className="flex min-w-0 items-start gap-1.5 px-0.5 py-px">
         {person === undefined ? null : (
-          <Avatar
-            name={person.name}
-            size="xs"
-            {...(person.src === undefined ? {} : { src: person.src })}
-          />
+          <Avatar name={person.name} size="xs" src={person.src} />
         )}
         <span className="flex min-w-0 flex-col">
           <span className="min-w-0 truncate">
@@ -170,7 +166,7 @@ export function RecordCalendar<T>({
         locales={[esLocale]}
         locale={copy.locale.toLowerCase().startsWith("es") ? "es" : "en"}
         initialView={VIEW[view]}
-        {...(date === undefined ? {} : { initialDate: date })}
+        initialDate={date}
         /* «Hoy» is what the button SAYS, and so what it is called: the locale's hint named
            it «Este mes» — a name that hides the visible word from voice control. */
         todayText={copy.calendar.today}
@@ -187,22 +183,23 @@ export function RecordCalendar<T>({
         nowIndicator
         /* The week and the day open on the working day, not on midnight. */
         scrollTime="07:00:00"
-        {...(rich ? { eventContent: content } : {})}
-        {...(onMove === undefined ? {} : { eventDrop: moved, eventResize: moved })}
-        {...(onCreate === undefined
-          ? {}
-          : {
-              select: (info: { start: Date; end: Date; allDay: boolean }) =>
-                onCreate(info.start, info.end, info.allDay),
-            })}
-        {...(onOpen === undefined
-          ? {}
-          : {
-              eventClick: (info: { event: { id: string } }) => {
+        eventContent={rich ? content : undefined}
+        eventDrop={onMove === undefined ? undefined : moved}
+        eventResize={onMove === undefined ? undefined : moved}
+        select={
+          onCreate === undefined
+            ? undefined
+            : (info: { start: Date; end: Date; allDay: boolean }) =>
+                onCreate(info.start, info.end, info.allDay)
+        }
+        eventClick={
+          onOpen === undefined
+            ? undefined
+            : (info: { event: { id: string } }) => {
                 const item = byId.get(info.event.id);
                 if (item !== undefined) onOpen(item);
-              },
-            })}
+              }
+        }
       />
     </div>
   );

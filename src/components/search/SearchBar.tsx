@@ -485,7 +485,7 @@ function Option({
       type="button"
       disabled={o.disabled}
       onClick={() => onSelect?.(o.id)}
-      {...(toggles ? { "aria-pressed": o.checked === true } : {})}
+      aria-pressed={toggles ? o.checked === true : undefined}
       className="flex w-full items-start gap-2 rounded-ui-option px-1.5 py-1 text-left transition-colors duration-(--duration-instant) disabled:pointer-events-none disabled:opacity-45 hover:bg-ui-option-active"
     >
       {/* The mark column always exists: without it, ticking an option shifts all the text
@@ -747,8 +747,8 @@ export function SearchBar({
   const toasts = useToastIfAny();
   /* Its own, or the application's (`SearchProvider`): wired once for every bar. */
   const { searchRecords, browseRecords } = useSearchSettings({
-    ...(ownSearchRecords === undefined ? {} : { searchRecords: ownSearchRecords }),
-    ...(ownBrowseRecords === undefined ? {} : { browseRecords: ownBrowseRecords }),
+    searchRecords: ownSearchRecords,
+    browseRecords: ownBrowseRecords,
   });
   const [text, setText] = useState("");
   const [panel, setPanel] = useState(false);
@@ -1638,13 +1638,13 @@ export function SearchBar({
             criteria={criteria}
             surface={sup}
             fields={fields}
-            {...(marked === null ? {} : { marked })}
-            {...(editing === null ? {} : { editing })}
+            marked={marked ?? undefined}
+            editing={editing ?? undefined}
             onEdited={edited}
             onReplace={(path, next) => onCriteriaChange(replaceAt(criteria, path, next))}
-            {...(openGroup === null ? {} : { open: openGroup })}
-            {...(onOpenBuilder === undefined ? {} : { onOpen: onOpenBuilder })}
-            {...(collapseAfter === undefined ? {} : { collapseAfter })}
+            open={openGroup ?? undefined}
+            onOpen={onOpenBuilder}
+            collapseAfter={collapseAfter}
             onRemoveMany={(paths) => removeWithUndo(paths, facetLabel(paths))}
             onJoin={(path, join) => {
               const node = at(criteria, path);
@@ -1731,7 +1731,7 @@ export function SearchBar({
           >
             <input
               ref={input}
-              {...(focusOnSlash ? { "aria-keyshortcuts": "/" } : {})}
+              aria-keyshortcuts={focusOnSlash ? "/" : undefined}
               onFocus={(event) => {
                 /* Entered from outside the bar: it offers. Coming back from a chip of its own,
                  it does not — the person is working on what is set. */
@@ -1745,10 +1745,10 @@ export function SearchBar({
               role="combobox"
               aria-autocomplete="list"
               aria-expanded={open}
-              {...(open ? { "aria-controls": listId } : {})}
-              {...(open && !asTags && activeItem !== undefined
-                ? { "aria-activedescendant": optionId(active) }
-                : {})}
+              aria-controls={open ? listId : undefined}
+              aria-activedescendant={
+                open && !asTags && activeItem !== undefined ? optionId(active) : undefined
+              }
               value={text}
               onChange={(e) => {
                 setText(e.target.value);
@@ -2224,7 +2224,7 @@ export function SearchBar({
                       id={optionId(at)}
                       role="option"
                       aria-selected={at === active}
-                      {...(item.kind === "status" ? { "aria-disabled": true } : {})}
+                      aria-disabled={item.kind === "status" ? true : undefined}
                       data-ui={
                         item.kind === "advanced"
                           ? "search.advanced"
@@ -2252,7 +2252,7 @@ export function SearchBar({
                         item={item}
                         open={item.id === unfoldedRow?.id}
                         onToggle={() => toggle(item.id)}
-                        {...(renderRecord === undefined ? {} : { renderRecord })}
+                        renderRecord={renderRecord}
                       />
                     </div>
                   ),

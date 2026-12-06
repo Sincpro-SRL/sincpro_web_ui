@@ -103,7 +103,7 @@ export const Formas: Story = {
               media={
                 p.photo === undefined ? { icon: Package } : { src: p.photo, alt: p.name }
               }
-              {...(at === 2 ? { badge: 2 } : {})}
+              badge={at === 2 ? 2 : undefined}
               disabled={p.stock === 0}
               onOpen={() => {}}
             />

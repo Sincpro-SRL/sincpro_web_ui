@@ -268,7 +268,7 @@ export function Tr({
     >
       <tr
         {...windowed}
-        {...(rowId === undefined ? {} : { "data-row-id": rowId })}
+        data-row-id={rowId}
         onClick={onClick}
         className={`group/row ${onClick === undefined ? "" : "cursor-pointer"}`}
       >

@@ -237,7 +237,7 @@ export function Field({
         <FieldCopy
           label={label}
           scope={shown}
-          {...(typeof copyAs === "string" ? { value: copyAs } : {})}
+          value={typeof copyAs === "string" ? copyAs : undefined}
         />
       ) : null}
     </>
@@ -434,7 +434,7 @@ export function DataField({
         <FieldCopy
           label={label}
           scope={shown}
-          {...(typeof copyAs === "string" ? { value: copyAs } : {})}
+          value={typeof copyAs === "string" ? copyAs : undefined}
         />
       ) : null}
     </>
@@ -463,7 +463,7 @@ export function DataField({
   const valueNode = (
     <span
       ref={shown}
-      {...(note === undefined ? {} : { "aria-describedby": noteId })}
+      aria-describedby={note === undefined ? undefined : noteId}
       className={`min-w-0 text-meta ${empty ? "text-muted italic" : "text-ink"} ${
         mono ? "font-mono tabular-nums" : ""
       }`}

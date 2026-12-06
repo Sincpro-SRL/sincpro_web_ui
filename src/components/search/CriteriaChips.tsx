@@ -142,8 +142,8 @@ export function CriteriaChips({
             node: (
               <GroupChain
                 groups={groups.map((one) => ({ label: one.label, path: pathOf(one) }))}
-                {...(onOpen === undefined ? {} : { onOpen })}
-                {...(onRemoveMany === undefined ? {} : { onRemoveMany })}
+                onOpen={onOpen}
+                onRemoveMany={onRemoveMany}
                 surface={sup}
               />
             ),
@@ -156,14 +156,14 @@ export function CriteriaChips({
         <Node
           node={one}
           path={pathOf(one)}
-          {...(onOpen === undefined ? {} : { onOpen })}
-          {...(onJoin === undefined ? {} : { onJoin })}
-          {...(onRemove === undefined ? {} : { onRemove })}
-          {...(onReplace === undefined ? {} : { onReplace })}
-          {...(open === undefined ? {} : { open })}
-          {...(fields === undefined ? {} : { fields })}
+          onOpen={onOpen}
+          onJoin={onJoin}
+          onRemove={onRemove}
+          onReplace={onReplace}
+          open={open}
+          fields={fields}
           editing={editing === at + (groups.length === 0 ? 0 : 1)}
-          {...(onEdited === undefined ? {} : { onEdited })}
+          onEdited={onEdited}
           surface={sup}
         />
       ),
@@ -394,12 +394,12 @@ function Node({
       <Chip
         node={node}
         path={path}
-        {...(parts === undefined ? {} : { parts })}
-        {...(onOpen === undefined || !editable ? {} : { onOpen })}
-        {...(onRemove === undefined ? {} : { onRemove })}
-        {...(onReplace === undefined ? {} : { onReplace })}
+        parts={parts}
+        onOpen={onOpen === undefined || !editable ? undefined : onOpen}
+        onRemove={onRemove}
+        onReplace={onReplace}
         editing={editing}
-        {...(onEdited === undefined ? {} : { onEdited })}
+        onEdited={onEdited}
         surface={surface}
       />
     );
@@ -420,7 +420,7 @@ function Node({
       <FacetMark path={path} surface={surface} />
       <JoinWord
         join={node.join}
-        {...(onJoin === undefined ? {} : { onChange: (next) => onJoin(path, next) })}
+        onChange={onJoin === undefined ? undefined : (next) => onJoin(path, next)}
         surface={surface}
       />
       {node.of.length === 0 ? (
@@ -437,12 +437,12 @@ function Node({
           key={child.id}
           node={child}
           path={[...path, at]}
-          {...(onOpen === undefined ? {} : { onOpen })}
-          {...(onJoin === undefined ? {} : { onJoin })}
-          {...(onRemove === undefined ? {} : { onRemove })}
-          {...(onReplace === undefined ? {} : { onReplace })}
-          {...(open === undefined ? {} : { open })}
-          {...(fields === undefined ? {} : { fields })}
+          onOpen={onOpen}
+          onJoin={onJoin}
+          onRemove={onRemove}
+          onReplace={onReplace}
+          open={open}
+          fields={fields}
           surface={surface}
         />
       ))}
@@ -529,10 +529,10 @@ function Chip({
           node={node}
           path={path}
           parts={parts}
-          {...(onOpen === undefined ? {} : { onOpen })}
-          {...(onReplace === undefined ? {} : { onReplace })}
+          onOpen={onOpen}
+          onReplace={onReplace}
           editing={editing}
-          {...(onEdited === undefined ? {} : { onEdited })}
+          onEdited={onEdited}
           surface={surface}
         />
         {remove}

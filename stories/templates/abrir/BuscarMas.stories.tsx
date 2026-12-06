@@ -218,7 +218,7 @@ function Quotation({ api }: ViewProps) {
             <Field label="Cliente">
               <Picker
                 items={CUSTOMER_ITEMS}
-                {...(customer === undefined ? {} : { value: customer })}
+                value={customer}
                 onChange={setCustomer}
                 onBrowseAll={(query) =>
                   api.pick<string>(customerChooser(query), setCustomer, CHOOSER)
@@ -320,8 +320,8 @@ function ChooseCustomer({ resource, api }: ViewProps) {
             from={found.length === 0 ? 0 : from + 1}
             to={from + shown.length}
             total={found.length}
-            {...(from > 0 ? { onPrev: () => setPage((p) => p - 1) } : {})}
-            {...(from + PAGE < found.length ? { onNext: () => setPage((p) => p + 1) } : {})}
+            onPrev={from > 0 ? () => setPage((p) => p - 1) : undefined}
+            onNext={from + PAGE < found.length ? () => setPage((p) => p + 1) : undefined}
           />
         </List.Pagination>
       </List.Bar>

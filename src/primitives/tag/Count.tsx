@@ -134,7 +134,7 @@ export function Count({
   return (
     <span
       data-count={value}
-      {...(hidden === true ? { "aria-hidden": true } : {})}
+      aria-hidden={hidden === true ? true : undefined}
       className={`inline-flex min-w-4 shrink-0 items-center justify-center rounded-pill text-micro tabular-nums ${
         solid ? "px-1 leading-none font-semibold" : "px-1.5 leading-normal font-medium"
       } ${skinOf(tone, sup, { solid, current, zero: value <= 0 })}`}

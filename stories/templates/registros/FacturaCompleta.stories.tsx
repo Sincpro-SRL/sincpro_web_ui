@@ -247,10 +247,10 @@ function lineColumns(editable: boolean, openProduct: (name: string, to: OpenTarg
       cell: (l: FullLine) => (
         <RelationValue
           name={l.product || "—"}
-          {...(l.label === "" ? {} : { secondary: l.label })}
-          {...(l.product === ""
-            ? {}
-            : { onOpenIn: (to: OpenTarget) => openProduct(l.product, to) })}
+          secondary={l.label === "" ? undefined : l.label}
+          onOpenIn={
+            l.product === "" ? undefined : (to: OpenTarget) => openProduct(l.product, to)
+          }
         />
       ),
       ...(editable
@@ -863,10 +863,10 @@ function FullInvoice({ api }: ViewProps) {
               label="Cliente"
               /* What concerns the customer is said next to the customer — a comment in the
                  margin, not a band over the whole form. */
-              {...(draft
-                ? {}
-                : {
-                    note: {
+              note={
+                draft
+                  ? undefined
+                  : {
                       tone: "info" as const,
                       label: "Tiene una nota de crédito sin aplicar",
                       detail: `${CREDIT_NOTE.number} por ${money(CREDIT_NOTE.amount)}: se puede descontar de esta factura.`,
@@ -879,24 +879,24 @@ function FullInvoice({ api }: ViewProps) {
                           Aplicar
                         </Button>
                       ),
-                    },
-                  })}
+                    }
+              }
               value={
                 <RelationValue
                   name={CUSTOMER_NAME}
                   secondary={`NIT ${CUSTOMER_TAX_ID}`}
-                  {...(customer === undefined
-                    ? {}
-                    : {
-                        summary: {
+                  summary={
+                    customer === undefined
+                      ? undefined
+                      : {
                           tag: customer.state,
                           facts: [
                             { label: "Deuda", value: customer.debt },
                             { label: "Límite de crédito", value: customer.credit },
                             { label: "Ciudad", value: customer.city },
                           ],
-                        },
-                      })}
+                        }
+                  }
                   onOpenIn={openCustomer}
                 />
               }

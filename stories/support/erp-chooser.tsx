@@ -128,9 +128,9 @@ export function RecordChooser({
       keyOf={(row) => row.id}
       present="table"
       onChoose={(row) => (many ? toggle(row.id) : onChoose([option(row)]))}
-      {...(many
-        ? {
-            selection: {
+      selection={
+        many
+          ? {
               has: (id: string) => ticked.has(id),
               toggle,
               count: ticked.size,
@@ -146,9 +146,9 @@ export function RecordChooser({
                   {`Agregar ${ticked.size}`}
                 </Button>
               ),
-            },
-          }
-        : {})}
+            }
+          : undefined
+      }
     >
       <List.Bar>
         <List.Search>
@@ -156,7 +156,7 @@ export function RecordChooser({
               here too — the search inside the search. */}
           <SearchBar
             facets={[{ id: "name", label: "nombre" }]}
-            {...(set.model === undefined ? {} : { model: set.model })}
+            model={set.model}
             criteria={criteria}
             onCriteriaChange={setCriteria}
             literal={(typed) => ({ field: "name", operator: "like", value: `%${typed}%` })}

@@ -84,7 +84,7 @@ export function ColorInput({
       {swatches === undefined || swatches.length === 0 ? null : (
         <ColorSwatchPicker
           aria-label={copy.field.palette}
-          {...(color === null ? {} : { value: color })}
+          value={color ?? undefined}
           onChange={(next) => onChange?.(next.toString("hex"))}
           className="flex flex-wrap gap-1"
         >

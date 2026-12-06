@@ -103,14 +103,14 @@ export function Stepper({
       <div
         role="spinbutton"
         tabIndex={disabled ? -1 : 0}
-        {...(id === undefined ? {} : { id })}
+        id={id}
         aria-valuenow={value}
         aria-valuemin={min}
-        {...(max === undefined ? {} : { "aria-valuemax": max })}
+        aria-valuemax={max}
         {...(labelledBy === undefined
           ? { "aria-label": controlName(undefined, ariaLabel, copy.stepper.label) }
           : { "aria-labelledby": labelledBy })}
-        {...(describedBy === undefined ? {} : { "aria-describedby": describedBy })}
+        aria-describedby={describedBy}
         aria-disabled={disabled || undefined}
         onKeyDown={onKeyDown}
         className={`min-w-8 rounded-control text-center font-semibold text-ink tabular-nums outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${

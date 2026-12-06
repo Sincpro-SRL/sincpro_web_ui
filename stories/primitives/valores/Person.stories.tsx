@@ -32,7 +32,7 @@ function chipOf(person: Salesperson, onOpen: (name: string) => void) {
     <UserChip
       name={person.name}
       role={person.role}
-      {...(person.photo === undefined ? {} : { src: person.photo })}
+      src={person.photo}
       contact={{
         ...(person.email === undefined ? {} : { email: person.email }),
         ...(person.phone === undefined ? {} : { phone: person.phone }),
@@ -104,7 +104,7 @@ export const EnUnaTabla: Story = {
               name={person.name}
               size="sm"
               role={person.role}
-              {...(person.photo === undefined ? {} : { src: person.photo })}
+              src={person.photo}
               contact={{
                 ...(person.email === undefined ? {} : { email: person.email }),
                 ...(person.phone === undefined ? {} : { phone: person.phone }),

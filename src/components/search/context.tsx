@@ -98,9 +98,5 @@ export function useSearchSettings(own: SearchSettings = {}): SearchSettings {
   const searchRecords = own.searchRecords ?? inherited.searchRecords;
   const browseRecords = own.browseRecords ?? inherited.browseRecords;
   const valueEditor = own.valueEditor ?? inherited.valueEditor;
-  return {
-    ...(searchRecords === undefined ? {} : { searchRecords }),
-    ...(browseRecords === undefined ? {} : { browseRecords }),
-    ...(valueEditor === undefined ? {} : { valueEditor }),
-  };
+  return { searchRecords, browseRecords, valueEditor };
 }

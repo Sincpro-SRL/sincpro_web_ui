@@ -83,7 +83,7 @@ export const DescripcionLarga: Story = {
           primary={p.name}
           secondary={p.description}
           wrap
-          {...(p.photo === undefined ? {} : { media: { src: p.photo, alt: p.name } })}
+          media={p.photo === undefined ? undefined : { src: p.photo, alt: p.name }}
         />
       ))}
     </div>

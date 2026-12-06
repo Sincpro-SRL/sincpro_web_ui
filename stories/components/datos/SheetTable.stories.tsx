@@ -308,12 +308,8 @@ function Planilla({ niveles }: { niveles: readonly Nivel[] }) {
           return row === undefined ? undefined : tono(row, c, ci);
         }}
         height={460}
-        {...(niveles.length === 0
-          ? {}
-          : {
-              band: (index: number) => seq[index]?.band,
-              onBandToggle: () => {},
-            })}
+        band={niveles.length === 0 ? undefined : (index: number) => seq[index]?.band}
+        onBandToggle={niveles.length === 0 ? undefined : () => {}}
         caption={
           niveles.length === 0
             ? "plano: una fila por movimiento"
