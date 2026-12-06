@@ -92,7 +92,7 @@ export function ProgressBar({
     <AriaLocale>
       <AriaProgressBar
         aria-label={label}
-        {...(value === undefined ? {} : { value })}
+        value={value}
         isIndeterminate={value === undefined}
         minValue={minValue}
         maxValue={maxValue}

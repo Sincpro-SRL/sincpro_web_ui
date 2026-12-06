@@ -112,7 +112,7 @@ export const EnUnaTabla: Story = {
             <RelationValue
               name={i.customer}
               secondary={`NIT ${i.taxId}`}
-              {...(c === undefined ? {} : { summary: summaryOf(c) })}
+              summary={c === undefined ? undefined : summaryOf(c)}
               onOpen={() => setLast(`el cliente «${i.customer}»`)}
             />
           );

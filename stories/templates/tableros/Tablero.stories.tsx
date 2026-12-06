@@ -184,7 +184,7 @@ function SalesBoard({ readings = {} }: { readings?: Readings }) {
 
   return (
     <Board
-      {...(readings.board === undefined ? {} : { state: readings.board })}
+      state={readings.board}
       title="Ventas"
       description={`${year}${branch === "" ? ", todas las sucursales" : ` · ${branch}`}`}
       filters={
@@ -273,7 +273,7 @@ function SalesBoard({ readings = {} }: { readings?: Readings }) {
       <BoardTile
         title="Por canal"
         description="cuántas ventas entraron por cada uno"
-        {...(readings.channel === undefined ? {} : { state: readings.channel })}
+        state={readings.channel}
       >
         <Chart data={charts.byChannel} kind="pie" label="Ventas por canal" />
       </BoardTile>
@@ -281,7 +281,7 @@ function SalesBoard({ readings = {} }: { readings?: Readings }) {
         title="Contado y crédito"
         description="por trimestre"
         span={2}
-        {...(readings.quarter === undefined ? {} : { state: readings.quarter })}
+        state={readings.quarter}
       >
         <Chart data={charts.byQuarter} stacked label="Contado y crédito por trimestre" />
       </BoardTile>
@@ -320,7 +320,7 @@ function Page({ readings }: { readings?: Readings }) {
         />
       }
     >
-      <SalesBoard {...(readings === undefined ? {} : { readings })} />
+      <SalesBoard readings={readings} />
     </AppFrame>
   );
 }

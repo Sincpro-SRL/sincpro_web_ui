@@ -127,11 +127,7 @@ export function TopBar({
             a thumb and the eye look for the way to the rest of the product. */}
         <SidebarToggle />
         {apps === undefined || apps.length === 0 ? null : (
-          <AppSwitcher
-            apps={apps}
-            current={currentApp}
-            {...(onAppSelect === undefined ? {} : { onSelect: onAppSelect })}
-          />
+          <AppSwitcher apps={apps} current={currentApp} onSelect={onAppSelect} />
         )}
 
         {/* The PRODUCT name when there is a single one (`app`), or the current
@@ -170,8 +166,8 @@ export function TopBar({
                 variant="text"
                 chevron={false}
                 current={m.id === currentMenu}
-                {...(m.layout === undefined ? {} : { layout: m.layout })}
-                {...(m.count === undefined ? {} : { count: m.count })}
+                layout={m.layout}
+                count={m.count}
                 onSelect={(id) => onMenuSelect?.(m.id, id)}
               />
             ))}
@@ -187,9 +183,9 @@ export function TopBar({
           {user === undefined ? null : (
             <UserMenu
               name={user.name}
-              {...(user.detail === undefined ? {} : { detail: user.detail })}
+              detail={user.detail}
               groups={userGroups ?? []}
-              {...(onUserSelect === undefined ? {} : { onSelect: onUserSelect })}
+              onSelect={onUserSelect}
             />
           )}
         </div>
@@ -369,7 +365,7 @@ export function UserMenu({
         variant="text"
         align="end"
         iconOnly
-        {...(onSelect === undefined ? {} : { onSelect })}
+        onSelect={onSelect}
       />
     </span>
   );

@@ -95,7 +95,7 @@ export function Keypad({
       type="button"
       disabled={disabled}
       onClick={() => press(k)}
-      {...(label === undefined ? {} : { "aria-label": label })}
+      aria-label={label}
       data-ui="keypad.key"
       className={keyClass}
     >
@@ -117,11 +117,11 @@ export function Keypad({
       role="group"
       data-ui="keypad"
       data-size={size}
-      {...(id === undefined ? {} : { id })}
+      id={id}
       {...(labelledBy === undefined
         ? { "aria-label": ariaLabel ?? copy.keypad.label }
         : { "aria-labelledby": labelledBy })}
-      {...(describedBy === undefined ? {} : { "aria-describedby": describedBy })}
+      aria-describedby={describedBy}
       onKeyDown={onKeyDown}
       className="grid w-full min-w-0 grid-cols-3 gap-1.5"
     >

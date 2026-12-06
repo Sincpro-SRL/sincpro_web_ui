@@ -285,14 +285,12 @@ export function Dialog({
         data-ui="dialog"
         data-width={width}
         className={(state) => modal({ ...state, width })}
-        {...(movable
-          ? { style: { transform: `translate(${offset.x}px, ${offset.y}px)` } }
-          : {})}
+        style={movable ? { transform: `translate(${offset.x}px, ${offset.y}px)` } : undefined}
       >
         <DialogSurface
           onClose={onClose}
           {...surface}
-          {...(movable ? { onDragStart: drag } : {})}
+          onDragStart={movable ? drag : undefined}
         />
       </Modal>
     </ModalOverlay>

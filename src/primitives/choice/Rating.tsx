@@ -135,8 +135,8 @@ export function Rating({ value, max = 5, count, onChange, label, size = "md" }: 
       {...(ids.labelledBy === undefined
         ? { "aria-label": name }
         : { "aria-labelledby": ids.labelledBy })}
-      {...(ids.describedBy === undefined ? {} : { "aria-describedby": ids.describedBy })}
-      {...(ids.invalid ? { "aria-invalid": true } : {})}
+      aria-describedby={ids.describedBy}
+      aria-invalid={ids.invalid ? true : undefined}
       id={ids.id}
       data-ui="rating"
       data-size={size}

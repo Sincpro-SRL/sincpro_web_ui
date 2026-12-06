@@ -91,11 +91,7 @@ export function PortalNav({ sections, current, person, label, renderLink }: Port
           data-ui="portal-nav.person"
           className="flex min-w-0 items-center gap-3 px-2.5 py-2"
         >
-          <Avatar
-            name={person.name}
-            size="xl"
-            {...(person.avatar === undefined ? {} : { src: person.avatar })}
-          />
+          <Avatar name={person.name} size="xl" src={person.avatar} />
           <div className="flex min-w-0 flex-col">
             <span className="truncate text-body font-semibold text-ink">{person.name}</span>
             {person.detail === undefined ? null : (

@@ -197,13 +197,7 @@ export function FieldPath({
     <DialogTrigger isOpen={open} onOpenChange={setOpen}>
       {look === "button" ? (
         <Pressable>
-          <Button
-            role="secondary"
-            size="sm"
-            expanded={open}
-            haspopup="dialog"
-            {...(icon === undefined ? {} : { icon })}
-          >
+          <Button role="secondary" size="sm" expanded={open} haspopup="dialog" icon={icon}>
             {placeholder ?? copy.fieldPath.choose}
           </Button>
         </Pressable>

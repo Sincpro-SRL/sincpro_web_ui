@@ -178,7 +178,7 @@ function Salesperson({ name, size = "md" }: { name: string; size?: "sm" | "md" }
       name={person.name}
       size={size}
       role={person.role}
-      {...(person.photo === undefined ? {} : { src: person.photo })}
+      src={person.photo}
       contact={{
         ...(person.email === undefined ? {} : { email: person.email }),
         ...(person.phone === undefined ? {} : { phone: person.phone }),
@@ -832,7 +832,7 @@ function InvoiceLines({
       onRemove={(id) => set((now) => now.filter((l) => l.id !== id))}
       onRestore={(line, index) => set((now) => restoreAt(now, line, index))}
       totals={lineTotals(lines)}
-      {...(editable && onOpenLine !== undefined ? { onOpenLine } : {})}
+      onOpenLine={editable && onOpenLine !== undefined ? onOpenLine : undefined}
     />
   );
 }
@@ -882,9 +882,9 @@ function InvoiceRecord({ api, resource }: ViewProps) {
 
   return (
     <Record
-      {...(dirty
-        ? {
-            dirty: {
+      dirty={
+        dirty
+          ? {
               onSave: () => {
                 setSaved({ reference, notes });
                 save();
@@ -898,9 +898,9 @@ function InvoiceRecord({ api, resource }: ViewProps) {
                 setNotes(saved.notes);
                 discard();
               },
-            },
-          }
-        : {})}
+            }
+          : undefined
+      }
       identity={{
         icon: Receipt,
         title: invoice.number,
@@ -958,10 +958,10 @@ function InvoiceRecord({ api, resource }: ViewProps) {
                 <RelationValue
                   name={invoice.customer}
                   secondary={`NIT ${invoice.taxId}`}
-                  {...(customer === undefined
-                    ? {}
-                    : {
-                        summary: {
+                  summary={
+                    customer === undefined
+                      ? undefined
+                      : {
                           tag: customer.state,
                           facts: [
                             { label: "Deuda", value: customer.debt },
@@ -969,8 +969,8 @@ function InvoiceRecord({ api, resource }: ViewProps) {
                             { label: "Ciudad", value: customer.city },
                             { label: "Teléfono", value: customer.phone },
                           ],
-                        },
-                      })}
+                        }
+                  }
                   /* A many2one opens in a modal over the invoice by default; «Abrir en…»
                      offers a peek, beside or as the page. */
                   onOpenIn={(to) =>
@@ -1400,11 +1400,12 @@ function AssistedInvoice({ api }: ViewProps) {
                   key={p.id}
                   id={p.id}
                   label={p.line.product}
-                  {...(p.kind === "add" ? {} : { before: lineSummary(p.before!) })}
-                  {...(p.kind === "remove" ? {} : { after: lineSummary(p.line) })}
-                  {...(p.unchosen === true
-                    ? { unchosen: true, source: { label: "no figura en la orden" } }
-                    : {})}
+                  before={p.kind === "add" ? undefined : lineSummary(p.before!)}
+                  after={p.kind === "remove" ? undefined : lineSummary(p.line)}
+                  unchosen={p.unchosen === true ? true : undefined}
+                  source={
+                    p.unchosen === true ? { label: "no figura en la orden" } : undefined
+                  }
                 />
               ))}
             </ChangeReview.Group>
@@ -1447,7 +1448,7 @@ function AdvancedSearch({ api, resource }: ViewProps) {
       <FilterBuilder
         model={INVOICE_SEARCH_MODEL}
         loadModel={loadInvoiceModel}
-        {...(opened === undefined ? {} : { initial: JSON.parse(opened) as BuiltFilter })}
+        initial={opened === undefined ? undefined : (JSON.parse(opened) as BuiltFilter)}
         onApply={(selection, said) => api.answer({ selection, said } satisfies Applied)}
         onCancel={() => api.close()}
       />
@@ -1561,12 +1562,7 @@ function Sales({
   return (
     <SearchProvider searchRecords={searchInvoiceRecords}>
       <SalesProvider>
-        <Workspace
-          views={VIEWS}
-          start={start}
-          menu={menu}
-          {...(sidebar === undefined ? {} : { sidebar })}
-        />
+        <Workspace views={VIEWS} start={start} menu={menu} sidebar={sidebar ?? undefined} />
       </SalesProvider>
     </SearchProvider>
   );

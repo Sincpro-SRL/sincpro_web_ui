@@ -154,7 +154,7 @@ function Kiosk({ api }: ViewProps) {
           <StepFlow.Step
             id="where"
             title="¿Dónde lo vas a comer?"
-            {...(where === null ? { blocked: "Elegí una opción" } : {})}
+            blocked={where === null ? "Elegí una opción" : undefined}
           >
             <Field label="Dónde">
               <RadioGroup
@@ -186,7 +186,7 @@ function Kiosk({ api }: ViewProps) {
                 ? "Tocá un producto para sumarlo."
                 : `Llevás ${count} · ${bs(total)}`
             }
-            {...(count === 0 ? { blocked: "Sumá al menos un producto" } : {})}
+            blocked={count === 0 ? "Sumá al menos un producto" : undefined}
             nextLabel={`Revisar pedido · ${bs(total)}`}
           >
             <List<MenuItem>
@@ -219,11 +219,11 @@ function Kiosk({ api }: ViewProps) {
                       title={m.name}
                       figure={bs(m.price)}
                       media={{ src: m.photo, alt: "" }}
-                      {...(m.stock === 0 ? { meta: "Se terminó" } : {})}
-                      {...(taken === 0 ? {} : { badge: taken })}
+                      meta={m.stock === 0 ? "Se terminó" : undefined}
+                      badge={taken === 0 ? undefined : taken}
                       selected={taken > 0}
                       disabled={m.stock === 0}
-                      {...(ways.press === undefined ? {} : { onOpen: ways.press })}
+                      onOpen={ways.press}
                     />
                   );
                 }}
@@ -246,7 +246,7 @@ function Kiosk({ api }: ViewProps) {
           <StepFlow.Step
             id="pay"
             title="¿Cómo pagás?"
-            {...(payment === null ? { blocked: "Elegí cómo pagar" } : {})}
+            blocked={payment === null ? "Elegí cómo pagar" : undefined}
             nextLabel={`Pagar ${bs(total)}`}
           >
             <Field label="Pago">

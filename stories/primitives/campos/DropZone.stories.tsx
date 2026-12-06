@@ -73,13 +73,13 @@ export const AdjuntarFactura: Story = {
             accept=".pdf,application/pdf"
             label="Soltá acá el PDF de la factura"
             busy={estado.kind === "uploading"}
-            {...(estado.kind === "uploading"
-              ? {
-                  progress: estado.progress,
-                  fileName: estado.name,
-                  fileDetail: `${kb((estado.size * estado.progress) / 100)} de ${kb(estado.size)}`,
-                }
-              : {})}
+            progress={estado.kind === "uploading" ? estado.progress : undefined}
+            fileName={estado.kind === "uploading" ? estado.name : undefined}
+            fileDetail={
+              estado.kind === "uploading"
+                ? `${kb((estado.size * estado.progress) / 100)} de ${kb(estado.size)}`
+                : undefined
+            }
             error={
               estado.kind === "failed"
                 ? `«${estado.name}» no es un PDF. La factura del proveedor se adjunta en PDF, como la emitió.`

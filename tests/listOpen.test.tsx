@@ -38,7 +38,7 @@ function Pedidos({ present, readOnly }: { present: "rows" | "table"; readOnly?: 
       selection={SELECTION}
       onPeek={() => {}}
       onOpen={() => {}}
-      {...(readOnly === undefined ? {} : { readOnly })}
+      readOnly={readOnly}
     >
       <List.Rows<Pedido> row={(p) => ({ name: p.nombre })} />
       <List.Table<Pedido> columns={COLUMNAS} rowActions={() => []} />

@@ -349,9 +349,11 @@ function EditableTagsField({
           triggerRef={boxRef}
           /* React Aria's combobox hands its popover the width of the INPUT — a sliver after
              the last chip. The box's own width, measured when the list opens, replaces it. */
-          {...(width === null
-            ? {}
-            : { style: { "--trigger-width": `${width}px` } as CSSProperties })}
+          style={
+            width === null
+              ? undefined
+              : ({ "--trigger-width": `${width}px` } as CSSProperties)
+          }
           placement="bottom start"
           className="w-(--trigger-width)"
         >
@@ -399,7 +401,7 @@ function EditableTagsField({
                       <Avatar
                         name={item.label}
                         size="sm"
-                        {...(typeof item.avatar === "string" ? { src: item.avatar } : {})}
+                        src={typeof item.avatar === "string" ? item.avatar : undefined}
                       />
                     )}
                     <span className="flex min-w-0 flex-col gap-0.5">

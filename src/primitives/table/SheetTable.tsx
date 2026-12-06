@@ -587,10 +587,7 @@ export function SheetTable({
                               v !== ""
                             ) {
                               return (
-                                <Tag
-                                  tone={t}
-                                  {...(typeof v === "string" ? { title: v } : {})}
-                                >
+                                <Tag tone={t} title={typeof v === "string" ? v : undefined}>
                                   <span className="max-w-full truncate">{String(v)}</span>
                                 </Tag>
                               );
@@ -603,13 +600,7 @@ export function SheetTable({
                                 className="min-w-0 truncate"
                                 title={typeof v === "string" && v !== "" ? v : undefined}
                               >
-                                <Cell
-                                  value={v}
-                                  max={24}
-                                  {...(c.decimals === undefined
-                                    ? {}
-                                    : { decimals: c.decimals })}
-                                />
+                                <Cell value={v} max={24} decimals={c.decimals} />
                               </span>
                             );
                           })()

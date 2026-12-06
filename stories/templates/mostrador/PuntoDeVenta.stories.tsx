@@ -553,9 +553,9 @@ function Sale({ api }: ViewProps) {
                     : m.stock < 5
                       ? { meta: `Quedan ${m.stock}` }
                       : {})}
-                  {...(count === 0 ? {} : { badge: count })}
+                  badge={count === 0 ? undefined : count}
                   disabled={m.stock === 0}
-                  {...(ways.press === undefined ? {} : { onOpen: ways.press })}
+                  onOpen={ways.press}
                 />
               );
             }}
@@ -1102,9 +1102,9 @@ function Closing({ api }: ViewProps) {
         />
         <Field
           label={`Efectivo contado ${counted === "" ? "—" : bs(got)}`}
-          {...(open > 0
-            ? { hint: `Quedan ${open} pedidos abiertos: pasan al turno siguiente` }
-            : {})}
+          hint={
+            open > 0 ? `Quedan ${open} pedidos abiertos: pasan al turno siguiente` : undefined
+          }
         >
           <Keypad value={counted} onChange={setCounted} decimals={2} extra="double-zero" />
         </Field>
@@ -1337,13 +1337,7 @@ function TillScreen({
 }) {
   return (
     <TillProvider>
-      <Workspace
-        views={VIEWS}
-        start={start}
-        menu={bar}
-        pointer="touch"
-        {...(panels === undefined ? {} : { panels })}
-      />
+      <Workspace views={VIEWS} start={start} menu={bar} pointer="touch" panels={panels} />
     </TillProvider>
   );
 }

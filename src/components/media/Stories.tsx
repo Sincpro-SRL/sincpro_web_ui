@@ -71,7 +71,7 @@ export function StoryRing({
       onClick={onPress}
       /* Named by the name it shows (axe: label-content-name-mismatch), plus «nuevas» said;
          only a ring without its name carries a label of its own. */
-      {...(showName ? {} : { "aria-label": fillCopy(copy.stories.open, { name }) })}
+      aria-label={showName ? undefined : fillCopy(copy.stories.open, { name })}
       className="group/ring flex w-16 shrink-0 flex-col items-center gap-1 rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
     >
       <span
@@ -79,7 +79,7 @@ export function StoryRing({
         className={`flex rounded-pill ${seen ? "bg-line-strong p-px" : "bg-linear-to-tr from-accent to-primary p-0.5"}`}
       >
         <span className="flex rounded-pill bg-canvas p-0.5">
-          <Avatar name={name} size="xl" {...(avatar === undefined ? {} : { src: avatar })} />
+          <Avatar name={name} size="xl" src={avatar} />
         </span>
       </span>
       {showName ? (
@@ -113,7 +113,7 @@ export function StoryBar({ people, onOpen }: StoryBarProps) {
         <li key={person.id}>
           <StoryRing
             name={person.name}
-            {...(person.avatar === undefined ? {} : { avatar: person.avatar })}
+            avatar={person.avatar}
             seen={person.seen === true}
             onPress={() => onOpen(at)}
           />
@@ -290,11 +290,7 @@ export function StoryViewer({
               </div>
               <div className="flex items-center gap-2">
                 {person === undefined ? null : (
-                  <Avatar
-                    name={person.name}
-                    size="lg"
-                    {...(person.avatar === undefined ? {} : { src: person.avatar })}
-                  />
+                  <Avatar name={person.name} size="lg" src={person.avatar} />
                 )}
                 <p className="flex min-w-0 flex-1 items-baseline gap-2 text-meta text-chrome-ink">
                   <span className="truncate font-semibold">{person?.name}</span>

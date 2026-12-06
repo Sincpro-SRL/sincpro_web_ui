@@ -122,7 +122,7 @@ export function useRowReorder({
         aria-label={copy.editable.reorder}
         title={copy.editable.reorderHint}
         aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
-        {...(options?.tabbable === false ? { tabIndex: -1 } : {})}
+        tabIndex={options?.tabbable === false ? -1 : undefined}
         /* The row may open on a click; the grip is not the row. */
         onClick={(event) => event.stopPropagation()}
         onKeyDown={(event) => {

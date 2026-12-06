@@ -1,5 +1,6 @@
 import {
   type BuiltFilter,
+  CriteriaBuilder,
   Dialog,
   FilterBuilder,
   type ModelDefinition,
@@ -306,6 +307,49 @@ export const PorUnCamino: Story = {
       expect(canvas.getByLabelText("cómo se lee")).toHaveTextContent(
         /Cliente > País es alguno de Bolivia, Perú, Argentina/,
       ),
+    );
+  },
+};
+
+/**
+ * The whole builder — filter and order — walks the same paths when it is given `loadModel`:
+ * a rule about the customer's country reads back as such, and a new one can be written there.
+ */
+export const ElConstructorCompletoTambien: Story = {
+  name: "El constructor completo también sigue un camino",
+  render: function Render() {
+    const [said, setSaid] = useState<string | undefined>(undefined);
+    return (
+      <SearchProvider searchRecords={searchInvoiceRecords}>
+        <div className="flex max-w-3xl flex-col gap-3">
+          <div className="rounded-box border border-line bg-surface p-4">
+            <CriteriaBuilder
+              model={INVOICE_SEARCH_MODEL}
+              loadModel={loadInvoiceModel}
+              initial={{
+                selection: {
+                  through: "customer",
+                  selection: { field: "country_id", operator: "in", value: ["BO"] },
+                },
+              }}
+              onApply={(_, reads) => setSaid(reads)}
+            />
+          </div>
+          <p className="text-meta text-ink" aria-label="cómo se lee">
+            {said ?? "sin filtro aplicado"}
+          </p>
+        </div>
+      </SearchProvider>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      await canvas.findByRole("button", { name: /Campo: Cliente > País/ }),
+    ).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Aplicar" }));
+    await waitFor(() =>
+      expect(canvas.getByLabelText("cómo se lee")).toHaveTextContent(/Cliente > País/),
     );
   },
 };

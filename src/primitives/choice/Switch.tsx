@@ -102,7 +102,7 @@ export function Switch({
     <AriaSwitch
       id={id}
       aria-labelledby={named}
-      {...(named === undefined && label !== undefined ? { "aria-label": label } : {})}
+      aria-label={named === undefined && label !== undefined ? label : undefined}
       aria-describedby={describedBy}
       isSelected={checked}
       onChange={(next) => onChange?.(next)}

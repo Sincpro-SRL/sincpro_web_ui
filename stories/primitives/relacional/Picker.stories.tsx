@@ -175,7 +175,7 @@ export const PersonasConWidgets: Story = {
         <Field label="Cliente">
           <Picker
             items={clientes}
-            {...(cliente === undefined ? {} : { value: cliente })}
+            value={cliente}
             onChange={setCliente}
             onCreate={(name) => {
               const id = `nuevo-${clientes.length}`;
@@ -445,7 +445,7 @@ export const LoBuscaElServidor: Story = {
             value={elegido}
             onChange={setElegido}
             onSearch={buscar}
-            {...(elegido === "" ? {} : { valueLabel: vistos.current.get(elegido) ?? "" })}
+            valueLabel={elegido === "" ? undefined : (vistos.current.get(elegido) ?? "")}
           />
         </Field>
         <p className="mt-2 text-meta text-muted">elegido: {elegido || "—"}</p>
@@ -518,7 +518,7 @@ export const OpcionPropia: Story = {
         <Field label="Turno">
           <Picker
             items={TURNOS}
-            {...(turno === undefined ? {} : { value: turno })}
+            value={turno}
             onChange={setTurno}
             renderOption={(item, { query }) => {
               const t = TURNOS.find((one) => one.id === item.id);
@@ -570,7 +570,7 @@ export const SePuedeDejarVacio: Story = {
         <Field label="Almacén de origen">
           <Picker
             items={ALMACENES}
-            {...(almacen === undefined ? {} : { value: almacen })}
+            value={almacen}
             onChange={setAlmacen}
             onClear={() => setAlmacen(undefined)}
           />

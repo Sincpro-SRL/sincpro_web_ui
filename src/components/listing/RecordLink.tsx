@@ -27,7 +27,7 @@ export function RecordLink({
   if (onClick === undefined) {
     return (
       <span
-        {...(title === undefined ? {} : { title })}
+        title={title}
         className="block min-w-0 max-w-full truncate text-meta font-medium text-ink"
       >
         {children}
@@ -37,7 +37,7 @@ export function RecordLink({
   return (
     <button
       type="button"
-      {...(title === undefined ? {} : { title })}
+      title={title}
       onClick={(event) => {
         event.stopPropagation();
         onClick?.();

@@ -168,7 +168,7 @@ export function Metric({
             ? `${label}: ${copy.failed.loading}`
             : `${figure} ${label}${detail === undefined ? "" : `, ${detail}`}`
         }
-        {...(loading ? { "aria-busy": true } : {})}
+        aria-busy={loading ? true : undefined}
       >
         {content}
       </div>
@@ -180,7 +180,7 @@ export function Metric({
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      {...(loading ? { "aria-busy": true } : {})}
+      aria-busy={loading ? true : undefined}
       data-ui="metric"
       className={box}
     >

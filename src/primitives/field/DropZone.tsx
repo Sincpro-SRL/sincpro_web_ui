@@ -179,7 +179,7 @@ export function DropZone(props: DropZoneProps) {
         ) : (
           <div className="flex flex-wrap items-center justify-center gap-3">
             <FileTrigger
-              {...(types === undefined ? {} : { acceptedFileTypes: types })}
+              acceptedFileTypes={types}
               allowsMultiple={many}
               onSelect={(files) => take(files === null ? [] : Array.from(files))}
             >
@@ -217,15 +217,13 @@ export function DropZone(props: DropZoneProps) {
         <Failed
           heading={copy.field.fileUnreadable}
           sentence={error}
-          {...(onRetry === undefined
-            ? {}
-            : {
-                action: (
-                  <Button role="ghost" onClick={onRetry}>
-                    {copy.field.tryAnother}
-                  </Button>
-                ),
-              })}
+          action={
+            onRetry === undefined ? undefined : (
+              <Button role="ghost" onClick={onRetry}>
+                {copy.field.tryAnother}
+              </Button>
+            )
+          }
         />
       )}
     </div>

@@ -113,7 +113,7 @@ function Facts({
            as its static position while being read after it. */
         const value = (
           <dd
-            {...(noteId === undefined ? {} : { "aria-describedby": noteId })}
+            aria-describedby={noteId}
             /* `wrap-anywhere`: an email or a code has no space to break at, and in two
                columns it ran over the fact beside it. */
             className={`min-w-0 text-meta wrap-anywhere ${card === null ? "" : "flex"} ${
@@ -313,8 +313,8 @@ export function SheetGroup({
   const indexed = useFormIndexEntry(card ? title : undefined);
   const body = (
     <section
-      {...(indexed === undefined ? {} : { id: indexed })}
-      {...(card ? { "data-ui": "form.section" } : {})}
+      id={indexed}
+      data-ui={card ? "form.section" : undefined}
       className={`flex min-w-0 flex-col ${byDensity(d, "gap-2.5", "gap-2")} ${card ? `scroll-mt-3 ${CARD}` : ""}`}
     >
       {withHeader ? (

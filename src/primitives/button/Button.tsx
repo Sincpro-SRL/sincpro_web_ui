@@ -208,7 +208,7 @@ export function Button({
       data-emphasis={role}
       data-size={size}
       data-surface={surface}
-      {...(destructive ? { "data-destructive": true } : {})}
+      data-destructive={destructive ? true : undefined}
       className={
         busy
           ? `${buttonClasses(role, size, surface, destructive)} cursor-progress`
@@ -276,7 +276,7 @@ export function ButtonLink({
       data-surface={surface}
       href={href}
       title={title}
-      {...(download === undefined ? {} : { download })}
+      download={download}
       className={`${buttonClasses(role, size, surface)} no-underline`}
     >
       {Icon === undefined ? null : (
@@ -482,7 +482,7 @@ export function IconLink({
           {...native}
           ref={ref}
           href={href}
-          {...(download === undefined ? {} : { download })}
+          download={download}
           title={title}
           aria-label={label}
           data-ui="icon-button"

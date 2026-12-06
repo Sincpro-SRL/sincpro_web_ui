@@ -124,7 +124,8 @@ function ReadLink({
           <a
             href={href}
             className={LINK}
-            {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+            target={external ? "_blank" : undefined}
+            rel={external ? "noopener noreferrer" : undefined}
           >
             {label ?? value}
             {external ? <span className="sr-only"> ({copy.field.newTab})</span> : null}

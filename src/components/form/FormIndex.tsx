@@ -198,7 +198,7 @@ export function FormIndex() {
           <li key={entry.id}>
             <a
               href={`#${entry.id}`}
-              {...(entry.id === marked ? { "aria-current": "location" as const } : {})}
+              aria-current={entry.id === marked ? ("location" as const) : undefined}
               onClick={(event) => {
                 event.preventDefault();
                 document.getElementById(entry.id)?.scrollIntoView({ block: "start" });

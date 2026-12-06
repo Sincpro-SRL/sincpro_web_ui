@@ -201,7 +201,7 @@ export function Attachments({
                       <ProgressBar
                         label={fillCopy(copy.attachments.uploading, { name: file.name })}
                         width="w-full"
-                        {...(file.progress === undefined ? {} : { value: file.progress })}
+                        value={file.progress}
                       />
                     </div>
                   ) : status === "failed" ? (
@@ -229,15 +229,9 @@ export function Attachments({
                         </span>
                       )}
                       {file.by === undefined ? null : (
-                        <UserChip
-                          name={file.by}
-                          size="sm"
-                          {...(file.byAvatar === undefined ? {} : { src: file.byAvatar })}
-                        />
+                        <UserChip name={file.by} size="sm" src={file.byAvatar} />
                       )}
-                      {file.at === undefined ? null : (
-                        <DateValue when={file.at} {...(now === undefined ? {} : { now })} />
-                      )}
+                      {file.at === undefined ? null : <DateValue when={file.at} now={now} />}
                     </p>
                   )}
                 </div>
@@ -290,7 +284,7 @@ export function Attachments({
           label={
             files.length === 0 ? (empty ?? copy.attachments.emptyAdd) : copy.attachments.add
           }
-          {...(accept === undefined ? {} : { accept })}
+          accept={accept}
           {...(multiple
             ? {
                 multiple: true as const,

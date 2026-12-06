@@ -21,6 +21,10 @@ const SRC = join(import.meta.dirname, "..", "src");
 const CLIENT_ONLY =
   /\buse[A-Z]\w*\s*[<(]|\bcreateContext\b|\bon[A-Z][a-zA-Z]+=\{|\bdocument\.|\bwindow\./;
 
+/* Handing on a handler it was given — `onOpen={onOpen}`, or `undefined` instead of it — is not
+   attaching one: a view that passes its props down to a client component stays a server one. */
+const FORWARDED = /\b(on[A-Z]\w*)=\{(?:[^{}]*\?\s*undefined\s*:\s*)?\1\}/g;
+
 function modules(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name);
@@ -32,7 +36,9 @@ function modules(dir: string): string[] {
 test('every module that needs the client starts with "use client"', () => {
   const missing = modules(SRC).filter((file) => {
     const source = readFileSync(file, "utf8");
-    return CLIENT_ONLY.test(source) && !source.startsWith('"use client";');
+    return (
+      CLIENT_ONLY.test(source.replace(FORWARDED, "")) && !source.startsWith('"use client";')
+    );
   });
   assert.deepEqual(missing, [], 'add `"use client";` as the first line of these modules');
 });

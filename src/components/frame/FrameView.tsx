@@ -246,11 +246,11 @@ export function FrameView({
 
   const bar = (
     <ListingBar
-      {...(identity?.title === undefined ? {} : { title: identity.title })}
-      {...(identity?.description === undefined ? {} : { description: identity.description })}
-      {...(identity?.counters === undefined ? {} : { counters: identity.counters })}
-      {...(search === undefined ? {} : { search })}
-      {...(pagination === undefined ? {} : { pagination })}
+      title={identity?.title}
+      description={identity?.description}
+      counters={identity?.counters}
+      search={search ?? undefined}
+      pagination={pagination ?? undefined}
       views={
         <>
           {present === "chart" ? null : <ColumnsMenu control={columns} />}
@@ -281,12 +281,12 @@ export function FrameView({
               }
               fields={chart.fields}
               measures={chart.measures}
-              {...(chart.axis === undefined
-                ? {}
-                : { defaultCategories: [{ field: chart.axis }] })}
-              {...(chart.measure === undefined ? {} : { defaultMeasure: chart.measure })}
-              {...((grouping?.levels.length ?? 0) > 0 ? { levels: grouping!.levels } : {})}
-              {...(identity?.title === undefined ? {} : { label: identity.title })}
+              defaultCategories={
+                chart.axis === undefined ? undefined : [{ field: chart.axis }]
+              }
+              defaultMeasure={chart.measure}
+              levels={(grouping?.levels.length ?? 0) > 0 ? grouping!.levels : undefined}
+              label={identity?.title}
             />
           </Suspense>
         </div>
@@ -312,7 +312,7 @@ export function FrameView({
                       },
                     }),
               })}
-          {...(caption === undefined ? {} : { caption })}
+          caption={caption ?? undefined}
         />
       )}
     </Listing>

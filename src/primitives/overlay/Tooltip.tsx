@@ -148,8 +148,8 @@ export function TooltipTrigger({
       closeDelay={closeDelay}
       isDisabled={disabled}
       shouldCloseOnPress={closeOnPress}
-      {...(open === undefined ? {} : { isOpen: open })}
-      {...(onOpenChange === undefined ? {} : { onOpenChange })}
+      isOpen={open}
+      onOpenChange={onOpenChange}
     >
       <InTooltipTrigger.Provider value>
         {/* `Focusable` wants exactly one element; anything else is a consumer error React

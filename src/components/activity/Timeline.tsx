@@ -57,10 +57,7 @@ export function Timeline({ children, empty, surface }: TimelineProps) {
 
   if (Children.toArray(children).length === 0) {
     return empty === undefined ? null : (
-      <Empty
-        sentence={empty.sentence}
-        {...(empty.action === undefined ? {} : { action: empty.action })}
-      />
+      <Empty sentence={empty.sentence} action={empty.action ?? undefined} />
     );
   }
 

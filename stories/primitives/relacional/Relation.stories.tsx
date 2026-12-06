@@ -102,7 +102,7 @@ export const EnUnaTabla: Story = {
             <RelationValue
               name={i.customer}
               secondary={`NIT ${i.taxId}`}
-              {...(c === undefined ? {} : { summary: summaryOf(c) })}
+              summary={c === undefined ? undefined : summaryOf(c)}
               onOpen={() => setLast(`el cliente «${i.customer}»`)}
             />
           );
@@ -162,9 +162,8 @@ export const LecturaYEdicion: Story = {
             <Field label="Cliente" layout="inline">
               <RelationValue
                 name={chosen?.name ?? null}
-                {...(chosen === undefined
-                  ? {}
-                  : { secondary: `NIT ${chosen.taxId}`, summary: summaryOf(chosen) })}
+                secondary={chosen === undefined ? undefined : `NIT ${chosen.taxId}`}
+                summary={chosen === undefined ? undefined : summaryOf(chosen)}
                 onOpen={() => open(customer)}
                 editor={
                   <Picker

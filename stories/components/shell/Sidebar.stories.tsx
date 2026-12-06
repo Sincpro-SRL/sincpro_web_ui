@@ -135,7 +135,7 @@ function Portal({
   const [ultima, setUltima] = useState<string | null>(null);
   return (
     <AppFrame
-      {...(surface === undefined ? {} : { sidebarSurface: surface })}
+      sidebarSurface={surface}
       sidebar={
         <Sidebar
           brand={logo === undefined ? MARCA : { ...MARCA, logo }}

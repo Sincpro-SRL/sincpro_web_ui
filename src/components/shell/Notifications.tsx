@@ -76,9 +76,8 @@ export function NotificationBell({
       className={`relative inline-flex size-(--size-control-md) items-center justify-center rounded-pill text-muted transition-colors duration-(--duration-instant) hover:bg-ink/6 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
         open ? "bg-ink/6 text-ink" : ""
       }`}
-      {...(children === undefined
-        ? {}
-        : { "aria-haspopup": "dialog" as const, "aria-expanded": open })}
+      aria-haspopup={children === undefined ? undefined : ("dialog" as const)}
+      aria-expanded={children === undefined ? undefined : open}
     >
       <Icon aria-hidden className="size-(--size-icon-md)" strokeWidth={2} />
       {unread <= 0 ? null : (
@@ -182,11 +181,7 @@ export function NotificationPanel({
           className="flex min-w-0 flex-1 items-start gap-3 px-3 py-2.5 text-left transition-colors duration-(--duration-instant) hover:bg-ink/4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
         >
           {item.avatar !== undefined ? (
-            <Avatar
-              name={item.avatar.name}
-              size="lg"
-              {...(item.avatar.src === undefined ? {} : { src: item.avatar.src })}
-            />
+            <Avatar name={item.avatar.name} size="lg" src={item.avatar.src} />
           ) : Icon === undefined ? null : (
             <Icon
               aria-hidden

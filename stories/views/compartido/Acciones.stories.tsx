@@ -330,10 +330,10 @@ function Colegiado() {
       <ViewStyleProvider value="modern">
         <Record
           identity={{ icon: Users, title: "Ana Gutiérrez", subtitle: "Matrícula 4.512" }}
-          {...(correo === guardado && !saving
-            ? {}
-            : {
-                dirty: {
+          dirty={
+            correo === guardado && !saving
+              ? undefined
+              : {
                   saving,
                   onDiscard: () => setCorreo(guardado),
                   onSave: () => {
@@ -345,8 +345,8 @@ function Colegiado() {
                   },
                   detail: "Se le avisará al colegiado por correo",
                   ...(correo.includes("@") ? {} : { blocked: "Escribí un correo válido" }),
-                },
-              })}
+                }
+          }
         >
           <Record.Rail>
             <Record.Crumbs
@@ -539,16 +539,16 @@ function EquipoConPedidos() {
     <div className="min-h-dvh bg-ground">
       <Record
         identity={{ icon: Users, title: "Corporativo · La Paz", subtitle: last }}
-        {...(goal === kept
-          ? {}
-          : {
-              dirty: {
+        dirty={
+          goal === kept
+            ? undefined
+            : {
                 changes: 1,
                 saving: false,
                 onDiscard: () => setGoal(kept),
                 onSave: () => setKept(goal),
-              },
-            })}
+              }
+        }
       >
         <Record.Rail>
           <Record.Crumbs
@@ -678,16 +678,16 @@ function FacturaEnVistaPrevia() {
       <Peek open title={INVOICE.number} subtitle={INVOICE.customer} onClose={() => {}}>
         <Record
           identity={{ title: INVOICE.number, tag: { label: "Publicada", tone: "info" } }}
-          {...(reference === kept
-            ? {}
-            : {
-                dirty: {
+          dirty={
+            reference === kept
+              ? undefined
+              : {
                   changes: 1,
                   saving: false,
                   onDiscard: () => setReference(kept),
                   onSave: () => setKept(reference),
-                },
-              })}
+                }
+          }
         >
           <Record.Rail>
             <Record.Dock actions={invoiceActions(setLast)} label="Acciones de la factura" />

@@ -139,7 +139,7 @@ export function RecordCard({
     <button
       type="button"
       onClick={onOpen}
-      {...(selected ? { "aria-current": true } : {})}
+      aria-current={selected ? true : undefined}
       className={`flex min-w-0 flex-1 text-left ${titleSize} font-medium text-ink outline-none after:absolute after:inset-0 after:rounded-ui-record-card focus-visible:after:outline-2 focus-visible:after:outline-primary`}
     >
       {titleText}
@@ -179,8 +179,8 @@ export function RecordCard({
     elapsed === undefined ? null : (
       <Elapsed
         since={elapsed.since}
-        {...(elapsed.warnAfter === undefined ? {} : { warnAfter: elapsed.warnAfter })}
-        {...(elapsed.badAfter === undefined ? {} : { badAfter: elapsed.badAfter })}
+        warnAfter={elapsed.warnAfter}
+        badAfter={elapsed.badAfter}
       />
     );
 
@@ -229,8 +229,8 @@ export function RecordCard({
       <div
         data-ui="record-card"
         data-layout="tile"
-        {...(selected ? { "data-selected": "" } : {})}
-        {...(disabled ? { "data-disabled": "" } : {})}
+        data-selected={selected ? "" : undefined}
+        data-disabled={disabled ? "" : undefined}
         className={shell}
       >
         {stripe}
@@ -283,15 +283,15 @@ export function RecordCard({
         <Avatar
           name={media.alt ?? (typeof title === "string" ? title : "")}
           size={layout === "compact" ? "md" : "lg"}
-          {...(media.src === undefined ? {} : { src: media.src })}
+          src={media.src}
         />
       </span>
     ) : (
       <Thumb
         size={layout === "compact" ? "md" : "lg"}
-        {...(media.src === undefined ? {} : { src: media.src })}
-        {...(media.alt === undefined ? {} : { alt: media.alt })}
-        {...(media.icon === undefined ? {} : { icon: media.icon })}
+        src={media.src}
+        alt={media.alt}
+        icon={media.icon}
       />
     );
 
@@ -318,8 +318,8 @@ export function RecordCard({
     <div
       data-ui="record-card"
       data-layout={layout}
-      {...(selected ? { "data-selected": "" } : {})}
-      {...(disabled ? { "data-disabled": "" } : {})}
+      data-selected={selected ? "" : undefined}
+      data-disabled={disabled ? "" : undefined}
       className={`${shell} ${
         layout === "compact"
           ? byDensity(density, "gap-0.5 px-3 py-2", "gap-0.5 px-2 py-1.5")

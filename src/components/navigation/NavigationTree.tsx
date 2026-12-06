@@ -199,7 +199,7 @@ export function NavigationTree({
         key={item.id}
         id={item.id}
         textValue={item.label}
-        {...(module ? {} : { href: item.id })}
+        href={module ? undefined : item.id}
         className={({ isCurrent, isFocusVisible }) =>
           row({ surface, isCurrent, isFocusVisible })
         }

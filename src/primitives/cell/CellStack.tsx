@@ -88,19 +88,10 @@ export function CellStack({
       {avatar !== undefined ? (
         /* The name is written beside it: the photo's `alt` would say it twice. */
         <span aria-hidden className="flex shrink-0">
-          <Avatar
-            name={avatar.name}
-            size="lg"
-            {...(avatar.src === undefined ? {} : { src: avatar.src })}
-          />
+          <Avatar name={avatar.name} size="lg" src={avatar.src} />
         </span>
       ) : media === undefined ? null : (
-        <Thumb
-          size="md"
-          {...(media.src === undefined ? {} : { src: media.src })}
-          {...(media.alt === undefined ? {} : { alt: media.alt })}
-          {...(media.icon === undefined ? {} : { icon: media.icon })}
-        />
+        <Thumb size="md" src={media.src} alt={media.alt} icon={media.icon} />
       )}
       {/* `line-clamp-1` and not `truncate`: both cut with «…», but `truncate` forbids the
           text to wrap, and in an auto-sized table that makes the column as wide as the whole
@@ -110,14 +101,14 @@ export function CellStack({
       <span className="flex min-w-0 flex-col">
         <span
           className="line-clamp-1 text-meta font-medium break-all text-ink"
-          {...(typeof primary === "string" ? { title: primary } : {})}
+          title={typeof primary === "string" ? primary : undefined}
         >
           {primary}
         </span>
         {secondary === undefined ? null : (
           <span
             className={`text-micro text-muted ${wrap ? "line-clamp-2" : "line-clamp-1 break-all"}`}
-            {...(typeof secondary === "string" ? { title: secondary } : {})}
+            title={typeof secondary === "string" ? secondary : undefined}
           >
             {secondary}
           </span>

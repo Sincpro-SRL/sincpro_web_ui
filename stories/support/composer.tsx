@@ -165,7 +165,7 @@ export function Workspace({
       registry={registry}
       skin={webUiSkin}
       agentTools
-      {...(phoneBelow === undefined ? {} : { phoneBelow })}
+      phoneBelow={phoneBelow}
     />
   );
   return (
@@ -175,7 +175,7 @@ export function Workspace({
       ) : (
         /* `scroll="view"`: the workspace scrolls inside its own boxes, so the frame is the
            window and the sticky stack starts from zero inside the view. */
-        <AppFrame scroll="view" menu={bar} {...(sidebar === undefined ? {} : { sidebar })}>
+        <AppFrame scroll="view" menu={bar} sidebar={sidebar ?? undefined}>
           <div className="flex min-h-0 flex-1 flex-col">{composer}</div>
         </AppFrame>
       )}

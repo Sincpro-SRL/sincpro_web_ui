@@ -149,9 +149,8 @@ export function TabsPanel({
   return (
     <div
       role="tabpanel"
-      {...(base === null
-        ? {}
-        : { id: panelIdOf(base, id), "aria-labelledby": tabIdOf(base, id) })}
+      id={base === null ? undefined : panelIdOf(base, id)}
+      aria-labelledby={base === null ? undefined : tabIdOf(base, id)}
       /* Reachable on its own (the ARIA pattern), with the ring every focus stop has. */
       tabIndex={0}
       className={`focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${className ?? ""}`}
@@ -251,9 +250,8 @@ export function Tabs({
             data-tab={a.id}
             aria-selected={isSelected}
             tabIndex={isSelected ? 0 : -1}
-            {...(base === null
-              ? {}
-              : { id: tabIdOf(base, a.id), "aria-controls": panelIdOf(base, a.id) })}
+            id={base === null ? undefined : tabIdOf(base, a.id)}
+            aria-controls={base === null ? undefined : panelIdOf(base, a.id)}
             onClick={() => onSelect?.(a.id)}
             data-ui="tabs.tab"
             className={`inline-flex shrink-0 cursor-default items-center px-3 text-meta outline-0 transition-colors duration-(--duration-instant) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary ${
@@ -272,10 +270,7 @@ export function Tabs({
           >
             {/* The word of the notice rides on the content's `title`: a native tooltip
                 over the whole tab, for whoever points at the dot. */}
-            <span
-              className="inline-flex items-center gap-1.5"
-              {...(notice === undefined ? {} : { title: notice.label })}
-            >
+            <span className="inline-flex items-center gap-1.5" title={notice?.label}>
               {Icon === undefined ? null : (
                 <Icon
                   className={`size-(--size-icon-sm) shrink-0 ${isSelected ? "text-ink" : "text-muted"}`}
@@ -297,11 +292,7 @@ export function Tabs({
               {/* Without a number, a dot. The word is not drawn but it is there: in the
                   `title` and in the tab's accessible name. */}
               {notice === undefined ? null : (
-                <Count
-                  {...(notice.count === undefined ? {} : { value: notice.count })}
-                  tone={notice.tone ?? "bad"}
-                  aria-hidden
-                />
+                <Count value={notice.count} tone={notice.tone ?? "bad"} aria-hidden />
               )}
             </span>
           </button>,

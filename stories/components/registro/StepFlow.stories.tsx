@@ -70,7 +70,7 @@ export const TresPasos: Story = {
             id="bank"
             title="Banco"
             description="El banco donde está la cuenta."
-            {...(bank === "" ? { blocked: "Elegí el banco para seguir." } : {})}
+            blocked={bank === "" ? "Elegí el banco para seguir." : undefined}
           >
             <Field label="Banco">
               <Select value={bank} options={BANK_OPTIONS} onChange={setBank} />
@@ -79,9 +79,9 @@ export const TresPasos: Story = {
           <StepFlow.Step
             id="number"
             title="Número de cuenta"
-            {...(number.trim().length < 6
-              ? { blocked: "El número tiene al menos 6 dígitos." }
-              : {})}
+            blocked={
+              number.trim().length < 6 ? "El número tiene al menos 6 dígitos." : undefined
+            }
           >
             <Field label="Número">
               <TextInput value={number} onChange={setNumber} mono spellCheck={false} />

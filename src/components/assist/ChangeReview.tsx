@@ -377,8 +377,8 @@ export function ChangeReviewDialog(props: ChangeReviewDialogProps) {
       open={open}
       onClose={onClose}
       title={title ?? copy.assist.review}
-      {...(summary === undefined ? {} : { subtitle: summary })}
-      {...(context === undefined ? {} : { context })}
+      subtitle={summary}
+      context={context}
       footer={
         <ReviewActions
           review={review}

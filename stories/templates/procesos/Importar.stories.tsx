@@ -185,7 +185,7 @@ function ImportContacts({ api }: ViewProps) {
         id="file"
         title="Subir el archivo"
         description="Una planilla .csv o .xlsx con un contacto por fila y los nombres de las columnas en la primera."
-        {...(file === null ? { blocked: "Elegí o soltá un archivo para seguir." } : {})}
+        blocked={file === null ? "Elegí o soltá un archivo para seguir." : undefined}
       >
         <Field label="Archivo de contactos">
           <DropZone accept=".csv,.xlsx" onFile={(one) => setFile(one.name)} />
@@ -201,7 +201,7 @@ function ImportContacts({ api }: ViewProps) {
         id="map"
         title="Mapear columnas"
         description="Cada columna del archivo, a qué campo del contacto va. Lo que no sirve, «No importar»."
-        {...(problem === undefined ? {} : { blocked: problem })}
+        blocked={problem}
         nextLabel={`Revisar ${rows.length} filas`}
       >
         <Table>
@@ -235,7 +235,7 @@ function ImportContacts({ api }: ViewProps) {
         id="review"
         title="Revisar"
         description="Lo que se va a crear y lo que no. Las filas con errores no se importan."
-        {...(good.length === 0 ? { blocked: "Ninguna fila se puede importar." } : {})}
+        blocked={good.length === 0 ? "Ninguna fila se puede importar." : undefined}
         nextLabel={`Importar ${good.length} contactos`}
       >
         <Callout tone="good">{`Se van a crear ${good.length} contactos.`}</Callout>

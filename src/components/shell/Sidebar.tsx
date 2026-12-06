@@ -182,11 +182,7 @@ function Brand({
 function User({ user, skin }: { user: NonNullable<SidebarProps["user"]>; skin: Skin }) {
   return (
     <div data-ui="sidebar.user" className="flex min-w-0 items-center gap-2 px-4 py-2">
-      <Avatar
-        name={user.name}
-        size="md"
-        {...(user.avatar === undefined ? {} : { src: user.avatar })}
-      />
+      <Avatar name={user.name} size="md" src={user.avatar} />
       <span className="flex min-w-0 flex-col leading-tight">
         <span className={`truncate text-meta ${skin.ink}`}>{user.name}</span>
         {user.detail === undefined ? null : (
@@ -234,7 +230,8 @@ function Action({
       <a
         href={action.href}
         className={row}
-        {...(action.external === true ? { target: "_blank", rel: "noreferrer" } : {})}
+        target={action.external === true ? "_blank" : undefined}
+        rel={action.external === true ? "noreferrer" : undefined}
       >
         {content}
         {action.external === true ? (
@@ -269,12 +266,7 @@ function Who({
 }) {
   return (
     <>
-      <Avatar
-        name={user.name}
-        size="md"
-        decorative
-        {...(user.avatar === undefined ? {} : { src: user.avatar })}
-      />
+      <Avatar name={user.name} size="md" decorative src={user.avatar} />
       <span className="flex min-w-0 flex-1 flex-col leading-tight">
         <span className={`truncate text-meta font-medium ${skin.ink}`}>{user.name}</span>
         {line === undefined ? null : (
@@ -471,15 +463,11 @@ export function Sidebar({
                 {actions.map((action) => (
                   <li
                     key={action.id}
-                    {...(action.apart === true
-                      ? { className: `mt-1 border-t pt-1 ${skin.line}` }
-                      : {})}
+                    className={
+                      action.apart === true ? `mt-1 border-t pt-1 ${skin.line}` : undefined
+                    }
                   >
-                    <Action
-                      action={action}
-                      skin={skin}
-                      {...(onAction === undefined ? {} : { onAction })}
-                    />
+                    <Action action={action} skin={skin} onAction={onAction} />
                   </li>
                 ))}
               </ul>

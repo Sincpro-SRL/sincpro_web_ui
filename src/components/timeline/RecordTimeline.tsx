@@ -332,7 +332,7 @@ export function RecordTimeline<T>({
                     <Avatar
                       name={row.label}
                       size="sm"
-                      {...(typeof row.avatar === "string" ? { src: row.avatar } : {})}
+                      src={typeof row.avatar === "string" ? row.avatar : undefined}
                     />
                   )}
                   <div className="min-w-0">
@@ -380,12 +380,11 @@ export function RecordTimeline<T>({
                         type="button"
                         title={onMove === undefined ? undefined : words.moveHint}
                         aria-label={typeof text === "string" ? text : title}
-                        {...(onMove === undefined
-                          ? {}
-                          : {
-                              "aria-keyshortcuts":
-                                "Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown",
-                            })}
+                        aria-keyshortcuts={
+                          onMove === undefined
+                            ? undefined
+                            : "Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown"
+                        }
                         onPointerDown={(event) => drag(event, item, "move")}
                         onKeyDown={(event) => byKeyboard(event, item)}
                         onClick={(event) => {

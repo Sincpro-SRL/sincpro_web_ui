@@ -376,9 +376,7 @@ export const PorPasos: Story = {
               title="La factura"
               open={steps.isOpen("factura")}
               onToggle={() => steps.toggle("factura")}
-              {...(factura === ""
-                ? {}
-                : { status: { label: "lista", tone: "good" as const } })}
+              status={factura === "" ? undefined : { label: "lista", tone: "good" as const }}
             >
               <Field label="Factura a corregir" required>
                 <Suggest
@@ -397,10 +395,8 @@ export const PorPasos: Story = {
               onToggle={() => steps.toggle("motivo")}
               /* Trabado CON SU MOTIVO. Un paso apagado sin explicación es un
                  callejón: no dice qué hacer para abrirlo. */
-              {...(factura === "" ? { locked: "Elegí primero la factura." } : {})}
-              {...(motivo === ""
-                ? {}
-                : { status: { label: "listo", tone: "good" as const } })}
+              locked={factura === "" ? "Elegí primero la factura." : undefined}
+              status={motivo === "" ? undefined : { label: "listo", tone: "good" as const }}
             >
               <Field label="Motivo" hint="Sale impreso en la nota de crédito.">
                 <Select
@@ -416,7 +412,7 @@ export const PorPasos: Story = {
               title="Emitir"
               open={steps.isOpen("emitir")}
               onToggle={() => steps.toggle("emitir")}
-              {...(motivo === "" ? { locked: "Falta el motivo." } : {})}
+              locked={motivo === "" ? "Falta el motivo." : undefined}
             >
               <FormActions primary={<Button role="primary">Emitir nota de crédito</Button>} />
             </Step>
@@ -471,7 +467,7 @@ export const Asistente: Story = {
             current={at}
             onStepChange={setAt}
             onCancel={() => {}}
-            {...(index > 0 ? { onBack: () => setAt(PASOS[index - 1]!.id) } : {})}
+            onBack={index > 0 ? () => setAt(PASOS[index - 1]!.id) : undefined}
             {...(index < PASOS.length - 1
               ? { onNext: () => setAt(PASOS[index + 1]!.id) }
               : { onNext: () => {} })}

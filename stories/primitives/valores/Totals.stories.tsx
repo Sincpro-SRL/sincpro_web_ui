@@ -143,7 +143,7 @@ function Invoice({
       rows={breakdown()}
       deductions={deductions}
       balance={{ label: "Importe adeudado", value: money(due) }}
-      {...(due === 0 ? { settled: "Pagada" } : {})}
+      settled={due === 0 ? "Pagada" : undefined}
       credits={due === 0 ? [] : available}
     />
   );

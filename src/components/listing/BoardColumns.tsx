@@ -284,21 +284,25 @@ export function BoardColumns<T>({
                   return (
                     <li
                       key={id}
-                      {...(onMove === undefined
-                        ? {}
-                        : {
-                            draggable: true,
-                            tabIndex: 0,
-                            title: copy.board.moveHint,
-                            "aria-keyshortcuts": "Alt+ArrowLeft Alt+ArrowRight",
-                            onDragStart: (event) => {
+                      draggable={onMove === undefined ? undefined : true}
+                      tabIndex={onMove === undefined ? undefined : 0}
+                      title={onMove === undefined ? undefined : copy.board.moveHint}
+                      aria-keyshortcuts={
+                        onMove === undefined ? undefined : "Alt+ArrowLeft Alt+ArrowRight"
+                      }
+                      onDragStart={
+                        onMove === undefined
+                          ? undefined
+                          : (event) => {
                               event.dataTransfer.setData("text/plain", id);
                               event.dataTransfer.effectAllowed = "move";
                               setDragging(id);
-                            },
-                            onDragEnd: () => setDragging(null),
-                            onKeyDown: (event) => byKeyboard(event, item),
-                          })}
+                            }
+                      }
+                      onDragEnd={onMove === undefined ? undefined : () => setDragging(null)}
+                      onKeyDown={
+                        onMove === undefined ? undefined : (event) => byKeyboard(event, item)
+                      }
                       className={`flex min-w-0 flex-col rounded-ui-record-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
                         onMove === undefined ? "" : "cursor-grab active:cursor-grabbing"
                       } ${dragging === id ? "opacity-50" : ""}`}

@@ -135,16 +135,16 @@ function Contact({ api }: ViewProps) {
             value: money(partner.creditLimit, partner.currency),
           },
         }}
-        {...(dirty
-          ? {
-              dirty: {
+        dirty={
+          dirty
+            ? {
                 onSave: save,
                 onDiscard: discard,
                 changes: changes.length,
                 saving,
-              },
-            }
-          : {})}
+              }
+            : undefined
+        }
       >
         <Record.Rail>
           <Record.Crumbs crumbs={crumbs} />

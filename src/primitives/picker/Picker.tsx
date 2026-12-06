@@ -506,7 +506,7 @@ function EditablePicker({
             <Avatar
               name={chosen.name}
               size="sm"
-              {...(typeof chosen.avatar === "string" ? { src: chosen.avatar } : {})}
+              src={typeof chosen.avatar === "string" ? chosen.avatar : undefined}
             />
           </span>
         )}
@@ -593,7 +593,7 @@ function EditablePicker({
              would ask for page two before page one arrived. */
           onLoadMore={loading ? undefined : onLoadMore}
           loadingMore={loadingMore}
-          {...(renderOption === undefined ? {} : { renderOption })}
+          renderOption={renderOption}
         />
 
         {remaining > 0 && !browsable ? (
@@ -818,7 +818,7 @@ function Row({
         <Avatar
           name={item.name}
           size="sm"
-          {...(typeof item.avatar === "string" ? { src: item.avatar } : {})}
+          src={typeof item.avatar === "string" ? item.avatar : undefined}
         />
       )}
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">

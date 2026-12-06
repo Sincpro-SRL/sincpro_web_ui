@@ -73,8 +73,8 @@ export function AssistSourceLink({ source }: { source: AssistSource }) {
       <span className="shrink-0">{copy.assist.source}:</span>
       {goes ? (
         <Link
-          {...(source.href === undefined ? {} : { href: source.href })}
-          {...(source.onOpen === undefined ? {} : { onPress: source.onOpen })}
+          href={source.href}
+          onPress={source.onOpen}
           className={({ isFocusVisible }) =>
             cn(
               "min-w-0 cursor-pointer truncate rounded-mark text-primary underline-offset-2 hover:underline",
@@ -174,7 +174,7 @@ export function AssistedValue({
   return (
     <span className="inline-flex max-w-full min-w-0 items-center gap-0.5">
       <span className="min-w-0 truncate">{children}</span>
-      <AssistMark {...(origin === undefined ? {} : { origin })} />
+      <AssistMark origin={origin} />
     </span>
   );
 }

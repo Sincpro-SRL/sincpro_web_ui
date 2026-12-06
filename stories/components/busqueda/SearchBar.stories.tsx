@@ -546,14 +546,18 @@ export const ConModelo: Story = {
           <Dialog open width="lg" title="Editar el recorte" onClose={() => setAbierto(null)}>
             <CriteriaBuilder
               model={MODELO}
-              {...(puesto?.kind === "filter" &&
-              puesto.selection !== undefined &&
-              "field" in puesto.selection
-                ? { focus: puesto.selection.field }
-                : {})}
-              {...(selectionOf(criteria) === undefined
-                ? {}
-                : { initial: { selection: selectionOf(criteria)! } })}
+              focus={
+                puesto?.kind === "filter" &&
+                puesto.selection !== undefined &&
+                "field" in puesto.selection
+                  ? puesto.selection.field
+                  : undefined
+              }
+              initial={
+                selectionOf(criteria) === undefined
+                  ? undefined
+                  : { selection: selectionOf(criteria)! }
+              }
               onApply={() => setAbierto(null)}
               onCancel={() => setAbierto(null)}
             />
@@ -1089,7 +1093,7 @@ export const RegistrosDeUnaRelacion: Story = {
             >
               <FilterBuilder
                 model={INVOICE_SEARCH_MODEL}
-                {...(travels === undefined ? {} : { initial: travels })}
+                initial={travels}
                 onApply={(selection, said) => {
                   setCriteria(
                     selection === undefined ? [] : [filterCriteria(selection, said ?? "")],

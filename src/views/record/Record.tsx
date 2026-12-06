@@ -426,7 +426,7 @@ export function Record({
               : look === "modern"
                 ? { look: "segmented" as const }
                 : {})}
-            {...(status.onSelect === undefined ? {} : { onSelect: status.onSelect })}
+            onSelect={status.onSelect}
           />
         )}
         {status.children}
@@ -515,11 +515,7 @@ export function Record({
   const globalSheet = hasFacts || above.length > 0;
   const aspectsNode =
     tabs.length === 0 ? undefined : (
-      <Tabs
-        tabs={tabs}
-        current={current}
-        {...(notebook?.onChange === undefined ? {} : { onSelect: notebook.onChange })}
-      />
+      <Tabs tabs={tabs} current={current} onSelect={notebook?.onChange} />
     );
 
   return (
@@ -537,112 +533,98 @@ export function Record({
         <NotebookScope tabs={tabs.length > 0}>
           <RecordHeader
             railSurface={surface}
-            {...(placement === undefined ? {} : { paper: placement === "page" })}
-            {...(ribbon === undefined
-              ? {}
-              : {
-                  ribbon: (
-                    <RecordRibbon
-                      label={ribbon.label}
-                      {...(ribbon.tone === undefined ? {} : { tone: ribbon.tone })}
-                    />
-                  ),
-                })}
-            {...(paper?.width === undefined ? {} : { width: paper.width })}
-            {...(dirty === undefined ? {} : { dirty })}
-            {...(crumbs === undefined ? {} : { crumbs })}
-            {...(pager === undefined
-              ? {}
-              : {
-                  pager: (
-                    <PagerControl
-                      index={pager.index}
-                      total={pager.total}
-                      surface={surface}
-                      {...(pager.onPrev === undefined ? {} : { onPrev: pager.onPrev })}
-                      {...(pager.onNext === undefined ? {} : { onNext: pager.onNext })}
-                      {...(pager.keys === undefined ? {} : { keys: pager.keys })}
-                      /* The modern style's position stands out: a translucent pill. */
-                      look={look === "modern" ? "pill" : "plain"}
-                    />
-                  ),
-                })}
-            {...(actions === undefined ? {} : { actions })}
-            {...(dock === undefined ? {} : { dock })}
+            paper={placement === undefined ? undefined : placement === "page"}
+            ribbon={
+              ribbon === undefined ? undefined : (
+                <RecordRibbon label={ribbon.label} tone={ribbon.tone} />
+              )
+            }
+            width={paper?.width}
+            dirty={dirty}
+            crumbs={crumbs}
+            pager={
+              pager === undefined ? undefined : (
+                <PagerControl
+                  index={pager.index}
+                  total={pager.total}
+                  surface={surface}
+                  onPrev={pager.onPrev}
+                  onNext={pager.onNext}
+                  keys={pager.keys}
+                  /* The modern style's position stands out: a translucent pill. */
+                  look={look === "modern" ? "pill" : "plain"}
+                />
+              )
+            }
+            actions={actions ?? undefined}
+            dock={dock}
             look={look}
-            {...(statusBlock === undefined ? {} : { status: statusBlock })}
-            {...(identity.icon === undefined ? {} : { icon: identity.icon })}
+            status={statusBlock}
+            icon={identity.icon}
             title={identity.title}
-            {...(identity.subtitle === undefined ? {} : { subtitle: identity.subtitle })}
-            {...(identity.figure === undefined ? {} : { figure: identity.figure })}
-            {...(identity.tag === undefined ? {} : { tag: identity.tag })}
-            {...(smart === undefined || smart.length === 0
-              ? {}
-              : {
-                  smart: (
-                    <SmartButtons>
-                      {smart.map((s) => (
-                        <SmartButton
-                          key={s.label}
-                          icon={s.icon}
-                          {...(s.count === undefined ? {} : { count: s.count })}
-                          label={s.label}
-                          layout={onTheRail && d === "comfortable" ? "inline" : "stacked"}
-                          {...(s.onClick === undefined ? {} : { onClick: s.onClick })}
-                        />
-                      ))}
-                    </SmartButtons>
-                  ),
-                })}
-            {...(aspectsNode === undefined || globalSheet ? {} : { aspects: aspectsNode })}
-            {...(activitySlot === undefined
-              ? {}
-              : {
-                  activity: (
-                    <Activity
-                      {...activitySlot}
-                      alerts={rest}
-                      alertsId={alertsId}
-                      open={activityOpen}
-                      onToggle={() => setActivityOpen(!activityOpen)}
+            subtitle={identity.subtitle ?? undefined}
+            figure={identity.figure}
+            tag={identity.tag}
+            smart={
+              smart === undefined || smart.length === 0 ? undefined : (
+                <SmartButtons>
+                  {smart.map((s) => (
+                    <SmartButton
+                      key={s.label}
+                      icon={s.icon}
+                      count={s.count}
+                      label={s.label}
+                      layout={onTheRail && d === "comfortable" ? "inline" : "stacked"}
+                      onClick={s.onClick}
                     />
-                  ),
-                  activityLayout: activitySlot.layout ?? "auto",
-                })}
-            {...(blocking.length === 0 && error === null
-              ? {}
-              : {
-                  blocking: (
-                    <RecordBlocking
-                      notices={blocking}
-                      error={error}
-                      errorHeading={copy.failed.operation}
-                    />
-                  ),
-                })}
-            {...(rest.length === 0 && (activitySlot === undefined || notes.length === 0)
-              ? {}
-              : {
-                  indicator: (
-                    <RecordNoticeIndicator
-                      notices={rest}
-                      anchored={notes.map((entry) => ({ tone: entry.note.tone ?? "info" }))}
-                      {...(activitySlot === undefined
-                        ? {}
-                        : {
-                            /* With a panel, the notices live there: the indicator goes to them
-                           instead of floating a second copy in a popover. */
-                            reveal: {
-                              target: alertsId,
-                              onReveal: () => {
-                                setActivityOpen(true);
-                                setReveal((n) => n + 1);
-                              },
-                            },
-                          })}
-                    />
-                  ),
-                })}
+                  ))}
+                </SmartButtons>
+              )
+            }
+            aspects={aspectsNode === undefined || globalSheet ? undefined : aspectsNode}
+            activity={
+              activitySlot === undefined ? undefined : (
+                <Activity
+                  {...activitySlot}
+                  alerts={rest}
+                  alertsId={alertsId}
+                  open={activityOpen}
+                  onToggle={() => setActivityOpen(!activityOpen)}
+                />
+              )
+            }
+            activityLayout={
+              activitySlot === undefined ? undefined : (activitySlot.layout ?? "auto")
+            }
+            blocking={
+              blocking.length === 0 && error === null ? undefined : (
+                <RecordBlocking
+                  notices={blocking}
+                  error={error}
+                  errorHeading={copy.failed.operation}
+                />
+              )
+            }
+            indicator={
+              rest.length === 0 &&
+              (activitySlot === undefined || notes.length === 0) ? undefined : (
+                <RecordNoticeIndicator
+                  notices={rest}
+                  anchored={notes.map((entry) => ({ tone: entry.note.tone ?? "info" }))}
+                  reveal={
+                    activitySlot === undefined
+                      ? undefined
+                      : {
+                          target: alertsId,
+                          onReveal: () => {
+                            setActivityOpen(true);
+                            setReveal((n) => n + 1);
+                          },
+                        }
+                  }
+                />
+              )
+            }
           >
             {/* THE MARGIN of field notes lives OUTSIDE the paper, on the ground beside it —
             Google-Docs style — and is laid out by `RecordHeader` (see THE MARGIN there).
@@ -659,23 +641,21 @@ export function Record({
                 <Sheet
                   layout={paper?.layout ?? "stacked"}
                   columns={paper?.columns ?? 2}
-                  {...(hasFacts ? { fields } : {})}
-                  {...(above.length > 0 || (globalSheet && aspectsNode !== undefined)
-                    ? {
-                        head: (
-                          <>
-                            {above}
-                            {globalSheet && aspectsNode !== undefined ? (
-                              <div
-                                className={`border-b border-line-strong ${byDensity(d, "-mx-4 px-4", "")}`}
-                              >
-                                {aspectsNode}
-                              </div>
-                            ) : null}
-                          </>
-                        ),
-                      }
-                    : {})}
+                  fields={hasFacts ? fields : undefined}
+                  head={
+                    above.length > 0 || (globalSheet && aspectsNode !== undefined) ? (
+                      <>
+                        {above}
+                        {globalSheet && aspectsNode !== undefined ? (
+                          <div
+                            className={`border-b border-line-strong ${byDensity(d, "-mx-4 px-4", "")}`}
+                          >
+                            {aspectsNode}
+                          </div>
+                        ) : null}
+                      </>
+                    ) : undefined
+                  }
                 >
                   {sectioned ? (
                     pageCards.map((page) => (

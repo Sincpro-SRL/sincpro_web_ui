@@ -213,8 +213,8 @@ export function ExpressionView({
         </p>
         <ExpressionView
           node={crossed.selection}
-          {...(inner === undefined ? {} : { model: inner })}
-          {...(modelAt === undefined ? {} : { modelAt })}
+          model={inner}
+          modelAt={modelAt}
           at={next}
           depth={depth + 1}
         />
@@ -237,8 +237,8 @@ export function ExpressionView({
           <ExpressionView
             key={index}
             node={child}
-            {...(model === undefined ? {} : { model })}
-            {...(modelAt === undefined ? {} : { modelAt })}
+            model={model}
+            modelAt={modelAt}
             at={at}
             depth={depth + 1}
           />
@@ -253,8 +253,8 @@ export function ExpressionView({
         <p className="text-micro text-muted">{copy.search.joins.none}</p>
         <ExpressionView
           node={node.negate}
-          {...(model === undefined ? {} : { model })}
-          {...(modelAt === undefined ? {} : { modelAt })}
+          model={model}
+          modelAt={modelAt}
           at={at}
           depth={depth + 1}
         />
@@ -324,9 +324,9 @@ export function SelectionTree({
   const surface = useSurface();
   const models = useModelCache(model, loadModel, shared);
   const extend = useSearchSettings({
-    ...(ownSearchRecords === undefined ? {} : { searchRecords: ownSearchRecords }),
-    ...(ownBrowseRecords === undefined ? {} : { browseRecords: ownBrowseRecords }),
-    ...(ownValueEditor === undefined ? {} : { valueEditor: ownValueEditor }),
+    searchRecords: ownSearchRecords,
+    browseRecords: ownBrowseRecords,
+    valueEditor: ownValueEditor,
   });
   const box =
     surface === "chrome"
@@ -387,7 +387,7 @@ export function SelectionTree({
                 depth={depth + 1}
                 models={models}
                 {...extend}
-                {...(focus === undefined ? {} : { focus })}
+                focus={focus}
               />
             </div>
             <button
@@ -665,9 +665,9 @@ function ConditionRow({
         ) : (
           <RuleValue
             props={editor}
-            {...(target === undefined ? {} : { target })}
-            {...(searchRecords === undefined ? {} : { searchRecords })}
-            {...(browseRecords === undefined ? {} : { browseRecords })}
+            target={target}
+            searchRecords={searchRecords}
+            browseRecords={browseRecords}
             relationLabel={steps?.at(-1)?.label ?? child.field}
             box={box}
             inputType={inputType(type)}
@@ -717,9 +717,9 @@ export function FilterBuilder({
   const names = filterableNames(model);
   const models = useModelCache(model, loadModel, shared);
   const settings = useSearchSettings({
-    ...(ownSearchRecords === undefined ? {} : { searchRecords: ownSearchRecords }),
-    ...(ownBrowseRecords === undefined ? {} : { browseRecords: ownBrowseRecords }),
-    ...(ownValueEditor === undefined ? {} : { valueEditor: ownValueEditor }),
+    searchRecords: ownSearchRecords,
+    browseRecords: ownBrowseRecords,
+    valueEditor: ownValueEditor,
   });
   /* A filter read back carries keys; with records searchable, the rules about records are
      drawn as such again — by name. */
@@ -749,25 +749,7 @@ export function FilterBuilder({
   useRecordNames(tree, settings.searchRecords, (named) =>
     setTree((current) => named(current) as TreeGroup),
   );
-  /* A rule past a relation —«Cliente > País es Bolivia»— is recognised once the models along
-     its path arrive: they are asked here, and the tree read again with them. */
-  const hopPaths = pathsToLift(tree);
-  useEffect(() => {
-    if (settings.searchRecords === undefined || !models.canLoad || hopPaths.length === 0)
-      return;
-    let alive = true;
-    void Promise.all(hopPaths.map((path) => models.get(path).catch(() => undefined))).then(
-      () => {
-        if (alive)
-          setTree((current) => liftRecords(current, model, models.peek) as TreeGroup);
-      },
-    );
-    return () => {
-      alive = false;
-    };
-    // Asked again only when the paths to look at change.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hopPaths.map((path) => path.join(".")).join("|")]);
+  useLiftedRelations(tree, setTree, model, models, settings.searchRecords);
 
   /* Touching the tree rewrites the JSON so it shows exactly what the tree now says,
      and drops any read-only view that may have been left. */
@@ -872,4 +854,33 @@ export function FilterBuilder({
       </div>
     </div>
   );
+}
+
+/**
+ * A rule past a relation —«Cliente > País es Bolivia»— is recognised once the models along its
+ * path arrive: they are asked here, and the tree read again with them. Both builders use it.
+ */
+export function useLiftedRelations(
+  tree: TreeGroup,
+  setTree: (next: (current: TreeGroup) => TreeGroup) => void,
+  model: ModelDefinition,
+  models: ModelCache,
+  searchRecords: SearchRecords | undefined,
+): void {
+  const hopPaths = pathsToLift(tree);
+  useEffect(() => {
+    if (searchRecords === undefined || !models.canLoad || hopPaths.length === 0) return;
+    let alive = true;
+    void Promise.all(hopPaths.map((path) => models.get(path).catch(() => undefined))).then(
+      () => {
+        if (alive)
+          setTree((current) => liftRecords(current, model, models.peek) as TreeGroup);
+      },
+    );
+    return () => {
+      alive = false;
+    };
+    // Asked again only when the paths to look at change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hopPaths.map((path) => path.join(".")).join("|")]);
 }

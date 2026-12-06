@@ -331,7 +331,7 @@ export function Menu({
         data-ui="menu.trigger"
         /* A drawn trigger is named by what it shows (WCAG 2.5.3); the panel keeps `label`. */
         aria-label={iconOnly && trigger === undefined ? label : undefined}
-        {...(role === undefined ? {} : { "data-emphasis": role })}
+        data-emphasis={role}
         className={({ isPressed, isFocusVisible }) =>
           trigger !== undefined
             ? `flex w-full min-w-0 cursor-default items-center gap-2 rounded-control p-1.5 text-left outline-0 transition-colors duration-(--duration-instant) ${
@@ -578,7 +578,7 @@ export function MenuList({
       data-ui="menu"
       aria-label={label}
       shouldCloseOnSelect={closeOnSelect}
-      {...(autoFocus ? { autoFocus: "first" as const } : {})}
+      autoFocus={autoFocus ? ("first" as const) : undefined}
       onAction={act}
       renderEmptyState={() => (
         <p className="px-3 py-3 text-meta text-muted italic">{emptyText}</p>
@@ -623,7 +623,7 @@ export function MenuList({
                     /* Picking a theme shows it at once: the menu stays to compare. */
                     shouldCloseOnSelect={false}
                     data-ui="menu.item"
-                    {...(o.checked === true ? { "data-checked": true } : {})}
+                    data-checked={o.checked === true ? true : undefined}
                     className={`flex size-(--size-control-sm) shrink-0 cursor-default items-center justify-center rounded-control outline-0 transition-colors duration-(--duration-instant) data-focused:bg-ui-option-active ${
                       o.checked === true
                         ? "bg-ink/8 text-ink inset-ring inset-ring-line-strong"

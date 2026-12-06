@@ -78,7 +78,7 @@ export function DockMessage({
             </span>
             {moment.detail === undefined ? null : (
               <span
-                {...(detailId === undefined ? {} : { id: detailId })}
+                id={detailId}
                 data-ui="dock.detail"
                 className={`truncate text-micro ${surface === "chrome" ? "text-chrome-muted" : "text-muted"}`}
               >

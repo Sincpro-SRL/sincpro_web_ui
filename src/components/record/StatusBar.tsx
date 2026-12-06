@@ -555,7 +555,7 @@ export function StatusBar({
       <RadioGroup
         aria-label={copy.record.status}
         orientation="horizontal"
-        {...(selected === undefined ? {} : { value: selected })}
+        value={selected}
         onChange={onSelect}
         data-look="progress"
         className={row}
@@ -683,7 +683,7 @@ export function StatusBar({
       <RadioGroup
         aria-label={copy.record.status}
         orientation="horizontal"
-        {...(selected === undefined ? {} : { value: selected })}
+        value={selected}
         onChange={onSelect}
         className="flex min-w-0 shrink-0 items-center gap-2"
       >
@@ -738,7 +738,7 @@ export function StatusBar({
       orientation={stacked ? "vertical" : "horizontal"}
       /* Uncontrolled when the caller does not say which one: the arrows still move
          the choice instead of being swallowed by a value nobody updates. */
-      {...(selected === undefined ? {} : { value: selected })}
+      value={selected}
       onChange={onSelect}
       className={track}
     >

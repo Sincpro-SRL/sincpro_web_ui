@@ -341,7 +341,7 @@ function ElRegistro({ sinRiel = false }: { sinRiel?: boolean }) {
               key={aspecto.id}
               id={aspecto.id}
               label={aspecto.label}
-              {...(aspecto.count === undefined ? {} : { count: aspecto.count })}
+              count={aspecto.count}
             >
               {/* El vistazo viaja CON la página: es el resumen del registro y
                   no una sección más debajo del cuaderno. */}

@@ -209,6 +209,9 @@ type RowsProps<T> = {
    * and a column of chips: that is what is labelled.
    */
   header?: { name: string; meta?: string; tags?: string };
+  /** What is done to ONE row without entering it, for a list without a table. With a
+   *  `List.Table` that declares its own, those are the set's: the rows draw them too. */
+  rowActions?: ((item: T) => readonly RowAction[]) | undefined;
 };
 
 type TableProps<T extends object> = {
@@ -218,8 +221,9 @@ type TableProps<T extends object> = {
   onVisibleColumnIdsChange?: (ids: readonly string[]) => void;
   /** The footer with the aggregates of the columns that declared one. */
   totals?: boolean;
-  /** What is done to ONE row without entering it. They are drawn hidden and appear
-   *  on the row being pointed at. */
+  /** What is done to ONE row without entering it — in the table AND in the rows, which draw
+   *  the same ones. They are drawn hidden and appear on the row being pointed at (always on
+   *  touch). */
   rowActions?: (item: T) => readonly RowAction[];
   /** Write a new record as one more row of the table (Odoo's editable
    *  list). See `DataTable`'s header. */
@@ -535,18 +539,18 @@ export function List<T extends object>({
               }
             : rows.row
       }
-      {...(rows?.header === undefined ? {} : { rowHeader: rows.header })}
-      {...(identity === undefined ? {} : { identity })}
-      {...(crumbs === undefined ? {} : { crumbs })}
-      {...(embedded === undefined ? {} : { embedded })}
-      {...(surface === undefined ? {} : { surface })}
-      {...(search === undefined ? {} : { search })}
-      {...(actions === undefined ? {} : { actions })}
-      {...(dock === undefined || readOnly ? {} : { dock })}
-      {...(pagination === undefined ? {} : { pagination })}
-      {...(views === undefined ? {} : { views })}
-      {...(metrics === undefined ? {} : { metrics })}
-      {...(filters === undefined ? {} : { filters })}
+      rowHeader={rows?.header}
+      identity={identity}
+      crumbs={crumbs}
+      embedded={embedded}
+      surface={surface}
+      search={search ?? undefined}
+      actions={actions ?? undefined}
+      dock={dock === undefined || readOnly ? undefined : dock}
+      pagination={pagination ?? undefined}
+      views={views ?? undefined}
+      metrics={metrics ?? undefined}
+      filters={filters ?? undefined}
       {...(table === undefined
         ? {}
         : {
@@ -555,9 +559,6 @@ export function List<T extends object>({
               ? table.columns.map(({ edit: _edit, ...c }) => c)
               : table.columns,
             ...(table.totals === undefined ? {} : { totals: table.totals }),
-            ...(table.rowActions === undefined || readOnly
-              ? {}
-              : { rowActions: table.rowActions }),
             ...(table.create === undefined || readOnly ? {} : { create: table.create }),
             /* Read-only: moving a record is writing its position. */
             ...(table.onReorder === undefined || readOnly
@@ -570,20 +571,25 @@ export function List<T extends object>({
               ? {}
               : { onVisibleColumnIdsChange: table.onVisibleColumnIdsChange }),
           })}
-      {...(board?.card === undefined ? {} : { card: board.card })}
-      {...(board?.stages === undefined ? {} : { boardStages: board.stages })}
-      {...(tiles === undefined ? {} : { tiles })}
-      {...(sheet?.columns === undefined || sheet.cell === undefined
-        ? {}
-        : { sheet: sheet as ListSheet<T> })}
-      {...(report === undefined ? {} : { report })}
-      {...(pivot === undefined ? {} : { pivot })}
-      {...(chart === undefined ? {} : { chart })}
-      {...(calendar === undefined ? {} : { calendar })}
-      {...(gantt === undefined ? {} : { gantt })}
-      {...(timeline === undefined ? {} : { timeline })}
-      {...(faces.length === 0 ? {} : { faces })}
-      {...(presents.length === 0 ? {} : { presents })}
+      /* What is done to a row is the SET's, not the table's: the rows draw the same ones, so
+         switching presentation loses none. Read-only: none. */
+      rowActions={readOnly ? undefined : (table?.rowActions ?? rows?.rowActions)}
+      card={board?.card}
+      boardStages={board?.stages}
+      tiles={tiles}
+      sheet={
+        sheet?.columns === undefined || sheet.cell === undefined
+          ? undefined
+          : (sheet as ListSheet<T>)
+      }
+      report={report}
+      pivot={pivot}
+      chart={chart}
+      calendar={calendar}
+      gantt={gantt}
+      timeline={timeline}
+      faces={faces.length === 0 ? undefined : faces}
+      presents={presents.length === 0 ? undefined : presents}
       /* Without `present`, the first face written — as documented. Falling to the view's
          default («rows») drew empty lines for a list that wrote only `List.Table`. */
       {...(present === undefined
@@ -591,22 +597,22 @@ export function List<T extends object>({
           ? {}
           : { present: presents[0] }
         : { present })}
-      {...(onPresentChange === undefined ? {} : { onPresentChange })}
-      {...(group === undefined ? {} : { group })}
-      {...(selection === undefined ? {} : { selection })}
-      {...(sort === undefined ? {} : { sort })}
-      {...(onSortChange === undefined ? {} : { onSortChange })}
-      {...(sortable === undefined ? {} : { sortable })}
-      {...(onOpen === undefined ? {} : { onOpen })}
-      {...(onPeek === undefined ? {} : { onPeek })}
-      {...(isPeeked === undefined ? {} : { isPeeked })}
-      {...(openTargets === undefined || readOnly ? {} : { openTargets })}
-      {...(onOpenIn === undefined || readOnly ? {} : { onOpenIn })}
-      {...(rowClick === undefined ? {} : { rowClick })}
-      {...(onChoose === undefined || readOnly ? {} : { onChoose })}
-      {...(state === undefined ? {} : { state })}
-      {...(filtered === undefined ? {} : { filtered })}
-      {...(empty === undefined ? {} : { empty })}
+      onPresentChange={onPresentChange}
+      group={group}
+      selection={selection}
+      sort={sort}
+      onSortChange={onSortChange}
+      sortable={sortable}
+      onOpen={onOpen}
+      onPeek={onPeek}
+      isPeeked={isPeeked}
+      openTargets={openTargets === undefined || readOnly ? undefined : openTargets}
+      onOpenIn={onOpenIn === undefined || readOnly ? undefined : onOpenIn}
+      rowClick={rowClick}
+      onChoose={onChoose === undefined || readOnly ? undefined : onChoose}
+      state={state}
+      filtered={filtered}
+      empty={empty}
     >
       {rest.length === 0 ? undefined : rest}
     </ListView>

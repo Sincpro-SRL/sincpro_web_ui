@@ -173,7 +173,7 @@ export function DatePicker({
         minValue={parse(min) ?? undefined}
         maxValue={parse(max) ?? undefined}
         // Empty, the calendar opens on the business's today; with a value, on the value.
-        {...(today === undefined ? {} : { placeholderValue: parse(today) ?? undefined })}
+        placeholderValue={today === undefined ? undefined : (parse(today) ?? undefined)}
         isInvalid={invalid}
         isDisabled={disabled}
         className="w-full"
@@ -186,7 +186,7 @@ export function DatePicker({
         </FieldGroup>
         <Popover placement="bottom end">
           <Dialog className="p-3 outline-0">
-            <Calendar {...(today === undefined ? {} : { today })} />
+            <Calendar today={today} />
           </Dialog>
         </Popover>
       </AriaDatePicker>

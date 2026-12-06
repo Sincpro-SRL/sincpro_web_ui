@@ -54,9 +54,9 @@ function Invoice({
   return (
     <Record
       identity={{ title: "FAC/2026/0118" }}
-      {...(dirty === true ? { dirty: { onSave: noop, onDiscard: noop } } : {})}
+      dirty={dirty === true ? { onSave: noop, onDiscard: noop } : undefined}
     >
-      <Record.Rail {...(surface === undefined ? {} : { surface })}>
+      <Record.Rail surface={surface}>
         <Record.Crumbs
           crumbs={[{ label: "Facturas", onClick: noop }, { label: "FAC/2026/0118" }]}
         />
