@@ -6,8 +6,9 @@ import {
   SearchBar,
 } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { Copy, Mail, Printer, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, fn, userEvent, within } from "storybook/test";
 
 import { money } from "../../support/erp";
 import {
@@ -218,6 +219,66 @@ export const FilasAngostas: Story = {
         fila.getBoundingClientRect().width / 2,
       );
     }
+  },
+};
+
+const enviado = fn();
+
+/**
+ * **Lo que se hace a una fila, en filas y en tabla.** `rowActions` es del conjunto, no de la
+ * tabla: las filas las dibujan al final, donde ya aparecen al pasar el puntero, con la misma
+ * regla — dos a la vista y el resto en «⋯». Antes sólo la tabla las tenía, y pasar a filas
+ * (la presentación del teléfono) perdía lo que se hacía a cada pedido.
+ */
+export const AccionesDeFilaEnTodas: Story = {
+  render: () => {
+    const [present, setPresent] = useState<ListPresent>("rows");
+    return (
+      <div className="bg-ground p-8">
+        <div className="@container overflow-hidden rounded-box border border-line-strong bg-surface">
+          {/* Declared once, where the table is: the rows draw the same ones. */}
+          <List<Item>
+            items={ITEMS.slice(0, 4)}
+            keyOf={(d) => d.id}
+            present={present}
+            onPresentChange={setPresent}
+          >
+            <List.Rows<Item> row={filaDe} />
+            <List.Table<Item>
+              columns={COLUMNAS}
+              rowActions={(d) => [
+                { id: "enviar", label: "Enviar", icon: Mail, onSelect: () => enviado(d.id) },
+                { id: "imprimir", label: "Imprimir", icon: Printer, onSelect: () => {} },
+                { id: "duplicar", label: "Duplicar", icon: Copy, onSelect: () => {} },
+                {
+                  id: "borrar",
+                  label: "Borrar",
+                  icon: Trash2,
+                  tone: "danger",
+                  onSelect: () => {},
+                },
+              ]}
+            />
+          </List>
+        </div>
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    enviado.mockClear();
+    const filas = canvasElement.querySelectorAll<HTMLElement>('[data-slot="row"]');
+    await expect(filas.length).toBe(4);
+    // In the rows: two in sight, the rest in «⋯» — and a press runs it, not the row.
+    const primera = within(filas[0]!);
+    await userEvent.click(primera.getByRole("button", { name: "Enviar" }));
+    await expect(enviado).toHaveBeenCalledWith(ITEMS[0]!.id);
+    await expect(primera.getByRole("button", { name: "Imprimir" })).toBeInTheDocument();
+    await expect(primera.queryByRole("button", { name: "Duplicar" })).toBeNull();
+    await expect(primera.getByRole("button", { name: "Más acciones" })).toBeInTheDocument();
+    // The same actions in the table.
+    await userEvent.click(canvas.getByRole("button", { name: "Tabla" }));
+    await expect(await canvas.findAllByRole("button", { name: "Enviar" })).toHaveLength(4);
   },
 };
 

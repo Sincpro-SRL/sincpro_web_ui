@@ -91,7 +91,11 @@ function WayButton({ way, pill }: { way: RowAction; pill: boolean }) {
   );
 }
 
-export function RowActions({
+/** A row's actions as buttons, with no cell around them: the ways in first, then what is done
+ *  to the record — two inline, the rest in the `⋯`. `RowActions` puts them in the table's
+ *  cell; the list's rows (`List`, the «rows» face) put them at the row's end, where the row
+ *  already shows them on hover. A click on one never reaches the row. */
+export function RowActionButtons({
   actions,
   /** How many stay visible before the rest fall into the `⋯`. */
   inline = 2,
@@ -100,9 +104,8 @@ export function RowActions({
   inline?: number;
 }) {
   const copy = useUiCopy();
-  const wash = useRowWash();
   const pill = useViewStyle() === "modern";
-  if (actions.length === 0) return <td className={`w-0 border-b border-line ${wash}`} />;
+  if (actions.length === 0) return null;
   /* The ways in are never folded into ⋯: each is one press away. The rest share `inline`. */
   const ways = actions.filter((a) => a.way === true);
   const done = actions.filter((a) => a.way !== true);
@@ -112,59 +115,79 @@ export function RowActions({
   const overflow = done.slice(inlineActions.length);
   const byId = new Map(actions.map((a) => [a.id, a]));
   return (
+    <span
+      data-ui="row.actions"
+      onClick={(e) => e.stopPropagation()}
+      className="flex items-center justify-end gap-0.5"
+    >
+      {ways.length === 0 ? null : (
+        <span
+          data-ui="row.ways"
+          data-look={pill ? "pill" : "plain"}
+          className={`flex items-center gap-0.5 ${
+            pill ? "rounded-pill border border-primary/20 bg-primary/8 p-0.5" : ""
+          }`}
+        >
+          {ways.map((way) => (
+            <WayButton key={way.id} way={way} pill={pill} />
+          ))}
+        </span>
+      )}
+      {inlineActions.map((a) => (
+        <IconButton
+          key={a.id}
+          icon={a.icon}
+          label={a.label}
+          size="sm"
+          tone={a.tone}
+          disabled={a.disabled}
+          onClick={a.onSelect}
+        />
+      ))}
+      {overflow.length === 0 ? null : (
+        <Menu
+          label={copy.selection.more}
+          icon={MoreHorizontal}
+          iconOnly
+          chevron={false}
+          align="end"
+          groups={[
+            {
+              options: overflow.map((a) => ({
+                id: a.id,
+                label: a.label,
+                icon: a.icon,
+                disabled: a.disabled,
+              })),
+            },
+          ]}
+          onSelect={(id) => byId.get(id)?.onSelect()}
+        />
+      )}
+    </span>
+  );
+}
+
+/** A row's actions in the table's cell: drawn hidden, they appear on the row being pointed at
+ *  (or holding focus, or always on touch). */
+export function RowActions({
+  actions,
+  /** How many stay visible before the rest fall into the `⋯`. */
+  inline = 2,
+}: {
+  actions: readonly RowAction[];
+  inline?: number;
+}) {
+  const wash = useRowWash();
+  if (actions.length === 0) return <td className={`w-0 border-b border-line ${wash}`} />;
+  return (
     /* The row's hairline runs under its actions too: without it the separators stopped one
        column short and the actions read as outside the table. */
     <td
       className={`w-0 border-b border-line py-1 pr-2 pl-1 align-middle whitespace-nowrap ${wash}`}
     >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="flex items-center justify-end gap-0.5 opacity-0 transition-opacity duration-(--duration-instant) group-hover/row:opacity-100 focus-within:opacity-100 touch:opacity-100"
-      >
-        {ways.length === 0 ? null : (
-          <span
-            data-ui="row.ways"
-            data-look={pill ? "pill" : "plain"}
-            className={`flex items-center gap-0.5 ${
-              pill ? "rounded-pill border border-primary/20 bg-primary/8 p-0.5" : ""
-            }`}
-          >
-            {ways.map((way) => (
-              <WayButton key={way.id} way={way} pill={pill} />
-            ))}
-          </span>
-        )}
-        {inlineActions.map((a) => (
-          <IconButton
-            key={a.id}
-            icon={a.icon}
-            label={a.label}
-            size="sm"
-            tone={a.tone}
-            disabled={a.disabled}
-            onClick={a.onSelect}
-          />
-        ))}
-        {overflow.length === 0 ? null : (
-          <Menu
-            label={copy.selection.more}
-            icon={MoreHorizontal}
-            iconOnly
-            chevron={false}
-            align="end"
-            groups={[
-              {
-                options: overflow.map((a) => ({
-                  id: a.id,
-                  label: a.label,
-                  icon: a.icon,
-                  ...(a.disabled === undefined ? {} : { disabled: a.disabled }),
-                })),
-              },
-            ]}
-            onSelect={(id) => byId.get(id)?.onSelect()}
-          />
-        )}
+      <div className="opacity-0 transition-opacity duration-(--duration-instant) group-hover/row:opacity-100 focus-within:opacity-100 touch:opacity-100">
+        <RowActionButtons actions={actions} inline={inline} />
       </div>
     </td>
   );

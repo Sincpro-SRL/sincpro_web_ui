@@ -26,6 +26,8 @@ const SHOWN_THROUGH: Readonly<Record<string, string>> = {
   RuleValue:
     "the value of each rule — 3 · Componentes/Búsqueda/Filtro a medida · Elegir registros",
   RowActions: "DataTable rows — 3 · Componentes/Datos/Tabla",
+  RowActionButtons:
+    "the end of List's rows — 4 · Vistas/Lista/Presentaciones · Acciones de fila en todas",
   RecordLink: "the rows of Listing — 4 · Vistas/Lista",
   PivotExplorer: "List.Pivot fields — 4 · Vistas/Lista/Análisis · Pivote explorado",
   ChartExplorer:
