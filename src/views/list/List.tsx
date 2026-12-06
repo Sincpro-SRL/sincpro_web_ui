@@ -209,6 +209,9 @@ type RowsProps<T> = {
    * and a column of chips: that is what is labelled.
    */
   header?: { name: string; meta?: string; tags?: string };
+  /** What is done to ONE row without entering it, for a list without a table. With a
+   *  `List.Table` that declares its own, those are the set's: the rows draw them too. */
+  rowActions?: ((item: T) => readonly RowAction[]) | undefined;
 };
 
 type TableProps<T extends object> = {
@@ -218,8 +221,9 @@ type TableProps<T extends object> = {
   onVisibleColumnIdsChange?: (ids: readonly string[]) => void;
   /** The footer with the aggregates of the columns that declared one. */
   totals?: boolean;
-  /** What is done to ONE row without entering it. They are drawn hidden and appear
-   *  on the row being pointed at. */
+  /** What is done to ONE row without entering it — in the table AND in the rows, which draw
+   *  the same ones. They are drawn hidden and appear on the row being pointed at (always on
+   *  touch). */
   rowActions?: (item: T) => readonly RowAction[];
   /** Write a new record as one more row of the table (Odoo's editable
    *  list). See `DataTable`'s header. */
@@ -555,9 +559,6 @@ export function List<T extends object>({
               ? table.columns.map(({ edit: _edit, ...c }) => c)
               : table.columns,
             ...(table.totals === undefined ? {} : { totals: table.totals }),
-            ...(table.rowActions === undefined || readOnly
-              ? {}
-              : { rowActions: table.rowActions }),
             ...(table.create === undefined || readOnly ? {} : { create: table.create }),
             /* Read-only: moving a record is writing its position. */
             ...(table.onReorder === undefined || readOnly
@@ -570,6 +571,9 @@ export function List<T extends object>({
               ? {}
               : { onVisibleColumnIdsChange: table.onVisibleColumnIdsChange }),
           })}
+      /* What is done to a row is the SET's, not the table's: the rows draw the same ones, so
+         switching presentation loses none. Read-only: none. */
+      rowActions={readOnly ? undefined : (table?.rowActions ?? rows?.rowActions)}
       card={board?.card}
       boardStages={board?.stages}
       tiles={tiles}

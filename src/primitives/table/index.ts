@@ -38,7 +38,11 @@ export {
   type ReportRowKind,
   ReportTable,
 } from "@sincpro/web-ui/primitives/table/ReportTable";
-export { type RowAction, RowActions } from "@sincpro/web-ui/primitives/table/RowActions";
+export {
+  type RowAction,
+  RowActionButtons,
+  RowActions,
+} from "@sincpro/web-ui/primitives/table/RowActions";
 export {
   type SheetColumn,
   type SheetFoot,

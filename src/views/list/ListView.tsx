@@ -53,6 +53,7 @@ import { levelNameOf } from "@sincpro/web-ui/primitives/table/levels";
 import { PilePager } from "@sincpro/web-ui/primitives/table/PilePager";
 import { PivotTable } from "@sincpro/web-ui/primitives/table/PivotTable";
 import { ReportTable } from "@sincpro/web-ui/primitives/table/ReportTable";
+import { RowActionButtons } from "@sincpro/web-ui/primitives/table/RowActions";
 import { Metric, Metrics } from "@sincpro/web-ui/primitives/value/Metric";
 import { ProgressBar } from "@sincpro/web-ui/primitives/value/ProgressBar";
 import { groupedColumnIds, WIDE_PRESENTS } from "@sincpro/web-ui/views/list/columns";
@@ -532,6 +533,20 @@ export function ListView<T extends object>({
       ? (onOpen ?? onPeek)
       : (onPeek ?? onOpen);
 
+  /* A row's end: what its description draws, then what is done to it (`rowActions`) — the
+     same actions the table offers, so switching to rows loses none. Not while choosing: then
+     a press chooses, and nothing else is offered. */
+  const trailOf = (item: T, drawn: ReactNode): ReactNode => {
+    const offered = rowActions === undefined || choosing ? [] : rowActions(item);
+    if (offered.length === 0) return drawn ?? undefined;
+    return (
+      <>
+        {drawn}
+        <RowActionButtons actions={offered} />
+      </>
+    );
+  };
+
   const renderRow = (item: T) => {
     const d = row(item);
     const id = keyOf(item);
@@ -543,7 +558,7 @@ export function ListView<T extends object>({
         name={d.name}
         tags={d.tags ?? undefined}
         meta={d.meta}
-        actions={d.actions ?? undefined}
+        actions={trailOf(item, d.actions)}
         {...(choosing
           ? { onOpen: () => onChoose(item), openers: false }
           : {
@@ -947,7 +962,7 @@ export function ListView<T extends object>({
             withIcon={firstRow?.icon !== undefined}
             withAvatar={firstRow?.avatar !== undefined}
             trail={{
-              ...(firstRow?.actions === undefined ? {} : { actions: firstRow.actions }),
+              actions: first === undefined ? undefined : trailOf(first, firstRow?.actions),
               peek: onPeek !== undefined && !choosing,
               open: onOpen !== undefined && !choosing,
             }}

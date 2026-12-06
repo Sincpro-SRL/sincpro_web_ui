@@ -386,8 +386,9 @@ export type ListViewProps<T extends object> = {
   sortable?: readonly SortField<T>[];
   /** The footer with the aggregates of the columns that declared one. */
   totals?: boolean;
-  /** What gets done to ONE row without entering it, in the table presentation.
-   *  They are drawn hidden and appear on the row being pointed at. */
+  /** What gets done to ONE row without entering it, in the table and in the rows: the same
+   *  actions in both, so switching presentation loses none. They are drawn hidden and appear
+   *  on the row being pointed at (always on touch). */
   rowActions?: (item: T) => readonly RowAction[];
   /** Write a new record as a row of the table presentation — Odoo's editable list. The
    *  columns that declare `input` get a control in that row. See `DataTable`'s header.
