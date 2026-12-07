@@ -1560,7 +1560,7 @@ function Sales({
   /* What web-framework does once for an application: how the records of a relation are
      searched, for every bar and builder inside. */
   return (
-    <SearchProvider searchRecords={searchInvoiceRecords}>
+    <SearchProvider searchRecords={searchInvoiceRecords} loadModel={loadInvoiceModel}>
       <SalesProvider>
         <Workspace views={VIEWS} start={start} menu={menu} sidebar={sidebar ?? undefined} />
       </SalesProvider>

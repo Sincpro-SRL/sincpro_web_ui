@@ -353,3 +353,42 @@ export const ElConstructorCompletoTambien: Story = {
     );
   },
 };
+
+/** **Agrupar por el nombre del cliente.** El mismo selector que el filtro: Cliente abre,
+ *  Nombre es una columna del otro modelo, y lo que viaja es el camino que el motor ya
+ *  lee, `{ field: "customer.name" }`. El registro mismo sería `customer`. */
+export const AgruparPorUnCampoDelCliente: Story = {
+  name: "Agrupar por un campo del cliente",
+  render: function Render() {
+    const [grouping, setGrouping] = useState("sin agrupar");
+    return (
+      <SearchProvider loadModel={loadInvoiceModel}>
+        <div className="flex max-w-3xl flex-col gap-3">
+          <div className="rounded-box border border-line bg-surface p-4">
+            <CriteriaBuilder
+              model={INVOICE_SEARCH_MODEL}
+              onApply={(criteria) => setGrouping(JSON.stringify(criteria?.grouping ?? null))}
+            />
+          </div>
+          <p className="text-meta text-ink" aria-label="el agrupado">
+            {grouping}
+          </p>
+        </div>
+      </SearchProvider>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const page = within(document.body);
+    await userEvent.click(canvas.getByRole("button", { name: "agrupar por…" }));
+    await userEvent.click(await page.findByRole("option", { name: /Cliente/ }));
+    await userEvent.click(await page.findByRole("option", { name: "Nombre" }));
+    await expect(await canvas.findByText("Cliente > Nombre")).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Aplicar" }));
+    await waitFor(() =>
+      expect(canvas.getByLabelText("el agrupado")).toHaveTextContent(
+        '"field":"customer.name"',
+      ),
+    );
+  },
+};

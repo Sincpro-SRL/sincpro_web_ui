@@ -9,6 +9,7 @@ import { fieldIcon } from "@sincpro/web-ui/components/search/fieldIcon";
 import {
   FieldMark,
   FieldPath,
+  useFieldPathSteps,
   useModelCache,
 } from "@sincpro/web-ui/components/search/FieldPath";
 import {
@@ -29,9 +30,16 @@ import { LazyJsonEditor } from "@sincpro/web-ui/components/search/LazyJsonEditor
 import {
   fieldLabel,
   filterableNames,
+  isFilterable,
   type ModelDefinition,
 } from "@sincpro/web-ui/components/search/model";
-import type { LoadModel, ModelCache } from "@sincpro/web-ui/components/search/paths";
+import {
+  isRelation,
+  type LoadModel,
+  type ModelCache,
+  pathLabel,
+  peekLabels,
+} from "@sincpro/web-ui/components/search/paths";
 import type { BrowseRecords, SearchRecords } from "@sincpro/web-ui/components/search/records";
 import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { GRAIN_ORDER } from "@sincpro/web-ui/foundations/grouping";
@@ -63,9 +71,10 @@ import { Fragment, useMemo, useState } from "react";
  *  paste there instead of touching the controls.
  *
  *  The grouping comes out with the keys of `@sincpro/criteria` 2.0 —`group_by`,
- *  `measures` with `{function, field}`, `where_measures`, `order`, `pagination`—
- *  and no others: sincpro_framework's `Grouping` is strict and rejects a
- *  key it does not know. The screen's words («Totales por montón»,
+ *  `measures` with `{function, field}`, `where_measures`, `order`, `pagination`.
+ *  A level's `field` is the path the engine already reads, the same spelling the
+ *  panel stores: `customer.name`, or `customer` for the record itself. A field of
+ *  this record is just its name. The screen's words («Totales por montón»,
  *  «Filtrar los montones») belong to the UI; what travels belongs to the engine.
  * ====================================================================== */
 
@@ -74,7 +83,10 @@ export interface BuiltSort {
   descending?: boolean;
 }
 
-/** A grouping level, like criteria's `Level`: the field and, if it is a date, the grain. */
+/** A grouping level, like criteria's `Level`: the field and, if it is a date, the grain.
+ *  `field` may be a path of to-one relations, `customer.name` — one name per step,
+ *  the way `GroupingLevel` splits it. A path that ends at a relation splits by
+ *  that record. */
 export interface BuiltLevel {
   field: string;
   grain?: string | null;
@@ -180,6 +192,57 @@ function nextGrain(grain: string | null | undefined): string | null {
   return GRAINS[(at + 1) % GRAINS.length] ?? null;
 }
 
+/** The names a level's field is reached by. `customer.name` is the path the engine
+ *  splits on; a field of this record is a path of one. */
+function pathOf(field: string): string[] {
+  return field.split(".").filter((part) => part !== "");
+}
+
+/** A chip for a column that may live past a relation: «Cliente > Nombre». */
+function AlongChip({
+  models,
+  field,
+  note,
+  onSelect,
+  selectTitle,
+  onRemove,
+  removeLabel,
+}: {
+  models: ModelCache;
+  field: string;
+  note?: string;
+  onSelect?: () => void;
+  selectTitle?: string;
+  onRemove: () => void;
+  removeLabel: string;
+}) {
+  const copy = useUiCopy();
+  const path = pathOf(field);
+  const steps = useFieldPathSteps(models, path);
+  const known =
+    steps?.at(-1)?.field ??
+    (path.length <= 1
+      ? models.root.fields[field]
+      : models.peek(path.slice(0, -1))?.fields[path.at(-1) ?? ""]);
+  const words = steps?.map((step) => step.label) ?? peekLabels(models, path, copy.locale);
+  const icon = known === undefined ? undefined : fieldIcon(known);
+  return (
+    <Tags
+      items={[
+        {
+          id: path.join("."),
+          label: pathLabel(words),
+          ...(icon === undefined ? {} : { icon }),
+          ...(note === undefined ? {} : { note }),
+          ...(onSelect === undefined ? {} : { title: selectTitle, onSelect }),
+          onRemove,
+          removeLabel,
+        },
+      ]}
+    />
+  );
+}
+
 export function CriteriaBuilder({
   model,
   initial,
@@ -224,12 +287,13 @@ export function CriteriaBuilder({
 }) {
   const copy = useUiCopy();
   const surface = useSurface();
-  const models = useModelCache(model, loadModel, shared);
   const settings = useSearchSettings({
     searchRecords: ownSearchRecords,
     browseRecords: ownBrowseRecords,
     valueEditor: ownValueEditor,
+    loadModel,
   });
+  const models = useModelCache(model, settings.loadModel, shared);
   /* A filter read back carries keys; with records searchable, the rules about records are
      drawn as such again — by name. */
   const read = (filter: unknown): TreeNode | null => {
@@ -241,41 +305,50 @@ export function CriteriaBuilder({
   /* A field as the person reads it — «Situación», not `situacion` —; its name stays its
      value, and its title for whoever writes the JSON beside it. */
   const label = (name: string) => fieldLabel(model, name, copy.locale);
-  const iconOf = (name: string) => {
-    const field = model.fields[name];
-    return field === undefined ? undefined : fieldIcon(field);
-  };
-  /** «+ ordenar por…», «+ agrupar por…»: the model's fields, searched as the filter's field is —
-   *  by its word, with its kind beside it — and only the ones `options` allows. */
-  const addField = (
+  /** «+ ordenar por…», «+ agrupar por…»: the same picker as a filter's field.
+   *  Grouping walks a to-one and stores the path the engine already reads
+   *  (`customer.name`, or `customer` for the record). Ordering stays on a column of
+   *  this record: the engine orders by that column, not by a path. A to-many is
+   *  neither: many rows are a filter. */
+  const addAlong = (
     what: string,
-    options: readonly string[],
-    onPick: (name: string) => void,
-  ) =>
-    options.length === 0 ? null : (
-      <FieldPath
-        model={model}
-        models={models}
-        value={[]}
-        onChange={(path) => {
-          const name = path[0];
-          if (path.length === 1 && name !== undefined) onPick(name);
-        }}
-        filter={(_field, name, at) => at.length === 0 && options.includes(name)}
-        followRelations={false}
-        label={what}
-        placeholder={what}
-        look="button"
-        icon={Plus}
-      />
-    );
+    mode: "order" | "group",
+    taken: readonly { field: string }[],
+    onPick: (placed: { field: string }) => void,
+  ) => (
+    <FieldPath
+      model={model}
+      models={models}
+      value={[]}
+      onChange={(path) => {
+        if (path.length === 0) return;
+        const field = path.join(".");
+        if (taken.some((one) => one.field === field)) return;
+        onPick({ field });
+      }}
+      filter={(field, name, at) => {
+        const written = [...at, name].join(".");
+        if (taken.some((one) => one.field === written)) return false;
+        if (isRelation(field)) return mode === "group" && field.many !== true;
+        if (!isFilterable(field)) return false;
+        if (mode === "order" && (at.length > 0 || field.sortable !== true)) return false;
+        return true;
+      }}
+      followRelations={
+        mode === "group" ? (field) => isRelation(field) && field.many !== true : false
+      }
+      label={what}
+      placeholder={what}
+      look="button"
+      icon={Plus}
+    />
+  );
   const names = Object.keys(model.fields).sort((a, b) =>
     label(a).localeCompare(label(b), copy.locale),
   );
-  /* Never a relational nor a value-object: neither has a comparison of its own
-     (empty `ops`), so neither serves as a target for a filter, an order or a level. */
+  /* A relational and a value-object have no comparison of their own (empty `ops`).
+     A measure and an order ask a column of this record. A level can name a path. */
   const scalarNames = filterableNames(model);
-  const sortable = names.filter((name) => model.fields[name]?.sortable === true);
 
   const decomposed = initial?.selection === undefined ? null : read(initial.selection);
   const [tree, setTree] = useState<TreeGroup>(() =>
@@ -477,33 +550,35 @@ export function CriteriaBuilder({
             to read them all to know what it sorts by. The arrow is touched and
             flips the direction; the × removes the field. */}
         <div className="flex min-w-0 flex-wrap items-center gap-1">
-          <Tags
-            items={order.map((sort, index) => ({
-              id: `${sort.field}-${index}`,
-              label: label(sort.field),
-              icon: iconOf(sort.field),
-              note: sort.descending === true ? "↓" : "↑",
-              title:
+          {order.map((sort, index) => (
+            <AlongChip
+              key={`${sort.field}.${index}`}
+              models={models}
+              field={sort.field}
+              note={sort.descending === true ? "↓" : "↑"}
+              selectTitle={
                 sort.descending === true
                   ? `${copy.builder.descending} · ${copy.builder.flip}`
-                  : `${copy.builder.ascending} · ${copy.builder.flip}`,
-              onSelect: () =>
+                  : `${copy.builder.ascending} · ${copy.builder.flip}`
+              }
+              onSelect={() =>
                 push({
                   order: order.map((one, at) =>
                     at === index ? { ...one, descending: one.descending !== true } : one,
                   ),
-                }),
-              onRemove: () => push({ order: order.filter((_, at) => at !== index) }),
-              removeLabel: fillCopy(copy.builder.dropOrderBy, { field: label(sort.field) }),
-            }))}
-          />
+                })
+              }
+              onRemove={() => push({ order: order.filter((_, at) => at !== index) })}
+              removeLabel={fillCopy(copy.builder.dropOrderBy, {
+                field: pathLabel(peekLabels(models, pathOf(sort.field), copy.locale)),
+              })}
+            />
+          ))}
           {/* Only what the model declares sortable: a column that admits
               empty loses rows in cursor pagination, and that is why the
               server does not offer it. */}
-          {addField(
-            copy.builder.addOrder,
-            sortable.filter((name) => !order.some((one) => one.field === name)),
-            (name) => push({ order: [...order, { field: name, descending: false }] }),
+          {addAlong(copy.builder.addOrder, "order", order, (placed) =>
+            push({ order: [...order, { ...placed, descending: false }] }),
           )}
         </div>
         {order.length === 0 ? (
@@ -518,44 +593,43 @@ export function CriteriaBuilder({
             nest —«año, y adentro mes»— and the order IS the question. It is the same
             drawing as the bar, so what is built here is recognised there. */}
         <div className="flex min-w-0 flex-wrap items-center gap-1">
-          {levels.map((level, index) => (
-            <Fragment key={`${level.field}-${index}`}>
-              {index === 0 ? null : (
-                <span className="shrink-0 text-micro text-muted" aria-hidden>
-                  ›
-                </span>
-              )}
-              <Tags
-                items={[
-                  {
-                    id: `${level.field}-${index}`,
-                    label: label(level.field),
-                    icon: iconOf(level.field),
-                    ...(level.grain == null ? {} : { note: level.grain }),
-                    ...(DATE_TYPES.has(model.fields[level.field]?.type ?? "")
-                      ? {
-                          title: copy.builder.changeGrain,
-                          onSelect: () =>
-                            push({
-                              levels: levels.map((one, at) =>
-                                at === index ? { ...one, grain: nextGrain(one.grain) } : one,
-                              ),
-                            }),
-                        }
-                      : {}),
-                    onRemove: () => push({ levels: levels.filter((_, at) => at !== index) }),
-                    removeLabel: fillCopy(copy.builder.dropLevel, {
-                      field: label(level.field),
-                    }),
-                  },
-                ]}
-              />
-            </Fragment>
-          ))}
-          {addField(
-            copy.builder.addGroup,
-            scalarNames.filter((name) => !levels.some((one) => one.field === name)),
-            (name) => push({ levels: [...levels, { field: name }] }),
+          {levels.map((level, index) => {
+            const path = pathOf(level.field);
+            const parent = path.length <= 1 ? model : models.peek(path.slice(0, -1));
+            const leaf = parent?.fields[path.at(-1) ?? ""];
+            const dated = DATE_TYPES.has(leaf?.type ?? "") || level.grain != null;
+            return (
+              <Fragment key={`${level.field}.${index}`}>
+                {index === 0 ? null : (
+                  <span className="shrink-0 text-micro text-muted" aria-hidden>
+                    ›
+                  </span>
+                )}
+                <AlongChip
+                  models={models}
+                  field={level.field}
+                  note={level.grain == null ? undefined : level.grain}
+                  selectTitle={dated ? copy.builder.changeGrain : undefined}
+                  onSelect={
+                    dated
+                      ? () =>
+                          push({
+                            levels: levels.map((one, at) =>
+                              at === index ? { ...one, grain: nextGrain(one.grain) } : one,
+                            ),
+                          })
+                      : undefined
+                  }
+                  onRemove={() => push({ levels: levels.filter((_, at) => at !== index) })}
+                  removeLabel={fillCopy(copy.builder.dropLevel, {
+                    field: pathLabel(peekLabels(models, path, copy.locale)),
+                  })}
+                />
+              </Fragment>
+            );
+          })}
+          {addAlong(copy.builder.addGroup, "group", levels, (placed) =>
+            push({ levels: [...levels, placed] }),
           )}
         </div>
         {levels.length === 0 ? (

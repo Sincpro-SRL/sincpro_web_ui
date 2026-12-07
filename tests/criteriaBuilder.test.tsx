@@ -80,6 +80,22 @@ test("los niveles se encadenan, con su corte", () => {
   assert.ok(out.includes("›"));
 });
 
+/* Un nivel que cruza una relación se lee por el camino que el motor ya guarda
+   en `field`: `customer.name`. Sin el modelo cargado, lo que hay es ese camino. */
+test("un nivel cruzado se lee por el camino", () => {
+  const out = draw(
+    <CriteriaBuilder
+      model={MODEL}
+      initial={{
+        grouping: { group_by: [{ field: "customer.name" }] },
+      }}
+      onApply={() => {}}
+    />,
+  );
+  assert.ok(out.includes("customer &gt; name"));
+  assert.ok(out.includes('data-ui="search.rule"'));
+});
+
 /* El agrupado se lee con las claves de @sincpro/criteria 2.0 —`group_by`, y cada medida
    con nombre como `{function, field}`—, que es lo único que el `Grouping` estricto de
    sincpro_framework acepta. Un `{by, totals: {name: [fn, field]}}` ya no es un agrupado. */
