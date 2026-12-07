@@ -7,6 +7,7 @@ export {
   DataTable,
   type DataTableCreate,
   type GroupColumn,
+  type PileChoice,
   type YesNoColumn,
 } from "@sincpro/web-ui/primitives/table/DataTable";
 export {

@@ -870,6 +870,44 @@ export const ElConstructor: Story = {
   ),
 };
 
+/** **Ordenar y agrupar, buscando el campo.** Con cien campos, «+ ordenar por…» y «+ agrupar
+ *  por…» se buscan como el campo de un filtro: por su nombre legible, con su tipo al lado, y la
+ *  lista se cierra al elegir — o al tocar afuera. Lo elegido se lee «total», no `amount_total`. */
+export const OrdenarYAgruparBuscando: Story = {
+  args: ElConstructor.args,
+  render: ElConstructor.render,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const page = within(document.body);
+    await userEvent.click(canvas.getByRole("button", { name: "ordenar por…" }));
+    await waitFor(() =>
+      expect(page.getByRole("searchbox", { name: "Buscar un campo" })).toHaveFocus(),
+    );
+    await userEvent.keyboard("tot");
+    await expect(page.queryByRole("option", { name: "fecha" })).toBeNull();
+    await userEvent.click(await page.findByRole("option", { name: "total" }));
+    await waitFor(() =>
+      expect(page.queryByRole("searchbox", { name: "Buscar un campo" })).toBeNull(),
+    );
+    await expect(canvas.getByRole("button", { name: /^total/ })).toBeInTheDocument();
+    /* Otra vez: el buscador vuelve a tener el foco al abrirse — no sólo la primera. */
+    await userEvent.click(canvas.getByRole("button", { name: "ordenar por…" }));
+    await waitFor(() =>
+      expect(page.getByRole("searchbox", { name: "Buscar un campo" })).toHaveFocus(),
+    );
+    await userEvent.keyboard("fec");
+    await userEvent.click(await page.findByRole("option", { name: "fecha" }));
+    await expect(canvas.getByRole("button", { name: /^fecha/ })).toBeInTheDocument();
+    /* Agrupar: la lista abierta y una que se abre después nunca quedan una sobre la otra. */
+    await userEvent.click(canvas.getByRole("button", { name: "agrupar por…" }));
+    await userEvent.click(await page.findByRole("option", { name: "estado" }));
+    await waitFor(() =>
+      expect(page.queryAllByRole("searchbox", { name: "Buscar un campo" })).toHaveLength(0),
+    );
+    await expect(canvas.getByRole("button", { name: /^estado/ })).toBeInTheDocument();
+  },
+};
+
 /** El agrupado que el constructor manda, en la forma de @sincpro/criteria 2.0: `group_by`,
  *  `measures` con `{function, field}`, `where_measures`. Es lo único que el `Grouping`
  *  estricto de sincpro_framework acepta; `{by, totals, having}` lo rechazaba entero. */
@@ -906,7 +944,8 @@ export const ElConstructorAgrupa: Story = {
     /* Tocar otra sección —elegir qué campos vuelven— rearma la criteria entera desde los
        controles: el agrupado que sale es el que el constructor escribe, no el texto de
        entrada devuelto tal cual. */
-    await userEvent.click(canvas.getByRole("button", { name: "name" }));
+    /* The chip reads the model's label; what it writes is the field's name. */
+    await userEvent.click(canvas.getByRole("button", { name: "número" }));
     await userEvent.click(canvas.getByRole("button", { name: "Aplicar" }));
     const aplicada = canvas.getByRole("region", { name: "Lo que se aplicó" });
     await waitFor(() =>

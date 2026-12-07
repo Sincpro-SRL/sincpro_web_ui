@@ -98,10 +98,15 @@ test("on the last step the primary names what happens, or says «Terminar»", ()
   assert.ok(!named.includes("Siguiente"));
 });
 
-test("a blocked step turns the primary off AND says why, naming the button", () => {
+test("a blocked step holds the primary AND says why, naming the button", () => {
   const html = spanish(flow({ blocked: "Elegí un archivo para seguir." }));
   const button = primary(html);
-  assert.match(button, /disabled=""/);
+  assert.match(button, /aria-disabled="true"/);
+  assert.doesNotMatch(
+    button,
+    /disabled=""/,
+    "held, never disabled: the press that answers a field on its way out is not lost",
+  );
   const described = button.match(/aria-describedby="([^"]+)"/)?.[1];
   assert.ok(described !== undefined, "the reason describes the button");
   assert.match(html, new RegExp(`id="${described}"[^>]*>.*?Elegí un archivo para seguir\\.`));
@@ -110,6 +115,7 @@ test("a blocked step turns the primary off AND says why, naming the button", () 
 test("an answered step leaves the primary on, with no reason", () => {
   const button = primary(spanish(flow()));
   assert.doesNotMatch(button, /disabled=""/);
+  assert.doesNotMatch(button, /aria-disabled/);
   assert.doesNotMatch(button, /aria-describedby/);
 });
 

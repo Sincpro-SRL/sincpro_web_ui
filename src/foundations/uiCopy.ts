@@ -65,6 +65,8 @@ export type UiCopy = {
     moreOf: string;
     /** «Elegir los 187 que coinciden»: the whole result, not the page. */
     allMatching: string;
+    /** The check on a group's band: choosing every record of the group, «{name}» its value. */
+    pile: string;
   };
   pager: {
     size: string;
@@ -1127,6 +1129,18 @@ export type UiCopy = {
   };
   /** The field picker that walks relations: «Líneas > Impuestos > Monto». */
   fieldPath: {
+    /** What kind each field is, beside its mark (`fieldKind`): «Número», «Fecha». */
+    kind: {
+      number: string;
+      text: string;
+      choice: string;
+      date: string;
+      datetime: string;
+      boolean: string;
+      record: string;
+      records: string;
+      object: string;
+    };
     /** The trigger with nothing chosen. */
     choose: string;
     search: string;
@@ -1336,6 +1350,7 @@ export const ENGLISH_COPY: UiCopy = {
     more: "More actions",
     moreOf: "More actions for {name}",
     allMatching: "Select all {count} that match",
+    pile: "Choose the group «{name}»",
   },
   pager: {
     size: "Rows per page",
@@ -2052,6 +2067,17 @@ export const ENGLISH_COPY: UiCopy = {
     downloadFailed: "«{name}» could not be downloaded.",
   },
   fieldPath: {
+    kind: {
+      number: "Number",
+      text: "Text",
+      choice: "One of a list",
+      date: "Date",
+      datetime: "Date and time",
+      boolean: "Yes or no",
+      record: "A record",
+      records: "Several records",
+      object: "Object",
+    },
     choose: "Choose a field",
     search: "Search a field",
     back: "Back",

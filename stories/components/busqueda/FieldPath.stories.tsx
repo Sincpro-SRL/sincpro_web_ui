@@ -105,6 +105,28 @@ export const BuscarYVolver: Story = {
   },
 };
 
+/** **Se escribe apenas se abre.** El popover se abre para encontrar un campo entre veinte: el
+ *  buscador tiene el foco, sin un clic más — y otra vez al entrar a una relación. */
+export const EscribirAlAbrir: Story = {
+  args: ElegirUnCampo.args,
+  render: () => <Elegir />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const page = within(document.body);
+    await userEvent.click(canvas.getByRole("button", { name: "Campo" }));
+    await waitFor(() =>
+      expect(page.getByRole("searchbox", { name: "Buscar un campo" })).toHaveFocus(),
+    );
+    await userEvent.keyboard("clie");
+    await expect(await page.findByRole("option", { name: /Cliente/ })).toBeVisible();
+    await expect(page.queryByRole("option", { name: /Líneas/ })).toBeNull();
+    await userEvent.click(await page.findByRole("option", { name: /Cliente/ }));
+    await waitFor(() =>
+      expect(page.getByRole("searchbox", { name: "Buscar un campo" })).toHaveFocus(),
+    );
+  },
+};
+
 /** A relation whose model cannot be loaded: the level says so and the error can be copied. */
 export const FallaAlCargar: Story = {
   args: ElegirUnCampo.args,

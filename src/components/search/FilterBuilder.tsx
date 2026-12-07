@@ -502,7 +502,14 @@ function ConditionRow({
   const target = child.target;
   /* A rule about records offers the comparisons that pick them —one, several, in or out—;
      any other, the ones the model publishes for the field. */
-  const ops = target !== undefined ? recordOps(target) : (leaf?.ops ?? []);
+  const offered = target !== undefined ? recordOps(target) : (leaf?.ops ?? []);
+  /* What the criteria says is always shown: an operator the model does not offer for this field
+     — a criteria written by hand, a field the model does not know — read as a blank box, and
+     the rule seemed to ask nothing. It stays, first, until someone picks another. */
+  const ops =
+    child.operator === "" || offered.includes(child.operator)
+      ? offered
+      : [child.operator, ...offered];
   const type = leaf?.type ?? "text";
 
   function choosePath(

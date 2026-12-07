@@ -154,6 +154,7 @@ export function TablePresentation<T extends object>({
       pilesCount={group?.pilesCount}
       morePiles={group?.morePiles}
       onMorePiles={group?.onMorePiles}
+      pileChoice={selection?.groups}
       selected={
         selection === undefined
           ? undefined

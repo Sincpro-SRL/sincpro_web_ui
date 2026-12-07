@@ -21,6 +21,8 @@ const SHOWN_THROUGH: Readonly<Record<string, string>> = {
   CheckMark:
     "the cuts panel and GroupingLevels — 3 · Componentes/Búsqueda/Barra, filtros y agrupador",
   JsonEditor: "CriteriaBuilder and FilterBuilder",
+  FieldMark:
+    "every field FieldPath offers, and the CriteriaBuilder chips — 3 · Componentes/Búsqueda/Campo",
   SelectionTree:
     "the rules of FilterBuilder and CriteriaBuilder — 3 · Componentes/Búsqueda/Filtro a medida",
   RuleValue:

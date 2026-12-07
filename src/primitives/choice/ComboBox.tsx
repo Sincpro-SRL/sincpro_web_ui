@@ -26,6 +26,8 @@ import {
  * Context: a `Select` makes you scroll a list you already know the name in; here you type
  * three letters of it. The filter is React Aria's `contains` in the locale of the copy table
  * (`AriaLocale`), so «jose» finds «José» and the comparison does not depend on the browser.
+ * It finds an option by what it SHOWS and by what it IS: its label, its muted line, and its
+ * value — a state found as «Pagada» or as `paid`, a currency as «Boliviano» or as `BOB`.
  * The value is the option's `value` string — what the backend stores — never React Aria's
  * `Key`.
  *
@@ -93,6 +95,18 @@ function EditableComboBox({
     invalid: ownInvalid,
   });
   const { contains } = useFilter({ sensitivity: "base" });
+  /* React Aria filters by the text an option shows; its value and its muted line are read
+     back from it — the same options every render, so the map is the options'. */
+  const byLabel = new Map(options.map((one) => [one.label, one]));
+  const found = (shown: string, typed: string) => {
+    if (contains(shown, typed)) return true;
+    const option = byLabel.get(shown);
+    return (
+      option !== undefined &&
+      (contains(option.value, typed) ||
+        (option.description !== undefined && contains(option.description, typed)))
+    );
+  };
   return (
     <AriaComboBox
       id={id}
@@ -105,7 +119,7 @@ function EditableComboBox({
       defaultItems={options}
       value={value}
       onChange={(next) => onChange?.(next === null ? null : String(next))}
-      defaultFilter={contains}
+      defaultFilter={found}
       isInvalid={invalid}
       isDisabled={disabled}
       className="w-full"

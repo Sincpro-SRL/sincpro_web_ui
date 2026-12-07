@@ -53,7 +53,7 @@ import {
  * workspace does. The list applies what the import answers — the new contacts — and offers
  * «Deshacer» instead of a «¿seguro?». Closing the modal changes nothing.
  *
- * Every step that cannot go on SAYS why, next to the disabled «Siguiente»: no file yet, no
+ * Every step that cannot go on SAYS why, next to the held «Siguiente»: no file yet, no
  * column chosen as the name, a field chosen twice, nothing left to import.
  */
 const meta: Meta = {
@@ -278,12 +278,12 @@ export const ImportarContactos: Story = {
     await userEvent.click(await canvas.findByRole("button", { name: "Importar" }));
     const dialog = within(await page.findByRole("dialog"));
 
-    /* Step 1: nothing chosen — «Siguiente» is off and says why. */
+    /* Step 1: nothing chosen — «Siguiente» is held and says why. */
     await expect(
       await dialog.findByRole("heading", { name: "Subir el archivo" }),
     ).toBeVisible();
     const next = dialog.getByRole("button", { name: "Siguiente" });
-    await expect(next).toBeDisabled();
+    await expect(next).toHaveAttribute("aria-disabled", "true");
     await expect(next).toHaveAccessibleDescription("Elegí o soltá un archivo para seguir.");
     const input = document.querySelector<HTMLInputElement>('input[type="file"]')!;
     await userEvent.upload(
@@ -301,7 +301,10 @@ export const ImportarContactos: Story = {
     await expect(
       await dialog.findByText("Elegí qué columna es el «Nombre» para seguir."),
     ).toBeVisible();
-    await expect(dialog.getByRole("button", { name: /^Revisar/ })).toBeDisabled();
+    await expect(dialog.getByRole("button", { name: /^Revisar/ })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
     await userEvent.click(dialog.getByRole("button", { name: /Campo para «Razón social»/ }));
     await userEvent.click(await page.findByRole("option", { name: "Nombre" }));
     await userEvent.click(dialog.getByRole("button", { name: "Revisar 9 filas" }));

@@ -422,6 +422,40 @@ export function aggregateOf<T extends object>(
  * presentations build, so what is folded holds for all— and `labelOf` reads it in the
  * active language.
  */
+/**
+ * Choosing a group whole — the check on its band, beside its name. `key` is the pile's
+ * `pathKey`; `state` is `"some"` while part of it is chosen (the half check).
+ *
+ * Context: a bulk action over «every due of December» had to filter the list first and then
+ * «choose the N that match». The rows of a closed group are not even in hand, so what «the
+ * group» means is whoever keeps the selection's to say — its question on the server.
+ */
+export type PileChoice = {
+  state: (key: string) => boolean | "some";
+  toggle: (key: string) => void;
+};
+
+/** A group grouped from the rows in hand, chosen by its rows: all of them, some, or none. */
+function pileOfRows(
+  ids: readonly string[],
+  selected: ReadonlySet<string>,
+  onSelectedChange: (next: Set<string>) => void,
+): { state: boolean | "some"; toggle: () => void } {
+  const chosen = ids.filter((id) => selected.has(id)).length;
+  const state = chosen === 0 ? false : chosen === ids.length ? true : "some";
+  return {
+    state,
+    toggle: () => {
+      const next = new Set(selected);
+      for (const id of ids) {
+        if (state === true) next.delete(id);
+        else next.add(id);
+      }
+      onSelectedChange(next);
+    },
+  };
+}
+
 export type GroupColumn<T> = {
   /** The level's identity: `levelKey(level)`. */
   id: string;
@@ -453,6 +487,8 @@ type Entry<T> =
       toggle: (() => void) | undefined;
       /** Its pager, when it is open and pages a page at a time: «51–100 / 2.328 ‹ ›». */
       page: PilePage | null;
+      /** The check that chooses it whole, when the table can choose groups. */
+      choice: { state: boolean | "some"; toggle: () => void } | undefined;
     }
   | { kind: "row"; id: string; item: T }
   | {
@@ -472,6 +508,7 @@ type PileWalk<T> = {
   onMore: ((pile: Pile<T>) => void) | undefined;
   onPage: ((pile: Pile<T>, step: 1 | -1) => void) | undefined;
   paging: PilesPaging<T> | undefined;
+  choice: PileChoice | undefined;
 };
 
 /** The piles someone else counted, as the body draws them: open ones with what is inside,
@@ -482,7 +519,7 @@ function entriesOfPiles<T extends object>(
   walk: PileWalk<T>,
   parent: Pile<T> | null = null,
 ): Entry<T>[] {
-  const { columns, keyOf, collapsed, onToggle, onMore, onPage, paging } = walk;
+  const { columns, keyOf, collapsed, onToggle, onMore, onPage, paging, choice } = walk;
   const level = piles.flatMap((pile): Entry<T>[] => {
     const key = pathKey(pile.path);
     const open = collapsed?.includes(key) !== true;
@@ -498,6 +535,10 @@ function entriesOfPiles<T extends object>(
       open,
       toggle: onToggle === undefined ? undefined : () => onToggle(key),
       page: open ? pilePage(pile, onPage) : null,
+      choice:
+        choice === undefined
+          ? undefined
+          : { state: choice.state(key), toggle: () => choice.toggle(key) },
     };
     if (!open) return [head];
     if (pile.piles.length > 0) return [head, ...entriesOfPiles(pile.piles, walk, pile)];
@@ -555,6 +596,7 @@ export function DataTable<T extends object>({
   pilesCount,
   morePiles,
   onMorePiles,
+  pileChoice,
   create,
   copyable = true,
   onReorder,
@@ -612,6 +654,8 @@ export function DataTable<T extends object>({
   morePiles?: number | false;
   /** Asks for the next page of piles under `parent` (`null` = the first level). */
   onMorePiles?: (parent: Pile<T> | null) => void;
+  /** A check on each group's band that chooses the group whole. See `PileChoice`. */
+  pileChoice?: PileChoice;
   /** Write a new record as a row of the list. See the file's header. */
   create?: DataTableCreate<T>;
   /** The cells' copy buttons, on by default. `false` takes them off the whole table; a
@@ -786,6 +830,7 @@ export function DataTable<T extends object>({
           onToggle: onGroupToggle,
           onMore,
           onPage,
+          choice: pileChoice,
           paging: {
             ...(pilesCount === undefined ? {} : { pilesCount }),
             ...(morePiles === undefined ? {} : { morePiles }),
@@ -823,6 +868,15 @@ export function DataTable<T extends object>({
               onGroupToggle === undefined ? row.toggleExpanded() : onGroupToggle(key),
             // Grouped from the page in hand: every row of the pile is here, nothing to page.
             page: null,
+            // …and every row is in hand to choose: the group is its rows.
+            choice:
+              selected === undefined || onSelectedChange === undefined
+                ? undefined
+                : pileOfRows(
+                    inside.map((item) => getRowId(item)),
+                    selected,
+                    onSelectedChange,
+                  ),
           };
         });
   const selecting = onSelectedChange !== undefined;
@@ -987,23 +1041,34 @@ export function DataTable<T extends object>({
                   style={indent}
                 >
                   <span className="flex items-center justify-between gap-3">
-                    {entry.toggle === undefined ? (
-                      <span className="inline-flex items-center gap-1.5 text-meta font-medium text-ink">
-                        {head}
-                      </span>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          entry.toggle?.();
-                        }}
-                        aria-expanded={entry.open}
-                        className="inline-flex items-center gap-1.5 rounded-control text-meta font-medium text-ink transition-colors duration-(--duration-instant) group-hover/pile:text-primary focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
-                      >
-                        {head}
-                      </button>
-                    )}
+                    {/* The check and the name, on the left together; the pager on the right. */}
+                    <span className="inline-flex min-w-0 items-center gap-2">
+                      {entry.choice === undefined ? null : (
+                        <SelectBox
+                          label={fillCopy(copy.selection.pile, { name: entry.label })}
+                          checked={entry.choice.state === true}
+                          indeterminate={entry.choice.state === "some"}
+                          onChange={entry.choice.toggle}
+                        />
+                      )}
+                      {entry.toggle === undefined ? (
+                        <span className="inline-flex items-center gap-1.5 text-meta font-medium text-ink">
+                          {head}
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            entry.toggle?.();
+                          }}
+                          aria-expanded={entry.open}
+                          className="inline-flex items-center gap-1.5 rounded-control text-meta font-medium text-ink transition-colors duration-(--duration-instant) group-hover/pile:text-primary focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
+                        >
+                          {head}
+                        </button>
+                      )}
+                    </span>
                     {/* Odoo's pager on the open pile's line: which rows, and the page around. */}
                     {entry.page === null ? null : <PilePager page={entry.page} />}
                   </span>

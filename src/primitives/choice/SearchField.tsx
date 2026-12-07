@@ -19,6 +19,10 @@ export type SearchFieldProps = {
   /** The name of the box when it is NOT inside a `Field` — the search of a list bar, of a
    *  panel. Inside a field, the field's label names it. Without either, see below. */
   "aria-label"?: string;
+  /** Takes the focus when it appears: the box that IS what a popover opened for — a list's
+   *  «Buscar un campo» — is typed into at once. Only there: anywhere else it steals the
+   *  focus from where the person was. */
+  autoFocus?: boolean;
 };
 
 /** The trailing «…» of a placeholder is a visual cue that typing is expected, not part of
@@ -56,6 +60,7 @@ export function SearchField({
   id: ownId,
   describedBy: ownDescribedBy,
   "aria-label": ariaLabel,
+  autoFocus,
 }: SearchFieldProps) {
   const copy = useUiCopy();
   const { id, labelledBy, describedBy } = useFieldIds({
@@ -79,6 +84,7 @@ export function SearchField({
         onChange={(next) => onChange?.(next)}
         onSubmit={onSubmit}
         isDisabled={disabled}
+        autoFocus={autoFocus}
         className="group w-full min-w-0"
       >
         <FieldGroup>

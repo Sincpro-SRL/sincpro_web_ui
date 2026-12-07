@@ -63,6 +63,7 @@ export const SPANISH_COPY: UiCopyOverride = {
     more: "Más acciones",
     moreOf: "Más acciones de {name}",
     allMatching: "Elegir los {count} que coinciden",
+    pile: "Elegir el grupo «{name}»",
   },
   pager: {
     size: "Filas por página",
@@ -765,6 +766,17 @@ export const SPANISH_COPY: UiCopyOverride = {
     downloadFailed: "No se pudo descargar «{name}».",
   },
   fieldPath: {
+    kind: {
+      number: "Número",
+      text: "Texto",
+      choice: "Uno de una lista",
+      date: "Fecha",
+      datetime: "Fecha y hora",
+      boolean: "Sí o no",
+      record: "Un registro",
+      records: "Varios registros",
+      object: "Objeto",
+    },
     choose: "Elegir un campo",
     search: "Buscar un campo",
     back: "Volver",

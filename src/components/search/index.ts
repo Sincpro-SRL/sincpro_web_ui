@@ -37,6 +37,7 @@ export {
 /* A field reached through relations: the selector (web-ui draws) and its model (whoever uses it
    passes `loadModel`). */
 export {
+  FieldMark,
   FieldPath,
   type FieldPathProps,
   type FieldPathRule,
@@ -44,6 +45,12 @@ export {
   useFieldPathSteps,
   useModelCache,
 } from "@sincpro/web-ui/components/search/FieldPath";
+/* What kind a field is — a number, a date, a state, a record —, and its mark. */
+export {
+  fieldIcon,
+  type FieldKind,
+  fieldKind,
+} from "@sincpro/web-ui/components/search/fieldIcon";
 export { formatJson } from "@sincpro/web-ui/components/search/formatJson";
 export { JsonEditor } from "@sincpro/web-ui/components/search/JsonEditor";
 export {

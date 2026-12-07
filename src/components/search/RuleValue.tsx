@@ -10,6 +10,7 @@ import type {
   SearchRecords,
 } from "@sincpro/web-ui/components/search/records";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { ComboBox } from "@sincpro/web-ui/primitives/choice/ComboBox";
 import { Picker } from "@sincpro/web-ui/primitives/picker/Picker";
 import { TagsField } from "@sincpro/web-ui/primitives/picker/TagsField";
 import { useEffect, useState } from "react";
@@ -23,7 +24,7 @@ import { useEffect, useState } from "react";
  *
  *      a relation        es / no es        one record, picked by name    (Picker)
  *                        está en / no …    several, as tags              (TagsField)
- *      an enum           es / no es        its words                     (select)
+ *      an enum           es / no es        its words, found by typing    (ComboBox)
  *                        está en / no …    several of its words          (TagsField)
  *      yes / no          es                sí · no                       (select)
  *      anything else                       what is typed                 (input)
@@ -241,20 +242,22 @@ export function RuleValue({
   }
 
   if (choices.length > 0) {
+    /* Found by typing, by its word or by its value — a state among thirty, «pag» or `paid`;
+       a closed `<select>` made you scroll it. The value is what travels. */
     return (
-      <select
-        aria-label={label}
-        value={value}
-        onChange={(event) => onValue(event.target.value)}
-        className={`min-w-0 flex-1 basis-40 rounded-control border px-2 py-1 text-meta ${box}`}
-      >
-        <option value="">{copy.builder.chooseValue}</option>
-        {choices.map((one) => (
-          <option key={one} value={one}>
-            {word(one)}
-          </option>
-        ))}
-      </select>
+      <span className="min-w-0 flex-1 basis-40">
+        <ComboBox
+          aria-label={label}
+          value={value === "" ? null : value}
+          onChange={(next) => onValue(next ?? "")}
+          placeholder={copy.builder.chooseValue}
+          options={choices.map((one) => ({
+            value: one,
+            label: word(one),
+            ...(word(one) === one ? {} : { description: one }),
+          }))}
+        />
+      </span>
     );
   }
 

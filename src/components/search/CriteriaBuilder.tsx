@@ -5,7 +5,12 @@ import {
   type ValueEditor,
 } from "@sincpro/web-ui/components/search/context";
 import type { BuiltFilter } from "@sincpro/web-ui/components/search/criteria";
-import { useModelCache } from "@sincpro/web-ui/components/search/FieldPath";
+import { fieldIcon } from "@sincpro/web-ui/components/search/fieldIcon";
+import {
+  FieldMark,
+  FieldPath,
+  useModelCache,
+} from "@sincpro/web-ui/components/search/FieldPath";
 import {
   blankGroup,
   describeFilter,
@@ -22,6 +27,7 @@ import {
 } from "@sincpro/web-ui/components/search/FilterBuilder";
 import { LazyJsonEditor } from "@sincpro/web-ui/components/search/LazyJsonEditor";
 import {
+  fieldLabel,
   filterableNames,
   type ModelDefinition,
 } from "@sincpro/web-ui/components/search/model";
@@ -167,50 +173,6 @@ function measuresTreeOf(filter: BuiltFilter | undefined, model: ModelDefinition)
  * comes with one set and has to be changed. With the `<select>`, adding a
  * level put the model's first field even though nobody had asked for it.
  */
-function AddTag({
-  label,
-  options,
-  onPick,
-}: {
-  label: string;
-  options: readonly string[];
-  onPick: (name: string) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  if (options.length === 0) return null;
-  return (
-    <span className="relative inline-flex shrink-0">
-      <button
-        type="button"
-        onClick={() => setOpen((current) => !current)}
-        aria-expanded={open}
-        className="inline-flex shrink-0 items-center gap-1 rounded-pill border border-dashed border-line-strong px-2 py-0.5 text-micro text-muted transition-colors duration-(--duration-instant) hover:border-line-strong hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
-      >
-        <Plus className="size-3" strokeWidth={2} aria-hidden />
-        {label}
-      </button>
-      {open ? (
-        <span
-          data-ui="popover"
-          className="absolute top-full left-0 z-40 mt-1 max-h-64 overflow-y-auto rounded-ui-popover border border-ui-popover-border bg-ui-popover p-1 shadow-ui-popover"
-        >
-          <Tags
-            stack
-            label={label}
-            items={options.map((name) => ({
-              id: name,
-              label: name,
-              onSelect: () => {
-                onPick(name);
-                setOpen(false);
-              },
-            }))}
-          />
-        </span>
-      ) : null}
-    </span>
-  );
-}
 
 /** The next cut, and back to the start. */
 function nextGrain(grain: string | null | undefined): string | null {
@@ -260,6 +222,7 @@ export function CriteriaBuilder({
   onApply: (criteria: BuiltCriteria | undefined, said?: string) => void;
   onCancel?: () => void;
 }) {
+  const copy = useUiCopy();
   const surface = useSurface();
   const models = useModelCache(model, loadModel, shared);
   const settings = useSearchSettings({
@@ -275,7 +238,40 @@ export function CriteriaBuilder({
       ? node
       : liftRecords(node, model, models.peek);
   };
-  const names = Object.keys(model.fields).sort();
+  /* A field as the person reads it — «Situación», not `situacion` —; its name stays its
+     value, and its title for whoever writes the JSON beside it. */
+  const label = (name: string) => fieldLabel(model, name, copy.locale);
+  const iconOf = (name: string) => {
+    const field = model.fields[name];
+    return field === undefined ? undefined : fieldIcon(field);
+  };
+  /** «+ ordenar por…», «+ agrupar por…»: the model's fields, searched as the filter's field is —
+   *  by its word, with its kind beside it — and only the ones `options` allows. */
+  const addField = (
+    what: string,
+    options: readonly string[],
+    onPick: (name: string) => void,
+  ) =>
+    options.length === 0 ? null : (
+      <FieldPath
+        model={model}
+        models={models}
+        value={[]}
+        onChange={(path) => {
+          const name = path[0];
+          if (path.length === 1 && name !== undefined) onPick(name);
+        }}
+        filter={(_field, name, at) => at.length === 0 && options.includes(name)}
+        followRelations={false}
+        label={what}
+        placeholder={what}
+        look="button"
+        icon={Plus}
+      />
+    );
+  const names = Object.keys(model.fields).sort((a, b) =>
+    label(a).localeCompare(label(b), copy.locale),
+  );
   /* Never a relational nor a value-object: neither has a comparison of its own
      (empty `ops`), so neither serves as a target for a filter, an order or a level. */
   const scalarNames = filterableNames(model);
@@ -289,7 +285,6 @@ export function CriteriaBuilder({
         ? { kind: "group", join: "all", children: [decomposed] }
         : blankGroup(model, scalarNames[0]),
   );
-  const copy = useUiCopy();
   const [lockedSelection, setLockedSelection] = useState<BuiltFilter | null>(
     initial?.selection !== undefined && decomposed === null ? initial.selection : null,
   );
@@ -485,7 +480,8 @@ export function CriteriaBuilder({
           <Tags
             items={order.map((sort, index) => ({
               id: `${sort.field}-${index}`,
-              label: sort.field,
+              label: label(sort.field),
+              icon: iconOf(sort.field),
               note: sort.descending === true ? "↓" : "↑",
               title:
                 sort.descending === true
@@ -498,17 +494,17 @@ export function CriteriaBuilder({
                   ),
                 }),
               onRemove: () => push({ order: order.filter((_, at) => at !== index) }),
-              removeLabel: fillCopy(copy.builder.dropOrderBy, { field: sort.field }),
+              removeLabel: fillCopy(copy.builder.dropOrderBy, { field: label(sort.field) }),
             }))}
           />
           {/* Only what the model declares sortable: a column that admits
               empty loses rows in cursor pagination, and that is why the
               server does not offer it. */}
-          <AddTag
-            label={copy.builder.addOrder}
-            options={sortable.filter((name) => !order.some((one) => one.field === name))}
-            onPick={(name) => push({ order: [...order, { field: name, descending: false }] })}
-          />
+          {addField(
+            copy.builder.addOrder,
+            sortable.filter((name) => !order.some((one) => one.field === name)),
+            (name) => push({ order: [...order, { field: name, descending: false }] }),
+          )}
         </div>
         {order.length === 0 ? (
           <p className="text-meta text-muted">{copy.builder.noOrder}</p>
@@ -533,7 +529,8 @@ export function CriteriaBuilder({
                 items={[
                   {
                     id: `${level.field}-${index}`,
-                    label: level.field,
+                    label: label(level.field),
+                    icon: iconOf(level.field),
                     ...(level.grain == null ? {} : { note: level.grain }),
                     ...(DATE_TYPES.has(model.fields[level.field]?.type ?? "")
                       ? {
@@ -547,17 +544,19 @@ export function CriteriaBuilder({
                         }
                       : {}),
                     onRemove: () => push({ levels: levels.filter((_, at) => at !== index) }),
-                    removeLabel: fillCopy(copy.builder.dropLevel, { field: level.field }),
+                    removeLabel: fillCopy(copy.builder.dropLevel, {
+                      field: label(level.field),
+                    }),
                   },
                 ]}
               />
             </Fragment>
           ))}
-          <AddTag
-            label={copy.builder.addGroup}
-            options={scalarNames.filter((name) => !levels.some((one) => one.field === name))}
-            onPick={(name) => push({ levels: [...levels, { field: name }] })}
-          />
+          {addField(
+            copy.builder.addGroup,
+            scalarNames.filter((name) => !levels.some((one) => one.field === name)),
+            (name) => push({ levels: [...levels, { field: name }] }),
+          )}
         </div>
         {levels.length === 0 ? (
           <p className="text-meta text-muted">{copy.builder.noGrouping}</p>
@@ -612,7 +611,7 @@ export function CriteriaBuilder({
                 >
                   {scalarNames.map((one) => (
                     <option key={one} value={one}>
-                      {one}
+                      {label(one)}
                     </option>
                   ))}
                 </select>
@@ -690,7 +689,7 @@ export function CriteriaBuilder({
                     "count",
                   ].map((name) => (
                     <option key={name} value={name}>
-                      {name}
+                      {name in model.fields ? label(name) : name}
                     </option>
                   ))}
                 </select>
@@ -782,6 +781,8 @@ export function CriteriaBuilder({
               <button
                 key={name}
                 type="button"
+                title={name}
+                aria-pressed={chosen}
                 onClick={() =>
                   push({
                     fields: chosen ? fields.filter((one) => one !== name) : [...fields, name],
@@ -791,7 +792,12 @@ export function CriteriaBuilder({
                   chosen ? chosenTone("canvas") : `text-muted ${box}`
                 }`}
               >
-                {name}
+                <span className="inline-flex items-center gap-1">
+                  {model.fields[name] === undefined ? null : (
+                    <FieldMark field={model.fields[name]} />
+                  )}
+                  {label(name)}
+                </span>
               </button>
             );
           })}
