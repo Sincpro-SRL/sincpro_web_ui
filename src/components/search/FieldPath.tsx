@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchSettings } from "@sincpro/web-ui/components/search/context";
 import { fieldIcon, fieldKind } from "@sincpro/web-ui/components/search/fieldIcon";
 import {
   type FieldDefinition,
@@ -178,7 +179,8 @@ export function FieldPath({
 }: FieldPathProps) {
   const copy = useUiCopy();
   const surface = useSurface();
-  const models = useModelCache(model, loadModel, shared);
+  const settings = useSearchSettings();
+  const models = useModelCache(model, loadModel ?? settings.loadModel, shared);
   const [open, setOpen] = useState(false);
   const steps = useFieldPathSteps(models, value);
   const canFollow = follows(followRelations, models.canLoad);
@@ -315,15 +317,6 @@ function Levels({
     setQuery("");
   }
 
-  /* Backspace in an empty search goes up a level, the way it does in Odoo: the hand that
-     typed the search is already on the key. */
-  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key === "Backspace" && query === "" && at.length > 0) {
-      event.preventDefault();
-      back();
-    }
-  }
-
   const here = pathLabel(peekLabels(models, at, copy.locale));
   /* The relation this level is inside, to offer choosing it as a whole. */
   const parent = at.length === 0 ? undefined : models.peek(at.slice(0, -1));
@@ -363,8 +356,45 @@ function Levels({
     })
     .sort((a, b) => a.label.localeCompare(b.label, copy.locale));
 
+  /* Backspace or ← in an empty search goes up a level: the hand that typed is already
+     on the key. → enters the focused relation, the same gesture the bar uses to unfold
+     a relation's records. ↓ from the search lands on the list. */
+  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    const input = event.target instanceof HTMLInputElement ? event.target : null;
+    if (event.key === "ArrowDown" && input !== null) {
+      event.preventDefault();
+      event.currentTarget.querySelector<HTMLElement>('[role="listbox"]')?.focus();
+      return;
+    }
+    if ((event.key === "Backspace" || event.key === "ArrowLeft") && at.length > 0) {
+      if (input !== null && event.key === "ArrowLeft" && (input.selectionStart ?? 0) > 0)
+        return;
+      if (event.key === "Backspace" && query !== "") return;
+      if (event.key === "ArrowLeft" && query !== "" && input !== null) return;
+      event.preventDefault();
+      back();
+      return;
+    }
+    if (event.key !== "ArrowRight") return;
+    if (input !== null && (input.selectionStart ?? 0) < input.value.length) return;
+    const option = event.currentTarget.querySelector<HTMLElement>(
+      '[role="option"][data-focused="true"]',
+    );
+    const key = option?.dataset.key;
+    if (key === undefined || key === SELF) return;
+    const row = rows.find((one) => one.name === key);
+    if (row?.follow !== true) return;
+    event.preventDefault();
+    enter(row.name);
+  }
+
   return (
-    <div onKeyDown={onKeyDown} className="flex min-w-0 flex-col gap-2">
+    <div
+      data-ui="field-path"
+      data-depth={at.length}
+      onKeyDown={onKeyDown}
+      className="flex min-w-0 flex-col gap-2"
+    >
       {at.length === 0 ? null : (
         <div className="flex min-w-0 items-center gap-1">
           <IconButton icon={ChevronLeft} label={copy.fieldPath.back} onClick={back} />
@@ -413,6 +443,9 @@ function Levels({
           {offerSelf && relationField !== undefined ? (
             <ListBoxItem
               id={SELF}
+              data-ui="field-path.option"
+              data-key={SELF}
+              data-kind="record"
               textValue={fillCopy(copy.fieldPath.self, { label: here })}
               className={(state) =>
                 `${listOptionStyles(state)} border-b border-line font-medium`
@@ -427,6 +460,9 @@ function Levels({
             <ListBoxItem
               key={row.name}
               id={row.name}
+              data-ui="field-path.option"
+              data-key={row.name}
+              data-kind={fieldKind(row.field)}
               textValue={row.label}
               className={(state) => listOptionStyles(state)}
             >

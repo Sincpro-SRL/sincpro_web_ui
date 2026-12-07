@@ -361,7 +361,10 @@ The parts: `button`, `icon-button`, `control`, `popover`, `menu`, `menu.trigger`
 `kiosk.content`, `kiosk.reach`, `board.tile`,
 `board.stat`, `board.stat.value`, `activity.changes`, `file-list`, `file-list.file`, `file-value`, `metric`, `metric.detail`, `tag`, `tags.item`, `search`, `search.field`, `search.chip`, `search.facet-mark`,
 `search.panel`, `search.suggestions`, `search.suggestion`, `search.record`, `search.recent`,
-`search.advanced`, `search.keys`, `search.completion`, `search.undo`, `search.slash`, `search-entry`, `search-entry.keys`, `table`, `table.pile`, `list.pile`, `pile.pager`, `yes-no`,
+`search.advanced`, `search.keys`, `search.completion`, `search.undo`, `search.slash`,
+`search.rule` (with `data-kind` and `data-depth`), `search.rule.field`, `search.rule.operator`,
+`search.rule.value`, `field-path` (with `data-depth`), `field-path.option` (with `data-kind`),
+`search-entry`, `search-entry.keys`, `table`, `table.pile`, `list.pile`, `pile.pager`, `yes-no`,
 `table.head`, `table.grip`, `row.actions`, `row.ways`, `topbar`, `topbar.brand`, `topbar.menus`, `topbar.actions`, `topbar.user`,
 `frame`, `frame.banner`, `frame.bar`, `frame.sidebar`, `frame.main`, `banner`, `banner.action`,
 `inbox`, `inbox.item` (with `data-unread`), `kbd`, `plans`, `plan` (with `data-highlight`, `data-current`), `plan.highlight`, `plan.price`,
@@ -491,6 +494,7 @@ const searchRecords: SearchRecords = ({ relation, path, text, keys, signal }) =>
   searchRecords={searchRecords}
   browseRecords={(browse) => openChooser(browse)} // your list in choosing mode, its own bar
   valueEditor={myValueEditor}
+  loadModel={(path) => api.modelAt(path)} // related model; Promise.resolve if you have it
 >
   <App /> {/* every SearchBar, FilterBuilder and CriteriaBuilder inside */}
 </SearchProvider>;
@@ -513,17 +517,18 @@ over a page, beside a modal); the application only overrides what it wants.
 
 What can be extended, and how:
 
-| You want                                         | Use                                                                                          |
-| ------------------------------------------------ | -------------------------------------------------------------------------------------------- |
-| The records of a relation, from your server      | `searchRecords` (prop, or `SearchProvider` once)                                             |
-| A record drawn your way in the dropdown          | `SearchBar renderRecord`                                                                     |
-| «Buscar más…» under the records: your chooser    | `browseRecords` (prop or `SearchProvider`), bar and builder; answer with `choose`            |
-| A field's value drawn your way in the builder    | `valueEditor` (prop or `SearchProvider`): answer `undefined` to keep ours                    |
-| A list that opens filtered (defaults, a link)    | `queryField` + `valuesCriteria` / `conditionCriteria` / `toggleNamed`                        |
-| One more value into a chip, by code              | `withValue(criteria, field, record)`                                                         |
-| The filter said with names, for your own chip    | `describeFilter(selection, model, modelAt, names)`, `FilterBuilder onApply(selection, said)` |
-| Your own builder                                 | `SelectionTree`, `RuleValue`, `liftRecords`, `recordsFilter`, `recordOps`                    |
-| The words of an operator («no está establecido») | the copy table: `ops`                                                                        |
+| You want                                            | Use                                                                                          |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| The records of a relation, from your server         | `searchRecords` (prop, or `SearchProvider` once)                                             |
+| A record drawn your way in the dropdown             | `SearchBar renderRecord`                                                                     |
+| «Buscar más…» under the records: your chooser       | `browseRecords` (prop or `SearchProvider`), bar and builder; answer with `choose`            |
+| A field's value drawn your way in the builder       | `valueEditor` (prop or `SearchProvider`): answer `undefined` to keep ours                    |
+| The model at the end of a relation, lazy or in hand | `loadModel` (prop or `SearchProvider`). In hand: `return Promise.resolve(model)`             |
+| A list that opens filtered (defaults, a link)       | `queryField` + `valuesCriteria` / `conditionCriteria` / `toggleNamed`                        |
+| One more value into a chip, by code                 | `withValue(criteria, field, record)`                                                         |
+| The filter said with names, for your own chip       | `describeFilter(selection, model, modelAt, names)`, `FilterBuilder onApply(selection, said)` |
+| Your own builder                                    | `SelectionTree`, `RuleValue`, `liftRecords`, `recordsFilter`, `recordOps`                    |
+| The words of an operator («no está establecido»)    | the copy table: `ops`                                                                        |
 
 #### A group says what it adds up to, under each column
 

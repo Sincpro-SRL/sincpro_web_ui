@@ -240,6 +240,7 @@ export const SPANISH_COPY: UiCopyOverride = {
     "=": "es",
     "!=": "no es",
     like: "contiene",
+    "starts with": "empieza con",
     in: "es alguno de",
     "not in": "no es ninguno de",
     ">": "mayor que",

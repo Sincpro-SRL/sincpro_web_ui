@@ -4,6 +4,7 @@ import type {
   FieldDefinition,
   ModelDefinition,
 } from "@sincpro/web-ui/components/search/model";
+import type { LoadModel } from "@sincpro/web-ui/components/search/paths";
 import type {
   BrowseRecords,
   RecordOption,
@@ -20,9 +21,13 @@ import { createContext, type ReactNode, useContext, useMemo } from "react";
  *  around the app, and a piece that is handed its own prop uses that one instead: the
  *  context is the default, the prop is the exception.
  *
- *      <SearchProvider searchRecords={…} browseRecords={…} valueEditor={…}>
+ *      <SearchProvider searchRecords={…} browseRecords={…} valueEditor={…} loadModel={…}>
  *        …every SearchBar / FilterBuilder / CriteriaBuilder below
  *      </SearchProvider>
+ *
+ *  `loadModel` is how a path walks into a relation («Cliente › País»). Already in hand,
+ *  it answers `Promise.resolve(model)`; still to fetch, it asks and the builder's cache
+ *  keeps the promise. A piece handed its own `loadModel` uses that one.
  * ==================================================================== */
 
 /** What a value control of the builder is handed: the field the rule compares, the
@@ -67,6 +72,10 @@ export interface SearchSettings {
   browseRecords?: BrowseRecords;
   /** The application's own value controls in the builder. */
   valueEditor?: ValueEditor;
+  /** The model at the end of a path of relations (see `paths.ts`). With it a field can be
+   *  one of a related record, and a level can split by it. Already loaded: resolve the
+   *  promise with the model. */
+  loadModel?: LoadModel;
 }
 
 const SearchContext = createContext<SearchSettings>({});
@@ -75,6 +84,7 @@ export function SearchProvider({
   searchRecords,
   browseRecords,
   valueEditor,
+  loadModel,
   children,
 }: SearchSettings & { children: ReactNode }) {
   /* A provider nested inside another keeps what it does not say: a screen can swap the
@@ -86,8 +96,9 @@ export function SearchProvider({
       ...(searchRecords === undefined ? {} : { searchRecords }),
       ...(browseRecords === undefined ? {} : { browseRecords }),
       ...(valueEditor === undefined ? {} : { valueEditor }),
+      ...(loadModel === undefined ? {} : { loadModel }),
     }),
-    [outer, searchRecords, browseRecords, valueEditor],
+    [outer, searchRecords, browseRecords, valueEditor, loadModel],
   );
   return <SearchContext.Provider value={value}>{children}</SearchContext.Provider>;
 }
@@ -98,5 +109,6 @@ export function useSearchSettings(own: SearchSettings = {}): SearchSettings {
   const searchRecords = own.searchRecords ?? inherited.searchRecords;
   const browseRecords = own.browseRecords ?? inherited.browseRecords;
   const valueEditor = own.valueEditor ?? inherited.valueEditor;
-  return { searchRecords, browseRecords, valueEditor };
+  const loadModel = own.loadModel ?? inherited.loadModel;
+  return { searchRecords, browseRecords, valueEditor, loadModel };
 }

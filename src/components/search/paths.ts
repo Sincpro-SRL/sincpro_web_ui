@@ -153,3 +153,29 @@ export function peekLabels(
     return model === undefined ? name : fieldLabel(model, name, locale);
   });
 }
+
+/**
+ * The column a grouping or an order asks about, once a path is chosen.
+ *
+ * The last step is the question. A relation itself is asked by the column that
+ * identifies it (`customer` → `customer_id`): grouping by the record is grouping
+ * by its key. A scalar is asked by its own name. Every step before the last is
+ * a relation crossed (`through`).
+ *
+ * A relation with no identifying column — a to-many — is not a column: it
+ * answers many rows, and that question is a filter («alguna línea con…»), not a
+ * heap. `null`.
+ */
+export function columnAsked(
+  path: readonly string[],
+  steps: readonly FieldPathStep[],
+): { field: string; through: readonly string[] } | null {
+  const last = steps.at(-1);
+  if (last === undefined || path.length !== steps.length) return null;
+  if (isRelation(last.field)) {
+    const column = last.field.identifiedBy;
+    if (column == null || column === "") return null;
+    return { field: column, through: path.slice(0, -1) };
+  }
+  return { field: last.name, through: path.slice(0, -1) };
+}

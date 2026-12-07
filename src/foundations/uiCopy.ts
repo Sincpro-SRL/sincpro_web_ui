@@ -1655,6 +1655,7 @@ export const ENGLISH_COPY: UiCopy = {
     "=": "is",
     "!=": "is not",
     like: "contains",
+    "starts with": "starts with",
     in: "is one of",
     "not in": "is none of",
     ">": "greater than",

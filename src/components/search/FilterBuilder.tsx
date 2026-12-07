@@ -10,6 +10,7 @@ import type {
   RecordKey,
   ThroughMatch,
 } from "@sincpro/web-ui/components/search/criteria";
+import { fieldKind } from "@sincpro/web-ui/components/search/fieldIcon";
 import {
   FieldPath,
   useFieldPathSteps,
@@ -322,12 +323,13 @@ export function SelectionTree({
   const names = filterableNames(model);
   const copy = useUiCopy();
   const surface = useSurface();
-  const models = useModelCache(model, loadModel, shared);
   const extend = useSearchSettings({
     searchRecords: ownSearchRecords,
     browseRecords: ownBrowseRecords,
     valueEditor: ownValueEditor,
+    loadModel,
   });
+  const models = useModelCache(model, extend.loadModel, shared);
   const box =
     surface === "chrome"
       ? "border-chrome-ink/20 bg-chrome text-chrome-ink"
@@ -582,23 +584,28 @@ function ConditionRow({
     <div
       /* The one that was come to see is marked and brought into view. A ring and not
          a background: the background competes with the `select` that has to be touched. */
+      data-ui="search.rule"
+      data-depth={hops.length}
+      data-kind={leaf === undefined ? undefined : fieldKind(leaf)}
       ref={focused ? (node) => node?.scrollIntoView({ block: "nearest" }) : undefined}
       className={`flex min-w-0 flex-wrap items-center gap-2 rounded-control ${
         focused ? "-m-1 p-1 ring-1 ring-primary/60" : ""
       }`}
     >
-      <FieldPath
-        model={model}
-        models={models}
-        value={path}
-        label={copy.builder.ruleField}
-        /* A relation can be chosen itself —«Cliente es …»— when its records can be searched;
+      <span data-ui="search.rule.field" className="contents">
+        <FieldPath
+          model={model}
+          models={models}
+          value={path}
+          label={copy.builder.ruleField}
+          /* A relation can be chosen itself —«Cliente es …»— when its records can be searched;
            otherwise only what compares on its own. */
-        filter={(field) =>
-          isFilterable(field) || (searchRecords !== undefined && isRelation(field))
-        }
-        onChange={choosePath}
-      />
+          filter={(field) =>
+            isFilterable(field) || (searchRecords !== undefined && isRelation(field))
+          }
+          onChange={choosePath}
+        />
+      </span>
 
       {/* ONE CHIP FOR EACH TO-MANY RELATION in the path: «alguna línea», «ninguna línea»,
           «todas las líneas» are three different questions and the path alone does not say which. Whether the
@@ -633,6 +640,7 @@ function ConditionRow({
       })}
 
       <select
+        data-ui="search.rule.operator"
         aria-label={copy.builder.ruleOperator}
         value={child.operator}
         onChange={(event) => setOperator(event.target.value)}
@@ -645,42 +653,44 @@ function ConditionRow({
         ))}
       </select>
 
-      {WITHOUT_VALUE.has(child.operator) ? (
-        <span className="flex-1 text-meta text-muted">{copy.builder.noValue}</span>
-      ) : (
-        /* The application's control first, for the fields it draws its own way; the builder's
-           for the rest. */
-        (valueEditor?.(editor) ??
-        (WITH_RANGE.has(child.operator) ? (
-          <span className="flex min-w-0 flex-1 basis-40 items-center gap-1">
-            <input
-              type={inputType(type)}
-              value={child.value}
-              onChange={(event) => onChange({ ...bare(child), value: event.target.value })}
-              placeholder={copy.builder.from}
-              className={`min-w-0 flex-1 rounded-control border px-2 py-1 text-meta ${box}`}
-            />
-            <span className="shrink-0 text-micro text-muted">{copy.search.and}</span>
-            <input
-              type={inputType(type)}
-              value={child.upper ?? ""}
-              onChange={(event) => onChange({ ...bare(child), upper: event.target.value })}
-              placeholder={copy.builder.to}
-              className={`min-w-0 flex-1 rounded-control border px-2 py-1 text-meta ${box}`}
-            />
-          </span>
+      <span data-ui="search.rule.value" className="contents">
+        {WITHOUT_VALUE.has(child.operator) ? (
+          <span className="flex-1 text-meta text-muted">{copy.builder.noValue}</span>
         ) : (
-          <RuleValue
-            props={editor}
-            target={target}
-            searchRecords={searchRecords}
-            browseRecords={browseRecords}
-            relationLabel={steps?.at(-1)?.label ?? child.field}
-            box={box}
-            inputType={inputType(type)}
-          />
-        )))
-      )}
+          /* The application's control first, for the fields it draws its own way; the builder's
+           for the rest. */
+          (valueEditor?.(editor) ??
+          (WITH_RANGE.has(child.operator) ? (
+            <span className="flex min-w-0 flex-1 basis-40 items-center gap-1">
+              <input
+                type={inputType(type)}
+                value={child.value}
+                onChange={(event) => onChange({ ...bare(child), value: event.target.value })}
+                placeholder={copy.builder.from}
+                className={`min-w-0 flex-1 rounded-control border px-2 py-1 text-meta ${box}`}
+              />
+              <span className="shrink-0 text-micro text-muted">{copy.search.and}</span>
+              <input
+                type={inputType(type)}
+                value={child.upper ?? ""}
+                onChange={(event) => onChange({ ...bare(child), upper: event.target.value })}
+                placeholder={copy.builder.to}
+                className={`min-w-0 flex-1 rounded-control border px-2 py-1 text-meta ${box}`}
+              />
+            </span>
+          ) : (
+            <RuleValue
+              props={editor}
+              target={target}
+              searchRecords={searchRecords}
+              browseRecords={browseRecords}
+              relationLabel={steps?.at(-1)?.label ?? child.field}
+              box={box}
+              inputType={inputType(type)}
+            />
+          )))
+        )}
+      </span>
 
       {actions}
     </div>
@@ -722,12 +732,13 @@ export function FilterBuilder({
   valueEditor?: ValueEditor;
 }) {
   const names = filterableNames(model);
-  const models = useModelCache(model, loadModel, shared);
   const settings = useSearchSettings({
     searchRecords: ownSearchRecords,
     browseRecords: ownBrowseRecords,
     valueEditor: ownValueEditor,
+    loadModel,
   });
+  const models = useModelCache(model, settings.loadModel, shared);
   /* A filter read back carries keys; with records searchable, the rules about records are
      drawn as such again — by name. */
   const read = (filter: unknown): TreeNode | null => {

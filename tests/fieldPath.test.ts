@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 
 import {
+  columnAsked,
   createModelCache,
   describeFilter,
+  type FieldDefinition,
   type ModelDefinition,
   pathLabel,
   resolvePath,
@@ -67,6 +69,58 @@ test("a path resolves to its steps with labels, and reads «A > B > C»", async 
   const steps = await resolvePath(models, ["partner_id", "country", "name"], "es-BO");
   assert.ok(steps !== null);
   assert.equal(pathLabel(steps.map((s) => s.label)), "Cliente > País > Nombre");
+});
+
+const RELATION: FieldDefinition = {
+  type: "relation",
+  nullable: true,
+  sortable: false,
+  ops: [],
+  kind: "relation",
+  relation: "partner",
+  identifiedBy: "customer_id",
+};
+const TEXT: FieldDefinition = {
+  type: "text",
+  nullable: false,
+  sortable: true,
+  ops: ["=", "like", "starts with"],
+};
+
+test("a relation is asked by the column that identifies it", () => {
+  assert.deepEqual(
+    columnAsked(["customer"], [{ name: "customer", field: RELATION, label: "Cliente" }]),
+    { field: "customer_id", through: [] },
+  );
+});
+
+test("a field past a relation keeps the relations it crossed", () => {
+  assert.deepEqual(
+    columnAsked(
+      ["customer", "name"],
+      [
+        { name: "customer", field: RELATION, label: "Cliente" },
+        { name: "name", field: TEXT, label: "Nombre" },
+      ],
+    ),
+    { field: "name", through: ["customer"] },
+  );
+});
+
+test("a to-many relation is not a column to group or order by", () => {
+  assert.equal(
+    columnAsked(
+      ["lines"],
+      [
+        {
+          name: "lines",
+          field: { ...RELATION, many: true, identifiedBy: null },
+          label: "Líneas",
+        },
+      ],
+    ),
+    null,
+  );
 });
 
 test("a name the model does not have is not half a path: it resolves to null", async () => {

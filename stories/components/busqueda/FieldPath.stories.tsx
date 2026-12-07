@@ -85,6 +85,30 @@ export const ElegirUnCampo: Story = {
   },
 };
 
+/** **La flecha entra, la flecha vuelve.** ↓ desde el buscador cae en la lista; → abre la
+ *  relación enfocada; ← sube. El mismo gesto que la barra usa para desplegar registros. */
+export const EntrarConLaFlecha: Story = {
+  name: "Entrar con la flecha",
+  args: ElegirUnCampo.args,
+  render: () => <Elegir />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const page = within(document.body);
+    await userEvent.click(canvas.getByRole("button", { name: "Campo" }));
+    await page.findByRole("option", { name: /Cliente/ });
+    await userEvent.keyboard("{ArrowDown}");
+    await waitFor(() =>
+      expect(
+        document.body.querySelector('[role="option"][data-focused="true"]'),
+      ).toBeTruthy(),
+    );
+    await userEvent.keyboard("{ArrowRight}");
+    await expect(await page.findByRole("option", { name: "Nombre" })).toBeVisible();
+    await userEvent.keyboard("{ArrowLeft}");
+    await expect(await page.findByRole("option", { name: /Cliente/ })).toBeVisible();
+  },
+};
+
 export const BuscarYVolver: Story = {
   args: ElegirUnCampo.args,
   render: () => <Elegir />,

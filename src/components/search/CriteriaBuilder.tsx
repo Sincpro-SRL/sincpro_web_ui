@@ -9,6 +9,7 @@ import { fieldIcon } from "@sincpro/web-ui/components/search/fieldIcon";
 import {
   FieldMark,
   FieldPath,
+  useFieldPathSteps,
   useModelCache,
 } from "@sincpro/web-ui/components/search/FieldPath";
 import {
@@ -29,9 +30,17 @@ import { LazyJsonEditor } from "@sincpro/web-ui/components/search/LazyJsonEditor
 import {
   fieldLabel,
   filterableNames,
+  isFilterable,
   type ModelDefinition,
 } from "@sincpro/web-ui/components/search/model";
-import type { LoadModel, ModelCache } from "@sincpro/web-ui/components/search/paths";
+import {
+  columnAsked,
+  isRelation,
+  type LoadModel,
+  type ModelCache,
+  pathLabel,
+  peekLabels,
+} from "@sincpro/web-ui/components/search/paths";
 import type { BrowseRecords, SearchRecords } from "@sincpro/web-ui/components/search/records";
 import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { GRAIN_ORDER } from "@sincpro/web-ui/foundations/grouping";
@@ -63,21 +72,28 @@ import { Fragment, useMemo, useState } from "react";
  *  paste there instead of touching the controls.
  *
  *  The grouping comes out with the keys of `@sincpro/criteria` 2.0 —`group_by`,
- *  `measures` with `{function, field}`, `where_measures`, `order`, `pagination`—
- *  and no others: sincpro_framework's `Grouping` is strict and rejects a
- *  key it does not know. The screen's words («Totales por montón»,
+ *  `measures` with `{function, field}`, `where_measures`, `order`, `pagination`.
+ *  A level or a sort reached through a relation also carries `through` (the
+ *  relation names); a root one omits it, so a criteria the engine already
+ *  accepts is unchanged. The screen's words («Totales por montón»,
  *  «Filtrar los montones») belong to the UI; what travels belongs to the engine.
  * ====================================================================== */
 
 export interface BuiltSort {
   field: string;
   descending?: boolean;
+  /** Relations crossed to reach `field`. Absent at the root, so a sort the engine
+   *  already accepts is unchanged. `["customer"]` orders by the customer's column. */
+  through?: readonly string[];
 }
 
-/** A grouping level, like criteria's `Level`: the field and, if it is a date, the grain. */
+/** A grouping level, like criteria's `Level`: the field and, if it is a date, the grain.
+ *  `through` is the relations crossed to reach `field` — `{ field: "country_id",
+ *  through: ["customer"] }` splits by the customer's country. Absent at the root. */
 export interface BuiltLevel {
   field: string;
   grain?: string | null;
+  through?: readonly string[];
 }
 
 /**
@@ -180,6 +196,68 @@ function nextGrain(grain: string | null | undefined): string | null {
   return GRAINS[(at + 1) % GRAINS.length] ?? null;
 }
 
+function sameThrough(left: readonly string[] | undefined, right: readonly string[]): boolean {
+  const hops = left ?? [];
+  return hops.length === right.length && hops.every((one, at) => one === right[at]);
+}
+
+/** What travels: the column, and the relations crossed. A root column omits `through`. */
+function written(asked: { field: string; through: readonly string[] }): {
+  field: string;
+  through?: string[];
+} {
+  return asked.through.length === 0
+    ? { field: asked.field }
+    : { field: asked.field, through: [...asked.through] };
+}
+
+/** A chip for a column that may live past a relation: «Cliente > Nombre». */
+function AlongChip({
+  models,
+  field,
+  through,
+  note,
+  onSelect,
+  selectTitle,
+  onRemove,
+  removeLabel,
+}: {
+  models: ModelCache;
+  field: string;
+  through?: readonly string[];
+  note?: string;
+  onSelect?: () => void;
+  selectTitle?: string;
+  onRemove: () => void;
+  removeLabel: string;
+}) {
+  const copy = useUiCopy();
+  const path = [...(through ?? []), field];
+  const steps = useFieldPathSteps(models, path);
+  const known =
+    steps?.at(-1)?.field ??
+    ((through ?? []).length === 0
+      ? models.root.fields[field]
+      : models.peek(through ?? [])?.fields[field]);
+  const words = steps?.map((step) => step.label) ?? peekLabels(models, path, copy.locale);
+  const icon = known === undefined ? undefined : fieldIcon(known);
+  return (
+    <Tags
+      items={[
+        {
+          id: path.join("."),
+          label: pathLabel(words),
+          ...(icon === undefined ? {} : { icon }),
+          ...(note === undefined ? {} : { note }),
+          ...(onSelect === undefined ? {} : { title: selectTitle, onSelect }),
+          onRemove,
+          removeLabel,
+        },
+      ]}
+    />
+  );
+}
+
 export function CriteriaBuilder({
   model,
   initial,
@@ -224,12 +302,13 @@ export function CriteriaBuilder({
 }) {
   const copy = useUiCopy();
   const surface = useSurface();
-  const models = useModelCache(model, loadModel, shared);
   const settings = useSearchSettings({
     searchRecords: ownSearchRecords,
     browseRecords: ownBrowseRecords,
     valueEditor: ownValueEditor,
+    loadModel,
   });
+  const models = useModelCache(model, settings.loadModel, shared);
   /* A filter read back carries keys; with records searchable, the rules about records are
      drawn as such again — by name. */
   const read = (filter: unknown): TreeNode | null => {
@@ -241,41 +320,65 @@ export function CriteriaBuilder({
   /* A field as the person reads it — «Situación», not `situacion` —; its name stays its
      value, and its title for whoever writes the JSON beside it. */
   const label = (name: string) => fieldLabel(model, name, copy.locale);
-  const iconOf = (name: string) => {
-    const field = model.fields[name];
-    return field === undefined ? undefined : fieldIcon(field);
-  };
-  /** «+ ordenar por…», «+ agrupar por…»: the model's fields, searched as the filter's field is —
-   *  by its word, with its kind beside it — and only the ones `options` allows. */
-  const addField = (
+  /** «+ ordenar por…», «+ agrupar por…»: the same picker as a filter's field. A to-one
+   *  relation opens; the column chosen may be its own or one further along. A to-many
+   *  does not: many rows are a filter, not a heap or a sort. */
+  const addAlong = (
     what: string,
-    options: readonly string[],
-    onPick: (name: string) => void,
-  ) =>
-    options.length === 0 ? null : (
-      <FieldPath
-        model={model}
-        models={models}
-        value={[]}
-        onChange={(path) => {
-          const name = path[0];
-          if (path.length === 1 && name !== undefined) onPick(name);
-        }}
-        filter={(_field, name, at) => at.length === 0 && options.includes(name)}
-        followRelations={false}
-        label={what}
-        placeholder={what}
-        look="button"
-        icon={Plus}
-      />
-    );
+    mode: "order" | "group",
+    taken: readonly { field: string; through?: readonly string[] }[],
+    onPick: (placed: { field: string; through?: string[] }) => void,
+  ) => (
+    <FieldPath
+      model={model}
+      models={models}
+      value={[]}
+      onChange={(path, steps) => {
+        const asked = columnAsked(path, steps);
+        if (
+          asked === null ||
+          taken.some(
+            (one) =>
+              sameThrough(one.through, [...asked.through]) && one.field === asked.field,
+          )
+        )
+          return;
+        const parent = asked.through.length === 0 ? model : models.peek(asked.through);
+        const column = parent?.fields[asked.field];
+        if (mode === "order" && column?.sortable !== true) return;
+        if (mode === "group" && column !== undefined && !isFilterable(column)) return;
+        onPick(written(asked));
+      }}
+      filter={(field, name, at) => {
+        const takenHere = (column: string) =>
+          taken.some((one) => one.field === column && sameThrough(one.through, at));
+        if (isRelation(field)) {
+          const column = field.identifiedBy;
+          if (field.many === true || column == null || column === "") return false;
+          if (mode === "order") {
+            const parent = at.length === 0 ? model : models.peek(at);
+            if (parent?.fields[column]?.sortable !== true) return false;
+          }
+          return !takenHere(column);
+        }
+        if (!isFilterable(field)) return false;
+        if (mode === "order" && field.sortable !== true) return false;
+        return !takenHere(name);
+      }}
+      followRelations={(field) => isRelation(field) && field.many !== true}
+      label={what}
+      placeholder={what}
+      look="button"
+      icon={Plus}
+    />
+  );
   const names = Object.keys(model.fields).sort((a, b) =>
     label(a).localeCompare(label(b), copy.locale),
   );
-  /* Never a relational nor a value-object: neither has a comparison of its own
-     (empty `ops`), so neither serves as a target for a filter, an order or a level. */
+  /* A relational and a value-object have no comparison of their own (empty `ops`).
+     A measure still asks a scalar of this model; an order or a level can walk a
+     to-one and ask a column on the other side. */
   const scalarNames = filterableNames(model);
-  const sortable = names.filter((name) => model.fields[name]?.sortable === true);
 
   const decomposed = initial?.selection === undefined ? null : read(initial.selection);
   const [tree, setTree] = useState<TreeGroup>(() =>
@@ -477,33 +580,39 @@ export function CriteriaBuilder({
             to read them all to know what it sorts by. The arrow is touched and
             flips the direction; the × removes the field. */}
         <div className="flex min-w-0 flex-wrap items-center gap-1">
-          <Tags
-            items={order.map((sort, index) => ({
-              id: `${sort.field}-${index}`,
-              label: label(sort.field),
-              icon: iconOf(sort.field),
-              note: sort.descending === true ? "↓" : "↑",
-              title:
+          {order.map((sort, index) => (
+            <AlongChip
+              key={`${(sort.through ?? []).join(".")}.${sort.field}.${index}`}
+              models={models}
+              field={sort.field}
+              through={sort.through}
+              note={sort.descending === true ? "↓" : "↑"}
+              selectTitle={
                 sort.descending === true
                   ? `${copy.builder.descending} · ${copy.builder.flip}`
-                  : `${copy.builder.ascending} · ${copy.builder.flip}`,
-              onSelect: () =>
+                  : `${copy.builder.ascending} · ${copy.builder.flip}`
+              }
+              onSelect={() =>
                 push({
                   order: order.map((one, at) =>
                     at === index ? { ...one, descending: one.descending !== true } : one,
                   ),
-                }),
-              onRemove: () => push({ order: order.filter((_, at) => at !== index) }),
-              removeLabel: fillCopy(copy.builder.dropOrderBy, { field: label(sort.field) }),
-            }))}
-          />
+                })
+              }
+              onRemove={() => push({ order: order.filter((_, at) => at !== index) })}
+              removeLabel={fillCopy(copy.builder.dropOrderBy, {
+                field: pathLabel(
+                  peekLabels(models, [...(sort.through ?? []), sort.field], copy.locale),
+                ),
+              })}
+            />
+          ))}
           {/* Only what the model declares sortable: a column that admits
               empty loses rows in cursor pagination, and that is why the
-              server does not offer it. */}
-          {addField(
-            copy.builder.addOrder,
-            sortable.filter((name) => !order.some((one) => one.field === name)),
-            (name) => push({ order: [...order, { field: name, descending: false }] }),
+              server does not offer it. A to-one opens, so the customer's
+              sortable column can be asked too. */}
+          {addAlong(copy.builder.addOrder, "order", order, (placed) =>
+            push({ order: [...order, { ...placed, descending: false }] }),
           )}
         </div>
         {order.length === 0 ? (
@@ -518,44 +627,51 @@ export function CriteriaBuilder({
             nest —«año, y adentro mes»— and the order IS the question. It is the same
             drawing as the bar, so what is built here is recognised there. */}
         <div className="flex min-w-0 flex-wrap items-center gap-1">
-          {levels.map((level, index) => (
-            <Fragment key={`${level.field}-${index}`}>
-              {index === 0 ? null : (
-                <span className="shrink-0 text-micro text-muted" aria-hidden>
-                  ›
-                </span>
-              )}
-              <Tags
-                items={[
-                  {
-                    id: `${level.field}-${index}`,
-                    label: label(level.field),
-                    icon: iconOf(level.field),
-                    ...(level.grain == null ? {} : { note: level.grain }),
-                    ...(DATE_TYPES.has(model.fields[level.field]?.type ?? "")
-                      ? {
-                          title: copy.builder.changeGrain,
-                          onSelect: () =>
-                            push({
-                              levels: levels.map((one, at) =>
-                                at === index ? { ...one, grain: nextGrain(one.grain) } : one,
-                              ),
-                            }),
-                        }
-                      : {}),
-                    onRemove: () => push({ levels: levels.filter((_, at) => at !== index) }),
-                    removeLabel: fillCopy(copy.builder.dropLevel, {
-                      field: label(level.field),
-                    }),
-                  },
-                ]}
-              />
-            </Fragment>
-          ))}
-          {addField(
-            copy.builder.addGroup,
-            scalarNames.filter((name) => !levels.some((one) => one.field === name)),
-            (name) => push({ levels: [...levels, { field: name }] }),
+          {levels.map((level, index) => {
+            const leaf =
+              (level.through ?? []).length === 0
+                ? model.fields[level.field]
+                : models.peek(level.through ?? [])?.fields[level.field];
+            const dated = DATE_TYPES.has(leaf?.type ?? "") || level.grain != null;
+            return (
+              <Fragment key={`${(level.through ?? []).join(".")}.${level.field}.${index}`}>
+                {index === 0 ? null : (
+                  <span className="shrink-0 text-micro text-muted" aria-hidden>
+                    ›
+                  </span>
+                )}
+                <AlongChip
+                  models={models}
+                  field={level.field}
+                  through={level.through}
+                  note={level.grain == null ? undefined : level.grain}
+                  selectTitle={dated ? copy.builder.changeGrain : undefined}
+                  onSelect={
+                    dated
+                      ? () =>
+                          push({
+                            levels: levels.map((one, at) =>
+                              at === index ? { ...one, grain: nextGrain(one.grain) } : one,
+                            ),
+                          })
+                      : undefined
+                  }
+                  onRemove={() => push({ levels: levels.filter((_, at) => at !== index) })}
+                  removeLabel={fillCopy(copy.builder.dropLevel, {
+                    field: pathLabel(
+                      peekLabels(
+                        models,
+                        [...(level.through ?? []), level.field],
+                        copy.locale,
+                      ),
+                    ),
+                  })}
+                />
+              </Fragment>
+            );
+          })}
+          {addAlong(copy.builder.addGroup, "group", levels, (placed) =>
+            push({ levels: [...levels, placed] }),
           )}
         </div>
         {levels.length === 0 ? (

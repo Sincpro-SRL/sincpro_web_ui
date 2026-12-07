@@ -29,7 +29,11 @@ import { useEffect, useRef, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { RecordChooser } from "../../support/erp-chooser";
-import { INVOICE_SEARCH_MODEL, searchInvoiceRecords } from "../../support/erp-search";
+import {
+  INVOICE_SEARCH_MODEL,
+  loadInvoiceModel,
+  searchInvoiceRecords,
+} from "../../support/erp-search";
 
 const FACETAS = [
   { id: "number", label: "número" },
@@ -1089,7 +1093,7 @@ export const RegistrosDeUnaRelacion: Story = {
     const [browsing, setBrowsing] = useState<RecordBrowse | null>(null);
     const travels = selectionOf(criteria);
     return (
-      <SearchProvider searchRecords={searchInvoiceRecords}>
+      <SearchProvider searchRecords={searchInvoiceRecords} loadModel={loadInvoiceModel}>
         <Caja>
           <SearchBar
             facets={[]}
