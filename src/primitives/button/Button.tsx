@@ -159,6 +159,19 @@ export type ButtonProps = NativeProps<
    * ignores presses until it is done.
    */
   busy?: boolean;
+  /**
+   * It cannot act yet — what it needs is not answered — but it keeps the focus and takes the
+   * press, which does nothing while it holds. Looks off, says so (`aria-disabled`).
+   *
+   * Context: `disabled` loses the press that answers. A field that commits on leaving it —
+   * a `NumberInput`, a date — commits on the very press of the button beside it: the blur
+   * answers, the button turns on, and the press had landed on a disabled one
+   * (`pointer-events: none`) and is gone. It took two clicks to go on from «50 %». Held, the
+   * button is still there for the press: the field commits on its way down, the screen draws
+   * the button on, and the click runs what the press asked for. Pair it with a sentence that
+   * says what is missing (`aria-describedby`), as `StepFlow` does.
+   */
+  held?: boolean;
   /** It throws work away — «Descartar» beside «Guardar». A `secondary` or `ghost` takes the
    *  soft red: the loss reads before the press without a second solid button. It is not a
    *  fifth role: the weight stays the role's, this only says what pressing it costs. */
@@ -177,6 +190,7 @@ export function Button({
   expanded,
   haspopup,
   busy = false,
+  held = false,
   destructive = false,
   ref,
   onClick,
@@ -193,14 +207,16 @@ export function Button({
       title={title}
       disabled={disabled}
       {...(busy ? { "aria-busy": true, "aria-disabled": true } : {})}
+      {...(held && !busy ? { "aria-disabled": true } : {})}
       onClick={(event) => {
-        if (busy) {
+        if (busy || held) {
           event.preventDefault();
           return;
         }
         onClick?.(event);
       }}
       {...popupAttrs(expanded, haspopup)}
+      data-held={held ? true : undefined}
       /* The role in the DOM: `make smoke` counts the primaries of a view — the rule is
          ONE per screen, and a rule nobody checks is a suggestion. It is also the part's
          variant an application's CSS selects (`[data-ui="button"][data-emphasis="primary"]`). */
@@ -212,7 +228,9 @@ export function Button({
       className={
         busy
           ? `${buttonClasses(role, size, surface, destructive)} cursor-progress`
-          : buttonClasses(role, size, surface, destructive)
+          : held
+            ? `${buttonClasses(role, size, surface, destructive)} opacity-45 cursor-not-allowed`
+            : buttonClasses(role, size, surface, destructive)
       }
     >
       {Mark === undefined ? null : (

@@ -7,7 +7,7 @@ import type { PileFoot } from "@sincpro/web-ui/foundations/grouping";
 import { stickyTop } from "@sincpro/web-ui/foundations/sticky";
 import { Menu, type MenuGroup } from "@sincpro/web-ui/primitives/menu/Menu";
 import { PileFootLine } from "@sincpro/web-ui/primitives/table/PileFootLine";
-import { HEADER_TEXT } from "@sincpro/web-ui/primitives/table/Table";
+import { HEADER_TEXT, SelectBox } from "@sincpro/web-ui/primitives/table/Table";
 import { CopyButton } from "@sincpro/web-ui/primitives/value/Copyable";
 import { Avatar } from "@sincpro/web-ui/primitives/value/Person";
 import type { LucideIcon } from "lucide-react";
@@ -477,6 +477,7 @@ export function GroupHeader({
   open = true,
   onToggle,
   pager,
+  choice,
 }: {
   /** By which field this pile was cut. Without it a value is ambiguous as soon
    *  as there is more than one level. */
@@ -495,6 +496,9 @@ export function GroupHeader({
    *  (`PilePager`). A button cannot hold buttons: with it, the band is a strip that holds
    *  the folding button and the pager side by side. */
   pager?: ReactNode;
+  /** A check that chooses the group whole (`PileChoice`): `"some"` draws it half. Like the
+   *  pager, it makes the band a strip — a check cannot live inside the folding button. */
+  choice?: { state: boolean | "some"; toggle: () => void };
 }) {
   const d = useDensity();
   const copy = useUiCopy();
@@ -543,9 +547,20 @@ export function GroupHeader({
     />
   );
 
-  if (pager !== undefined && pager !== null)
+  const check =
+    choice === undefined ? null : (
+      <SelectBox
+        label={fillCopy(copy.selection.pile, { name: label })}
+        checked={choice.state === true}
+        indeterminate={choice.state === "some"}
+        onChange={choice.toggle}
+      />
+    );
+
+  if ((pager !== undefined && pager !== null) || check !== null)
     return (
       <div data-ui="list.pile" className={`${box} justify-between`} style={indent}>
+        {check}
         {onToggle === undefined ? (
           <span className="flex min-w-0 items-center gap-2">{content}</span>
         ) : (

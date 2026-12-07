@@ -8,6 +8,9 @@ import type { SortField } from "@sincpro/web-ui/components/listing/SortMenu";
 import type { ViewIcon } from "@sincpro/web-ui/components/listing/ViewSwitcher";
 import type { DockLook } from "@sincpro/web-ui/components/record/ActionDock";
 import type { DockAction } from "@sincpro/web-ui/components/record/dock";
+import type { PileChoice } from "@sincpro/web-ui/primitives/table/DataTable";
+
+export type { PileChoice };
 import type { RecordTimelineProps } from "@sincpro/web-ui/components/timeline/RecordTimeline";
 import type { ChartKind, ChartOrder } from "@sincpro/web-ui/foundations/chart";
 import type { GroupableField } from "@sincpro/web-ui/foundations/grouping";
@@ -465,6 +468,11 @@ export type ListViewProps<T extends object> = {
     /** Every record that matches, not just the page: «Elegir los 187 que coinciden». The total
      *  is the server's; `onSelect` makes the selection mean «all of them». */
     matching?: { total: number; onSelect: () => void };
+    /** A whole group, from the check on its band — while the set is grouped. `key` is the
+     *  pile's `pathKey`; `state` is `"some"` while only part of it is chosen. Whoever keeps the
+     *  selection decides what «the group» means (its question on the server, not the rows in
+     *  hand: a closed group holds none). */
+    groups?: PileChoice;
   };
 
   onOpen?: (item: T) => void;

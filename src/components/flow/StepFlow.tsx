@@ -56,11 +56,17 @@ import { type ReactNode, useEffect, useId, useRef, useState } from "react";
  *
  *  ── A blocked step says why ─────────────────────────────────────────
  *
- *  `blocked` is the sentence, not a boolean: present, «Siguiente» turns off and
+ *  `blocked` is the sentence, not a boolean: present, «Siguiente» is held and
  *  the sentence is written next to it, with an icon, and names the button
  *  (`aria-describedby`) — the same contract as the record's `DirtyState
  *  .blocked`. A grey button with no reason is a wall: people press it, nothing
  *  happens, and nothing says what is missing.
+ *
+ *  Held (`Button held`), never `disabled`: the answer is often a field that
+ *  commits on leaving it — a number, a date —, and it commits on the press of
+ *  «Siguiente» itself. A disabled button lost that press: the step unblocked
+ *  under the pointer and it took a second click. Held, the press is still the
+ *  button's, and it goes on once the field has answered.
  *
  *  ── Where you are, and what is left — never only by colour ──────────
  *
@@ -303,7 +309,7 @@ export function StepFlow({
           role="primary"
           onClick={forward}
           busy={busy}
-          disabled={step.blocked !== undefined}
+          held={step.blocked !== undefined}
           aria-describedby={step.blocked === undefined ? undefined : blockedId}
         >
           {step.nextLabel ?? (last ? words.finish : words.next)}

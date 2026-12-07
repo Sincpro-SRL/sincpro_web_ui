@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldIcon, fieldKind } from "@sincpro/web-ui/components/search/fieldIcon";
 import {
   type FieldDefinition,
   fieldLabel,
@@ -241,6 +242,18 @@ export function FieldPath({
 
 const SELF = "\u0000self";
 
+/** What kind a field is — a number, a date, a state, another record —, drawn before its name.
+ *  Its word is the mark's title: the name stays the option's whole accessible name. */
+export function FieldMark({ field }: { field: FieldDefinition }) {
+  const copy = useUiCopy();
+  const Icon = fieldIcon(field);
+  return (
+    <span title={copy.fieldPath.kind[fieldKind(field)]} className="flex shrink-0">
+      <Icon className="size-(--size-icon-sm) text-muted" strokeWidth={2} aria-hidden />
+    </span>
+  );
+}
+
 type Level =
   | { status: "loading" }
   | { status: "ready"; model: ModelDefinition }
@@ -358,7 +371,11 @@ function Levels({
           <p className="min-w-0 flex-1 truncate text-meta font-medium text-ink">{here}</p>
         </div>
       )}
+      {/* Typed into at once — the popover opened to find a field among twenty —, and again on
+          each level of a relation: keyed by where it is, it takes the focus as it appears. */}
       <SearchField
+        key={at.join(".")}
+        autoFocus
         value={query}
         onChange={setQuery}
         aria-label={copy.fieldPath.search}
@@ -413,6 +430,7 @@ function Levels({
               textValue={row.label}
               className={(state) => listOptionStyles(state)}
             >
+              <FieldMark field={row.field} />
               <span className="min-w-0 flex-1 truncate">{row.label}</span>
               {row.follow ? (
                 <>

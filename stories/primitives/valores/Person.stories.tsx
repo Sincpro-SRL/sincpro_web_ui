@@ -8,6 +8,7 @@ import {
 } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
+import { expect, userEvent, within } from "storybook/test";
 
 import { type Invoice, INVOICES, money, shortDate, subtotalOf } from "../../support/erp";
 import { SALES_TEAM, type Salesperson, salesperson } from "../../support/erp-people";
@@ -202,4 +203,35 @@ export const ConYSinDestino: Story = {
       <UserChip name="Carla Rojas" detail="aprobó la nota de crédito" onOpen={() => {}} />
     </div>
   ),
+};
+
+/** **Abrir donde se quiera.** En el espacio de trabajo una persona en una celda se abre como se
+ *  abre un registro relacionado: «Abrir» en el primero de sus destinos (un modal), y «Abrir
+ *  en…» ofrece el resto — como página, con sus migas, o al costado. */
+export const AbrirEn: Story = {
+  render: function Render() {
+    const [abierta, setAbierta] = useState<string | null>(null);
+    return (
+      <div className="flex flex-col items-start gap-3 rounded-box border border-line bg-surface p-4">
+        <UserChip
+          name="Carla Rojas"
+          detail="Registro 0123"
+          onOpenIn={setAbierta}
+          openTargets={["modal", "page", "side"]}
+        />
+        <p className="text-meta text-muted">Abierta en: {abierta ?? "—"}</p>
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const page = within(document.body);
+    await userEvent.click(canvas.getByRole("button", { name: /Carla Rojas/ }));
+    await userEvent.click(await page.findByRole("button", { name: "Abrir en…" }));
+    await userEvent.click(await page.findByRole("menuitem", { name: "Abrir como página" }));
+    await expect(await canvas.findByText("Abierta en: page")).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: /Carla Rojas/ }));
+    await userEvent.click(await page.findByRole("button", { name: "Abrir" }));
+    await expect(await canvas.findByText("Abierta en: modal")).toBeInTheDocument();
+  },
 };

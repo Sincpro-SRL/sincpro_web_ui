@@ -1,6 +1,7 @@
 "use client";
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import type { OpenTarget } from "@sincpro/web-ui/foundations/types";
 import { PopoverTrigger } from "@sincpro/web-ui/primitives/overlay/PopoverTrigger";
 import {
   Avatar,
@@ -66,6 +67,10 @@ export type UserChipProps = {
   contact?: PersonContact;
   /** Go to the person's record. Present = the chip opens its card with «Abrir». */
   onOpen?: () => void;
+  /** Go to the person's record in the place chosen: the card's «Abrir» opens in the first of
+   *  `openTargets` and «Abrir en…» offers the rest (`RelationCard`). Takes over from `onOpen`. */
+  onOpenIn?: (to: OpenTarget) => void;
+  openTargets?: readonly OpenTarget[];
 };
 
 /**
@@ -89,6 +94,8 @@ export function UserChip({
   role,
   contact,
   onOpen,
+  onOpenIn,
+  openTargets,
 }: UserChipProps) {
   const face = (
     <>
@@ -105,6 +112,7 @@ export function UserChip({
 
   const reachable =
     onOpen !== undefined ||
+    onOpenIn !== undefined ||
     (contact !== undefined &&
       Object.values(contact).some((v) => v !== undefined && v !== ""));
   if (!reachable) {
@@ -127,6 +135,15 @@ export function UserChip({
                   onOpen();
                 }
           }
+          onOpenIn={
+            onOpenIn === undefined
+              ? undefined
+              : (to) => {
+                  close();
+                  onOpenIn(to);
+                }
+          }
+          openTargets={openTargets}
         />
       )}
     </PopoverTrigger>

@@ -682,6 +682,14 @@ export function ListView<T extends object>({
             depth={pile.depth}
             open={open}
             onToggle={group?.onToggle === undefined ? undefined : () => group.onToggle?.(key)}
+            choice={
+              selection?.groups === undefined
+                ? undefined
+                : {
+                    state: selection.groups.state(key),
+                    toggle: () => selection.groups?.toggle(key),
+                  }
+            }
             {...(() => {
               /* Odoo's pager on the open pile's band, as the table draws it on its row. */
               const page = open ? pilePage(pile, group?.onPage) : null;

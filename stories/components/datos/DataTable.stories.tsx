@@ -14,7 +14,7 @@ import {
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Ban, Copy, FileDown, Pencil } from "lucide-react";
 import { useState } from "react";
-import { expect, waitFor, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import {
   type Invoice,
@@ -171,8 +171,26 @@ export const Agrupar: Story = {
             height={420}
           />
         </div>
+        <p className="text-meta text-muted">Elegidas: {elegidas.size}</p>
       </div>
     );
+  },
+  /* Un grupo se elige ENTERO desde su banda: la casilla al lado del nombre marca sus filas;
+     otra vez, las suelta. */
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const grupos = await canvas.findAllByRole("checkbox", { name: /^Elegir el grupo «/ });
+    const primero = grupos[0]!;
+    await userEvent.click(primero);
+    await expect(primero).toBeChecked();
+    const elegidas = Number(canvas.getByText(/^Elegidas: /).textContent?.replace(/\D/g, ""));
+    await expect(elegidas).toBeGreaterThan(0);
+    await expect(
+      canvas.getAllByRole("checkbox", { name: "Elegir la fila", checked: true }),
+    ).toHaveLength(elegidas);
+    await userEvent.click(primero);
+    await expect(primero).not.toBeChecked();
+    await expect(canvas.getByText("Elegidas: 0")).toBeInTheDocument();
   },
 };
 

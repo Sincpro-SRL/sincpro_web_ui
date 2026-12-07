@@ -3,6 +3,7 @@ import {
   Callout,
   ChatThread,
   Field,
+  NumberInput,
   Select,
   SetupCard,
   StepFlow,
@@ -18,7 +19,7 @@ import { INVOICE_CHANNEL } from "../../support/erp-settings";
 /**
  * Context: **una operación en varios pasos, de una sentada.** Un paso a la vista, «Atrás» y
  * «Siguiente», y en el último el botón dice lo que va a pasar. Un paso que no puede seguir
- * dice por qué al lado del botón apagado; al moverse, el foco va al título del paso nuevo y
+ * dice por qué al lado del botón retenido; al moverse, el foco va al título del paso nuevo y
  * se anuncia «Paso 2 de 3». No dibuja ningún diálogo: adentro del espacio de trabajo el modal
  * es de composer (ver «5 · Plantillas/Procesos/Importar»).
  *
@@ -104,9 +105,12 @@ export const TresPasos: Story = {
       "aria-current",
       "step",
     );
-    /* Blocked: off, and it says why — in sight and as the button's description. */
+    /* Blocked: held, and it says why — in sight and as the button's description. A press
+       while it holds does nothing. */
     const next = canvas.getByRole("button", { name: "Siguiente" });
-    await expect(next).toBeDisabled();
+    await expect(next).toHaveAttribute("aria-disabled", "true");
+    await userEvent.click(next);
+    await expect(canvas.getByText("Paso 1 de 3")).toBeVisible();
     await expect(next).toHaveAccessibleDescription("Elegí el banco para seguir.");
     await expect(canvas.queryByRole("button", { name: "Atrás" })).toBeNull();
 
@@ -169,6 +173,49 @@ export const Terminando: Story = {
     await expect(canvas.getByRole("button", { name: "Atrás" })).toBeDisabled();
     await expect(canvas.queryByRole("button", { name: /Subir el archivo/ })).toBeNull();
     await expect(canvas.getByText("Procesando…")).toBeInTheDocument();
+  },
+};
+
+/** **Un paso que espera un número** — un descuento del 50 %. `NumberInput` responde al salir
+ *  del campo, y sale con el mismo clic en «Siguiente»: el botón está retenido, no apagado, así
+ *  que ese clic responde el campo Y sigue. Con el botón apagado hacían falta dos clics. */
+export const UnNumeroYUnClic: Story = {
+  name: "Un número y un clic · el botón retenido no pierde el clic",
+  render: function Render() {
+    const [percent, setPercent] = useState<number | "">("");
+    return (
+      <Host>
+        <StepFlow onFinish={() => {}}>
+          <StepFlow.Step
+            id="discount"
+            title="El descuento"
+            blocked={
+              percent === "" || percent <= 0 ? "Escribe cuánto se descuenta." : undefined
+            }
+          >
+            <Field label="Porcentaje">
+              <NumberInput value={percent} onChange={setPercent} min={0} max={100} unit="%" />
+            </Field>
+          </StepFlow.Step>
+          <StepFlow.Step id="review" title="Revisar" nextLabel="Descontar">
+            <Callout>{`${percent} %`}</Callout>
+          </StepFlow.Step>
+        </StepFlow>
+      </Host>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const next = canvas.getByRole("button", { name: "Siguiente" });
+    await expect(next).toHaveAttribute("aria-disabled", "true");
+    await expect(next).not.toBeDisabled();
+    await userEvent.type(canvas.getByRole("textbox", { name: "Porcentaje" }), "50");
+    // Still in the field: it has not answered yet, and the button is still held.
+    await expect(next).toHaveAttribute("aria-disabled", "true");
+    // ONE click: the field answers on its way out, and the flow goes on.
+    await userEvent.click(next);
+    await expect(await canvas.findByRole("heading", { name: "Revisar" })).toBeVisible();
+    await expect(canvas.getByText("50 %")).toBeInTheDocument();
   },
 };
 

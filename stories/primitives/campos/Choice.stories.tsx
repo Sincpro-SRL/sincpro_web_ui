@@ -12,6 +12,7 @@ import {
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { CalendarDays, CalendarRange, Clock } from "lucide-react";
 import { useState } from "react";
+import { expect, userEvent, within } from "storybook/test";
 
 /**
  * Context: **elegir, en un ERP.** Uno entre muchos escribiendo (`ComboBox`: el cliente, el
@@ -291,5 +292,26 @@ export const Buscar: Story = {
         </p>
       </Box>
     );
+  },
+};
+
+/** **Se encuentra por lo que muestra y por lo que es.** Una moneda se busca como «boliv» o
+ *  como `USD` — su valor, lo que guarda el servidor —: quien sabe el código no recorre nombres. */
+export const BuscarPorElValor: Story = {
+  render: function Render() {
+    const [moneda, setMoneda] = useState<string | null>(null);
+    return (
+      <div className="flex max-w-sm flex-col gap-2">
+        <ComboBox aria-label="Moneda" value={moneda} onChange={setMoneda} options={MONEDAS} />
+        <p className="text-meta text-muted">Elegida: {moneda ?? "—"}</p>
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const page = within(document.body);
+    await userEvent.type(canvas.getByRole("combobox", { name: "Moneda" }), "usd");
+    await userEvent.click(await page.findByRole("option", { name: /Dólar estadounidense/ }));
+    await expect(canvas.getByText("Elegida: USD")).toBeInTheDocument();
   },
 };

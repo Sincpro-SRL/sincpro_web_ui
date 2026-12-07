@@ -75,6 +75,11 @@ export type RelationCardProps = {
   contact?: PersonContact;
   /** «Abrir»: go to the related record. */
   onOpen?: () => void;
+  /** Go to it in the place the person chooses: «Abrir» opens in the first of `openTargets`,
+   *  and «Abrir en…» beside it offers the rest — a page with its breadcrumbs, the side. Takes
+   *  over from `onOpen`, as on `RelationValue`. */
+  onOpenIn?: (to: OpenTarget) => void;
+  openTargets?: readonly OpenTarget[];
   /** The record's address, when it has one: «Abrir» becomes a real link. */
   href?: string;
 };
@@ -94,11 +99,33 @@ export function RelationCard({
   media,
   summary = {},
   contact,
-  onOpen,
+  onOpen: onOpenOwn,
+  onOpenIn,
+  openTargets = ["modal", "peek", "side", "page"],
   href,
 }: RelationCardProps) {
   const copy = useUiCopy();
   const title = summary.title ?? name;
+  const first = openTargets[0];
+  const onOpen =
+    onOpenIn !== undefined && first !== undefined ? () => onOpenIn(first) : onOpenOwn;
+  const more =
+    onOpenIn === undefined || openTargets.length < 2 ? null : (
+      <Menu
+        label={copy.picker.openMore}
+        chevron={false}
+        variant="text"
+        groups={[
+          {
+            options: openTargets.slice(1).map((to) => ({
+              id: to,
+              label: copy.picker.openIn[to],
+            })),
+          },
+        ]}
+        onSelect={(to) => onOpenIn(to as OpenTarget)}
+      />
+    );
   return (
     /* React events bubble through the popover's portal to the React parents of the link —
        a table row that opens on click among them. A click inside the card stays here. */
@@ -145,7 +172,8 @@ export function RelationCard({
           </ButtonLink>
         </div>
       ) : onOpen !== undefined ? (
-        <div className="flex justify-end border-t border-line pt-2">
+        <div className="flex items-center justify-end gap-1 border-t border-line pt-2">
+          {more}
           <Button role="ghost" size="sm" icon={ArrowRight} onClick={onOpen}>
             {copy.relation.open}
           </Button>
