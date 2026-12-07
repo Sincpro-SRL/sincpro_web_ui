@@ -80,14 +80,14 @@ test("los niveles se encadenan, con su corte", () => {
   assert.ok(out.includes("›"));
 });
 
-/* Un nivel que cruza una relación se lee por el camino, no por el nombre pelado
-   de la columna del otro modelo. Sin el modelo cargado, lo que hay es el camino. */
+/* Un nivel que cruza una relación se lee por el camino que el motor ya guarda
+   en `field`: `customer.name`. Sin el modelo cargado, lo que hay es ese camino. */
 test("un nivel cruzado se lee por el camino", () => {
   const out = draw(
     <CriteriaBuilder
       model={MODEL}
       initial={{
-        grouping: { group_by: [{ field: "name", through: ["customer"] }] },
+        grouping: { group_by: [{ field: "customer.name" }] },
       }}
       onApply={() => {}}
     />,

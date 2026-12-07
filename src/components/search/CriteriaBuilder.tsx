@@ -34,7 +34,6 @@ import {
   type ModelDefinition,
 } from "@sincpro/web-ui/components/search/model";
 import {
-  columnAsked,
   isRelation,
   type LoadModel,
   type ModelCache,
@@ -73,27 +72,24 @@ import { Fragment, useMemo, useState } from "react";
  *
  *  The grouping comes out with the keys of `@sincpro/criteria` 2.0 —`group_by`,
  *  `measures` with `{function, field}`, `where_measures`, `order`, `pagination`.
- *  A level or a sort reached through a relation also carries `through` (the
- *  relation names); a root one omits it, so a criteria the engine already
- *  accepts is unchanged. The screen's words («Totales por montón»,
+ *  A level's `field` is the path the engine already reads, the same spelling the
+ *  panel stores: `customer.name`, or `customer` for the record itself. A field of
+ *  this record is just its name. The screen's words («Totales por montón»,
  *  «Filtrar los montones») belong to the UI; what travels belongs to the engine.
  * ====================================================================== */
 
 export interface BuiltSort {
   field: string;
   descending?: boolean;
-  /** Relations crossed to reach `field`. Absent at the root, so a sort the engine
-   *  already accepts is unchanged. `["customer"]` orders by the customer's column. */
-  through?: readonly string[];
 }
 
 /** A grouping level, like criteria's `Level`: the field and, if it is a date, the grain.
- *  `through` is the relations crossed to reach `field` — `{ field: "country_id",
- *  through: ["customer"] }` splits by the customer's country. Absent at the root. */
+ *  `field` may be a path of to-one relations, `customer.name` — one name per step,
+ *  the way `GroupingLevel` splits it. A path that ends at a relation splits by
+ *  that record. */
 export interface BuiltLevel {
   field: string;
   grain?: string | null;
-  through?: readonly string[];
 }
 
 /**
@@ -196,26 +192,16 @@ function nextGrain(grain: string | null | undefined): string | null {
   return GRAINS[(at + 1) % GRAINS.length] ?? null;
 }
 
-function sameThrough(left: readonly string[] | undefined, right: readonly string[]): boolean {
-  const hops = left ?? [];
-  return hops.length === right.length && hops.every((one, at) => one === right[at]);
-}
-
-/** What travels: the column, and the relations crossed. A root column omits `through`. */
-function written(asked: { field: string; through: readonly string[] }): {
-  field: string;
-  through?: string[];
-} {
-  return asked.through.length === 0
-    ? { field: asked.field }
-    : { field: asked.field, through: [...asked.through] };
+/** The names a level's field is reached by. `customer.name` is the path the engine
+ *  splits on; a field of this record is a path of one. */
+function pathOf(field: string): string[] {
+  return field.split(".").filter((part) => part !== "");
 }
 
 /** A chip for a column that may live past a relation: «Cliente > Nombre». */
 function AlongChip({
   models,
   field,
-  through,
   note,
   onSelect,
   selectTitle,
@@ -224,7 +210,6 @@ function AlongChip({
 }: {
   models: ModelCache;
   field: string;
-  through?: readonly string[];
   note?: string;
   onSelect?: () => void;
   selectTitle?: string;
@@ -232,13 +217,13 @@ function AlongChip({
   removeLabel: string;
 }) {
   const copy = useUiCopy();
-  const path = [...(through ?? []), field];
+  const path = pathOf(field);
   const steps = useFieldPathSteps(models, path);
   const known =
     steps?.at(-1)?.field ??
-    ((through ?? []).length === 0
+    (path.length <= 1
       ? models.root.fields[field]
-      : models.peek(through ?? [])?.fields[field]);
+      : models.peek(path.slice(0, -1))?.fields[path.at(-1) ?? ""]);
   const words = steps?.map((step) => step.label) ?? peekLabels(models, path, copy.locale);
   const icon = known === undefined ? undefined : fieldIcon(known);
   return (
@@ -320,52 +305,38 @@ export function CriteriaBuilder({
   /* A field as the person reads it — «Situación», not `situacion` —; its name stays its
      value, and its title for whoever writes the JSON beside it. */
   const label = (name: string) => fieldLabel(model, name, copy.locale);
-  /** «+ ordenar por…», «+ agrupar por…»: the same picker as a filter's field. A to-one
-   *  relation opens; the column chosen may be its own or one further along. A to-many
-   *  does not: many rows are a filter, not a heap or a sort. */
+  /** «+ ordenar por…», «+ agrupar por…»: the same picker as a filter's field.
+   *  Grouping walks a to-one and stores the path the engine already reads
+   *  (`customer.name`, or `customer` for the record). Ordering stays on a column of
+   *  this record: the engine orders by that column, not by a path. A to-many is
+   *  neither: many rows are a filter. */
   const addAlong = (
     what: string,
     mode: "order" | "group",
-    taken: readonly { field: string; through?: readonly string[] }[],
-    onPick: (placed: { field: string; through?: string[] }) => void,
+    taken: readonly { field: string }[],
+    onPick: (placed: { field: string }) => void,
   ) => (
     <FieldPath
       model={model}
       models={models}
       value={[]}
-      onChange={(path, steps) => {
-        const asked = columnAsked(path, steps);
-        if (
-          asked === null ||
-          taken.some(
-            (one) =>
-              sameThrough(one.through, [...asked.through]) && one.field === asked.field,
-          )
-        )
-          return;
-        const parent = asked.through.length === 0 ? model : models.peek(asked.through);
-        const column = parent?.fields[asked.field];
-        if (mode === "order" && column?.sortable !== true) return;
-        if (mode === "group" && column !== undefined && !isFilterable(column)) return;
-        onPick(written(asked));
+      onChange={(path) => {
+        if (path.length === 0) return;
+        const field = path.join(".");
+        if (taken.some((one) => one.field === field)) return;
+        onPick({ field });
       }}
       filter={(field, name, at) => {
-        const takenHere = (column: string) =>
-          taken.some((one) => one.field === column && sameThrough(one.through, at));
-        if (isRelation(field)) {
-          const column = field.identifiedBy;
-          if (field.many === true || column == null || column === "") return false;
-          if (mode === "order") {
-            const parent = at.length === 0 ? model : models.peek(at);
-            if (parent?.fields[column]?.sortable !== true) return false;
-          }
-          return !takenHere(column);
-        }
+        const written = [...at, name].join(".");
+        if (taken.some((one) => one.field === written)) return false;
+        if (isRelation(field)) return mode === "group" && field.many !== true;
         if (!isFilterable(field)) return false;
-        if (mode === "order" && field.sortable !== true) return false;
-        return !takenHere(name);
+        if (mode === "order" && (at.length > 0 || field.sortable !== true)) return false;
+        return true;
       }}
-      followRelations={(field) => isRelation(field) && field.many !== true}
+      followRelations={
+        mode === "group" ? (field) => isRelation(field) && field.many !== true : false
+      }
       label={what}
       placeholder={what}
       look="button"
@@ -376,8 +347,7 @@ export function CriteriaBuilder({
     label(a).localeCompare(label(b), copy.locale),
   );
   /* A relational and a value-object have no comparison of their own (empty `ops`).
-     A measure still asks a scalar of this model; an order or a level can walk a
-     to-one and ask a column on the other side. */
+     A measure and an order ask a column of this record. A level can name a path. */
   const scalarNames = filterableNames(model);
 
   const decomposed = initial?.selection === undefined ? null : read(initial.selection);
@@ -582,10 +552,9 @@ export function CriteriaBuilder({
         <div className="flex min-w-0 flex-wrap items-center gap-1">
           {order.map((sort, index) => (
             <AlongChip
-              key={`${(sort.through ?? []).join(".")}.${sort.field}.${index}`}
+              key={`${sort.field}.${index}`}
               models={models}
               field={sort.field}
-              through={sort.through}
               note={sort.descending === true ? "↓" : "↑"}
               selectTitle={
                 sort.descending === true
@@ -601,16 +570,13 @@ export function CriteriaBuilder({
               }
               onRemove={() => push({ order: order.filter((_, at) => at !== index) })}
               removeLabel={fillCopy(copy.builder.dropOrderBy, {
-                field: pathLabel(
-                  peekLabels(models, [...(sort.through ?? []), sort.field], copy.locale),
-                ),
+                field: pathLabel(peekLabels(models, pathOf(sort.field), copy.locale)),
               })}
             />
           ))}
           {/* Only what the model declares sortable: a column that admits
               empty loses rows in cursor pagination, and that is why the
-              server does not offer it. A to-one opens, so the customer's
-              sortable column can be asked too. */}
+              server does not offer it. */}
           {addAlong(copy.builder.addOrder, "order", order, (placed) =>
             push({ order: [...order, { ...placed, descending: false }] }),
           )}
@@ -628,13 +594,12 @@ export function CriteriaBuilder({
             drawing as the bar, so what is built here is recognised there. */}
         <div className="flex min-w-0 flex-wrap items-center gap-1">
           {levels.map((level, index) => {
-            const leaf =
-              (level.through ?? []).length === 0
-                ? model.fields[level.field]
-                : models.peek(level.through ?? [])?.fields[level.field];
+            const path = pathOf(level.field);
+            const parent = path.length <= 1 ? model : models.peek(path.slice(0, -1));
+            const leaf = parent?.fields[path.at(-1) ?? ""];
             const dated = DATE_TYPES.has(leaf?.type ?? "") || level.grain != null;
             return (
-              <Fragment key={`${(level.through ?? []).join(".")}.${level.field}.${index}`}>
+              <Fragment key={`${level.field}.${index}`}>
                 {index === 0 ? null : (
                   <span className="shrink-0 text-micro text-muted" aria-hidden>
                     ›
@@ -643,7 +608,6 @@ export function CriteriaBuilder({
                 <AlongChip
                   models={models}
                   field={level.field}
-                  through={level.through}
                   note={level.grain == null ? undefined : level.grain}
                   selectTitle={dated ? copy.builder.changeGrain : undefined}
                   onSelect={
@@ -658,13 +622,7 @@ export function CriteriaBuilder({
                   }
                   onRemove={() => push({ levels: levels.filter((_, at) => at !== index) })}
                   removeLabel={fillCopy(copy.builder.dropLevel, {
-                    field: pathLabel(
-                      peekLabels(
-                        models,
-                        [...(level.through ?? []), level.field],
-                        copy.locale,
-                      ),
-                    ),
+                    field: pathLabel(peekLabels(models, path, copy.locale)),
                   })}
                 />
               </Fragment>

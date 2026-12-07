@@ -355,8 +355,8 @@ export const ElConstructorCompletoTambien: Story = {
 };
 
 /** **Agrupar por el nombre del cliente.** El mismo selector que el filtro: Cliente abre,
- *  Nombre es una columna del otro modelo, y lo que viaja es `{ field: "name", through:
- *  ["customer"] }`. Un nivel en la raíz no lleva `through`. */
+ *  Nombre es una columna del otro modelo, y lo que viaja es el camino que el motor ya
+ *  lee, `{ field: "customer.name" }`. El registro mismo sería `customer`. */
 export const AgruparPorUnCampoDelCliente: Story = {
   name: "Agrupar por un campo del cliente",
   render: function Render() {
@@ -387,7 +387,7 @@ export const AgruparPorUnCampoDelCliente: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Aplicar" }));
     await waitFor(() =>
       expect(canvas.getByLabelText("el agrupado")).toHaveTextContent(
-        '"field":"name","through":["customer"]',
+        '"field":"customer.name"',
       ),
     );
   },

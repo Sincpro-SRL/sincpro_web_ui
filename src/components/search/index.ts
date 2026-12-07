@@ -54,7 +54,6 @@ export {
 export { formatJson } from "@sincpro/web-ui/components/search/formatJson";
 export { JsonEditor } from "@sincpro/web-ui/components/search/JsonEditor";
 export {
-  columnAsked,
   createModelCache,
   type FieldPathStep,
   type FieldPathValue,
