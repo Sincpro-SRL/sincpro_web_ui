@@ -2,7 +2,12 @@
 
 import type { Message } from "@sincpro/web-ui/components/activity/Messages";
 import { FileList } from "@sincpro/web-ui/components/attachments/FileList";
-import type { AttachmentFile } from "@sincpro/web-ui/components/attachments/files";
+import {
+  type AttachmentFile,
+  attachmentKind,
+} from "@sincpro/web-ui/components/attachments/files";
+import { MessageQuote } from "@sincpro/web-ui/components/chat/Quote";
+import { MessageReactions } from "@sincpro/web-ui/components/chat/Reactions";
 import { usePagination } from "@sincpro/web-ui/components/listing/pages";
 import { Pagination } from "@sincpro/web-ui/components/listing/Pagination";
 import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
@@ -10,31 +15,35 @@ import { useFormStyle } from "@sincpro/web-ui/foundations/form";
 import type { Tone } from "@sincpro/web-ui/foundations/types";
 import { cn } from "@sincpro/web-ui/foundations/variants";
 import { IconButton } from "@sincpro/web-ui/primitives/button/Button";
-import { SegmentedControl } from "@sincpro/web-ui/primitives/choice/SegmentedControl";
 import { type NoteEntry, useNoteEntries } from "@sincpro/web-ui/primitives/field/note";
 import { Callout, type CalloutProps } from "@sincpro/web-ui/primitives/notice/Callout";
 import { Tag } from "@sincpro/web-ui/primitives/tag/Tag";
 import { DateValue } from "@sincpro/web-ui/primitives/value/DateValue";
 import { Avatar } from "@sincpro/web-ui/primitives/value/Person";
+import { RichTextValue } from "@sincpro/web-ui/primitives/value/RichText";
+import { isRichTextEmpty } from "@sincpro/web-ui/primitives/value/richTextPlain";
 import type { LucideIcon } from "lucide-react";
 import {
   Activity as ActivityIcon,
   ArrowRight,
+  ArrowRightLeft,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
   ChevronUp,
+  CircleDot,
   CornerDownRight,
   History,
   Info,
+  LayoutList,
   Lock,
   MessageSquare,
   OctagonAlert,
   PanelRightClose,
   PanelRightOpen,
   PencilLine,
+  Reply,
   TriangleAlert,
-  Zap,
 } from "lucide-react";
 import { Fragment, type ReactNode, useId, useState } from "react";
 
@@ -54,10 +63,14 @@ import { Fragment, type ReactNode, useId, useState } from "react";
  *      Línea de tiempo  what HAPPENED, in order: the messages, the internal notes
  *                       and the system's events interleaved by time, newest first,
  *                       separated by day («Hoy», «Ayer», «13 de octubre») — the
- *                       record's history read top to bottom, Odoo's chatter. It is
- *                       what everybody reads, so it is never behind a switch.
- *                       Filters narrow it to one kind (messages, notes, events);
- *                       the box to write in heads it.
+ *                       record's history read top to bottom. It is what everybody
+ *                       reads, so it is never behind a switch. Filters narrow it
+ *                       to one kind (messages, notes, events). The box to write in
+ *                       heads it, already open: the channel (a message, a note,
+ *                       WhatsApp, mail) is a chip on the box, and the chosen chip
+ *                       lifts. Everyone's writing stays in one column, the viewer's
+ *                       row in their colour; a note is a warm row with the lock,
+ *                       not a bar down one edge; an event is a fact with its icon.
  *
  *  Grouping the history by KIND (all messages, then all events) broke the one
  *  thing a history is for: knowing what came before what — that the price was
@@ -196,6 +209,14 @@ export type ActivityProps = {
   /** Download a file a message carries by code (a token, a signed URL). Without it, a file
    *  with a `url` downloads by link. Busy while the promise runs; a rejection is said. */
   onDownloadFile?: (file: AttachmentFile, message: Message) => void | Promise<unknown>;
+  /** Add this emoji to a message, or take it back. Absent = the reactions are read. */
+  onReact?: (message: Message, emoji: string) => void;
+  /** The characters the reaction button offers. The short list, unless the application has its own. */
+  emoji?: readonly string[];
+  /** Start an answer. The application keeps the quote and passes it to `MessageComposer` as `replying`. */
+  onReply?: (message: Message) => void;
+  /** More actions on a message, beside reply. */
+  actions?: (message: Message) => ReactNode;
 };
 
 /* The most urgent tone first: the alerts' count takes the tone of the first. */
@@ -223,80 +244,182 @@ const ALERT_ICON: Record<NonNullable<ActivityAlert["tone"]>, LucideIcon> = {
   good: CheckCircle2,
 };
 
-/* ONE icon for every event: the bolt, which is what happened — something ran. One per
-   tone turned the history into a sample book; what has to stand out is a failure, and
-   that is said by the row's tint. */
-const EVENT_ICON: LucideIcon = Zap;
+/* The disc takes the tone, and the icon says which kind of fact it is. A bolt on every
+   row made a payment, an edit and a failure the same picture; the tint of the row was
+   the only signal, and it was easy to miss beside a message. */
+const EVENT_NODE: Record<Tone, string> = {
+  neutral: "bg-ink/8 text-muted",
+  info: "bg-info/15 text-info",
+  good: "bg-good/15 text-good",
+  warn: "bg-warn/18 text-warn",
+  bad: "bg-bad/12 text-bad",
+  accent: "bg-accent/30 text-ink",
+};
 
-const NODE_SKIN = {
-  ok: "bg-ink/8 text-muted",
-  failed: "bg-bad/12 text-bad",
-} as const;
+function eventTone(event: ActivityEvent): Tone {
+  if (event.tone === "bad" || event.error !== undefined) return "bad";
+  return event.tone ?? "neutral";
+}
+
+function eventIcon(event: ActivityEvent): LucideIcon {
+  if (event.icon !== undefined) return event.icon;
+  if (event.changes !== undefined && event.changes.length > 0) return PencilLine;
+  const tone = eventTone(event);
+  if (tone === "bad") return OctagonAlert;
+  if (tone === "good") return CheckCircle2;
+  if (tone === "warn") return TriangleAlert;
+  if (tone === "info") return Info;
+  if (event.moved !== undefined) return ArrowRightLeft;
+  return CircleDot;
+}
 
 function at(when: Date | string | number): number {
   return when instanceof Date ? when.getTime() : new Date(when).getTime();
 }
 
-/* The stream's two kinds of entry share one GEOMETRY: a 1.5rem disc (the face, or the
-   event's node) on the left, the text beside it, the meta line under it. Two geometries
-   in one list read as two lists glued together. */
+/* One column, three grounds. Pushing a reply to the other side, or painting a bar down
+   one edge, read as a stripe — and in a 22rem column the bubble threw away the width
+   the sentence needs.
+ *
+ *   somebody else  their face, their name, the words at the column's width
+ *   the viewer     the same row, on the viewer's ground
+ *   a note         the same row, warm, with the lock — a remark that does not leave
+ */
 
-function MessageEntry({
+function MessageBody({ message }: { message: Message }) {
+  if (message.body === "" || (message.format === "html" && isRichTextEmpty(message.body)))
+    return null;
+  if (message.format === "html") {
+    return (
+      <div className="min-w-0 text-body text-ink">
+        <RichTextValue value={message.body} />
+      </div>
+    );
+  }
+  return <p className="text-body whitespace-pre-line text-ink">{message.body}</p>;
+}
+
+/** An image someone sent, large enough to recognise, opening where the card does. */
+function Picture({
+  file,
+  onOpen,
+}: {
+  file: AttachmentFile;
+  onOpen: ((file: AttachmentFile) => void) | undefined;
+}) {
+  const src = file.thumbnail ?? file.url;
+  if (src === undefined || attachmentKind(file.name, file.type) !== "image") return null;
+  const shot = (
+    <img src={src} alt="" loading="lazy" className="max-h-48 w-full object-cover" />
+  );
+  if (onOpen === undefined) {
+    return <span className="block overflow-hidden rounded-control">{shot}</span>;
+  }
+  return (
+    <button
+      type="button"
+      onClick={() => onOpen(file)}
+      aria-label={file.name}
+      className="block w-full cursor-pointer overflow-hidden rounded-control focus-visible:outline-2 focus-visible:outline-primary"
+    >
+      {shot}
+    </button>
+  );
+}
+
+function MessageFiles({
   message,
   onOpenFile,
   onDownloadFile,
 }: {
   message: Message;
 } & Pick<ActivityProps, "onOpenFile" | "onDownloadFile">) {
-  const copy = useUiCopy();
-  const internal = message.internal === true;
+  if (message.files === undefined) return null;
+  const open =
+    onOpenFile === undefined
+      ? undefined
+      : (file: AttachmentFile) => onOpenFile(file, message);
   return (
-    <li className="flex min-w-0 gap-2.5 px-2 py-2">
-      <Avatar name={message.author} size="md" />
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-          <span className="truncate text-meta font-medium text-ink">{message.author}</span>
+    <>
+      {message.files.map((file) => (
+        <Picture key={file.id} file={file} onOpen={open} />
+      ))}
+      <FileList
+        files={message.files}
+        onOpen={open}
+        onDownload={
+          onDownloadFile === undefined
+            ? undefined
+            : (file: AttachmentFile) => onDownloadFile(file, message)
+        }
+      />
+    </>
+  );
+}
+
+function MessageEntry({
+  message,
+  onOpenFile,
+  onDownloadFile,
+  onReact,
+  emoji,
+  onReply,
+  actions,
+}: {
+  message: Message;
+} & Pick<
+  ActivityProps,
+  "onOpenFile" | "onDownloadFile" | "onReact" | "emoji" | "onReply" | "actions"
+>) {
+  const copy = useUiCopy();
+  const files = (
+    <MessageFiles message={message} onOpenFile={onOpenFile} onDownloadFile={onDownloadFile} />
+  );
+
+  const mine = message.mine === true;
+  const note = message.internal === true;
+  return (
+    <li
+      data-message={note ? "note" : mine ? "mine" : "other"}
+      className={cn(
+        "my-2 flex min-w-0 items-start gap-3 rounded-box px-3 py-3",
+        note ? "bg-warn/10" : mine && "bg-primary/12",
+      )}
+    >
+      {note ? (
+        <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-pill bg-warn/15 text-warn">
+          <Lock className="size-3.5" aria-hidden />
+        </span>
+      ) : (
+        <Avatar name={message.author} size="sm" decorative />
+      )}
+      <div className="flex min-w-0 flex-1 flex-col gap-3">
+        <header className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+          <span className="truncate text-meta font-semibold text-ink">{message.author}</span>
           <span className="text-micro text-muted">
             <DateValue when={message.at} format="relative" />
           </span>
-          {internal ? (
-            <span
-              className="inline-flex items-center gap-1 text-micro text-muted"
-              title={copy.activity.internalNote}
-            >
-              <Lock className="size-3" aria-hidden />
-              {copy.activity.internal}
-            </span>
-          ) : null}
-        </div>
-        {/* A message is somebody speaking, so it sits in a bubble on the ground; an
-            internal note is the same bubble with a warm edge — the mark that it does not
-            leave the building, and the lock says it in words too. */}
-        {message.body === "" ? null : (
-          <p
-            className={cn(
-              "max-w-(--container-prose) rounded-box px-2.5 py-1.5 text-body whitespace-pre-line text-ink",
-              internal ? "border border-warn/35 bg-warn/6" : "bg-ground",
-            )}
-          >
-            {message.body}
-          </p>
-        )}
-        {message.files === undefined ? null : (
-          <FileList
-            files={message.files}
-            onOpen={
-              onOpenFile === undefined
-                ? undefined
-                : (file: AttachmentFile) => onOpenFile(file, message)
-            }
-            onDownload={
-              onDownloadFile === undefined
-                ? undefined
-                : (file: AttachmentFile) => onDownloadFile(file, message)
-            }
-          />
-        )}
+        </header>
+        {note ? (
+          <p className="text-micro font-medium text-warn">{copy.activity.internalNote}</p>
+        ) : null}
+        {message.reply === undefined ? null : <MessageQuote reply={message.reply} />}
+        <MessageBody message={message} />
+        {files}
+        <MessageReactions
+          reactions={message.reactions}
+          emoji={emoji}
+          onReact={onReact === undefined ? undefined : (one) => onReact(message, one)}
+        >
+          {onReply === undefined ? null : (
+            <IconButton
+              icon={Reply}
+              label={copy.chat.reply}
+              onClick={() => onReply(message)}
+            />
+          )}
+          {actions?.(message)}
+        </MessageReactions>
       </div>
     </li>
   );
@@ -379,7 +502,7 @@ function Changes({ changes }: { changes: readonly ActivityChange[] }) {
         {shown.map((change, at) => (
           <div
             key={`${change.field}\u0000${String(at)}`}
-            className="flex min-w-0 flex-col gap-0.5 py-1.5 first:pt-0 last:pb-0"
+            className="flex min-w-0 flex-col gap-1 py-2 first:pt-0 last:pb-0"
           >
             <dt className="truncate text-micro text-muted">{change.field}</dt>
             <dd className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-meta">
@@ -450,10 +573,10 @@ function ErrorLine({ error }: { error: string }) {
  */
 function EventEntry({ event }: { event: ActivityEvent }) {
   const copy = useUiCopy();
-  const failed = event.tone === "bad" || event.error !== undefined;
-  const skin = failed ? "failed" : "ok";
+  const tone = eventTone(event);
+  const failed = tone === "bad";
   const edited = event.changes !== undefined && event.changes.length > 0;
-  const Icon = event.icon ?? (edited ? PencilLine : EVENT_ICON);
+  const Icon = eventIcon(event);
   const [open, setOpen] = useState(false);
   const more =
     event.moved !== undefined || event.detail !== undefined || event.error !== undefined;
@@ -461,11 +584,11 @@ function EventEntry({ event }: { event: ActivityEvent }) {
   const row = (
     <>
       <span
-        className={`relative z-10 flex size-6 shrink-0 items-center justify-center rounded-pill ring-2 ring-surface ${NODE_SKIN[skin]}`}
+        className={`relative z-10 flex size-6 shrink-0 items-center justify-center rounded-pill ring-2 ring-surface ${EVENT_NODE[tone]}`}
       >
         <Icon className="size-3" strokeWidth={2.5} aria-hidden />
       </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+      <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="line-clamp-2 text-meta text-ink">{event.label}</span>
         <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 text-micro text-muted">
           {/* WHO is the first thing an audit asks: in ink, not in the muted of the date. */}
@@ -568,12 +691,12 @@ function NoteLine({ entry }: { entry: NoteEntry }) {
             ? undefined
             : fillCopy(copy.activity.goTo, { owner: entry.owner })
         }
-        className="flex w-full min-w-0 cursor-pointer items-start gap-2 rounded-control px-2 py-1.5 text-left transition-colors duration-(--duration-instant) hover:bg-ink/4 focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-primary"
+        className="flex w-full min-w-0 cursor-pointer items-start gap-2.5 rounded-control px-2.5 py-2 text-left transition-colors duration-(--duration-instant) hover:bg-ink/4 focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-primary"
       >
         <span className={`mt-0.5 shrink-0 ${TONE_TEXT[tone]}`}>
           <Icon className="size-(--size-icon-sm)" strokeWidth={2.25} aria-hidden />
         </span>
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="text-meta text-ink">{entry.note.label}</span>
           {entry.owner === "" ? null : (
             <span className="flex min-w-0 items-center gap-1 text-micro text-muted">
@@ -594,6 +717,82 @@ const TONE_TEXT: Record<NonNullable<ActivityAlert["tone"]>, string> = {
   good: "text-good",
 };
 
+/* The same track as the composer's channels: the chosen filter lifts, and each one carries
+   its icon beside the word. A single nowrap bar clipped «Notas» off the 22rem column. */
+const FILTER_CHIP =
+  "inline-flex min-h-(--size-control-sm) min-w-0 cursor-pointer items-center gap-1.5 rounded-control px-2.5 text-meta transition-colors duration-(--duration-instant) focus-visible:outline-2 focus-visible:outline-primary";
+
+function StreamFilters({
+  filter,
+  onFilter,
+  counts,
+  hasMessages,
+  hasEvents,
+}: {
+  filter: StreamFilter;
+  onFilter: (next: StreamFilter) => void;
+  counts: { conversation: number; notes: number; events: number };
+  hasMessages: boolean;
+  hasEvents: boolean;
+}) {
+  const copy = useUiCopy();
+  const options: { value: StreamFilter; label: string; icon: LucideIcon }[] = [
+    { value: "all", label: copy.activity.filterAll, icon: LayoutList },
+    ...(hasMessages
+      ? [
+          {
+            value: "conversation" as const,
+            label: `${copy.activity.filterConversation} · ${counts.conversation}`,
+            icon: MessageSquare,
+          },
+          {
+            value: "notes" as const,
+            label: `${copy.activity.filterNotes} · ${counts.notes}`,
+            icon: Lock,
+          },
+        ]
+      : []),
+    ...(hasEvents
+      ? [
+          {
+            value: "events" as const,
+            label: `${copy.activity.filterEvents} · ${counts.events}`,
+            icon: History,
+          },
+        ]
+      : []),
+  ];
+  return (
+    <div
+      role="group"
+      aria-label={copy.activity.filters}
+      className="flex flex-wrap gap-1.5 rounded-control bg-ink/6 p-1.5"
+    >
+      {options.map((option) => {
+        const selected = filter === option.value;
+        const Icon = option.icon;
+        return (
+          <button
+            key={option.value}
+            type="button"
+            aria-pressed={selected}
+            onClick={() => onFilter(option.value)}
+            className={cn(
+              FILTER_CHIP,
+              selected
+                ? "bg-surface font-semibold text-ink shadow-raised"
+                : "text-muted hover:bg-surface hover:text-ink",
+            )}
+          >
+            <Icon className="size-3.5 shrink-0" aria-hidden />
+            {option.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export function Activity({
   messages,
   events,
@@ -606,6 +805,10 @@ export function Activity({
   layout = "auto",
   onOpenFile,
   onDownloadFile,
+  onReact,
+  emoji,
+  onReply,
+  actions,
 }: ActivityProps) {
   const copy = useUiCopy();
   const label = ownLabel ?? copy.activity.title;
@@ -754,7 +957,7 @@ export function Activity({
         auto && joined && "@beside/page:rounded-l-none @beside/page:border-l-0",
       )}
     >
-      <header className="flex min-w-0 items-center gap-2 border-b border-line py-1.5 pr-1.5 pl-3">
+      <header className="flex min-w-0 items-center gap-2 border-b border-line py-2.5 pr-2 pl-3">
         <ActivityIcon className="size-(--size-icon-md) shrink-0 text-muted" aria-hidden />
         <h2 id={titleId} className="min-w-0 truncate text-meta font-semibold text-ink">
           {label}
@@ -790,7 +993,7 @@ export function Activity({
           tabIndex={-1}
           aria-label={copy.activity.alerts}
           data-activity-alerts=""
-          className="flex min-w-0 scroll-mt-(--size-appbar) flex-col gap-2 border-b border-line px-3 py-3 outline-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+          className="flex min-w-0 scroll-mt-(--size-appbar) flex-col gap-3 border-b border-line px-3 py-4 outline-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
         >
           <h3 className="flex items-center gap-2 px-1 text-micro font-medium text-muted">
             {copy.activity.alerts}
@@ -842,7 +1045,7 @@ export function Activity({
       {/* WHAT HAPPENED — always in sight: it is what everybody comes to read. */}
       <section
         aria-label={copy.activity.viewTimeline}
-        className="flex min-w-0 flex-col gap-3 px-3 py-3"
+        className="flex min-w-0 flex-col gap-4 px-3 py-4"
       >
         <h3 className="px-1 text-micro font-medium text-muted">
           {copy.activity.viewTimeline}
@@ -850,34 +1053,12 @@ export function Activity({
         {/* Writing heads the history: it is the thing you came to do; reading is next. */}
         {composer}
         {stream.length === 0 ? null : (
-          <SegmentedControl
-            size="sm"
-            aria-label={copy.activity.filters}
-            value={filter}
-            onChange={(next) => setFilter(next as StreamFilter)}
-            options={[
-              { value: "all", label: copy.activity.filterAll },
-              ...(messages === undefined
-                ? []
-                : [
-                    {
-                      value: "conversation",
-                      label: `${copy.activity.filterConversation} · ${counts.conversation}`,
-                    },
-                    {
-                      value: "notes",
-                      label: `${copy.activity.filterNotes} · ${counts.notes}`,
-                    },
-                  ]),
-              ...(events === undefined
-                ? []
-                : [
-                    {
-                      value: "events",
-                      label: `${copy.activity.filterEvents} · ${counts.events}`,
-                    },
-                  ]),
-            ]}
+          <StreamFilters
+            filter={filter}
+            onFilter={setFilter}
+            counts={counts}
+            hasMessages={messages !== undefined}
+            hasEvents={events !== undefined}
           />
         )}
         {stream.length === 0 ? (
@@ -903,7 +1084,7 @@ export function Activity({
                          is found by scanning, not by reading every date. */
                       <li
                         aria-hidden
-                        className="flex items-center gap-2 px-1 pt-2 pb-1 text-micro font-medium text-muted first:pt-0"
+                        className="flex items-center gap-2 px-1 pt-3 pb-2 text-micro font-medium text-muted first:pt-0"
                       >
                         <span className="first-letter:uppercase">
                           {dayLabel(day, copy.locale, {
@@ -919,6 +1100,10 @@ export function Activity({
                         message={entry.message}
                         onOpenFile={onOpenFile}
                         onDownloadFile={onDownloadFile}
+                        onReact={onReact}
+                        emoji={emoji}
+                        onReply={onReply}
+                        actions={actions}
                       />
                     ) : (
                       <EventEntry event={entry.event} />

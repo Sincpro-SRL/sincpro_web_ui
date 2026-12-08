@@ -234,6 +234,7 @@ export const CRM_MESSAGES: Message[] = [
     id: "c2",
     author: "Andrés Gutiérrez",
     at: "2026-10-27T09:40:00Z",
+    mine: true,
     body: "Buenos días, Lic. Sí: dos jornadas de capacitación por sucursal y un mes de acompañamiento. Le envío la propuesta actualizada hoy.",
   },
   {

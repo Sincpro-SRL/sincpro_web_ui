@@ -1,22 +1,26 @@
 import {
   ChatComposer,
   type ChatMessage,
+  type ChatReply,
   ChatThread,
   type Conversation,
   ConversationList,
+  replyTo,
   ToastProvider,
+  toggleReaction,
 } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, userEvent, within } from "storybook/test";
 
 /**
- * Context: **una conversación**, como la de WhatsApp o Telegram dentro de un CRM: a la izquierda
- * la lista de conversaciones con lo último que se dijo y lo que no se leyó; a la derecha el
- * hilo, que abre en el último mensaje, sigue el final mientras una lo mira y no la arrastra
- * cuando se está leyendo más arriba; abajo, el compositor: Enter envía, Shift+Enter cambia de
- * renglón. Los mensajes propios van de un lado y los ajenos del otro, con el nombre del autor
- * cuando empieza una serie.
+ * Context: **una conversación.** A la izquierda la lista, con lo último que se dijo y lo que
+ * no se leyó; a la derecha el hilo. Quien escribe (el lado activo) queda a la derecha; los
+ * demás, a la izquierda. `side` fuerza el borde cuando no coincide con `mine`. Una serie del
+ * mismo autor, en el mismo lado, comparte cara y nombre. El hilo abre
+ * en el último mensaje, sigue el final mientras se lo mira y no arrastra la lectura. Abajo, el
+ * compositor: Enter envía, Shift+Enter cambia de renglón, y el emoji se escribe en la caja.
+ * Un mensaje puede venir con formato, con una cita y con reacciones.
  */
 const meta = {
   title: "3 · Componentes/Actividad/Chat · conversación y compositor",
@@ -26,7 +30,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "Lista de conversaciones (teclado con flechas, no leídos en palabras), hilo por días con el último mensaje a la vista y botón «Ir al último», y compositor con Enter para enviar. El hilo no arrastra la lectura si la persona está más arriba.",
+          "Lista de conversaciones (teclado con flechas, no leídos en palabras). El lado activo —quien está chateando— se alinea a la derecha; el resto, a la izquierda. Días, formato, citas y reacciones. El último mensaje a la vista y botón «Ir al último». Enter envía; el emoji se escribe en la caja. El hilo no arrastra la lectura si la persona está más arriba.",
       },
     },
   },
@@ -98,13 +102,27 @@ const HILO: ChatMessage[] = [
     author: "Ana Ruiz",
     body: "¿Me confirman la entrega del jueves?",
     at: hoy(15, 32),
+    reactions: [
+      { emoji: "👍", count: 2, mine: true },
+      { emoji: "🔥", count: 1 },
+    ],
+  },
+  {
+    id: "6",
+    author: "Andrés",
+    mine: true,
+    format: "html",
+    at: hoy(15, 36),
+    body: "<p>Quedan <strong>dos entregas</strong> el jueves:</p><ul><li>La mañana, en oficina</li><li>La tarde, en almacén</li></ul>",
+    reply: { author: "Ana Ruiz", excerpt: "¿Me confirman la entrega del jueves?" },
   },
 ];
 
 /** El estado real de la conversación: el hilo, la lista y el compositor se hablan. */
-function Conversacion({ inicial }: { inicial: ChatMessage[] }) {
+function Conversacion({ inicial, rich = false }: { inicial: ChatMessage[]; rich?: boolean }) {
   const [mensajes, setMensajes] = useState(inicial);
   const [abierta, setAbierta] = useState("ana");
+  const [respondiendo, setRespondiendo] = useState<ChatReply | undefined>(undefined);
   return (
     <div className="grid h-full grid-cols-1 grid-rows-[auto_minmax(0,1fr)] overflow-hidden rounded-control border border-line bg-ground sm:grid-cols-[minmax(0,16rem)_minmax(0,1fr)] sm:grid-rows-1">
       {/* On a phone the conversations go above the thread, short; side by side from `sm`. */}
@@ -121,9 +139,22 @@ function Conversacion({ inicial }: { inicial: ChatMessage[] }) {
           messages={mensajes}
           now={AHORA}
           label={CONVERSACIONES.find((c) => c.id === abierta)?.title}
+          onReact={(message, emoji) =>
+            setMensajes((prev) =>
+              prev.map((item) =>
+                item.id === message.id
+                  ? { ...item, reactions: toggleReaction(item.reactions, emoji) }
+                  : item,
+              ),
+            )
+          }
+          onReply={(message) => setRespondiendo(replyTo(message))}
         />
         <ChatComposer
-          onSend={(texto) =>
+          rich={rich}
+          replying={respondiendo}
+          onCancelReply={() => setRespondiendo(undefined)}
+          onSend={(texto) => {
             setMensajes((prev) => [
               ...prev,
               {
@@ -132,9 +163,12 @@ function Conversacion({ inicial }: { inicial: ChatMessage[] }) {
                 body: texto,
                 at: new Date(),
                 mine: true,
+                format: rich ? "html" : "plain",
+                reply: respondiendo,
               },
-            ])
-          }
+            ]);
+            setRespondiendo(undefined);
+          }}
         />
       </section>
     </div>
@@ -147,11 +181,37 @@ export const Conversación: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const caja = canvas.getByRole("textbox", { name: "Mensaje" });
+    await expect(await canvas.findByText("dos entregas")).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "👍, 2" }));
+    await expect(canvas.getByRole("button", { name: "👍, 1" })).toBeVisible();
     await userEvent.type(caja, "Llegó el detalle, gracias{Enter}");
     await expect(await canvas.findByText("Llegó el detalle, gracias")).toBeVisible();
     await expect(caja).toHaveValue("");
     await userEvent.type(caja, "Línea uno{Shift>}{Enter}{/Shift}Línea dos");
     await expect(caja).toHaveValue("Línea uno\nLínea dos");
+    await userEvent.click(canvas.getByRole("button", { name: "Emoji" }));
+    const page = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await page.findByRole("button", { name: "👍" }));
+    await expect(caja).toHaveValue("Línea uno\nLínea dos 👍");
+    /* The play is what Storybook shows when the story opens. Leave the box empty and the
+       reaction as it was written, so the thread is the example and not the test's leftovers. */
+    await userEvent.clear(caja);
+    await userEvent.click(canvas.getByRole("button", { name: "👍, 1" }));
+    await expect(caja).toHaveValue("");
+    await expect(canvas.getByRole("button", { name: "👍, 2" })).toBeVisible();
+  },
+};
+
+/** El mismo hilo, con el editor: negrita, listas y un enlace. Enter sigue enviando. */
+export const ConFormato: Story = {
+  args: { messages: HILO },
+  render: () => <Conversacion inicial={HILO} rich />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      await canvas.findByRole("button", { name: "Negrita" }, { timeout: 10000 }),
+    ).toBeVisible();
+    await expect(canvas.getByText("dos entregas")).toBeVisible();
   },
 };
 
@@ -167,7 +227,7 @@ export const LeyendoHaciaArriba: Story = {
     const mensajes: ChatMessage[] = Array.from({ length: 30 }, (_, i) => ({
       id: `m${i}`,
       author: i % 3 === 0 ? "Ana Ruiz" : "Andrés",
-      body: `Mensaje ${i + 1}: ${i % 4 === 0 ? "un texto un poco más largo para ver cómo se parte el renglón y se mantiene dentro del globo" : "corto"}`,
+      body: `Mensaje ${i + 1}: ${i % 4 === 0 ? "un texto un poco más largo para ver cómo se parte el renglón y se mantiene en la columna" : "corto"}`,
       at: new Date(2026, 10, i < 12 ? 3 : 4, 9 + (i % 9), i),
       mine: i % 3 !== 0,
     }));

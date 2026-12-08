@@ -65,7 +65,7 @@ export function ConversationList({
         const [first] = keys;
         if (first !== undefined) onSelect(String(first as Key));
       }}
-      className="flex min-h-0 flex-col gap-1 overflow-y-auto p-2 outline-none"
+      className="flex min-h-0 flex-col gap-1.5 overflow-y-auto p-2.5 outline-none"
     >
       {conversations.map((conversation) => (
         <ListBoxItem
@@ -90,7 +90,7 @@ export function ConversationList({
               </span>
             )}
           </div>
-          <div className="mt-0.5 flex min-w-0 items-center gap-2">
+          <div className="mt-1.5 flex min-w-0 items-center gap-2">
             <span className="min-w-0 flex-1 truncate text-meta text-muted">
               {conversation.preview ?? ""}
             </span>

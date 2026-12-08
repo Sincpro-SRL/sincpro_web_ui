@@ -1,12 +1,12 @@
 import { FilePreview, type PreviewFile, ToastProvider } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, waitFor, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 
 /**
  * Context: **la vista previa del archivo**, el paso que sigue a `Attachments`: la lista dice
  * dónde abrir, y la aplicación monta esto —en un peek, al costado o en un modal del
  * espacio de trabajo— para ver el archivo sin salir del registro. El renderizador lo elige el
- * tipo: imagen, PDF (pdf.js, cargado recién cuando se abre), markdown, texto, y para lo demás
+ * tipo: imagen, PDF (pdf.js, con zoom, recién cuando se abre), markdown, texto, y para lo demás
  * no se finge una vista: se dice y queda la descarga.
  */
 const meta = {
@@ -17,7 +17,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "El archivo dibujado según su tipo: imagen con tamaño ajustado o real, PDF paginado, markdown y texto (hasta 1 MB), y para el resto, la descarga. La descarga está siempre: es un enlace real.",
+          "El archivo dibujado según su tipo: imagen con tamaño ajustado o real, PDF con páginas, zoom, ajuste y giro, markdown y texto (hasta 1 MB), y para el resto, la descarga. La descarga está siempre: es un enlace real.",
       },
     },
   },
@@ -25,7 +25,7 @@ const meta = {
   decorators: [
     (Story) => (
       <ToastProvider>
-        <div className="mx-auto flex h-[32rem] max-w-3xl flex-col">
+        <div className="mx-auto flex h-[calc(100dvh-4rem)] max-h-[52rem] min-h-[32rem] w-full max-w-3xl flex-col">
           <Story />
         </div>
       </ToastProvider>
@@ -65,6 +65,8 @@ export const Imagen: Story = {
   },
 };
 
+/** **Un PDF**: páginas, zoom, ajuste al pane, tamaño real y un cuarto de giro. El texto se puede
+ *  seleccionar; «Abrir» lo deja en el visor del navegador. */
 export const PDFPaginado: Story = {
   args: {
     file: archivo({
@@ -84,6 +86,29 @@ export const PDFPaginado: Story = {
     await waitFor(() => expect(canvasElement.querySelector("canvas")).not.toBeNull(), {
       timeout: 10000,
     });
+    await waitFor(() => expect(canvasElement.querySelector(".textLayer")).not.toBeNull(), {
+      timeout: 10000,
+    });
+    await expect(canvas.getByRole("button", { name: "Ajustar al ancho" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    const before = canvas.getByText(/^\d+%$/).textContent;
+    await userEvent.click(canvas.getByRole("button", { name: "Acercar" }));
+    await waitFor(() => expect(canvas.getByText(/^\d+%$/).textContent).not.toBe(before));
+    await userEvent.click(canvas.getByRole("button", { name: "Tamaño real" }));
+    await expect(canvas.getByText("100%")).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Girar" })).toBeVisible();
+    await expect(canvas.getByRole("link", { name: "Abrir" })).toHaveAttribute(
+      "target",
+      "_blank",
+    );
+    /* Leave the story as it opens: fitted to the pane, not at the size the clicks just tried. */
+    await userEvent.click(canvas.getByRole("button", { name: "Ajustar al ancho" }));
+    await expect(canvas.getByRole("button", { name: "Ajustar al ancho" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
   },
 };
 

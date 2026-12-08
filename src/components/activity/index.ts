@@ -13,6 +13,8 @@ export {
   type ActivityState,
 } from "@sincpro/web-ui/components/activity/ActivityBadge";
 export {
+  channelOf,
+  type MessageChannel,
   type MessageKind,
   writeANote,
 } from "@sincpro/web-ui/components/activity/messageKind";

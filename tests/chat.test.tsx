@@ -1,11 +1,17 @@
 import assert from "node:assert/strict";
 
 import {
+  appendEmoji,
   ChatComposer,
   type ChatMessage,
+  ChatThread,
   dayLabel,
   groupByDay,
+  messageSide,
+  replyExcerpt,
+  replyTo,
   startsRun,
+  toggleReaction,
 } from "@sincpro/web-ui";
 import { renderToStaticMarkup } from "react-dom/server";
 import { test } from "vitest";
@@ -58,10 +64,125 @@ test("a message draws its author's name only where a run of one author starts", 
   );
 });
 
+test("a run breaks when the same person writes again after the pause", () => {
+  const run = [
+    msg("1", "Ana", new Date(2026, 10, 4, 9, 0)),
+    msg("2", "Ana", new Date(2026, 10, 4, 9, 7)),
+    msg("3", "Ana", new Date(2026, 10, 4, 9, 15)),
+  ];
+  assert.deepEqual(
+    run.map((_, i) => startsRun(run, i)),
+    [true, false, true],
+  );
+});
+
+test("a reaction is added, taken back, and dropped when nobody keeps it", () => {
+  const added = toggleReaction(undefined, "👍");
+  assert.deepEqual(added, [{ emoji: "👍", count: 1, mine: true }]);
+  const both = toggleReaction(added, "🔥");
+  assert.equal(both.length, 2);
+  const back = toggleReaction(added, "👍");
+  assert.deepEqual(back, []);
+});
+
+test("an emoji joins the words with a space, and not after one that is already there", () => {
+  assert.equal(appendEmoji("", "👍"), "👍");
+  assert.equal(appendEmoji("hola", "👍"), "hola 👍");
+  assert.equal(appendEmoji("hola ", "👍"), "hola 👍");
+  assert.equal(appendEmoji("hola\n", "👍"), "hola\n👍");
+});
+
 test("the composer draws the send button disabled while the text is empty", () => {
   const html = renderToStaticMarkup(<ChatComposer onSend={() => undefined} />);
   /* The default copy is English; the application installs Spanish with installCopy. */
   assert.match(html, />Send</);
   assert.match(html, /aria-label="Message"/);
+  assert.match(html, /aria-label="Emoji"/);
   assert.match(html, /disabled/);
+});
+
+test("a rich message is words on the server, with its quote and its reaction", () => {
+  const html = renderToStaticMarkup(
+    <ChatThread
+      now={new Date(2026, 10, 4, 15, 40)}
+      messages={[
+        {
+          id: "h",
+          author: "Ana",
+          at: new Date(2026, 10, 4, 15, 36),
+          format: "html",
+          body: "<p>Quedan <strong>dos entregas</strong></p><script>alert(1)</script>",
+          reply: { author: "Luis", excerpt: "¿cuándo?" },
+          reactions: [{ emoji: "👍", count: 2, mine: true }],
+        },
+      ]}
+    />,
+  );
+  assert.match(html, /dos entregas/);
+  assert.doesNotMatch(html, /<script/);
+  assert.doesNotMatch(html, /<strong/);
+  assert.match(html, /In reply to Luis: ¿cuándo\?/);
+  assert.match(html, /👍, 2/);
+  assert.match(html, /data-side="incoming"/);
+  assert.doesNotMatch(html, /data-side="active"/);
+  assert.doesNotMatch(html, /aria-label="Reply"/);
+});
+
+test("the person chatting sits on the active side, and side can place a message on either edge", () => {
+  assert.equal(messageSide({}), "incoming");
+  assert.equal(messageSide({ mine: true }), "active");
+  assert.equal(messageSide({ mine: true, side: "incoming" }), "incoming");
+  assert.equal(messageSide({ side: "active" }), "active");
+
+  const samePerson = [
+    msg("1", "Ana", new Date(2026, 10, 4, 9, 0), true),
+    { ...msg("2", "Ana", new Date(2026, 10, 4, 9, 1), true), side: "incoming" as const },
+  ];
+  assert.deepEqual(
+    samePerson.map((_, i) => startsRun(samePerson, i)),
+    [true, true],
+  );
+
+  const html = renderToStaticMarkup(
+    <ChatThread
+      now={new Date(2026, 10, 4, 15, 40)}
+      messages={[
+        msg("in", "Ana", new Date(2026, 10, 4, 15, 0)),
+        msg("out", "Andrés", new Date(2026, 10, 4, 15, 1), true),
+        { ...msg("forced", "Ana", new Date(2026, 10, 4, 15, 2)), side: "active" },
+      ]}
+    />,
+  );
+  assert.equal(html.match(/data-side="incoming"/g)?.length, 1);
+  assert.equal(html.match(/data-side="active"/g)?.length, 2);
+  assert.match(html, /justify-end/);
+});
+
+test("a reply keeps a short plain excerpt, and the thread offers the button when it can start one", () => {
+  assert.equal(replyExcerpt("  hola   mundo  "), "hola mundo");
+  assert.equal(replyExcerpt("<p>Hola <strong>Ana</strong></p>", "html"), "Hola Ana");
+  assert.equal(replyExcerpt("abcdef", "plain", 4), "abc…");
+  assert.deepEqual(replyTo({ author: "Ana", body: "<p>mañana</p>", format: "html" }), {
+    author: "Ana",
+    excerpt: "mañana",
+  });
+
+  const html = renderToStaticMarkup(
+    <ChatThread
+      now={new Date(2026, 10, 4, 15, 40)}
+      onReply={() => undefined}
+      messages={[msg("1", "Ana", new Date(2026, 10, 4, 15, 0))]}
+    />,
+  );
+  assert.match(html, /aria-label="Reply"/);
+
+  const composer = renderToStaticMarkup(
+    <ChatComposer
+      onSend={() => undefined}
+      replying={{ author: "Ana", excerpt: "mañana" }}
+      onCancelReply={() => undefined}
+    />,
+  );
+  assert.match(composer, /In reply to Ana: mañana/);
+  assert.match(composer, /Cancel the reply/);
 });

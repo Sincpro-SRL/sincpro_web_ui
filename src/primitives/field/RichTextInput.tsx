@@ -34,7 +34,9 @@ const RichTextEditor = lazy(() =>
  *
  * `toolbar` picks how much to offer: `full` (headings, quote, table, undo), `basic` (bold,
  * italic, lists, link — a comment), `none` (only the keyboard shortcuts). `mentions` turns on
- * «@»: the application answers who matches what was typed.
+ * «@»: the application answers who matches what was typed. `onEnter` makes Enter send — a
+ * chat — and Shift+Enter keeps the new paragraph. `insert` drops a character at the caret
+ * (an emoji chosen outside the editor) and `onInserted` lets the caller clear it.
  *
  * An article needs more, and asks for it: `images` adds pictures — the toolbar's button, a
  * paste, a drop — each handed to the application's `upload`, which stores it and answers its
@@ -55,6 +57,9 @@ export function RichTextInput({
   mentions,
   images,
   embeds,
+  onEnter,
+  insert,
+  onInserted,
   "aria-label": ariaLabel,
 }: ControlProps & {
   /** HTML. `""` is empty. */
@@ -68,6 +73,11 @@ export function RichTextInput({
   images?: RichTextImages;
   /** The video hosts whose players may be added by address, e.g. `["youtube", "vimeo"]`. */
   embeds?: readonly EmbedProvider[];
+  /** Enter sends. Shift+Enter stays a new paragraph. Absent = Enter is a new paragraph. */
+  onEnter?: () => void;
+  /** Inserted at the caret. Clear it from `onInserted`, or the same character will not insert again. */
+  insert?: string;
+  onInserted?: () => void;
 }) {
   const { id, labelledBy, describedBy, invalid } = useFieldIds({
     id: ownId,
@@ -100,6 +110,9 @@ export function RichTextInput({
         mentions={mentions}
         images={images}
         embeds={embeds}
+        onEnter={onEnter}
+        insert={insert}
+        onInserted={onInserted}
       />
     </Suspense>
   );

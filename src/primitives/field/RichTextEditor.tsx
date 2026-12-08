@@ -87,6 +87,13 @@ export type RichTextEditorProps = {
     ((query: string) => readonly MentionItem[] | Promise<readonly MentionItem[]>) | undefined;
   images?: RichTextImages | undefined;
   embeds?: readonly EmbedProvider[] | undefined;
+  /** Enter sends. Shift+Enter stays a new paragraph. Absent = Enter is a new paragraph,
+   *  which is what a form field wants. */
+  onEnter?: (() => void) | undefined;
+  /** Inserted at the caret, then reported so the caller can clear it. An emoji from outside
+   *  the editor: the editor does not watch the value for a character that was already there. */
+  insert?: string | undefined;
+  onInserted?: (() => void) | undefined;
 };
 
 const PROVIDER_NAME: Record<EmbedProvider, string> = { youtube: "YouTube", vimeo: "Vimeo" };
@@ -490,12 +497,21 @@ export function RichTextEditor({
   mentions,
   images,
   embeds,
+  onEnter,
+  insert,
+  onInserted,
 }: RichTextEditorProps) {
   const copy = useUiCopy().richText;
   const changed = useRef(onChange);
   changed.current = onChange;
   const searching = useRef(mentions);
   searching.current = mentions;
+  /* `useEditor` keeps `editorProps` from the first render, so Enter and the insert callback
+     are read through refs — the same way `onChange` already is. */
+  const enterRef = useRef(onEnter);
+  enterRef.current = onEnter;
+  const insertedRef = useRef(onInserted);
+  insertedRef.current = onInserted;
 
   /* Pictures on their way to the application: how many, and the last failure. */
   const [uploading, setUploading] = useState(0);
@@ -586,6 +602,16 @@ export function RichTextEditor({
           ]),
     ],
     editorProps: {
+      handleKeyDown: (_view, event) => {
+        /* A mention list that is open owns Enter: it picks the person, it does not send. */
+        if (askingRef.current !== null) return false;
+        if (event.key !== "Enter" || event.shiftKey || event.isComposing) return false;
+        const send = enterRef.current;
+        if (send === undefined) return false;
+        event.preventDefault();
+        send();
+        return true;
+      },
       handlePaste: (_view, event) => {
         const files = imagesIn(event.clipboardData?.files);
         if (files.length === 0 || uploadRef.current === null) return false;
@@ -685,13 +711,36 @@ export function RichTextEditor({
         };
 
   /* A value written from outside (a reset, a suggestion applied) replaces the content — but
-     never while the person is typing, which would move their caret. */
+     never while the person is typing, which would move their caret. An empty value is the
+     exception: Enter just sent, or they discarded, and the box has to go even though it
+     still has the focus. */
   useEffect(() => {
-    if (editor === null || editor.isFocused) return;
+    if (editor === null) return;
     const current = editor.isEmpty ? "" : editor.getHTML();
-    if (current !== value)
-      editor.commands.setContent(value === "" ? "" : value, { emitUpdate: false });
+    if (current === value) return;
+    if (editor.isFocused && value !== "") return;
+    editor.commands.setContent(value === "" ? "" : value, { emitUpdate: false });
   }, [editor, value]);
+
+  /* The same emoji twice has to insert twice, so the caller clears `insert` between them.
+     The ref remembers the one already applied: React runs an effect twice in development,
+     and the second pass must not write the character again. */
+  const appliedInsert = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (insert === undefined || insert === "") {
+      appliedInsert.current = undefined;
+      return;
+    }
+    if (editor === null || appliedInsert.current === insert) return;
+    appliedInsert.current = insert;
+    /* At the end of a word the emoji would glue to it («hola👍»). A space belongs in front
+       when the character before the caret is not already a space or a new line. */
+    const from = editor.state.selection.from;
+    const before = from > 0 ? editor.state.doc.textBetween(from - 1, from, "\n", "\n") : "";
+    const gap = before !== "" && !/\s/.test(before) ? " " : "";
+    editor.chain().focus().insertContent(`${gap}${insert}`).run();
+    insertedRef.current?.();
+  }, [editor, insert]);
 
   const media: Media = {
     pickImage: images === undefined ? undefined : () => fileInput.current?.click(),

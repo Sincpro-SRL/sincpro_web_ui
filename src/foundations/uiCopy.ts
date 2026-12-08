@@ -451,6 +451,12 @@ export type UiCopy = {
     send: string;
     sending: string;
     cancel: string;
+    /** The name of the channel switch, above the open box. */
+    channel: string;
+    /** Throws the draft away. Shown only once there is one. */
+    discard: string;
+    /** The send button of a note: it does not leave, so it is not «Send». */
+    logNote: string;
   };
   /** Copying a value to the clipboard. */
   copyable: {
@@ -1174,6 +1180,15 @@ export type UiCopy = {
     page: string;
     previousPage: string;
     nextPage: string;
+    /** The bar over a PDF: pages, zoom, fit, rotate. */
+    tools: string;
+    zoomIn: string;
+    zoomOut: string;
+    /** `{percent}` is the zoom, already a whole number. */
+    zoom: string;
+    fitWidth: string;
+    fitPage: string;
+    rotate: string;
     fit: string;
     actualSize: string;
     /** `{size}` is the file size, already written for the locale. */
@@ -1213,6 +1228,18 @@ export type UiCopy = {
     newMessages: string;
     /** A message that is written but not yet confirmed by the server. */
     sending: string;
+    /** The button that opens the emoji, next to the box. */
+    emoji: string;
+    /** The button that adds a reaction under a message. */
+    react: string;
+    /** One reaction as a screen reader hears it. `{emoji}` is the character, `{count}` how many. */
+    reaction: string;
+    /** The quote above a message that answers another. `{author}` wrote `{excerpt}`. */
+    replyTo: string;
+    /** The button under a message that starts an answer to it. */
+    reply: string;
+    /** Dismisses the quote sitting above the box. */
+    cancelReply: string;
   };
   /** A canvas of nodes and connections (a diagram, a flow). */
   canvas: {
@@ -1581,6 +1608,9 @@ export const ENGLISH_COPY: UiCopy = {
     send: "Send",
     sending: "Sending…",
     cancel: "Cancel",
+    channel: "How this is sent",
+    discard: "Discard",
+    logNote: "Log the note",
   },
   copyable: {
     label: "Copy",
@@ -2107,6 +2137,13 @@ export const ENGLISH_COPY: UiCopy = {
     page: "Page {page} of {total}",
     previousPage: "Previous page",
     nextPage: "Next page",
+    tools: "PDF tools",
+    zoomIn: "Zoom in",
+    zoomOut: "Zoom out",
+    zoom: "{percent}%",
+    fitWidth: "Fit width",
+    fitPage: "Fit page",
+    rotate: "Rotate",
     fit: "Fit",
     actualSize: "Actual size",
     kind: {
@@ -2138,6 +2175,12 @@ export const ENGLISH_COPY: UiCopy = {
     conversations: "Conversations",
     newMessages: "New messages",
     sending: "Sending…",
+    emoji: "Emoji",
+    react: "Add a reaction",
+    reaction: "{emoji}, {count}",
+    replyTo: "In reply to {author}: {excerpt}",
+    reply: "Reply",
+    cancelReply: "Cancel the reply",
   },
   canvas: {
     label: "Canvas",

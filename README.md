@@ -359,7 +359,7 @@ The parts: `button`, `icon-button`, `control`, `popover`, `menu`, `menu.trigger`
 `empty.title`, `outcome`, `outcome.figure`, `receipt`,
 `receipt.document`, `receipt.lines`, `receipt.totals`, `kiosk`, `kiosk.attract`,
 `kiosk.content`, `kiosk.reach`, `board.tile`,
-`board.stat`, `board.stat.value`, `activity.changes`, `file-list`, `file-list.file`, `file-value`, `metric`, `metric.detail`, `tag`, `tags.item`, `search`, `search.field`, `search.chip`, `search.facet-mark`,
+`board.stat`, `board.stat.value`, `activity.changes`, `activity.composer` (with `data-channel`), `file-list`, `file-list.file`, `file-value`, `metric`, `metric.detail`, `tag`, `tags.item`, `search`, `search.field`, `search.chip`, `search.facet-mark`,
 `search.panel`, `search.suggestions`, `search.suggestion`, `search.record`, `search.recent`,
 `search.advanced`, `search.keys`, `search.completion`, `search.undo`, `search.slash`,
 `search.rule` (with `data-kind` and `data-depth`), `search.rule.field`, `search.rule.operator`,
@@ -375,7 +375,7 @@ The parts: `button`, `icon-button`, `control`, `popover`, `menu`, `menu.trigger`
 `ribbon.copy`, `story-ring` (with `data-seen`), `story-bar`, `story-viewer`, `story-viewer.progress`,
 `story-viewer.media`, `notification-bell`, `notification-panel`, `notification-panel.group`,
 `notification-panel.item` (with `data-unread`), `portal-nav`, `portal-nav.person`, `portal-nav.toggle`,
-`portal-nav.sections`, `check-field`, `file-preview.video`, `file-preview.audio`, `file-preview.office` (with `data-kind`), `sidebar`, `sidebar.brand`,
+`portal-nav.sections`, `check-field`, `file-preview.video`, `file-preview.audio`, `file-preview.office` (with `data-kind`), `file-preview.pdf`, `sidebar`, `sidebar.brand`,
 `sidebar.user`, `sidebar.me` (the person at the foot, `account="menu"`), `sidebar.search`,
 `sidebar.nav`, `sidebar.account`, `navigation`, `navigation.item`, `menu.header`, `tabs` (with
 `data-look`), `tabs.tab`, `dirty.blocked`, `dirty.bar`, `field`, `field.label`, `form.section`,

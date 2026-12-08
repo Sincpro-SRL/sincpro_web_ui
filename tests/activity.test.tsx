@@ -244,9 +244,83 @@ test("the timeline is one chronological stream, by day, without the notices", ()
     3,
   );
   assert.match(html, /14 de octubre/);
-  /* The composer heads it, and the system signs what nobody did. */
+  /* The composer heads it, already open — the box is not behind the channel's name —
+     and the system signs what nobody did. */
   assert.ok(at(html, "Registrar una nota") < at(html, "¿Ya pagaron?"));
+  assert.match(html, /data-ui="activity.composer"/);
+  assert.match(html, /data-channel="note"/);
+  assert.match(html, /<textarea/);
+  assert.match(html, /Una nota que no sale de acá/);
   assert.match(html, /el sistema/);
+});
+
+test("a reply takes the viewer's ground, a note stays warm, and HTML is not run", () => {
+  const html = inSpanish(
+    <Activity
+      open
+      onToggle={() => {}}
+      messages={[
+        {
+          id: "a",
+          author: "Carlos Eduardo",
+          at: "2026-10-14T10:00:00Z",
+          body: "¿Ya pagaron?",
+        },
+        {
+          id: "b",
+          author: "Administrador CAUOR",
+          at: "2026-10-14T10:04:00Z",
+          body: "Sí, en revisión.",
+          mine: true,
+        },
+        {
+          id: "c",
+          author: "Administrador CAUOR",
+          at: "2026-10-14T10:06:00Z",
+          body: "<p>Hola <strong>Juan</strong></p><script>alert(1)</script>",
+          format: "html",
+          mine: true,
+          reply: { author: "Carlos", excerpt: "hola" },
+          reactions: [{ emoji: "👍", count: 1, mine: true }],
+        },
+        {
+          id: "d",
+          author: "Administrador CAUOR",
+          at: "2026-10-14T10:08:00Z",
+          body: "Pendiente emitir factura con NIT.",
+          internal: true,
+        },
+        {
+          id: "e",
+          author: "Carlos Eduardo",
+          at: "2026-10-14T10:10:00Z",
+          body: "",
+          files: [
+            {
+              id: "foto",
+              name: "comprobante.png",
+              type: "image/png",
+              url: "https://example.com/comprobante.png",
+            },
+          ],
+        },
+      ]}
+    />,
+  );
+  assert.match(html, /data-message="other"/);
+  assert.match(html, /data-message="mine"/);
+  assert.match(html, /data-message="note"/);
+  assert.match(html, /bg-primary\/12/);
+  assert.match(html, /bg-warn\/10/);
+  assert.doesNotMatch(html, /border-l-warn|border-l-4/);
+  assert.match(html, /Nota interna: no sale de acá/);
+  /* On the server there is no DOM to clean with, so the words are the text, never a tag. */
+  assert.doesNotMatch(html, /<script/);
+  assert.doesNotMatch(html, /<strong/);
+  assert.match(html, /Hola Juan/);
+  assert.match(html, /En respuesta a Carlos: hola/);
+  assert.match(html, /👍, 1/);
+  assert.match(html, /<img /);
 });
 
 test("the timeline filters by kind: messages, notes, events", () => {
