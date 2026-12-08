@@ -1910,6 +1910,9 @@
     list-style: decimal;
     padding-left: calc(var(--spacing) * 5);
   }
+  & li + li {
+    margin-top: calc(var(--spacing) * 1.5);
+  }
   & li > p {
     margin: 0;
   }

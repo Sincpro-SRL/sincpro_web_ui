@@ -99,7 +99,7 @@ test("IconButton ocupado lo dice y no se deshabilita", () => {
   assert.match(html, /animate-spin/);
 });
 
-test("un mensaje del chatter y uno del chat llevan sus archivos; sin texto, no hay burbuja vacía", () => {
+test("un mensaje del chatter y uno del chat llevan sus archivos; sin texto, no hay párrafo vacío", () => {
   const chatter = spanish(
     <Activity
       open
@@ -119,7 +119,8 @@ test("un mensaje del chatter y uno del chat llevan sus archivos; sin texto, no h
   assert.match(chatter, /data-ui="file-list"/);
   assert.match(chatter, /Comprobante 0418.pdf/);
   assert.match(chatter, /Contrato.pdf/);
-  assert.equal(chatter.match(/max-w-\(--container-prose\) rounded-box/g)?.length, 1);
+  /* A message that is only its files does not draw an empty paragraph under the name. */
+  assert.doesNotMatch(chatter, /whitespace-pre-line text-ink"><\/p>/);
 
   const chat = spanish(
     <ChatThread

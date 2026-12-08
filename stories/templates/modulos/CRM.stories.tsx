@@ -433,12 +433,14 @@ const WAYS: MessageKind[] = [
   {
     id: "whatsapp",
     label: "Enviar por WhatsApp",
+    channel: "whatsapp",
     recipients: ["Lic. Mónica Vargas · +591 71 456 210"],
     placeholder: "Escribile al cliente…",
   },
   {
     id: "correo",
     label: "Enviar un correo",
+    channel: "mail",
     recipients: ["mvargas@sangabriel.bo"],
     placeholder: "Asunto y mensaje…",
   },
@@ -563,6 +565,7 @@ function Opportunity_({ api, resource }: ViewProps) {
                   author: "Andrés Gutiérrez",
                   at: new Date(2026, 10, 1, 9, 0),
                   body,
+                  mine: true,
                   ...(kind.internal === true ? { internal: true } : {}),
                 },
               ])

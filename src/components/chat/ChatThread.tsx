@@ -6,21 +6,32 @@ import {
   type ChatMessage,
   dayLabel,
   groupByDay,
+  messageSide,
   startsRun,
 } from "@sincpro/web-ui/components/chat/model";
+import { MessageQuote } from "@sincpro/web-ui/components/chat/Quote";
+import { MessageReactions } from "@sincpro/web-ui/components/chat/Reactions";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { Button } from "@sincpro/web-ui/primitives/button/Button";
+import { cn } from "@sincpro/web-ui/foundations/variants";
+import { Button, IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import { Empty } from "@sincpro/web-ui/primitives/notice/Notice";
-import { type UIEvent, useLayoutEffect, useRef, useState } from "react";
+import { Avatar } from "@sincpro/web-ui/primitives/value/Person";
+import { RichTextValue } from "@sincpro/web-ui/primitives/value/RichText";
+import { isRichTextEmpty } from "@sincpro/web-ui/primitives/value/richTextPlain";
+import { Reply } from "lucide-react";
+import { type ReactNode, type UIEvent, useLayoutEffect, useRef, useState } from "react";
 
 /* ==================================================================== *
  *  THE THREAD — a conversation read from the first message to the last.
  *
- *  Context: the chat of a CRM or a help desk is read like WhatsApp or Telegram:
- *  the newest message is at the bottom, the older ones are above, and the
- *  reading starts where it ended. So the thread OPENS at the bottom, STAYS
- *  there while new messages arrive IF the person is already there, and does
- *  not drag them down when they are reading something above.
+ *  Context: the chat of a CRM or a help desk is a dialogue. The newest message
+ *  sits at the bottom, the older ones above, and the reading starts where it
+ *  ended. Someone else's bubble sits on the leading edge; the person who is
+ *  chatting — the active side — sits on the trailing edge, the right when the
+ *  page is read left to right. A run of one person on one side shares one face
+ *  and one name. The thread OPENS at the bottom, STAYS there while new messages
+ *  arrive IF the person is already there, and does not drag them down when they
+ *  are reading something above.
  *
  *  ── Reading up is never interrupted ─────────────────────────────────
  *
@@ -36,8 +47,9 @@ import { type UIEvent, useLayoutEffect, useRef, useState } from "react";
  *  ── Days and runs ───────────────────────────────────────────────────
  *
  *  A separator names each day («Hoy», «Ayer», the date written out). Messages
- *  from the same author in a row share one name above them: the eye reads
- *  the run as one voice.
+ *  from the same author in a row, within a few minutes, share one name: the
+ *  eye reads the run as one voice. A rich message is drawn sanitized; a reply
+ *  is a quote; reactions sit under the words.
  * ==================================================================== */
 
 /** How close to the bottom still counts as «at the bottom», in pixels. */
@@ -59,6 +71,14 @@ export type ChatThreadProps = {
   /** Download a file a message carries by code (a token, a signed URL). Without it, a file
    *  with a `url` downloads by link. Busy while the promise runs; a rejection is said. */
   onDownloadFile?: (file: AttachmentFile, message: ChatMessage) => void | Promise<unknown>;
+  /** Add this emoji to the message, or take it back. Absent = the reactions are read. */
+  onReact?: (message: ChatMessage, emoji: string) => void;
+  /** The characters the reaction button offers. The short list, unless the application has its own. */
+  emoji?: readonly string[];
+  /** Start an answer to this message. The application keeps the quote and hands it to the composer. */
+  onReply?: (message: ChatMessage) => void;
+  /** More actions on a message, beside reply — the application's own, one per message. */
+  actions?: (message: ChatMessage) => ReactNode;
 };
 
 export function ChatThread({
@@ -69,6 +89,10 @@ export function ChatThread({
   now,
   onOpenFile,
   onDownloadFile,
+  onReact,
+  emoji,
+  onReply,
+  actions,
 }: ChatThreadProps) {
   const copy = useUiCopy();
   const scroller = useRef<HTMLDivElement>(null);
@@ -114,7 +138,7 @@ export function ChatThread({
         aria-label={label ?? copy.chat.thread}
         aria-live="polite"
         onScroll={onScroll}
-        className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-5 py-4"
+        className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-5 py-5"
       >
         {onLoadOlder === undefined ? null : (
           <div className="flex justify-center pb-3">
@@ -126,19 +150,23 @@ export function ChatThread({
         {messages.length === 0 ? <Empty sentence={copy.chat.empty} /> : null}
         {groups.map((group) => (
           <section key={group.key} className="flex flex-col gap-1">
-            <div className="my-3 flex justify-center">
-              <span className="rounded-control border border-line bg-surface px-3 py-0.5 text-micro font-medium text-muted">
+            <div className="my-4 flex justify-center">
+              <span className="rounded-control border border-line bg-surface px-3 py-1 text-micro font-medium text-muted">
                 {dayLabel(group.day, clock, words, copy.locale)}
               </span>
             </div>
             {group.messages.map((message, index) => (
-              <Bubble
+              <MessageRow
                 key={message.id}
                 message={message}
                 first={startsRun(group.messages, index)}
                 locale={copy.locale}
                 onOpenFile={onOpenFile}
                 onDownloadFile={onDownloadFile}
+                onReact={onReact}
+                emoji={emoji}
+                onReply={onReply}
+                actions={actions}
               />
             ))}
           </section>
@@ -157,60 +185,124 @@ export function ChatThread({
   );
 }
 
-function Bubble({
+function MessageRow({
   message,
   first,
   locale,
   onOpenFile,
   onDownloadFile,
+  onReact,
+  emoji,
+  onReply,
+  actions,
 }: {
   message: ChatMessage;
-  /** The first of a run: its author's name is drawn above it. */
+  /** The first of a run: its face and its name are drawn. The rest of the run aligns under them. */
   first: boolean;
   locale: string;
-} & Pick<ChatThreadProps, "onOpenFile" | "onDownloadFile">) {
+} & Pick<
+  ChatThreadProps,
+  "onOpenFile" | "onDownloadFile" | "onReact" | "emoji" | "onReply" | "actions"
+>) {
   const copy = useUiCopy();
   const time = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" }).format(
     message.at,
   );
+  const rich = message.format === "html";
+  const words =
+    message.body === "" || (rich && isRichTextEmpty(message.body)) ? null : message.body;
+  /* `active` is the person chatting: the trailing edge. The bubble carries the ground,
+     so the row itself stays clear — a full-width wash read as a stripe. */
+  const active = messageSide(message) === "active";
+  const pending = message.pending === true;
   return (
     <div
-      className={`flex ${message.mine ? "justify-end" : "justify-start"} ${first ? "mt-2" : ""}`}
+      data-side={active ? "active" : "incoming"}
+      className={cn("flex w-full min-w-0", first && "mt-3", active && "justify-end")}
     >
-      {/* Not confirmed yet: a dashed edge, and «Enviando…» in words. Not a faded bubble —
-          faded, its grey text (the time, a file's size) fell under 4.5:1. */}
       <div
-        className={`max-w-prose rounded-control border px-3 py-2 ${
-          message.mine ? "border-primary/30 bg-primary/10" : "border-line bg-surface"
-        } ${message.pending === true ? "border-dashed" : ""}`}
+        className={cn(
+          "flex w-fit max-w-(--container-short) min-w-0 items-start gap-3",
+          active && "flex-row-reverse",
+        )}
       >
-        {first && !message.mine ? (
-          <p className="text-meta font-medium text-muted">{message.author}</p>
-        ) : null}
-        {message.body === "" ? null : (
-          <p className="text-body break-words whitespace-pre-wrap text-ink">{message.body}</p>
-        )}
-        {message.files === undefined ? null : (
-          <div className="mt-1.5">
-            <FileList
-              files={message.files}
-              onOpen={
-                onOpenFile === undefined
-                  ? undefined
-                  : (file: AttachmentFile) => onOpenFile(file, message)
-              }
-              onDownload={
-                onDownloadFile === undefined
-                  ? undefined
-                  : (file: AttachmentFile) => onDownloadFile(file, message)
-              }
-            />
+        <div className="w-7 shrink-0">
+          {first ? <Avatar name={message.author} size="md" decorative /> : null}
+        </div>
+        <div className="flex min-w-0 flex-col gap-2">
+          {first || pending ? (
+            <header
+              className={cn(
+                "flex min-w-0 flex-wrap items-baseline gap-x-2",
+                active && "justify-end",
+              )}
+            >
+              {first ? (
+                <span className="truncate text-meta font-semibold text-ink">
+                  {message.author}
+                </span>
+              ) : null}
+              <time dateTime={message.at.toISOString()} className="text-micro text-muted">
+                {time}
+              </time>
+              {pending ? (
+                <span className="text-micro text-muted">{copy.chat.sending}</span>
+              ) : null}
+            </header>
+          ) : (
+            <time dateTime={message.at.toISOString()} className="sr-only">
+              {time}
+            </time>
+          )}
+          <div
+            className={cn(
+              "flex min-w-0 flex-col gap-2 rounded-box px-3 py-2.5",
+              active ? "bg-primary/12" : "border border-line bg-surface",
+              /* Not confirmed yet: a dashed edge, and «Enviando…» in words. Not a faded
+                 bubble — faded, its grey text (the time, a file's size) fell under 4.5:1. */
+              pending && "border border-dashed border-line",
+            )}
+          >
+            {message.reply === undefined ? null : <MessageQuote reply={message.reply} />}
+            {words === null ? null : rich ? (
+              <div className="min-w-0 text-body text-ink">
+                <RichTextValue value={words} />
+              </div>
+            ) : (
+              <p className="text-body break-words whitespace-pre-wrap text-ink">{words}</p>
+            )}
+            {message.files === undefined ? null : (
+              <FileList
+                files={message.files}
+                onOpen={
+                  onOpenFile === undefined
+                    ? undefined
+                    : (file: AttachmentFile) => onOpenFile(file, message)
+                }
+                onDownload={
+                  onDownloadFile === undefined
+                    ? undefined
+                    : (file: AttachmentFile) => onDownloadFile(file, message)
+                }
+              />
+            )}
           </div>
-        )}
-        <p className="mt-1 text-micro text-muted">
-          <time dateTime={message.at.toISOString()}>{time}</time>
-          {message.pending === true ? ` · ${copy.chat.sending}` : null}
-        </p>
+          <MessageReactions
+            className={active ? "justify-end" : undefined}
+            reactions={message.reactions}
+            emoji={emoji}
+            onReact={onReact === undefined ? undefined : (one) => onReact(message, one)}
+          >
+            {onReply === undefined ? null : (
+              <IconButton
+                icon={Reply}
+                label={copy.chat.reply}
+                onClick={() => onReply(message)}
+              />
+            )}
+            {actions?.(message)}
+          </MessageReactions>
+        </div>
       </div>
     </div>
   );

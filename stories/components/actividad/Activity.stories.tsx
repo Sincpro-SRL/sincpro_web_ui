@@ -3,13 +3,17 @@ import {
   type ActivityAlert,
   type ActivityEvent,
   Button,
+  type ChatReply,
   type Message,
   MessageComposer,
   type MessageKind,
+  replyTo,
+  toggleReaction,
   useActivity,
   writeANote,
 } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { expect, userEvent, within } from "storybook/test";
 
 /**
@@ -91,7 +95,12 @@ const MENSAJES: Message[] = [
     id: "m1",
     author: "Carla Rojas",
     at: "2026-10-27T08:35:00Z",
+    mine: true,
     body: "La factura venció con Bs. 9.300 pendientes. ¿Les damos los 15 días extra que pidieron en la reunión o bloqueamos los pedidos nuevos hasta que paguen?",
+    reactions: [
+      { emoji: "👍", count: 2, mine: true },
+      { emoji: "👀", count: 1 },
+    ],
   },
   {
     id: "m2",
@@ -100,16 +109,35 @@ const MENSAJES: Message[] = [
     internal: true,
     body: "Démosles los 15 días, pero sin pedidos nuevos a crédito mientras tanto. Ya tienen dos más vencidas.",
   },
+  {
+    id: "m3",
+    author: "Compras Andina",
+    at: "2026-10-27T11:20:00Z",
+    format: "html",
+    body: "<p>Recibido. El directorio pide <strong>15 días</strong> y esto:</p><ul><li>Sin pedidos nuevos a crédito</li><li>El saldo en dos transferencias</li></ul>",
+    reply: {
+      author: "Carla Rojas",
+      excerpt: "¿Les damos los 15 días extra que pidieron?",
+    },
+  },
 ];
 
 const FORMAS: MessageKind[] = [
   {
     id: "message",
     label: "Enviar mensaje",
+    channel: "mail",
     recipients: ["compras@distribuidoraandina.com.bo", "cobranzas@sincpro.com.bo"],
+    hint: "Lo lee el cliente.",
   },
   writeANote(),
-  { id: "whatsapp", label: "WhatsApp", recipients: ["+591 700 12345"] },
+  {
+    id: "whatsapp",
+    label: "WhatsApp",
+    channel: "whatsapp",
+    recipients: ["+591 700 12345"],
+    hint: "Sale por WhatsApp.",
+  },
 ];
 
 const AVISOS: ActivityAlert[] = [
@@ -149,6 +177,8 @@ export const TodoJunto: Story = {
   args: { open: true, onToggle: () => {} },
   render: function Render() {
     const panel = useActivity(true);
+    const [messages, setMessages] = useState(MENSAJES);
+    const [respondiendo, setRespondiendo] = useState<ChatReply | undefined>(undefined);
     return (
       <Escenario>
         <Activity
@@ -156,8 +186,40 @@ export const TodoJunto: Story = {
           onToggle={panel.toggle}
           alerts={AVISOS}
           events={EVENTOS}
-          messages={MENSAJES}
-          composer={<MessageComposer kinds={FORMAS} onSend={() => {}} />}
+          messages={messages}
+          onReact={(message, emoji) =>
+            setMessages((prev) =>
+              prev.map((item) =>
+                item.id === message.id
+                  ? { ...item, reactions: toggleReaction(item.reactions, emoji) }
+                  : item,
+              ),
+            )
+          }
+          onReply={(message) => setRespondiendo(replyTo(message))}
+          composer={
+            <MessageComposer
+              kinds={FORMAS}
+              rich
+              replying={respondiendo}
+              onCancelReply={() => setRespondiendo(undefined)}
+              onSend={(body) => {
+                setMessages((prev) => [
+                  {
+                    id: `n${prev.length}`,
+                    author: "Carla Rojas",
+                    at: new Date().toISOString(),
+                    mine: true,
+                    body,
+                    format: "html",
+                    reply: respondiendo,
+                  },
+                  ...prev,
+                ]);
+                setRespondiendo(undefined);
+              }}
+            />
+          }
         />
       </Escenario>
     );
@@ -200,7 +262,7 @@ export const Plegado: Story = {
 
 /** Un registro recién creado: nadie escribió y no pasó nada. Cada parte dice SU vacío
  *  —«todavía nadie escribió» no es lo mismo que «todavía no se registró nada»—, y el
- *  compositor sigue arriba: escribir es lo primero que se puede hacer. */
+ *  compositor ya está abierto: el canal se elige encima del campo, no en lugar de él. */
 export const Vacio: Story = {
   args: { open: true, onToggle: () => {} },
   render: function Render() {
@@ -216,6 +278,15 @@ export const Vacio: Story = {
         />
       </Escenario>
     );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    /* The box is there before any channel is pressed. */
+    await expect(canvas.getByRole("textbox", { name: "Enviar mensaje" })).toBeVisible();
+    await expect(canvas.getByRole("group", { name: "Cómo se envía" })).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Registrar una nota" }));
+    await expect(canvas.getByText("Nota interna: no sale de acá")).toBeVisible();
+    await expect(canvas.getByRole("textbox", { name: "Registrar una nota" })).toBeVisible();
   },
 };
 
@@ -314,6 +385,7 @@ const CON_COMPROBANTE: Message[] = [
     id: "p1",
     author: "Andrés Gutiérrez",
     at: "2026-11-17T06:35:00Z",
+    mine: true,
     body: "adjunto comprobante",
     files: [
       {

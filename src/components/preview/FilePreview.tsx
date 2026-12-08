@@ -32,7 +32,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
  *  ── Each renderer costs only when it is used ────────────────────────
  *
  *      image     an <img>, fit to the pane or at its real size
- *      pdf       pdf.js, loaded on demand (PdfPreview)
+ *      pdf       pdf.js, loaded on demand: pages, zoom, fit, rotate (PdfPreview)
  *      markdown  streamdown, sanitized (Markdown)
  *      text      the text in mono, up to a limit (a log can be gigabytes)
  *      video     the browser's own <video>, its controls, a poster if any
@@ -89,7 +89,7 @@ export function FilePreview({ file, pdfWorkerUrl }: FilePreviewProps) {
   const size = file.size === undefined ? "" : ` · ${formatFileSize(file.size, copy.locale)}`;
 
   return (
-    <section aria-label={file.name} className="flex min-h-0 flex-col gap-4">
+    <section aria-label={file.name} className="flex h-full min-h-0 flex-col gap-4">
       <header className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <div className="min-w-0 flex-1">
           <p className="truncate text-body font-medium text-ink">{file.name}</p>
@@ -108,7 +108,13 @@ export function FilePreview({ file, pdfWorkerUrl }: FilePreviewProps) {
           {copy.preview.download}
         </ButtonLink>
       </header>
-      <div className="flex min-h-0 flex-1 justify-center overflow-auto rounded-control bg-ground p-5">
+      <div
+        className={
+          kind === "pdf"
+            ? "flex min-h-0 flex-1 flex-col overflow-hidden rounded-control bg-ground"
+            : "flex min-h-0 flex-1 justify-center overflow-auto rounded-control bg-ground p-5"
+        }
+      >
         <Body kind={kind} file={file} pdfWorkerUrl={pdfWorkerUrl} />
       </div>
     </section>
