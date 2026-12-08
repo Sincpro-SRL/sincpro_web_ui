@@ -21,8 +21,10 @@ import { Callout, type CalloutProps } from "@sincpro/web-ui/primitives/notice/Ca
 import { Tag } from "@sincpro/web-ui/primitives/tag/Tag";
 import { DateValue } from "@sincpro/web-ui/primitives/value/DateValue";
 import { Avatar } from "@sincpro/web-ui/primitives/value/Person";
-import { RichTextValue } from "@sincpro/web-ui/primitives/value/RichText";
-import { isRichTextEmpty } from "@sincpro/web-ui/primitives/value/richTextPlain";
+import {
+  isRichTextEmpty,
+  richTextPlain,
+} from "@sincpro/web-ui/primitives/value/richTextPlain";
 import type { LucideIcon } from "lucide-react";
 import {
   Activity as ActivityIcon,
@@ -46,7 +48,7 @@ import {
   Reply,
   TriangleAlert,
 } from "lucide-react";
-import { Fragment, type ReactNode, useId, useState } from "react";
+import { Fragment, lazy, type ReactNode, Suspense, useId, useState } from "react";
 
 /* ==================================================================== *
  *  ACTIVITY — everything AROUND a record, in one column.
@@ -278,6 +280,14 @@ function at(when: Date | string | number): number {
   return when instanceof Date ? when.getTime() : new Date(when).getTime();
 }
 
+/* DOMPurify rides with the HTML reader. A record's first load draws plain messages and
+   must not pay for it; the chunk arrives when a message is actually HTML. */
+const MessageHtml = lazy(() =>
+  import("@sincpro/web-ui/primitives/value/RichText").then((module) => ({
+    default: module.RichTextValue,
+  })),
+);
+
 /* The same dialogue as the chat, inside the record's column. The edge says who is
    looking: the viewer's bubble sits on the active side, everyone else's on the
    incoming side. The ground says what it is — the viewer's colour, or warm when
@@ -290,10 +300,13 @@ function MessageBody({ message }: { message: Message }) {
   if (message.body === "" || (message.format === "html" && isRichTextEmpty(message.body)))
     return null;
   if (message.format === "html") {
+    const plain = richTextPlain(message.body);
     return (
-      <div className="min-w-0 text-body text-ink">
-        <RichTextValue value={message.body} />
-      </div>
+      <Suspense fallback={<p className="text-body whitespace-pre-line text-ink">{plain}</p>}>
+        <div className="min-w-0 text-body text-ink">
+          <MessageHtml value={message.body} />
+        </div>
+      </Suspense>
     );
   }
   return <p className="text-body whitespace-pre-line text-ink">{message.body}</p>;

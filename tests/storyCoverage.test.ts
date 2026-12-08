@@ -59,6 +59,12 @@ const SHOWN_THROUGH: Readonly<Record<string, string>> = {
   Lightbox: "Gallery's full size — 3 · Componentes/Archivos/Galería · Tamaño completo",
   SidebarToggle:
     "TopBar draws it first inside a frame with a sidebar — 3 · Componentes/Shell/Barra lateral · En el teléfono",
+  EmojiPicker:
+    "ChatComposer and MessageComposer — 3 · Componentes/Actividad/Chat · conversación, Con formato",
+  MessageQuote:
+    "a reply in ChatThread and Activity — 3 · Componentes/Actividad/Chat · conversación",
+  MessageReactions:
+    "under each message in ChatThread and Activity — 3 · Componentes/Actividad/Chat · conversación",
 };
 
 const ROOT = join(import.meta.dirname, "..");
