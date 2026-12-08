@@ -141,8 +141,13 @@ export function VoiceNote({
   });
 
   return (
-    <div data-ui="chat.voice" className="flex w-full max-w-80 min-w-0 flex-col gap-1.5">
-      <div className="flex min-w-0 items-center gap-2 rounded-box border border-line bg-surface py-1 pr-1 pl-1.5">
+    /* One card: the player and, under a hairline, its transcript — the words belong to the
+       recording, they do not float under it. */
+    <div
+      data-ui="chat.voice"
+      className="flex w-full max-w-80 min-w-0 flex-col overflow-hidden rounded-box border border-line bg-surface"
+    >
+      <div className="flex min-w-0 items-center gap-2 py-1 pr-1 pl-1.5">
         <audio
           ref={audio}
           src={src}
@@ -204,7 +209,7 @@ export function VoiceNote({
         </Button>
       </div>
       {transcript === undefined || transcript === "" ? null : (
-        <div className="flex min-w-0 flex-col gap-1 px-1">
+        <div className="flex min-w-0 flex-col gap-1 border-t border-line px-3 py-2">
           <button
             type="button"
             aria-expanded={showText}

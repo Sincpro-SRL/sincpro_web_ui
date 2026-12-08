@@ -11,10 +11,14 @@ import {
   type ComposerActionSpec,
   type Conversation,
   ConversationList,
+  Dialog,
   type MessageActionSpec,
   type MessageBlock,
   MessageProvider,
   MessageView,
+  readDraft,
+  type TemplateBlock,
+  TemplateForm,
   ThreadPanel,
   ToastProvider,
   toggleReaction,
@@ -25,8 +29,15 @@ import {
   VoiceRecorder,
 } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { CalendarPlus, FileText, ListTodo, ShieldCheck, Sparkles } from "lucide-react";
-import { useState } from "react";
+import {
+  CalendarPlus,
+  FileText,
+  LayoutTemplate,
+  ListTodo,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react";
+import { useRef, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { VOICE_PEAKS, voiceSample } from "../../support/audio";
@@ -410,6 +421,7 @@ function FilaCompacta() {
           </span>
         ) : null}
         <MessageView.Bubble />
+        <MessageView.Blocks />
         <MessageView.Reactions />
         <MessageView.Actions />
       </MessageView.Content>
@@ -854,5 +866,237 @@ export const HilosAlCostado: Story = {
     await expect(within(hilo).getByText("Resuelto")).toBeVisible();
     await userEvent.click(within(hilo).getByRole("button", { name: "Cerrar el hilo" }));
     await expect(canvas.queryByRole("region", { name: "Hilo" })).toBeNull();
+  },
+};
+
+/* ── Plantillas tipo WhatsApp ──────────────────────────────────────────────── */
+
+const RECORDATORIO: TemplateBlock = {
+  kind: "template",
+  name: "recordatorio_visita",
+  header: "Recordatorio de visita",
+  body: "Hola {{1}}, te esperamos el {{2}} para la revisión del almacén. ¿Nos confirmás?",
+  footer: "Sincpro · Respondé SALIR para no recibir avisos",
+  buttons: [
+    { kind: "reply", id: "confirm", label: "Confirmar" },
+    { kind: "reply", id: "reschedule", label: "Reprogramar" },
+    { kind: "call", label: "Llamar", phone: "+59170000000" },
+  ],
+};
+
+const PLANTILLAS: ChatMessage[] = [
+  {
+    id: "w1",
+    author: "Sincpro",
+    mine: true,
+    body: "",
+    at: hoy(9, 0),
+    blocks: [
+      {
+        kind: "template",
+        name: "factura_emitida",
+        header: { kind: "document", src: "data:text/plain,FAC-0418", name: "FAC-0418.pdf" },
+        body: "Tu factura {{1}} por {{2}} vence el {{3}}.",
+        values: { "1": "FAC-0418", "2": "Bs 12.480,00", "3": "15 de diciembre" },
+        footer: "Pagá con QR o transferencia",
+        buttons: [
+          { kind: "url", label: "Pagar ahora", href: "https://pagos.example.com/FAC-0418" },
+          { kind: "copy", label: "Copiar código de pago", value: "PAGO-0418-77" },
+        ],
+      },
+    ],
+  },
+  {
+    id: "w2",
+    author: "Sincpro",
+    mine: true,
+    body: "",
+    at: hoy(9, 5),
+    blocks: [{ ...RECORDATORIO, values: { "1": "Ana", "2": "jueves 11 a las 10:00" } }],
+  },
+  {
+    id: "w3",
+    author: "Sincpro",
+    mine: true,
+    body: "",
+    at: hoy(9, 10),
+    blocks: [
+      {
+        kind: "template",
+        body: "¿En qué te ayudamos hoy?",
+        list: {
+          sections: [
+            {
+              title: "Facturación",
+              rows: [
+                { id: "copy", title: "Segunda copia", description: "De una factura emitida" },
+                { id: "nit", title: "Cambiar el NIT" },
+              ],
+            },
+            { title: "Soporte", rows: [{ id: "agent", title: "Hablar con una persona" }] },
+          ],
+        },
+      },
+    ],
+  },
+];
+
+function Plantillas() {
+  const [mensajes, setMensajes] = useState(PLANTILLAS);
+  const [eligiendo, setEligiendo] = useState(false);
+  const resolver = useRef<((block: TemplateBlock | undefined) => void) | null>(null);
+  const responder = ({ message, block, action }: BlockActionEvent) =>
+    setMensajes((prev) =>
+      prev.map((m) =>
+        m.id === message.id
+          ? {
+              ...m,
+              blocks: m.blocks?.map((b) =>
+                b === block ? { ...b, answer: action.id } : b,
+              ) as MessageBlock[],
+            }
+          : m,
+      ),
+    );
+  const acciones: ComposerActionSpec[] = [
+    {
+      id: "template",
+      label: "Usar una plantilla",
+      hint: "Recordatorio de visita, con Confirmar y Reprogramar",
+      icon: LayoutTemplate,
+      /* The action opens the application's modal and resolves with the block: it lands in
+         the draft, seen before it is sent. */
+      run: () =>
+        new Promise<TemplateBlock | undefined>((resolve) => {
+          resolver.current = resolve;
+          setEligiendo(true);
+        }),
+    },
+  ];
+  const cerrar = (block: TemplateBlock | undefined) => {
+    resolver.current?.(block);
+    resolver.current = null;
+    setEligiendo(false);
+  };
+  return (
+    <ChatProvider now={AHORA} onAction={responder} composerActions={acciones}>
+      <div className="flex h-full flex-col bg-ground">
+        <ChatThread messages={mensajes} label="WhatsApp · Clínica San Gabriel" />
+        <ChatComposer
+          draftKey="historia-plantillas"
+          onSend={(text, draft) =>
+            setMensajes((prev) => [
+              ...prev,
+              {
+                id: `p${prev.length}`,
+                author: "Sincpro",
+                mine: true,
+                body: text,
+                at: AHORA,
+                blocks: [...draft.blocks],
+              },
+            ])
+          }
+        />
+      </div>
+      {eligiendo ? (
+        <Dialog
+          open
+          width="lg"
+          title="Recordatorio de visita"
+          onClose={() => cerrar(undefined)}
+        >
+          <TemplateForm
+            template={RECORDATORIO}
+            labels={{ "1": "Nombre del cliente", "2": "Día y hora" }}
+            onSubmit={cerrar}
+            onCancel={() => cerrar(undefined)}
+          />
+        </Dialog>
+      ) : null}
+    </ChatProvider>
+  );
+}
+
+/**
+ * **Plantillas tipo WhatsApp.** La factura con su PDF arriba, «Pagar ahora» y el código para
+ * copiar; el recordatorio con «Confirmar / Reprogramar / Llamar» —al responder queda la ✓ y el
+ * resto se apaga—; y una lista de opciones por secciones. Desde «+» (o `/plan`), «Usar una
+ * plantilla» abre el modal de la aplicación: los datos a la izquierda, el mensaje como llegará
+ * a la derecha, y lo que falta se ve como `{{2}}`. Lo escrito sin enviar queda como borrador
+ * (`draftKey`) y vuelve al regresar.
+ */
+export const PlantillasTipoWhatsApp: Story = {
+  name: "Plantillas tipo WhatsApp",
+  render: () => <Plantillas />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const page = within(canvasElement.ownerDocument.body);
+    await expect(
+      await canvas.findByRole("link", { name: "Pagar ahora" }, { timeout: 10000 }),
+    ).toHaveAttribute("href", "https://pagos.example.com/FAC-0418");
+    await userEvent.click(canvas.getByRole("button", { name: "Confirmar" }));
+    await expect(canvas.getByRole("button", { name: "Confirmar" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(canvas.getByRole("button", { name: "Reprogramar" })).toBeDisabled();
+
+    await userEvent.click(canvas.getByRole("button", { name: "Agregar al mensaje" }));
+    await userEvent.click(await page.findByRole("menuitem", { name: /Usar una plantilla/ }));
+    const modal = await page.findByRole("dialog");
+    await expect(within(modal).getByRole("status")).toHaveTextContent("Faltan 2 datos");
+    await userEvent.type(
+      within(modal).getByRole("textbox", { name: /^Nombre del cliente/ }),
+      "Luis",
+    );
+    await userEvent.type(
+      within(modal).getByRole("textbox", { name: /^Día y hora/ }),
+      "viernes 12 a las 9:00",
+    );
+    await userEvent.click(within(modal).getByRole("button", { name: "Agregar al mensaje" }));
+    await expect(await canvas.findByRole("button", { name: /Quitar/ })).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Enviar" }));
+    await expect(
+      await canvas.findByText(/Hola Luis, te esperamos el viernes 12 a las 9:00/),
+    ).toBeVisible();
+    await expect(readDraft("historia-plantillas")).toBe("");
+  },
+};
+
+/**
+ * **Borradores en la lista.** Lo escrito y no enviado se guarda por conversación
+ * (`draftKey`) y la lista lo muestra como «Borrador: …» en vez del último mensaje.
+ */
+export const BorradoresEnLaLista: Story = {
+  name: "Borradores en la lista",
+  render: () => (
+    <div className="max-w-(--container-activity) bg-surface">
+      <ConversationList
+        now={AHORA}
+        selectedId="ana"
+        onSelect={() => undefined}
+        conversations={[
+          {
+            id: "ana",
+            title: "Ana Ruiz",
+            preview: "¿Me confirman el jueves?",
+            at: hoy(10, 2),
+          },
+          {
+            id: "luis",
+            title: "Luis David",
+            preview: "Subí el cronograma",
+            draft: "Te mando la propuesta en un rato, falta",
+            at: hoy(9, 40),
+          },
+        ]}
+      />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("Borrador:")).toBeVisible();
+    await expect(canvas.queryByText("Subí el cronograma")).toBeNull();
   },
 };

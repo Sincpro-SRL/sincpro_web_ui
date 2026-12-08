@@ -167,7 +167,72 @@ export type CustomBlock = {
   fallback?: string;
 };
 
+/**
+ * A button of a template, as WhatsApp's interactive messages have them:
+ *
+ *     reply   an answer in one press — «Confirmar», «Reprogramar». Emits `onAction` with the
+ *             button's id; the application records it and sets the block's `answer`.
+ *     url     a link that leaves — «Pagar», «Ver la factura».
+ *     call    a phone number to call.
+ *     copy    a code to copy — a coupon, a one-time code.
+ */
+export type TemplateButton =
+  | { kind: "reply"; id: string; label: string }
+  | { kind: "url"; id?: string; label: string; href: string }
+  | { kind: "call"; id?: string; label: string; phone: string }
+  | { kind: "copy"; id?: string; label: string; value: string };
+
+/** What heads a template when it is not a line of text: a picture, a video or a document file. */
+export type TemplateMedia = {
+  kind: "image" | "video" | "document";
+  src: string;
+  /** The file's name — what a document reads as, and the picture's description. */
+  name?: string;
+  /** A video's still. */
+  poster?: string;
+};
+
+/** One choice of a template's list. */
+export type TemplateRow = { id: string; title: string; description?: string };
+
+/**
+ * A MESSAGE TEMPLATE — WhatsApp Business's interactive message, as data.
+ *
+ * Context: a reminder with «Confirmar / Reprogramar», an invoice with «Pagar», an order with
+ * its PDF on top: what a business sends most is a template with buttons, and the person
+ * answers in one press instead of typing. Its parts:
+ *
+ *     header   a line of text, or a picture, a video or a document
+ *     body     the words, with `{{variables}}` filled from `values` (`fillTemplate`)
+ *     footer   the small print — «Respondé SALIR para no recibir más»
+ *     buttons  up to the application: replies, a link, a call, a code to copy
+ *     list     «Ver opciones»: a menu of choices in sections, for more than three answers
+ *
+ * Once answered (`answer`, the id of the reply or the row chosen), the choice is marked and
+ * the rest stop answering — as in WhatsApp, a reminder is confirmed once.
+ */
+export type TemplateBlock = {
+  kind: "template";
+  id?: string;
+  /** The template's name in the provider — «recordatorio_pago». Shown to the sender only. */
+  name?: string;
+  header?: string | TemplateMedia;
+  /** The words. `{{1}}` or `{{cliente}}` are filled from `values`. */
+  body: string;
+  values?: Readonly<Record<string, string>>;
+  footer?: string;
+  buttons?: readonly TemplateButton[];
+  list?: {
+    /** The button that opens it. «Ver opciones» by default. */
+    label?: string;
+    sections: readonly { title?: string; rows: readonly TemplateRow[] }[];
+  };
+  /** The id of the reply or the row the person chose. */
+  answer?: string;
+};
+
 export type MessageBlock =
+  | TemplateBlock
   | RecordBlock
   | ActionsBlock
   | FieldsBlock
@@ -202,6 +267,10 @@ export function blockSummary(
   words: { voiceNote: string; video: string } = { voiceNote: "Voice note", video: "Video" },
 ): string {
   switch (block.kind) {
+    case "template": {
+      const words = fillTemplate(block.body, block.values).split("\n")[0] ?? "";
+      return typeof block.header === "string" ? block.header : words;
+    }
     case "record":
     case "approval":
     case "event":
@@ -263,5 +332,30 @@ export function placeholderPeaks(seed: string, bars = 48): number[] {
   return Array.from({ length: bars }, (_, i) => {
     const wave = Math.sin((i + (hash % 7)) * 0.7) * 0.5 + 0.5;
     return 0.25 + wave * 0.35;
+  });
+}
+
+/* `{{1}}`, `{{ cliente }}`: the variables of a template's words. */
+const VARIABLE = /\{\{\s*([\w.-]+)\s*\}\}/g;
+
+/** The variables a template's words ask for, each once, in the order they appear. */
+export function templateVariables(body: string): string[] {
+  const seen: string[] = [];
+  for (const match of body.matchAll(VARIABLE)) {
+    const name = match[1]!;
+    if (!seen.includes(name)) seen.push(name);
+  }
+  return seen;
+}
+
+/** The words with their variables filled. One without a value stays as written — `{{1}}` —
+ *  so a preview shows what is still missing instead of hiding it. */
+export function fillTemplate(
+  body: string,
+  values: Readonly<Record<string, string>> | undefined,
+): string {
+  return body.replace(VARIABLE, (whole, name: string) => {
+    const value = values?.[name];
+    return value === undefined || value === "" ? whole : value;
   });
 }

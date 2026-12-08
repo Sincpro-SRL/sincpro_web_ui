@@ -685,11 +685,23 @@
      panel goes BELOW the sheet as a card. Written as a number and not a `calc()` because a container query cannot
      read a variable.
 
+     On a wide page the column takes what the sheet leaves (`--container-activity-fluid`):
+     the sheet is designed compact and keeps its reading width, and a conversation is what
+     gains from the room — a 22rem chatter beside 1,400 px of empty form was the wrong way
+     round. It grows from 22rem up to `--container-activity-wide`, 48rem —a bubble of ~80 characters—, so a
+     big screen is not two thin columns lost in empty ground; `100cqw` is the record's page (`@container/page`).
+
      `--container-record` is the pair at its widest — the sheet's reading width and the
-     column — so on a big screen they are placed together, centred. At 1680 px: 72 + 22. */
+     widest column — so on a big screen they are placed together, centred: 72 + 48. */
   --container-activity: 22rem;
+  --container-activity-wide: 48rem;
+  --container-activity-fluid: clamp(
+    var(--container-activity),
+    100cqw - var(--container-sheet),
+    var(--container-activity-wide)
+  );
   --container-beside: 76rem;
-  --container-record: calc(var(--container-sheet) + var(--container-activity));
+  --container-record: calc(var(--container-sheet) + var(--container-activity-wide));
 
   /* Below this a surface is held in one hand: a phone, or a panel just as narrow. 40rem is
      the width the list already stops offering a table at (`ListView`), and it is the same

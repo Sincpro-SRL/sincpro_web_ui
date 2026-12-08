@@ -3,7 +3,7 @@
 import { formatClock } from "@sincpro/web-ui/components/chat/blocks";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { embedOf } from "@sincpro/web-ui/primitives/value/richTextPolicy";
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, Play } from "lucide-react";
 
 /* ==================================================================== *
  *  A VIDEO IN A MESSAGE — it plays where it is.
@@ -83,16 +83,39 @@ export function VideoClip({ src, url, poster, title, duration }: VideoClipProps)
 
   if (url !== undefined) {
     return (
+      /* A video the page cannot play here: still a video — a dark still with its play mark —
+         that opens where it lives, not a bare link lost under the words. */
       <a
+        data-ui="chat.video"
         href={url}
         target="_blank"
         rel="noreferrer"
-        className="inline-flex min-w-0 items-center gap-1.5 text-meta text-primary hover:underline"
+        className="group/video flex w-full max-w-(--container-short) min-w-0 items-center gap-3 rounded-box border border-line bg-surface p-2 pr-3 hover:bg-ink/3 focus-visible:outline-2 focus-visible:outline-primary"
       >
-        <ExternalLink className="size-3.5 shrink-0" aria-hidden />
-        <span className="truncate">{name}</span>
+        <span className="flex aspect-video w-24 shrink-0 items-center justify-center rounded-control bg-ink/85 text-surface">
+          <Play className="size-5 fill-current" aria-hidden />
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate text-meta font-medium text-ink">{name}</span>
+          <span className="inline-flex min-w-0 items-center gap-1 text-micro text-muted">
+            <ExternalLink className="size-3 shrink-0" aria-hidden />
+            <span className="truncate">{hostOf(url)}</span>
+            {duration === undefined ? null : (
+              <span className="shrink-0 tabular-nums">· {formatClock(duration)}</span>
+            )}
+          </span>
+        </span>
       </a>
     );
   }
   return null;
+}
+
+/** The site a link goes to, as people read it: «videos.example.com». */
+function hostOf(url: string): string {
+  try {
+    return new URL(url).host.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
 }

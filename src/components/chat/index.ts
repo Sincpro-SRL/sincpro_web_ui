@@ -19,12 +19,18 @@ export {
   type CustomBlock,
   type EventBlock,
   type FieldsBlock,
+  fillTemplate,
   formatClock,
   type LinkBlock,
   type MessageBlock,
   peaksOf,
   placeholderPeaks,
   type RecordBlock,
+  type TemplateBlock,
+  type TemplateButton,
+  type TemplateMedia,
+  type TemplateRow,
+  templateVariables,
   type VideoBlock,
 } from "@sincpro/web-ui/components/chat/blocks";
 export {
@@ -58,6 +64,7 @@ export {
   ConversationList,
   type ConversationListProps,
 } from "@sincpro/web-ui/components/chat/ConversationList";
+export { readDraft, writeDraft } from "@sincpro/web-ui/components/chat/drafts";
 export { appendEmoji, CHAT_EMOJI } from "@sincpro/web-ui/components/chat/emoji";
 export { EmojiPicker } from "@sincpro/web-ui/components/chat/EmojiPicker";
 export {
@@ -95,6 +102,11 @@ export {
 } from "@sincpro/web-ui/components/chat/model";
 export { MessageQuote } from "@sincpro/web-ui/components/chat/Quote";
 export { MessageReactions } from "@sincpro/web-ui/components/chat/Reactions";
+export { TemplateCard } from "@sincpro/web-ui/components/chat/TemplateCard";
+export {
+  TemplateForm,
+  type TemplateFormProps,
+} from "@sincpro/web-ui/components/chat/TemplateForm";
 export {
   ThreadPanel,
   type ThreadPanelProps,

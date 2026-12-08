@@ -28,6 +28,10 @@ export type Conversation = {
   at?: Date;
   /** Messages nobody has read yet in this conversation. */
   unread?: number;
+  /** Words written here and not sent — `readDraft(key)`. Shown instead of the last message,
+   *  marked «Borrador:», as every messenger does: what you left half-said is what you came
+   *  back for. */
+  draft?: string;
 };
 
 export type ConversationListProps = {
@@ -92,7 +96,14 @@ export function ConversationList({
           </div>
           <div className="mt-1.5 flex min-w-0 items-center gap-2">
             <span className="min-w-0 flex-1 truncate text-meta text-muted">
-              {conversation.preview ?? ""}
+              {conversation.draft === undefined || conversation.draft.trim() === "" ? (
+                (conversation.preview ?? "")
+              ) : (
+                <>
+                  <span className="font-medium text-bad">{copy.chat.draft}:</span>{" "}
+                  {conversation.draft}
+                </>
+              )}
             </span>
             {conversation.unread === undefined || conversation.unread === 0 ? null : (
               <span className="shrink-0 rounded-control bg-ink px-2 text-micro font-semibold text-surface tabular-nums">

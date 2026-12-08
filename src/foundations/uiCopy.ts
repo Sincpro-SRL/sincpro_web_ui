@@ -1356,6 +1356,15 @@ export type UiCopy = {
     allDay: string;
     /** `{title}` of a record's card. */
     openRecord: string;
+    /** A template's list of choices, when it names no button of its own. */
+    templateOptions: string;
+    /** The fields and the preview of `TemplateForm`, and how many blanks are left. */
+    templateFields: string;
+    templatePreview: string;
+    templateMissingOne: string;
+    templateMissingMany: string;
+    /** A conversation's unsent words, in the list: «Borrador: …». */
+    draft: string;
   };
   /** A canvas of nodes and connections (a diagram, a flow). */
   canvas: {
@@ -2379,6 +2388,12 @@ export const ENGLISH_COPY: UiCopy = {
     notGoing: "Not going",
     allDay: "All day",
     openRecord: "Open {title}",
+    templateOptions: "See options",
+    templateFields: "Fill in the template",
+    templatePreview: "Preview",
+    templateMissingOne: "1 field left",
+    templateMissingMany: "{count} fields left",
+    draft: "Draft",
   },
   canvas: {
     label: "Canvas",

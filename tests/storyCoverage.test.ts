@@ -71,6 +71,8 @@ const SHOWN_THROUGH: Readonly<Record<string, string>> = {
     "each block of MessageBlocks, the registry's or the system's — 3 · Componentes/Actividad/Chat · mensajes, bloques y API · Bloque y fila propios",
   EditingScope:
     "ChatThread, Activity and ThreadPanel give one to their rows — 3 · Componentes/Actividad/Chat · mensajes, bloques y API · Gestionar",
+  TemplateCard:
+    "a template block in a message, and TemplateForm's preview — 3 · Componentes/Actividad/Chat · mensajes, bloques y API · Plantillas tipo WhatsApp",
   ChatScope:
     "ChatThread, Activity and ThreadPanel merge their props with it — 3 · Componentes/Actividad/Avisos, conversación e historial · Chatter completo",
 };

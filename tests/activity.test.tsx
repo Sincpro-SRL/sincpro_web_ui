@@ -149,7 +149,10 @@ test("on a wide page it is the column at the RIGHT of the sheet, joined to it", 
     /class="flex [^"]*max-w-\(--container-record\)[^"]*@beside\/page:flex-row/,
   );
   assert.match(html, /@beside\/page:rounded-r-none/);
-  assert.match(html, /@beside\/page:w-\(--container-activity\) @beside\/page:rounded-l-none/);
+  assert.match(
+    html,
+    /@beside\/page:w-\(--container-activity-fluid\) @beside\/page:rounded-l-none/,
+  );
 });
 
 /* One column for the rail and the page: the buttons sit over the paper they act on, not at

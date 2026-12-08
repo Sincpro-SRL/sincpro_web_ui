@@ -88,7 +88,8 @@ import { Fragment, lazy, type ReactNode, Suspense, useId, useMemo, useState } fr
  *
  *  `layout="auto"` (the default) asks the record's page (`@container/page`,
  *  which `Record` declares) whether it is `--container-beside` wide: then the
- *  panel is a `--container-activity` column at the RIGHT of the sheet, joined
+ *  panel is a column at the RIGHT of the sheet —`--container-activity`, growing on a wide
+ *  page to what the sheet leaves, up to `--container-activity-wide`—, joined
  *  to it. Narrower, it is a card below the sheet, at the sheet's width, with the
  *  same two parts. `below` always puts it below.
  *  Standalone —outside a record— there is no such container: the card.
@@ -974,7 +975,7 @@ export function Activity({
           className={cn(
             "flex w-full min-w-0 flex-col rounded-box border border-line bg-surface",
             /* Beside the sheet: its column, joined to it — the sheet's right edge is the line. */
-            auto && "@beside/page:w-(--container-activity)",
+            auto && "@beside/page:w-(--container-activity-fluid)",
             auto && joined && "@beside/page:rounded-l-none @beside/page:border-l-0",
           )}
         >

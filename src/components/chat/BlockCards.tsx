@@ -13,9 +13,11 @@ import {
 } from "@sincpro/web-ui/components/chat/blocks";
 import { type BlockRendererProps, useChat } from "@sincpro/web-ui/components/chat/context";
 import type { AnyMessage } from "@sincpro/web-ui/components/chat/model";
+import { TemplateCard } from "@sincpro/web-ui/components/chat/TemplateCard";
 import { VideoClip } from "@sincpro/web-ui/components/chat/VideoClip";
 import { VoiceNote } from "@sincpro/web-ui/components/chat/VoiceNote";
 import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import type { Tone } from "@sincpro/web-ui/foundations/types";
 import { cn } from "@sincpro/web-ui/foundations/variants";
 import { Button } from "@sincpro/web-ui/primitives/button/Button";
 import { buttonClasses } from "@sincpro/web-ui/primitives/button/classes";
@@ -57,8 +59,21 @@ import { type ReactNode, useState } from "react";
  *  `fallback`, or nothing — an old client never breaks on a new block.
  * ==================================================================== */
 
+/* A card of its own under the message: as wide as a reading line, the paper of the thread.
+   Its state, when it has one that matters (a debt, a pending approval, a live meeting), is a
+   stripe on its leading edge — seen while scrolling, before the card is read — and always
+   said again in words inside it, never by the colour alone. */
 const CARD =
-  "flex min-w-0 flex-col gap-2.5 rounded-control border border-line bg-surface p-3";
+  "flex w-full max-w-(--container-short) min-w-0 flex-col gap-2.5 rounded-box border border-line bg-surface p-3";
+
+const STRIPE: Record<Tone, string> = {
+  neutral: "",
+  info: "border-l-4 border-l-info",
+  good: "border-l-4 border-l-good",
+  warn: "border-l-4 border-l-warn",
+  bad: "border-l-4 border-l-bad",
+  accent: "border-l-4 border-l-accent",
+};
 
 function Fields({ fields }: { fields: readonly BlockField[] }) {
   if (fields.length === 0) return null;
@@ -124,6 +139,25 @@ export function BlockButtons({
         }
         /* Without `onAction` nobody answers: the button would do nothing. Read only. */
         if (!has.onAction) return null;
+        /* A chosen answer («Voy») reads chosen: tinted, with its ✓ — not one more grey button. */
+        if (action.pressed === true) {
+          return (
+            <button
+              key={action.id}
+              type="button"
+              aria-pressed
+              disabled={busy !== null}
+              onClick={() => void press(action)}
+              className={cn(
+                buttonClasses("secondary", "sm", "canvas", false),
+                "gap-1.5 border-primary/40 bg-primary/10 text-primary hover:bg-primary/14",
+              )}
+            >
+              <Check className="size-3.5" aria-hidden />
+              {action.label}
+            </button>
+          );
+        }
         return (
           <Button
             key={action.id}
@@ -148,7 +182,11 @@ function RecordCard({ block, act }: { block: RecordBlock; act: BlockRendererProp
   const { has } = useChat();
   const opens = block.open !== false && has.onAction;
   return (
-    <div data-ui="chat.block" data-kind="record" className={CARD}>
+    <div
+      data-ui="chat.block"
+      data-kind="record"
+      className={cn(CARD, STRIPE[block.status?.tone ?? "neutral"])}
+    >
       <div className="flex min-w-0 items-start justify-between gap-2">
         <div className="flex min-w-0 flex-col">
           {opens ? (
@@ -225,7 +263,17 @@ function ApprovalCard({
   };
   const now = state[block.state];
   return (
-    <div data-ui="chat.block" data-kind="approval" data-state={block.state} className={CARD}>
+    <div
+      data-ui="chat.block"
+      data-kind="approval"
+      data-state={block.state}
+      className={cn(
+        CARD,
+        STRIPE[
+          block.state === "approved" ? "good" : block.state === "rejected" ? "bad" : "warn"
+        ],
+      )}
+    >
       <div className="flex min-w-0 flex-col gap-1">
         <span className="text-meta font-semibold text-ink">{block.title}</span>
         {block.detail === undefined ? null : (
@@ -288,7 +336,15 @@ function EventCard({ block, act }: { block: EventBlock; act: BlockRendererProps[
       : []),
   ];
   return (
-    <div data-ui="chat.block" data-kind="event" data-state={state} className={CARD}>
+    <div
+      data-ui="chat.block"
+      data-kind="event"
+      data-state={state}
+      className={cn(
+        CARD,
+        STRIPE[state === "live" ? "good" : state === "cancelled" ? "bad" : "neutral"],
+      )}
+    >
       <div className="flex min-w-0 items-start gap-3">
         <span
           aria-hidden
@@ -302,10 +358,10 @@ function EventCard({ block, act }: { block: EventBlock; act: BlockRendererProps[
           </span>
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="flex min-w-0 items-center gap-2">
+          <span className="flex min-w-0 items-start gap-2">
             <span
               className={cn(
-                "truncate text-meta font-semibold text-ink",
+                "line-clamp-2 text-meta font-semibold text-ink",
                 state === "cancelled" && "line-through",
               )}
             >
@@ -332,12 +388,13 @@ function EventCard({ block, act }: { block: EventBlock; act: BlockRendererProps[
               <span className="truncate">{block.place}</span>
             </span>
           )}
+          {/* Who goes, under where: the title keeps the whole width above. */}
+          {block.attendees === undefined || block.attendees.length === 0 ? null : (
+            <span className="mt-1">
+              <UserStack names={block.attendees} size="sm" max={4} />
+            </span>
+          )}
         </div>
-        {block.attendees === undefined || block.attendees.length === 0 ? null : (
-          <span className="shrink-0">
-            <UserStack names={block.attendees} size="sm" max={4} />
-          </span>
-        )}
       </div>
       <BlockButtons actions={actions} act={act} />
     </div>
@@ -388,7 +445,7 @@ export function MessageBlockView({
   block: MessageBlock;
   message: AnyMessage;
 }) {
-  const { blocks, call } = useChat();
+  const { blocks, call, has } = useChat();
   const act = async (action: BlockAction) => {
     await call.onAction({ message, block, action });
   };
@@ -398,6 +455,9 @@ export function MessageBlockView({
     return <Own block={block} message={message} act={act} />;
   }
   switch (block.kind) {
+    case "template":
+      /* Without `onAction` the replies have nobody to answer: drawn, inert. Links still go. */
+      return <TemplateCard block={block} act={has.onAction ? act : undefined} />;
     case "record":
       return <RecordCard block={block} act={act} />;
     case "approval":

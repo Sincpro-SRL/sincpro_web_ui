@@ -47,7 +47,8 @@ import { lazy, type ReactNode, Suspense } from "react";
  *        <MessageView.Avatar />
  *        <MessageView.Content>
  *          <MessageView.Header />
- *          <MessageView.Bubble />          ← quote, words, blocks, files
+ *          <MessageView.Bubble />          ← quote, words, files (none: no bubble)
+ *          <MessageView.Blocks />          ← each block its own card, under the bubble
  *          <MessageView.Status />          ← «No se envió · Reintentar», «Visto»
  *          <MessageView.Reactions />
  *          <MessageView.Thread />          ← «3 respuestas · última hace 2 h»
@@ -231,6 +232,19 @@ function Header() {
 function Bubble({ children }: { children?: ReactNode }) {
   const { message, variant } = useMessage();
   const copy = useUiCopy();
+  const [editing] = useEditing(message.id);
+  /* A message that is only its blocks —a template, a meeting, a voice note— has no words to
+     wrap: no empty bubble around nothing, and no card framed inside a frame. */
+  const words =
+    message.format === "html" ? !isRichTextEmpty(message.body) : message.body.trim() !== "";
+  const empty =
+    children === undefined &&
+    message.deleted !== true &&
+    !editing &&
+    !words &&
+    message.reply === undefined &&
+    (message.files === undefined || message.files.length === 0);
+  if (empty) return null;
   const active = isActive(message);
   const note = message.internal === true;
   const pending = messageStatus(message) === "pending";
@@ -258,7 +272,6 @@ function Bubble({ children }: { children?: ReactNode }) {
         <>
           <Quote />
           <Body />
-          <Blocks />
           <Files />
         </>
       )}
@@ -315,10 +328,14 @@ function Blocks() {
   ) {
     return null;
   }
+  /* Under the bubble, each block its own card — as Slack, Teams and WhatsApp draw them: a
+     card inside a bubble was a frame inside a frame, the loudest thing in the thread. */
   return (
-    <Suspense fallback={null}>
-      <MessageBlocks message={message} />
-    </Suspense>
+    <div className={cn("flex w-full min-w-0 flex-col", isActive(message) && "items-end")}>
+      <Suspense fallback={null}>
+        <MessageBlocks message={message} />
+      </Suspense>
+    </div>
   );
 }
 
@@ -534,6 +551,7 @@ function DefaultMessage() {
       <Content>
         <Header />
         <Bubble />
+        <Blocks />
         <Status />
         <Reactions />
         <Thread />

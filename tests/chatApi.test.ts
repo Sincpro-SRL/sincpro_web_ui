@@ -5,13 +5,17 @@ import {
   addToThread,
   blockSummary,
   countAfter,
+  fillTemplate,
   firstUnread,
   foldEvents,
   formatClock,
   messageStatus,
   peaksOf,
   placeholderPeaks,
+  readDraft,
   startsRun,
+  templateVariables,
+  writeDraft,
 } from "@sincpro/web-ui";
 import { quickFilters, searchPlaceholder } from "@sincpro/web-ui/components/search/discover";
 import { test } from "vitest";
@@ -213,4 +217,29 @@ test("the quick filters are the ones marked, in order, submenus included", () =>
     ["a", "hoy", "c"],
   );
   assert.deepEqual(quickFilters(undefined), []);
+});
+
+test("a template's variables are read in order, each once, and a blank stays visible as written", () => {
+  assert.deepEqual(templateVariables("Hola {{1}}, tu {{ factura }} vence el {{2}}. {{1}}"), [
+    "1",
+    "factura",
+    "2",
+  ]);
+  assert.equal(
+    fillTemplate("Hola {{1}}, vence el {{2}}.", { "1": "Ana", "2": "" }),
+    "Hola Ana, vence el {{2}}.",
+  );
+  assert.equal(
+    blockSummary({ kind: "template", body: "Hola {{1}}\nsegunda", values: { "1": "Ana" } }),
+    "Hola Ana",
+  );
+  assert.equal(
+    blockSummary({ kind: "template", header: "Recordatorio", body: "x" }),
+    "Recordatorio",
+  );
+});
+
+test("without a browser a draft is nothing, and writing one does not throw", () => {
+  writeDraft("k", "hola");
+  assert.equal(readDraft("k"), "");
 });

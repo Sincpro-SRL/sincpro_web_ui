@@ -936,6 +936,12 @@ export const SPANISH_COPY: UiCopyOverride = {
     notGoing: "No voy",
     allDay: "Todo el día",
     openRecord: "Abrir {title}",
+    templateOptions: "Ver opciones",
+    templateFields: "Completá la plantilla",
+    templatePreview: "Vista previa",
+    templateMissingOne: "Falta 1 dato",
+    templateMissingMany: "Faltan {count} datos",
+    draft: "Borrador",
   },
   canvas: {
     label: "Lienzo",
@@ -1048,6 +1054,7 @@ export const SPANISH_COPY_TU: UiCopyOverride = mergeCopyOver(SPANISH_COPY, {
     officeSentence: "Se ve mejor en su programa. Ábrelo o descárgalo.",
   },
   chat: {
+    templateFields: "Completa la plantilla",
     dropFiles: "Suelta los archivos para adjuntarlos",
     micDenied: "No se pudo usar el micrófono. Revisa el permiso del navegador.",
     empty: "Todavía no hay mensajes. Escribe el primero.",

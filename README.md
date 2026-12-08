@@ -359,7 +359,7 @@ The parts: `button`, `icon-button`, `control`, `popover`, `menu`, `menu.trigger`
 `empty.title`, `outcome`, `outcome.figure`, `receipt`,
 `receipt.document`, `receipt.lines`, `receipt.totals`, `kiosk`, `kiosk.attract`,
 `kiosk.content`, `kiosk.reach`, `board.tile`,
-`board.stat`, `board.stat.value`, `activity.changes`, `activity.composer` (with `data-channel`), `chat.composer` (with `data-channel`), `chat.draft`, `chat.layout` (with `data-showing`), `chat.message` (with `data-side`, `data-message` `mine` | `other` | `note`, `data-status`), `chat.bubble`, `chat.actions`, `chat.thread-summary`, `chat.thread` (with `data-look` `side` | `inline`), `chat.block` (with `data-kind`), `chat.voice`, `chat.video`, `chat.recorder`, `file-list`, `file-list.file`, `file-value`, `metric`, `metric.detail`, `tag`, `tags.item`, `search`, `search.field`, `search.chip`, `search.facet-mark`,
+`board.stat`, `board.stat.value`, `activity.changes`, `activity.composer` (with `data-channel`), `chat.composer` (with `data-channel`), `chat.draft`, `chat.layout` (with `data-showing`), `chat.message` (with `data-side`, `data-message` `mine` | `other` | `note`, `data-status`), `chat.bubble`, `chat.actions`, `chat.thread-summary`, `chat.thread` (with `data-look` `side` | `inline`), `chat.block` (with `data-kind`), `chat.template` (with `data-answered`), `chat.template-form`, `chat.voice`, `chat.video`, `chat.recorder`, `file-list`, `file-list.file`, `file-value`, `metric`, `metric.detail`, `tag`, `tags.item`, `search`, `search.field`, `search.chip`, `search.facet-mark`,
 `search.panel`, `search.suggestions`, `search.suggestion`, `search.record`, `search.recent`,
 `search.advanced`, `search.keys`, `search.completion`, `search.undo`, `search.slash`, `search.quick`,
 `search.rule` (with `data-kind` and `data-depth`), `search.rule.field`, `search.rule.operator`,
@@ -732,8 +732,9 @@ and every piece under it offers what you gave — a button is drawn only when it
 </ChatProvider>
 ```
 
-- **A message carries data, not markup.** `blocks` holds typed blocks — `record`, `approval`,
-  `event` (a meeting, with «Unirse» and RSVP), `audio` (a voice note with its waveform and
+- **A message carries data, not markup.** `blocks` holds typed blocks — `record`, `template` (WhatsApp's
+  interactive message: a header with a picture, video or document, `{{variables}}`, replies, a link,
+  a call, a code to copy, a list of choices), `approval`, `event` (a meeting, with «Unirse» and RSVP), `audio` (a voice note with its waveform and
   transcript), `video`, `link`, `fields`, `actions` and `custom` — drawn by the system or by your
   registry. A block's button never opens anything itself: it emits `onAction`, and the
   application opens what it wants (in web-composer, a composer view).

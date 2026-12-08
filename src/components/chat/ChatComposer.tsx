@@ -8,6 +8,7 @@ import {
 import { formatFileSize } from "@sincpro/web-ui/components/attachments/files";
 import { blockSummary, type MessageBlock } from "@sincpro/web-ui/components/chat/blocks";
 import { type ComposerActionSpec, useChat } from "@sincpro/web-ui/components/chat/context";
+import { readDraft, writeDraft } from "@sincpro/web-ui/components/chat/drafts";
 import { appendEmoji } from "@sincpro/web-ui/components/chat/emoji";
 import { EmojiPicker } from "@sincpro/web-ui/components/chat/EmojiPicker";
 import type { ChatReply } from "@sincpro/web-ui/components/chat/model";
@@ -47,6 +48,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
   useContext,
+  useEffect,
   useId,
   useRef,
   useState,
@@ -150,6 +152,9 @@ export type ChatComposerProps = {
   /** `chat` — the foot of a conversation. `panel` — the record's activity: the channel track,
    *  «Descartar», a note washed warm. */
   look?: "chat" | "panel";
+  /** Keep the unsent words in this browser under this key — one per conversation, so
+   *  switching away and back finds them where they were (`readDraft` says them in a list). */
+  draftKey?: string;
   /** The parts, in your order. Absent = the default tree. */
   children?: ReactNode;
 };
@@ -262,6 +267,7 @@ function ComposerRoot({
   actions: ownActions,
   mentions: ownMentions,
   look = "chat",
+  draftKey,
   children,
 }: ChatComposerProps) {
   const copy = useUiCopy();
@@ -281,6 +287,18 @@ function ComposerRoot({
         : attachProp;
 
   const [text, setText] = useState("");
+  /* The draft comes back after the first paint — the server has no `localStorage`, and
+     reading it during render would draw a different box on each side. Another key (another
+     conversation in the same composer) brings its own words. */
+  const restored = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (draftKey === undefined) return;
+    restored.current = draftKey;
+    setText(readDraft(draftKey));
+  }, [draftKey]);
+  useEffect(() => {
+    if (draftKey !== undefined && restored.current === draftKey) writeDraft(draftKey, text);
+  }, [draftKey, text]);
   const [files, setFiles] = useState<readonly File[]>([]);
   const [blocks, setBlocks] = useState<readonly MessageBlock[]>([]);
   const [voiceDraft, setVoiceDraft] = useState<VoiceDraft | undefined>(undefined);
