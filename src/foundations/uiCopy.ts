@@ -203,6 +203,14 @@ export type UiCopy = {
   };
   search: {
     tools: string;
+    /** The word drawn on the tools button when the bar has room: the start of `tools`, so
+     *  what it shows is inside its name (WCAG 2.5.3). */
+    toolsShort: string;
+    /** The filters the list keeps one press away, under the bar. */
+    quickFilters: string;
+    /** The empty bar's sentence when it knows where it searches: `{fields}` is «cliente,
+     *  número o estado». */
+    placeholderFields: string;
     /** The name of the list of what the bar offers for what was typed. */
     suggestions: string;
     /** The name of the panel button once something is set: it shows the count, and what
@@ -457,6 +465,22 @@ export type UiCopy = {
     discard: string;
     /** The send button of a note: it does not leave, so it is not «Send». */
     logNote: string;
+    /** What is planned on the record and not done yet — Odoo's scheduled activities. */
+    planned: string;
+    /** A plan whose day passed, and one due today. */
+    overdue: string;
+    dueToday: string;
+    /** Closes a plan: it is done. */
+    markDone: string;
+    /** The messages kept at the top of the activity. */
+    pinned: string;
+    /** Consecutive changes of one person folded into one line: `{count}` and `{who}`. */
+    foldedEvents: string;
+    /** The same, when the system made them. */
+    foldedEventsSystem: string;
+    /** Opens and closes that fold. */
+    showChanges: string;
+    hideChanges: string;
   };
   /** Copying a value to the clipboard. */
   copyable: {
@@ -1240,6 +1264,107 @@ export type UiCopy = {
     reply: string;
     /** Dismisses the quote sitting above the box. */
     cancelReply: string;
+    /** Beside the time of a message that was changed after it was sent. */
+    edited: string;
+    /** Where a deleted message was. */
+    deleted: string;
+    /** The notice after deleting one, with «Undo». */
+    deletedNotice: string;
+    undo: string;
+    edit: string;
+    /** The box that edits a message in place. */
+    editLabel: string;
+    save: string;
+    cancel: string;
+    delete: string;
+    copyText: string;
+    pin: string;
+    unpin: string;
+    pinned: string;
+    /** The ⋯ of a message. */
+    more: string;
+    /** The actions that float over a message. `{author}` wrote it. */
+    actionsOf: string;
+    failed: string;
+    retry: string;
+    /** The other side saw it. */
+    read: string;
+    replyInThread: string;
+    threadOne: string;
+    /** `{count}` answers. */
+    threadMany: string;
+    /** `{when}` is relative: «hace 2 h». */
+    threadLast: string;
+    /** The title of a thread panel. */
+    threadTitle: string;
+    closeThread: string;
+    hideThread: string;
+    resolved: string;
+    resolve: string;
+    reopen: string;
+    /** The box under a thread's answer that also posts it in the conversation. */
+    alsoSend: string;
+    /** The rule before the first unread message. */
+    unreadRule: string;
+    /** The button that takes you down, when messages arrived meanwhile. */
+    jumpLatestCount: string;
+    typingOne: string;
+    typingTwo: string;
+    typingMany: string;
+    attach: string;
+    /** `{name}` of a file or a block in the draft. */
+    remove: string;
+    /** While files are dragged over the composer. */
+    dropFiles: string;
+    /** `{max}` files at most. */
+    tooManyFiles: string;
+    record: string;
+    /** `{time}` elapsed. */
+    recording: string;
+    stopRecording: string;
+    cancelRecording: string;
+    micDenied: string;
+    voiceNote: string;
+    play: string;
+    pause: string;
+    /** `{rate}` such as «1.5×». */
+    speed: string;
+    /** `{current}` of `{total}`, both as clocks. */
+    position: string;
+    transcript: string;
+    showTranscript: string;
+    hideTranscript: string;
+    transcriptAuto: string;
+    video: string;
+    /** The «+» of the composer: what the application lets you put in a message. */
+    addToMessage: string;
+    /** The list «/» opens. */
+    commands: string;
+    approve: string;
+    reject: string;
+    approvalPending: string;
+    approvedBy: string;
+    rejectedBy: string;
+    approved: string;
+    rejected: string;
+    join: string;
+    live: string;
+    ended: string;
+    cancelled: string;
+    going: string;
+    notGoing: string;
+    allDay: string;
+    /** `{title}` of a record's card. */
+    openRecord: string;
+    /** A template's list of choices, when it names no button of its own. */
+    templateOptions: string;
+    /** The fields and the preview of `TemplateForm`, and how many blanks are left. */
+    templateFields: string;
+    templatePreview: string;
+    templateMissingOne: string;
+    templateMissingMany: string;
+    /** A conversation's unsent words, in the list: «Borrador: …». */
+    draft: string;
   };
   /** A canvas of nodes and connections (a diagram, a flow). */
   canvas: {
@@ -1467,6 +1592,9 @@ export const ENGLISH_COPY: UiCopy = {
   },
   search: {
     tools: "Filter, group and favorites",
+    toolsShort: "Filter",
+    quickFilters: "Quick filters",
+    placeholderFields: "Search by {fields}…",
     suggestions: "Suggestions",
     toolsSetOne: "{label}, {count} applied",
     toolsSetMany: "{label}, {count} applied",
@@ -1611,6 +1739,15 @@ export const ENGLISH_COPY: UiCopy = {
     channel: "How this is sent",
     discard: "Discard",
     logNote: "Log the note",
+    planned: "Next up",
+    overdue: "Overdue",
+    dueToday: "Today",
+    markDone: "Mark as done",
+    pinned: "Pinned",
+    foldedEvents: "{count} changes by {who}",
+    foldedEventsSystem: "{count} changes by the system",
+    showChanges: "Show the changes",
+    hideChanges: "Hide the changes",
   },
   copyable: {
     label: "Copy",
@@ -2181,6 +2318,82 @@ export const ENGLISH_COPY: UiCopy = {
     replyTo: "In reply to {author}: {excerpt}",
     reply: "Reply",
     cancelReply: "Cancel the reply",
+    edited: "edited",
+    deleted: "This message was deleted",
+    deletedNotice: "Message deleted",
+    undo: "Undo",
+    edit: "Edit",
+    editLabel: "Edit the message",
+    save: "Save",
+    cancel: "Cancel",
+    delete: "Delete",
+    copyText: "Copy the text",
+    pin: "Pin",
+    unpin: "Unpin",
+    pinned: "Pinned",
+    more: "More actions",
+    actionsOf: "Actions on the message of {author}",
+    failed: "Not sent",
+    retry: "Retry",
+    read: "Seen",
+    replyInThread: "Reply in thread",
+    threadOne: "1 reply",
+    threadMany: "{count} replies",
+    threadLast: "last {when}",
+    threadTitle: "Thread",
+    closeThread: "Close the thread",
+    hideThread: "Hide the thread",
+    resolved: "Resolved",
+    resolve: "Resolve",
+    reopen: "Reopen",
+    alsoSend: "Also send to the conversation",
+    unreadRule: "New",
+    jumpLatestCount: "{count} new · Jump to the latest",
+    typingOne: "{name} is typing…",
+    typingTwo: "{first} and {second} are typing…",
+    typingMany: "Several people are typing…",
+    attach: "Attach",
+    remove: "Remove {name}",
+    dropFiles: "Drop the files to attach them",
+    tooManyFiles: "Up to {max} files per message.",
+    record: "Record a voice note",
+    recording: "Recording {time}",
+    stopRecording: "Stop and keep",
+    cancelRecording: "Discard the recording",
+    micDenied: "The microphone could not be used. Check the browser's permission.",
+    voiceNote: "Voice note",
+    play: "Play",
+    pause: "Pause",
+    speed: "Speed {rate}",
+    position: "{current} of {total}",
+    transcript: "Transcript",
+    showTranscript: "Show the transcript",
+    hideTranscript: "Hide the transcript",
+    transcriptAuto: "Automatic transcript",
+    video: "Video",
+    addToMessage: "Add to the message",
+    commands: "Commands",
+    approve: "Approve",
+    reject: "Reject",
+    approvalPending: "Waiting for approval",
+    approvedBy: "Approved by {name}",
+    rejectedBy: "Rejected by {name}",
+    approved: "Approved",
+    rejected: "Rejected",
+    join: "Join",
+    live: "Live",
+    ended: "Ended",
+    cancelled: "Cancelled",
+    going: "Going",
+    notGoing: "Not going",
+    allDay: "All day",
+    openRecord: "Open {title}",
+    templateOptions: "See options",
+    templateFields: "Fill in the template",
+    templatePreview: "Preview",
+    templateMissingOne: "1 field left",
+    templateMissingMany: "{count} fields left",
+    draft: "Draft",
   },
   canvas: {
     label: "Canvas",

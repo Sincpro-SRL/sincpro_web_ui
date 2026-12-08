@@ -1265,3 +1265,83 @@ export const BusquedasPorDefecto: Story = {
     );
   },
 };
+
+/* ── Que los filtros se encuentren ─────────────────────────────────────────── */
+
+const DE_TODOS_LOS_DIAS = [
+  {
+    id: "mias",
+    label: "Mis facturas",
+    selection: { field: "user_id", operator: "=", value: "yo" },
+  },
+  { id: "vencidas", label: "Vencidas", selection: ESTADO("vencida") },
+  { id: "borrador", label: "Borradores", selection: ESTADO("borrador") },
+  { id: "grandes", label: "Más de Bs. 10.000", selection: TOTAL(10000) },
+];
+
+function FiltrosVisibles() {
+  const [criteria, setCriteria] = useState<SearchCriteria[]>([]);
+  const filtros = [
+    {
+      options: DE_TODOS_LOS_DIAS.map((one, i) => ({
+        id: one.id,
+        label: one.label,
+        checked: hasNamed(criteria, one.id),
+        /* The first three are the ones people use every day: under the bar. */
+        quick: i < 3,
+      })),
+    },
+  ];
+  return (
+    <Caja>
+      <SearchBar
+        facets={[
+          { id: "customer", label: "Cliente" },
+          { id: "number", label: "Número" },
+          { id: "state", label: "Estado" },
+          { id: "salesperson", label: "Vendedor" },
+        ]}
+        criteria={criteria}
+        onCriteriaChange={setCriteria}
+        filters={filtros}
+        onFilterSelect={(id) => {
+          const uno = DE_TODOS_LOS_DIAS.find((each) => each.id === id);
+          if (uno !== undefined) setCriteria(toggleNamed(criteria, uno, { or: "o" }));
+        }}
+      />
+    </Caja>
+  );
+}
+
+/**
+ * **Filtros a la vista.** Pocos abrían el panel de filtros: el botón era un ícono. Ahora dice
+ * «Filtrar» cuando la barra tiene lugar, la barra vacía dice por qué campos busca («Buscar
+ * por cliente, número o estado…») y muestra la tecla `/`, y los filtros de todos los días
+ * —los marcados `quick`— quedan bajo la barra como píldoras: un toque los pone y otro los
+ * saca, y la ficha aparece en la barra como si se hubieran elegido en el panel.
+ */
+export const FiltrosALaVista: Story = {
+  name: "Filtros a la vista",
+  args: { facets: FACETAS, criteria: [], onCriteriaChange: () => {} },
+  render: () => <FiltrosVisibles />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getByPlaceholderText("Buscar por cliente, número o estado…"),
+    ).toBeInTheDocument();
+    await expect(canvas.getByText("Filtrar")).toBeVisible();
+    const rapidos = canvas.getByRole("group", { name: "Filtros rápidos" });
+    const vencidas = within(rapidos).getByRole("button", { name: "Vencidas" });
+    await expect(vencidas).toHaveAttribute("aria-pressed", "false");
+    await userEvent.click(vencidas);
+    await expect(vencidas).toHaveAttribute("aria-pressed", "true");
+    await expect(
+      canvas.getByRole("button", { name: "Filtrar, agrupar y favoritos, 1 puesto" }),
+    ).toBeVisible();
+    await userEvent.click(vencidas);
+    await expect(vencidas).toHaveAttribute("aria-pressed", "false");
+    await expect(
+      within(rapidos).queryByRole("button", { name: "Más de Bs. 10.000" }),
+    ).toBeNull();
+  },
+};

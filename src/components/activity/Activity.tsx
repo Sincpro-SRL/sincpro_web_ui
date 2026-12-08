@@ -1,14 +1,21 @@
 "use client";
 
+import type { ActivityPlan } from "@sincpro/web-ui/components/activity/ActivitySections";
 import type { Message } from "@sincpro/web-ui/components/activity/Messages";
-import { FileList } from "@sincpro/web-ui/components/attachments/FileList";
+import { activityStream, type StreamItem } from "@sincpro/web-ui/components/activity/stream";
+import type { AttachmentFile } from "@sincpro/web-ui/components/attachments/files";
 import {
-  type AttachmentFile,
-  attachmentKind,
-} from "@sincpro/web-ui/components/attachments/files";
-import { messageSide } from "@sincpro/web-ui/components/chat/model";
-import { MessageQuote } from "@sincpro/web-ui/components/chat/Quote";
-import { MessageReactions } from "@sincpro/web-ui/components/chat/Reactions";
+  type ChatComponents,
+  type ChatConfig,
+  ChatScope,
+  useChat,
+  useChatScope,
+} from "@sincpro/web-ui/components/chat/context";
+import {
+  EditingScope,
+  MessageProvider,
+} from "@sincpro/web-ui/components/chat/messageContext";
+import { dayKey, dayLabel, instant } from "@sincpro/web-ui/components/chat/model";
 import { usePagination } from "@sincpro/web-ui/components/listing/pages";
 import { Pagination } from "@sincpro/web-ui/components/listing/Pagination";
 import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
@@ -20,11 +27,6 @@ import { type NoteEntry, useNoteEntries } from "@sincpro/web-ui/primitives/field
 import { Callout, type CalloutProps } from "@sincpro/web-ui/primitives/notice/Callout";
 import { Tag } from "@sincpro/web-ui/primitives/tag/Tag";
 import { DateValue } from "@sincpro/web-ui/primitives/value/DateValue";
-import { Avatar } from "@sincpro/web-ui/primitives/value/Person";
-import {
-  isRichTextEmpty,
-  richTextPlain,
-} from "@sincpro/web-ui/primitives/value/richTextPlain";
 import type { LucideIcon } from "lucide-react";
 import {
   Activity as ActivityIcon,
@@ -38,6 +40,7 @@ import {
   CornerDownRight,
   History,
   Info,
+  Layers,
   LayoutList,
   Lock,
   MessageSquare,
@@ -45,10 +48,9 @@ import {
   PanelRightClose,
   PanelRightOpen,
   PencilLine,
-  Reply,
   TriangleAlert,
 } from "lucide-react";
-import { Fragment, lazy, type ReactNode, Suspense, useId, useState } from "react";
+import { Fragment, lazy, type ReactNode, Suspense, useId, useMemo, useState } from "react";
 
 /* ==================================================================== *
  *  ACTIVITY — everything AROUND a record, in one column.
@@ -86,7 +88,8 @@ import { Fragment, lazy, type ReactNode, Suspense, useId, useState } from "react
  *
  *  `layout="auto"` (the default) asks the record's page (`@container/page`,
  *  which `Record` declares) whether it is `--container-beside` wide: then the
- *  panel is a `--container-activity` column at the RIGHT of the sheet, joined
+ *  panel is a column at the RIGHT of the sheet —`--container-activity`, growing on a wide
+ *  page to what the sheet leaves, up to `--container-activity-wide`—, joined
  *  to it. Narrower, it is a card below the sheet, at the sheet's width, with the
  *  same two parts. `below` always puts it below.
  *  Standalone —outside a record— there is no such container: the card.
@@ -156,37 +159,7 @@ export type ActivityLayout = "auto" | "below";
 /** What the timeline shows: everything, or one kind of entry. */
 type StreamFilter = "all" | "conversation" | "notes" | "events";
 
-type StreamEntry =
-  | { kind: "message"; at: number; id: string; message: Message }
-  | { kind: "event"; at: number; id: string; event: ActivityEvent };
-
-/** The day an instant falls on, here — a `YYYY-MM-DD` key in local time. */
-function dayKey(time: number): string {
-  const d = new Date(time);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
-
-/** How a day separator reads: «Hoy», «Ayer», or the date — with the year only when it is
- *  not this one, since «13 de octubre» is all a recent history needs. */
-function dayLabel(
-  key: string,
-  locale: string,
-  words: { today: string; yesterday: string },
-  now = new Date(),
-): string {
-  const today = dayKey(now.getTime());
-  const yesterday = dayKey(now.getTime() - 86_400_000);
-  if (key === today) return words.today;
-  if (key === yesterday) return words.yesterday;
-  const [y, m, d] = key.split("-").map(Number) as [number, number, number];
-  const date = new Date(y, m - 1, d);
-  return new Intl.DateTimeFormat(locale, {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    ...(y === now.getFullYear() ? {} : { year: "numeric" }),
-  }).format(date);
-}
+export type { ActivityPlan };
 
 export type ActivityProps = {
   /** What people wrote. Absent —not empty— while there is no service behind it:
@@ -218,8 +191,41 @@ export type ActivityProps = {
   emoji?: readonly string[];
   /** Start an answer. The application keeps the quote and passes it to `MessageComposer` as `replying`. */
   onReply?: (message: Message) => void;
-  /** More actions on a message, beside reply. */
+  /** More actions on a message, written in its floating bar beside the others. */
   actions?: (message: Message) => ReactNode;
+  /** Save the new words of one of the viewer's messages: «Editar» edits in place. */
+  onEdit?: (message: Message, body: string) => void | Promise<unknown>;
+  /** Delete one of the viewer's messages. Return how to bring it back: «Deshacer». */
+  onDelete?: ChatConfig["onDelete"];
+  /** A block's button (approve, join, open the record) was pressed. */
+  onAction?: ChatConfig["onAction"];
+  /** Open a message's thread: «Responder en hilo» and the summary become buttons. Where it
+   *  opens is `threadOf` — under the message, in the column. */
+  onOpenThread?: (message: Message) => void;
+  /** The thread drawn UNDER a message — a `ThreadPanel inline` for the one the application
+   *  has open, `null` for the rest. In a record's column a side panel has no room: the
+   *  answers open where the question is. */
+  threadOf?: (message: Message) => ReactNode;
+  /** Send again one that failed. */
+  onRetry?: (message: Message) => void;
+  /** Pin a message to the top of the activity, or take it off. */
+  onPin?: (message: Message, pinned: boolean) => void;
+  /** Who draws each custom block — the same registry as `ChatProvider`'s. */
+  blocks?: ChatConfig["blocks"];
+  /** The application's own actions on a message, declared once (its ⋯). */
+  messageActions?: ChatConfig["messageActions"];
+  /** A row drawn the application's way (`useMessage` + `MessageView.*`). */
+  components?: Pick<ChatComponents, "Message">;
+  /** What is planned and not done yet — Odoo's scheduled activities. Drawn above the
+   *  history: the future of a record is read before its past. */
+  planned?: readonly ActivityPlan[];
+  /** Close a plan. Present = each plan has its «Marcar como hecha». */
+  onPlanDone?: (plan: ActivityPlan) => void | Promise<unknown>;
+  /** Fold the runs of one author's small edits into one line — «4 cambios de Ana». On by
+   *  default; failures never fold. */
+  foldEvents?: boolean;
+  /** The «now» the days count from — a story's fixed clock. */
+  now?: Date;
 };
 
 /* The most urgent tone first: the alerts' count takes the tone of the first. */
@@ -274,188 +280,6 @@ function eventIcon(event: ActivityEvent): LucideIcon {
   if (tone === "info") return Info;
   if (event.moved !== undefined) return ArrowRightLeft;
   return CircleDot;
-}
-
-function at(when: Date | string | number): number {
-  return when instanceof Date ? when.getTime() : new Date(when).getTime();
-}
-
-/* DOMPurify rides with the HTML reader. A record's first load draws plain messages and
-   must not pay for it; the chunk arrives when a message is actually HTML. */
-const MessageHtml = lazy(() =>
-  import("@sincpro/web-ui/primitives/value/RichText").then((module) => ({
-    default: module.RichTextValue,
-  })),
-);
-
-/* The same dialogue as the chat, inside the record's column. The edge says who is
-   looking: the viewer's bubble sits on the active side, everyone else's on the
-   incoming side. The ground says what it is — the viewer's colour, or warm when
-   the words do not leave. A short line hugs its words, so the side is obvious; a
-   long one uses the column. Events stay on the rail: they are the record's
-   history, not a turn in the conversation.
- */
-
-function MessageBody({ message }: { message: Message }) {
-  if (message.body === "" || (message.format === "html" && isRichTextEmpty(message.body)))
-    return null;
-  if (message.format === "html") {
-    const plain = richTextPlain(message.body);
-    return (
-      <Suspense fallback={<p className="text-body whitespace-pre-line text-ink">{plain}</p>}>
-        <div className="min-w-0 text-body text-ink">
-          <MessageHtml value={message.body} />
-        </div>
-      </Suspense>
-    );
-  }
-  return <p className="text-body whitespace-pre-line text-ink">{message.body}</p>;
-}
-
-/** An image someone sent, large enough to recognise, opening where the card does. */
-function Picture({
-  file,
-  onOpen,
-}: {
-  file: AttachmentFile;
-  onOpen: ((file: AttachmentFile) => void) | undefined;
-}) {
-  const src = file.thumbnail ?? file.url;
-  if (src === undefined || attachmentKind(file.name, file.type) !== "image") return null;
-  const shot = (
-    <img src={src} alt="" loading="lazy" className="max-h-48 w-full object-cover" />
-  );
-  if (onOpen === undefined) {
-    return <span className="block overflow-hidden rounded-control">{shot}</span>;
-  }
-  return (
-    <button
-      type="button"
-      onClick={() => onOpen(file)}
-      aria-label={file.name}
-      className="block w-full cursor-pointer overflow-hidden rounded-control focus-visible:outline-2 focus-visible:outline-primary"
-    >
-      {shot}
-    </button>
-  );
-}
-
-function MessageFiles({
-  message,
-  onOpenFile,
-  onDownloadFile,
-}: {
-  message: Message;
-} & Pick<ActivityProps, "onOpenFile" | "onDownloadFile">) {
-  if (message.files === undefined) return null;
-  const open =
-    onOpenFile === undefined
-      ? undefined
-      : (file: AttachmentFile) => onOpenFile(file, message);
-  return (
-    <>
-      {message.files.map((file) => (
-        <Picture key={file.id} file={file} onOpen={open} />
-      ))}
-      <FileList
-        files={message.files}
-        onOpen={open}
-        onDownload={
-          onDownloadFile === undefined
-            ? undefined
-            : (file: AttachmentFile) => onDownloadFile(file, message)
-        }
-      />
-    </>
-  );
-}
-
-function MessageEntry({
-  message,
-  onOpenFile,
-  onDownloadFile,
-  onReact,
-  emoji,
-  onReply,
-  actions,
-}: {
-  message: Message;
-} & Pick<
-  ActivityProps,
-  "onOpenFile" | "onDownloadFile" | "onReact" | "emoji" | "onReply" | "actions"
->) {
-  const copy = useUiCopy();
-  const files = (
-    <MessageFiles message={message} onOpenFile={onOpenFile} onDownloadFile={onDownloadFile} />
-  );
-
-  const active = messageSide(message) === "active";
-  const note = message.internal === true;
-  return (
-    <li
-      data-message={note ? "note" : active ? "mine" : "other"}
-      data-side={active ? "active" : "incoming"}
-      className={cn("my-2 flex w-full min-w-0", active && "justify-end")}
-    >
-      <div
-        className={cn(
-          "flex w-fit max-w-5/6 min-w-0 items-start gap-2",
-          active && "flex-row-reverse",
-        )}
-      >
-        {note ? (
-          <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-pill bg-warn/15 text-warn">
-            <Lock className="size-3.5" aria-hidden />
-          </span>
-        ) : (
-          <Avatar name={message.author} size="sm" decorative />
-        )}
-        <div className="flex min-w-0 flex-col gap-2">
-          <header
-            className={cn(
-              "flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5",
-              active && "justify-end",
-            )}
-          >
-            <span className="truncate text-meta font-semibold text-ink">
-              {message.author}
-            </span>
-            <span className="text-micro text-muted">
-              <DateValue when={message.at} format="relative" />
-            </span>
-          </header>
-          <div
-            className={cn(
-              "flex min-w-0 flex-col gap-2 rounded-box px-3 py-2.5",
-              note ? "bg-warn/10" : active ? "bg-primary/12" : "border border-line bg-ground",
-            )}
-          >
-            {note ? (
-              <p className="text-micro font-medium text-warn">{copy.activity.internalNote}</p>
-            ) : null}
-            {message.reply === undefined ? null : <MessageQuote reply={message.reply} />}
-            <MessageBody message={message} />
-            {files}
-          </div>
-          <MessageReactions
-            className={active ? "justify-end" : undefined}
-            reactions={message.reactions}
-            emoji={emoji}
-            onReact={onReact === undefined ? undefined : (one) => onReact(message, one)}
-          >
-            {onReply === undefined ? null : (
-              <IconButton
-                icon={Reply}
-                label={copy.chat.reply}
-                onClick={() => onReply(message)}
-              />
-            )}
-            {actions?.(message)}
-          </MessageReactions>
-        </div>
-      </div>
-    </li>
-  );
 }
 
 /** The change of state: from what to what. The old one quiet, the new one in ink. */
@@ -686,6 +510,137 @@ function EventEntry({ event }: { event: ActivityEvent }) {
   );
 }
 
+/* The row's drawing —the files, the reactions, the floating bar— is not in a record's first
+   load. A streaming server render (Next.js) waits for it, so the messages arrive drawn; in
+   the browser the panel opens at once and a message a moment later. */
+const MessageView = lazy(() =>
+  import("@sincpro/web-ui/components/chat/MessageView").then((module) => ({
+    default: module.MessageView,
+  })),
+);
+
+/* What only some records have arrives when one has it. */
+const PlannedSection = lazy(() =>
+  import("@sincpro/web-ui/components/activity/ActivitySections").then((module) => ({
+    default: module.PlannedSection,
+  })),
+);
+const PinnedSection = lazy(() =>
+  import("@sincpro/web-ui/components/activity/ActivitySections").then((module) => ({
+    default: module.PinnedSection,
+  })),
+);
+
+/* ── A message of the activity: the chat's row, in the entry look ─────────
+   The same `MessageView` the chat draws — the edit in place, the floating bar, the blocks,
+   the voice notes — with relative times and the internal note marked. Its thread, when the
+   application has it open, opens UNDER it, indented to the words. */
+function ActivityMessage({
+  message,
+  first,
+  extra,
+  thread,
+}: {
+  message: Message;
+  first: boolean;
+  extra: ReactNode;
+  thread?: ReactNode;
+}) {
+  const { components } = useChat();
+  const Own = components.Message;
+  const value = useMemo(
+    () => ({ message, first, variant: "entry" as const, extra }),
+    [message, first, extra],
+  );
+  return (
+    <div className="min-w-0">
+      <MessageProvider value={value}>
+        {Own === undefined ? (
+          /* Until the row's code arrives, who wrote it — never an empty gap that jumps. */
+          <Suspense fallback={<p className="text-body text-muted">{message.author}</p>}>
+            <MessageView />
+          </Suspense>
+        ) : (
+          <Own />
+        )}
+      </MessageProvider>
+      {thread == null ? null : <div className="mt-2 mb-3 ml-8 min-w-0">{thread}</div>}
+    </div>
+  );
+}
+
+/** The node of a row of the rail: a disc in the tone, with the kind's icon. */
+function Node({ icon: Icon, tone }: { icon: LucideIcon; tone: Tone }) {
+  return (
+    <span
+      className={`relative z-10 flex size-6 shrink-0 items-center justify-center rounded-pill ring-2 ring-surface ${EVENT_NODE[tone]}`}
+    >
+      <Icon className="size-3" strokeWidth={2.5} aria-hidden />
+    </span>
+  );
+}
+
+/**
+ * A RUN OF EDITS, folded: «4 cambios de Ana · hace 1 h». Opens to the edits themselves.
+ * See `foldEvents` for when a run folds.
+ */
+function FoldEntry({
+  by,
+  events,
+  at,
+}: {
+  by: string | undefined;
+  events: readonly ActivityEvent[];
+  at: number;
+}) {
+  const copy = useUiCopy();
+  const [open, setOpen] = useState(false);
+  const label =
+    by === undefined
+      ? fillCopy(copy.activity.foldedEventsSystem, { count: events.length })
+      : fillCopy(copy.activity.foldedEvents, { count: events.length, who: by });
+  return (
+    <li className="group/event relative" data-activity-fold="">
+      <span
+        aria-hidden
+        className="absolute top-8 bottom-0 left-5 w-px bg-line group-last/event:hidden"
+      />
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        className="flex w-full min-w-0 cursor-pointer items-start gap-2.5 rounded-control px-2 py-2 text-left transition-colors duration-(--duration-instant) hover:bg-ink/4 focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-primary"
+      >
+        <Node icon={Layers} tone="neutral" />
+        <span className="flex min-w-0 flex-1 flex-col gap-1">
+          <span className="text-meta text-ink">{label}</span>
+          <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 text-micro text-muted">
+            <span className="font-medium text-primary">
+              {open ? copy.activity.hideChanges : copy.activity.showChanges}
+            </span>
+            <span aria-hidden>·</span>
+            <DateValue when={new Date(at)} format="relative" />
+          </span>
+        </span>
+        <ChevronRight
+          className={`mt-1 size-3.5 shrink-0 text-muted transition-transform duration-(--duration-instant) ${
+            open ? "rotate-90" : ""
+          }`}
+          strokeWidth={2.5}
+          aria-hidden
+        />
+      </button>
+      {open ? (
+        <ol aria-label={label} className="ml-4 flex min-w-0 flex-col">
+          {events.map((event) => (
+            <EventEntry key={event.id} event={event} />
+          ))}
+        </ol>
+      ) : null}
+    </li>
+  );
+}
+
 /** Takes you to the field or row a note belongs to, and lights it for a moment so the eye
  *  lands on it. The light is the system's focus colour, faded out; with reduced motion it
  *  is shown and removed without the fade. */
@@ -842,8 +797,42 @@ export function Activity({
   emoji,
   onReply,
   actions,
+  onEdit,
+  onDelete,
+  onAction,
+  onOpenThread,
+  threadOf,
+  onRetry,
+  onPin,
+  blocks,
+  messageActions,
+  components,
+  planned,
+  onPlanDone,
+  foldEvents = true,
+  now: ownNow,
 }: ActivityProps) {
   const copy = useUiCopy();
+  /* The chat's answers, said once for every row: a provider around (an application's
+     `ChatProvider`) is merged under these. */
+  const scope = useChatScope({
+    onOpenFile,
+    onDownloadFile,
+    onReact,
+    emoji,
+    onReply,
+    onEdit,
+    onDelete,
+    onAction,
+    onOpenThread,
+    onRetry,
+    onPin,
+    blocks,
+    messageActions,
+    components,
+    now: ownNow,
+  });
+  const now = scope.now ?? new Date();
   const label = ownLabel ?? copy.activity.title;
   const titleId = useId();
   const autoAlertsId = useId();
@@ -857,9 +846,12 @@ export function Activity({
   const notes = useNoteEntries();
 
   const byTime = <T extends { at: Date | string | number }>(items: readonly T[]) =>
-    [...items].sort((x, y) => at(y.at) - at(x.at));
+    [...items].sort((x, y) => instant(y.at) - instant(x.at));
   const said = byTime(messages ?? []);
   const logged = byTime(events ?? []);
+  const pinned = said.filter(
+    (message) => message.pinned === true && message.deleted !== true,
+  );
   const notices = alerts.length + notes.length;
   const tones = [
     ...alerts.map((a) => a.tone ?? "info"),
@@ -868,30 +860,25 @@ export function Activity({
   const alertTone =
     tones.length === 0 ? undefined : mostUrgent(tones.map((tone) => ({ tone })));
   const AlertIcon = ALERT_ICON[alertTone ?? "info"];
-  /* ONE stream, by time: what happened before what is the whole point of a history. */
+  /* ONE stream, by time: what happened before what is the whole point of a history. The
+     filter narrows the lists BEFORE they are merged, so the runs and the folds are those
+     of what is shown. */
   const [filter, setFilter] = useState<StreamFilter>("all");
-  const stream: StreamEntry[] = [
-    ...said.map((message) => ({
-      kind: "message" as const,
-      at: at(message.at),
-      id: `m-${message.id}`,
-      message,
-    })),
-    ...logged.map((event) => ({
-      kind: "event" as const,
-      at: at(event.at),
-      id: `e-${event.id}`,
-      event,
-    })),
-  ].sort((x, y) => y.at - x.at);
-  const kept = stream.filter((entry) =>
-    filter === "all"
-      ? true
-      : filter === "events"
-        ? entry.kind === "event"
-        : entry.kind === "message" &&
-          (filter === "notes") === (entry.message.internal === true),
+  const keptMessages =
+    filter === "events"
+      ? []
+      : filter === "all"
+        ? said
+        : said.filter((m) => (filter === "notes") === (m.internal === true));
+  const keptEvents = filter === "all" || filter === "events" ? logged : [];
+  const kept: StreamItem<Message, ActivityEvent>[] = activityStream(
+    keptMessages,
+    keptEvents,
+    {
+      fold: foldEvents,
+    },
   );
+  const empty = said.length + logged.length === 0;
   const pages = usePagination(kept, { pageSize: 20 });
   const counts = {
     conversation: said.filter((m) => m.internal !== true).length,
@@ -980,176 +967,206 @@ export function Activity({
   }
 
   return (
-    <section
-      aria-labelledby={titleId}
-      data-activity="open"
-      className={cn(
-        "flex w-full min-w-0 flex-col rounded-box border border-line bg-surface",
-        /* Beside the sheet: its column, joined to it — the sheet's right edge is the line. */
-        auto && "@beside/page:w-(--container-activity)",
-        auto && joined && "@beside/page:rounded-l-none @beside/page:border-l-0",
-      )}
-    >
-      <header className="flex min-w-0 items-center gap-2 border-b border-line py-2.5 pr-2 pl-3">
-        <ActivityIcon className="size-(--size-icon-md) shrink-0 text-muted" aria-hidden />
-        <h2 id={titleId} className="min-w-0 truncate text-meta font-semibold text-ink">
-          {label}
-        </h2>
-        <span className="ml-auto flex shrink-0">
-          {/* The fold says where the panel goes: up when it is below the sheet, to the
+    <ChatScope value={scope}>
+      <EditingScope>
+        <section
+          aria-labelledby={titleId}
+          data-activity="open"
+          className={cn(
+            "flex w-full min-w-0 flex-col rounded-box border border-line bg-surface",
+            /* Beside the sheet: its column, joined to it — the sheet's right edge is the line. */
+            auto && "@beside/page:w-(--container-activity-fluid)",
+            auto && joined && "@beside/page:rounded-l-none @beside/page:border-l-0",
+          )}
+        >
+          <header className="flex min-w-0 items-center gap-2 border-b border-line py-2.5 pr-2 pl-3">
+            <ActivityIcon className="size-(--size-icon-md) shrink-0 text-muted" aria-hidden />
+            <h2 id={titleId} className="min-w-0 truncate text-meta font-semibold text-ink">
+              {label}
+            </h2>
+            <span className="ml-auto flex shrink-0">
+              {/* The fold says where the panel goes: up when it is below the sheet, to the
               right when it is beside it. One of the two is drawn, by the same query that
               placed the panel. */}
-          <span className={cn("flex", auto && "@beside/page:hidden")}>
-            <IconButton
-              icon={ChevronUp}
-              label={fillCopy(copy.activity.fold, { label })}
-              onClick={onToggle}
-            />
-          </span>
-          {auto ? (
-            <span className="hidden @beside/page:flex">
-              <IconButton
-                icon={PanelRightClose}
-                label={fillCopy(copy.activity.fold, { label })}
-                onClick={onToggle}
-              />
+              <span className={cn("flex", auto && "@beside/page:hidden")}>
+                <IconButton
+                  icon={ChevronUp}
+                  label={fillCopy(copy.activity.fold, { label })}
+                  onClick={onToggle}
+                />
+              </span>
+              {auto ? (
+                <span className="hidden @beside/page:flex">
+                  <IconButton
+                    icon={PanelRightClose}
+                    label={fillCopy(copy.activity.fold, { label })}
+                    onClick={onToggle}
+                  />
+                </span>
+              ) : null}
             </span>
-          ) : null}
-        </span>
-      </header>
+          </header>
 
-      {notices === 0 ? null : (
-        /* NOW, before what happened. The rail's indicator sends the focus here, so it is
+          {planned === undefined || planned.length === 0 ? null : (
+            <PlannedSection plans={planned} now={now.getTime()} onDone={onPlanDone} />
+          )}
+
+          {notices === 0 ? null : (
+            /* NOW, before what happened. The rail's indicator sends the focus here, so it is
            focusable without being a tab stop. */
-        <section
-          id={alertsId}
-          tabIndex={-1}
-          aria-label={copy.activity.alerts}
-          data-activity-alerts=""
-          className="flex min-w-0 scroll-mt-(--size-appbar) flex-col gap-3 border-b border-line px-3 py-4 outline-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
-        >
-          <h3 className="flex items-center gap-2 px-1 text-micro font-medium text-muted">
-            {copy.activity.alerts}
-            <Tag tone={alertTone ?? "info"}>{notices}</Tag>
-          </h3>
-          {(() => {
-            const rows: { key: string; node: ReactNode }[] = [
-              ...alerts.map(({ children, ...alert }, i) => ({
-                key: `a${i}`,
-                node: (
-                  <Callout {...alert} dismissLabel={copy.shell.closeNotice}>
-                    {children}
-                  </Callout>
-                ),
-              })),
-              ...notes.map((entry) => ({
-                key: entry.id,
-                node: (
-                  <ul className="-mx-1 flex min-w-0 flex-col">
-                    <NoteLine entry={entry} />
-                  </ul>
-                ),
-              })),
-            ];
-            const shown = allAlerts ? rows : rows.slice(0, SHOWN);
-            return (
-              <>
-                {shown.map((row) => (
-                  <Fragment key={row.key}>{row.node}</Fragment>
-                ))}
-                {rows.length <= SHOWN ? null : (
-                  <button
-                    type="button"
-                    aria-expanded={allAlerts}
-                    onClick={() => setAllAlerts(!allAlerts)}
-                    className="self-start rounded-control px-1 text-micro font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary"
-                  >
-                    {allAlerts
-                      ? copy.activity.fewerAlerts
-                      : fillCopy(copy.activity.moreAlerts, { count: rows.length - SHOWN })}
-                  </button>
-                )}
-              </>
-            );
-          })()}
-        </section>
-      )}
-
-      {/* WHAT HAPPENED — always in sight: it is what everybody comes to read. */}
-      <section
-        aria-label={copy.activity.viewTimeline}
-        className="flex min-w-0 flex-col gap-4 px-3 py-4"
-      >
-        <h3 className="px-1 text-micro font-medium text-muted">
-          {copy.activity.viewTimeline}
-        </h3>
-        {/* Writing heads the history: it is the thing you came to do; reading is next. */}
-        {composer}
-        {stream.length === 0 ? null : (
-          <StreamFilters
-            filter={filter}
-            onFilter={setFilter}
-            counts={counts}
-            hasMessages={messages !== undefined}
-            hasEvents={events !== undefined}
-          />
-        )}
-        {stream.length === 0 ? (
-          <p className="px-1 text-meta text-muted">
-            {messages === undefined ? copy.activity.emptyEvents : copy.activity.emptyMessages}
-          </p>
-        ) : kept.length === 0 ? (
-          <p className="px-1 text-meta text-muted">{copy.activity.emptyFilter}</p>
-        ) : (
-          <>
-            <ol
-              aria-label={copy.activity.viewTimeline}
-              className="-mx-1 flex min-w-0 flex-col"
+            <section
+              id={alertsId}
+              tabIndex={-1}
+              aria-label={copy.activity.alerts}
+              data-activity-alerts=""
+              className="flex min-w-0 scroll-mt-(--size-appbar) flex-col gap-3 border-b border-line px-3 py-4 outline-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
             >
-              {pages.pageItems.map((entry, i) => {
-                const day = dayKey(entry.at);
-                const before = pages.pageItems[i - 1];
-                const newDay = before === undefined || dayKey(before.at) !== day;
+              <h3 className="flex items-center gap-2 px-1 text-micro font-medium text-muted">
+                {copy.activity.alerts}
+                <Tag tone={alertTone ?? "info"}>{notices}</Tag>
+              </h3>
+              {(() => {
+                const rows: { key: string; node: ReactNode }[] = [
+                  ...alerts.map(({ children, ...alert }, i) => ({
+                    key: `a${i}`,
+                    node: (
+                      <Callout {...alert} dismissLabel={copy.shell.closeNotice}>
+                        {children}
+                      </Callout>
+                    ),
+                  })),
+                  ...notes.map((entry) => ({
+                    key: entry.id,
+                    node: (
+                      <ul className="-mx-1 flex min-w-0 flex-col">
+                        <NoteLine entry={entry} />
+                      </ul>
+                    ),
+                  })),
+                ];
+                const shown = allAlerts ? rows : rows.slice(0, SHOWN);
                 return (
-                  <Fragment key={entry.id}>
-                    {newDay ? (
-                      /* The day: a quiet rule with its name, so «what happened on the 13th»
-                         is found by scanning, not by reading every date. */
-                      <li
-                        aria-hidden
-                        className="flex items-center gap-2 px-1 pt-3 pb-2 text-micro font-medium text-muted first:pt-0"
+                  <>
+                    {shown.map((row) => (
+                      <Fragment key={row.key}>{row.node}</Fragment>
+                    ))}
+                    {rows.length <= SHOWN ? null : (
+                      <button
+                        type="button"
+                        aria-expanded={allAlerts}
+                        onClick={() => setAllAlerts(!allAlerts)}
+                        className="self-start rounded-control px-1 text-micro font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary"
                       >
-                        <span className="first-letter:uppercase">
-                          {dayLabel(day, copy.locale, {
-                            today: copy.activity.today,
-                            yesterday: copy.activity.yesterday,
-                          })}
-                        </span>
-                        <span className="h-px flex-1 bg-line" />
-                      </li>
-                    ) : null}
-                    {entry.kind === "message" ? (
-                      <MessageEntry
-                        message={entry.message}
-                        onOpenFile={onOpenFile}
-                        onDownloadFile={onDownloadFile}
-                        onReact={onReact}
-                        emoji={emoji}
-                        onReply={onReply}
-                        actions={actions}
-                      />
-                    ) : (
-                      <EventEntry event={entry.event} />
+                        {allAlerts
+                          ? copy.activity.fewerAlerts
+                          : fillCopy(copy.activity.moreAlerts, {
+                              count: rows.length - SHOWN,
+                            })}
+                      </button>
                     )}
-                  </Fragment>
+                  </>
                 );
-              })}
-            </ol>
-            {kept.length <= 20 ? null : <Pagination {...pages.bridge} />}
-          </>
-        )}
-      </section>
-    </section>
+              })()}
+            </section>
+          )}
+
+          {pinned.length === 0 ? null : (
+            <Suspense fallback={null}>
+              <PinnedSection
+                messages={pinned}
+                renderMessage={(message) => (
+                  <ActivityMessage message={message} first extra={undefined} />
+                )}
+              />
+            </Suspense>
+          )}
+
+          {/* WHAT HAPPENED — always in sight: it is what everybody comes to read. */}
+          <section
+            aria-label={copy.activity.viewTimeline}
+            className="flex min-w-0 flex-col gap-4 px-3 py-4"
+          >
+            <h3 className="px-1 text-micro font-medium text-muted">
+              {copy.activity.viewTimeline}
+            </h3>
+            {/* Writing heads the history: it is the thing you came to do; reading is next. */}
+            {composer}
+            {empty ? null : (
+              <StreamFilters
+                filter={filter}
+                onFilter={setFilter}
+                counts={counts}
+                hasMessages={messages !== undefined}
+                hasEvents={events !== undefined}
+              />
+            )}
+            {empty ? (
+              <p className="px-1 text-meta text-muted">
+                {messages === undefined
+                  ? copy.activity.emptyEvents
+                  : copy.activity.emptyMessages}
+              </p>
+            ) : kept.length === 0 ? (
+              <p className="px-1 text-meta text-muted">{copy.activity.emptyFilter}</p>
+            ) : (
+              <>
+                <ol
+                  aria-label={copy.activity.viewTimeline}
+                  className="-mx-1 flex min-w-0 flex-col"
+                >
+                  {pages.pageItems.map((entry, i) => {
+                    const day = dayKey(new Date(entry.at));
+                    const before = pages.pageItems[i - 1];
+                    const newDay =
+                      before === undefined || dayKey(new Date(before.at)) !== day;
+                    return (
+                      <Fragment key={entry.id}>
+                        {newDay ? (
+                          /* The day: a quiet rule with its name, so «what happened on the 13th»
+                         is found by scanning, not by reading every date. */
+                          <li
+                            aria-hidden
+                            className="flex items-center gap-2 px-1 pt-3 pb-2 text-micro font-medium text-muted first:pt-0"
+                          >
+                            <span className="first-letter:uppercase">
+                              {dayLabel(
+                                new Date(entry.at),
+                                now,
+                                {
+                                  today: copy.activity.today,
+                                  yesterday: copy.activity.yesterday,
+                                },
+                                copy.locale,
+                              )}
+                            </span>
+                            <span className="h-px flex-1 bg-line" />
+                          </li>
+                        ) : null}
+                        {entry.kind === "message" ? (
+                          <li className="min-w-0 px-1">
+                            <ActivityMessage
+                              message={entry.message}
+                              first={entry.first || newDay}
+                              extra={actions?.(entry.message)}
+                              thread={threadOf?.(entry.message)}
+                            />
+                          </li>
+                        ) : entry.kind === "fold" ? (
+                          <FoldEntry by={entry.by} events={entry.events} at={entry.at} />
+                        ) : (
+                          <EventEntry event={entry.event} />
+                        )}
+                      </Fragment>
+                    );
+                  })}
+                </ol>
+                {kept.length <= 20 ? null : <Pagination {...pages.bridge} />}
+              </>
+            )}
+          </section>
+        </section>
+      </EditingScope>
+    </ChatScope>
   );
 }
 

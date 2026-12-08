@@ -811,11 +811,17 @@ export function TextArea({
   disabled = false,
   mode,
   "aria-label": ariaLabel,
+  "aria-controls": controls,
+  "aria-activedescendant": activeDescendant,
 }: ControlProps & {
   value: string;
   onChange?: (next: string) => void;
   placeholder?: string;
   rows?: number;
+  /** A list the box drives while open — a message box's «/» commands: the list's id, and
+   *  the option the arrows are on. */
+  "aria-controls"?: string;
+  "aria-activedescendant"?: string;
 }) {
   const { id, labelledBy, describedBy, invalid } = useFieldIds({
     id: ownId,
@@ -845,6 +851,9 @@ export function TextArea({
     >
       <AriaTextArea
         aria-describedby={describedBy}
+        aria-controls={controls}
+        aria-activedescendant={activeDescendant}
+        aria-autocomplete={controls === undefined ? undefined : "list"}
         rows={rows}
         placeholder={placeholder}
         data-ui="control"

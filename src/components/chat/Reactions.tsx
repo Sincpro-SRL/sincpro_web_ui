@@ -27,7 +27,11 @@ export function MessageReactions({
   emoji,
   className,
   children,
+  add = true,
 }: {
+  /** Draw the button that adds one. Off where another place already offers it — the
+   *  floating bar of a message. */
+  add?: boolean;
   reactions?: readonly ChatReaction[];
   /** Add this emoji, or take it back when the viewer already did. */
   onReact?: (emoji: string) => void;
@@ -40,7 +44,7 @@ export function MessageReactions({
 }) {
   const copy = useUiCopy();
   const list = reactions ?? [];
-  if (list.length === 0 && onReact === undefined && !drawn(children)) return null;
+  if (list.length === 0 && (onReact === undefined || !add) && !drawn(children)) return null;
   return (
     <div className={cn("flex flex-wrap items-center gap-1.5", className)}>
       {list.map((reaction) => {
@@ -85,7 +89,7 @@ export function MessageReactions({
           </button>
         );
       })}
-      {onReact === undefined ? null : (
+      {onReact === undefined || !add ? null : (
         <EmojiPicker
           label={copy.chat.react}
           placement="top start"

@@ -536,9 +536,10 @@ export function RecordHeader({
          *
          *  Two columns, joined, placed together and centred: the sheet
          *  (≤ --container-sheet, 72rem) and, at its RIGHT, the record's ACTIVITY
-         *  (--container-activity, 22rem) — no strip of ground between them, so the page
+         *  (--container-activity, 22rem, growing on a wide page up to 48rem: the sheet is
+         *  compact by design, the conversation is what gains) — no strip of ground between them, so the page
          *  reads left to right as one paper: the record, then what it has. The pair is at
-         *  most --container-record (94rem) wide; on a 1680 px desk both fit whole.
+         *  most --container-record (120rem) wide; on a 1680 px desk the column is ~31rem.
          *
          *  A note of a field or a row is not drawn in the column: its mark (`Flag`) stays
          *  by its label or at its row — WHERE — and the activity lists it with the record's

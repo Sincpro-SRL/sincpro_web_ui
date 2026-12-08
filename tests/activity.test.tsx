@@ -15,6 +15,7 @@ import {
 } from "@sincpro/web-ui/primitives/field/note";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup as render } from "react-dom/server";
+import { prerender } from "react-dom/static";
 import { test } from "vitest";
 
 /**
@@ -30,6 +31,15 @@ const renderToStaticMarkup = (node: ReactNode) =>
   render(<UiCopyProvider>{node}</UiCopyProvider>);
 const inSpanish = (node: ReactNode) =>
   render(<UiCopyProvider copy={SPANISH_COPY}>{node}</UiCopyProvider>);
+
+/* The rows of the timeline are `lazy(import())`: a streaming server render waits for them, and
+   so does this — `renderToStaticMarkup` would draw the fallback. */
+const inSpanishAwaited = async (node: ReactNode) => {
+  const { prelude } = await prerender(
+    <UiCopyProvider copy={SPANISH_COPY}>{node}</UiCopyProvider>,
+  );
+  return new Response(prelude).text();
+};
 
 const at = (html: string, text: string) => {
   const i = html.indexOf(text);
@@ -139,7 +149,10 @@ test("on a wide page it is the column at the RIGHT of the sheet, joined to it", 
     /class="flex [^"]*max-w-\(--container-record\)[^"]*@beside\/page:flex-row/,
   );
   assert.match(html, /@beside\/page:rounded-r-none/);
-  assert.match(html, /@beside\/page:w-\(--container-activity\) @beside\/page:rounded-l-none/);
+  assert.match(
+    html,
+    /@beside\/page:w-\(--container-activity-fluid\) @beside\/page:rounded-l-none/,
+  );
 });
 
 /* One column for the rail and the page: the buttons sit over the paper they act on, not at
@@ -188,8 +201,8 @@ test("the open state can be the app's: `open` + `onOpenChange`", () => {
 
 /* What is true now and what happened are two questions, both always in sight: the notices
    on top, compact, and the timeline under them — never behind a switch. */
-test("the notices on top and the timeline under them, both always drawn, no switch", () => {
-  const html = inSpanish(
+test("the notices on top and the timeline under them, both always drawn, no switch", async () => {
+  const html = await inSpanishAwaited(
     <Activity
       open
       onToggle={() => {}}

@@ -13,7 +13,9 @@ import {
   startsRun,
   toggleReaction,
 } from "@sincpro/web-ui";
+import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { prerender } from "react-dom/static";
 import { test } from "vitest";
 
 /**
@@ -158,7 +160,13 @@ test("the person chatting sits on the active side, and side can place a message 
   assert.match(html, /justify-end/);
 });
 
-test("a reply keeps a short plain excerpt, and the thread offers the button when it can start one", () => {
+/* The floating bar is `lazy(import())`: waited for, as a streaming server render does. */
+async function awaited(node: ReactNode): Promise<string> {
+  const { prelude } = await prerender(node);
+  return new Response(prelude).text();
+}
+
+test("a reply keeps a short plain excerpt, and the thread offers the button when it can start one", async () => {
   assert.equal(replyExcerpt("  hola   mundo  "), "hola mundo");
   assert.equal(replyExcerpt("<p>Hola <strong>Ana</strong></p>", "html"), "Hola Ana");
   assert.equal(replyExcerpt("abcdef", "plain", 4), "abc…");
@@ -167,7 +175,7 @@ test("a reply keeps a short plain excerpt, and the thread offers the button when
     excerpt: "mañana",
   });
 
-  const html = renderToStaticMarkup(
+  const html = await awaited(
     <ChatThread
       now={new Date(2026, 10, 4, 15, 40)}
       onReply={() => undefined}
