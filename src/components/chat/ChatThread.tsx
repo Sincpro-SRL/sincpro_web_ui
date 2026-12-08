@@ -1,132 +1,338 @@
 "use client";
 
-import { FileList } from "@sincpro/web-ui/components/attachments/FileList";
-import type { AttachmentFile } from "@sincpro/web-ui/components/attachments/files";
 import {
+  type ChatConfig,
+  ChatScope,
+  useChat,
+  useChatScope,
+} from "@sincpro/web-ui/components/chat/context";
+import {
+  EditingScope,
+  MessageProvider,
+  MessageView,
+} from "@sincpro/web-ui/components/chat/MessageView";
+import {
+  type AnyMessage,
+  CHAT_WINDOW_FROM,
   type ChatMessage,
   dayLabel,
+  firstUnread,
   groupByDay,
-  messageSide,
   startsRun,
 } from "@sincpro/web-ui/components/chat/model";
-import { MessageQuote } from "@sincpro/web-ui/components/chat/Quote";
-import { MessageReactions } from "@sincpro/web-ui/components/chat/Reactions";
-import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { cn } from "@sincpro/web-ui/foundations/variants";
-import { Button, IconButton } from "@sincpro/web-ui/primitives/button/Button";
+import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { Button } from "@sincpro/web-ui/primitives/button/Button";
 import { Empty } from "@sincpro/web-ui/primitives/notice/Notice";
-import { Avatar } from "@sincpro/web-ui/primitives/value/Person";
-import { RichTextValue } from "@sincpro/web-ui/primitives/value/RichText";
-import { isRichTextEmpty } from "@sincpro/web-ui/primitives/value/richTextPlain";
-import { Reply } from "lucide-react";
-import { type ReactNode, type UIEvent, useLayoutEffect, useRef, useState } from "react";
+import { useVirtualizer } from "@tanstack/react-virtual";
+import {
+  memo,
+  type ReactNode,
+  type RefObject,
+  type UIEvent,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 /* ==================================================================== *
  *  THE THREAD — a conversation read from the first message to the last.
  *
  *  Context: the chat of a CRM or a help desk is a dialogue. The newest message
  *  sits at the bottom, the older ones above, and the reading starts where it
- *  ended. Someone else's bubble sits on the leading edge; the person who is
- *  chatting — the active side — sits on the trailing edge, the right when the
- *  page is read left to right. A run of one person on one side shares one face
- *  and one name. The thread OPENS at the bottom, STAYS there while new messages
- *  arrive IF the person is already there, and does not drag them down when they
- *  are reading something above.
+ *  ended — or at «Nuevos», the first message the person has not read. Someone
+ *  else's bubble sits on the leading edge; the person who is chatting sits on
+ *  the trailing edge. A run of one person shares one face and one name.
  *
  *  ── Reading up is never interrupted ─────────────────────────────────
  *
- *  Scrolled up, a new message does not move the view; a button «Ir al último
- *  mensaje» brings them back. Scrolled to the bottom, the thread follows.
+ *  At the bottom, the thread follows what arrives — a picture that loads late
+ *  included. Scrolled up, it does not move; «3 nuevos · Ir al último» brings the
+ *  person back. What the person sends themself always takes them down.
  *
- *  ── Older messages are asked for, not poured in ─────────────────────
+ *  ── Older messages keep the reading where it was ────────────────────
  *
- *  `onLoadOlder` draws a button at the top. The application fetches the
- *  earlier page and prepends it; the thread keeps the reading where it was by
- *  the application's own paging, not by a scroll guess here.
+ *  `onLoadOlder` draws «Cargar mensajes anteriores» at the top and is also asked
+ *  for when the person scrolls near the top. When the earlier page is prepended,
+ *  the thread grows ABOVE the reading: it moves by exactly what was added, so
+ *  the line being read stays under the eye.
  *
- *  ── Days and runs ───────────────────────────────────────────────────
+ *  ── A long thread draws only what is in view ────────────────────────
  *
- *  A separator names each day («Hoy», «Ayer», the date written out). Messages
- *  from the same author in a row, within a few minutes, share one name: the
- *  eye reads the run as one voice. A rich message is drawn sanitized; a reply
- *  is a quote; reactions sit under the words.
+ *  A support conversation reaches thousands of messages, each with its avatar,
+ *  its rich text, its reactions and its floating bar. From `windowFrom` rows the
+ *  thread draws the rows in view and a few around (`@tanstack/react-virtual`, as
+ *  the tables do), measuring each one as it is drawn — a message is as tall as
+ *  its words. Under that, everything is drawn: the browser's find and a row that
+ *  is always there are worth more than the milliseconds a short chat would save.
+ *  Each row is memoized by its message, and the callbacks reach the rows through
+ *  a stable caller (`ChatProvider`), so typing in the composer does not redraw
+ *  the thread.
  * ==================================================================== */
 
 /** How close to the bottom still counts as «at the bottom», in pixels. */
 const AT_BOTTOM = 48;
+/** How close to the top asks for the earlier page. */
+const NEAR_TOP = 160;
+const ESTIMATE_MESSAGE = 72;
+const ESTIMATE_RULE = 48;
+const OVERSCAN = 8;
 
-export type ChatThreadProps = {
+export type ChatThreadProps = Omit<ChatConfig, "composerActions"> & {
   messages: readonly ChatMessage[];
-  /** Present = the top draws «Cargar mensajes anteriores». */
+  /** Present = there are earlier messages: the top draws «Cargar mensajes anteriores», and
+   *  scrolling near the top asks for them. */
   onLoadOlder?: () => void;
   /** The application is fetching the earlier page right now. */
   loadingOlder?: boolean;
+  /** Ask for the earlier page when the person scrolls near the top. On by default. */
+  autoLoadOlder?: boolean;
   /** The accessible name of the log. «Conversación» by default. */
   label?: string;
-  /** The «now» the day names are relative to. */
-  now?: Date;
-  /** Open a file a message carries. Present = its name is a button; WHERE it opens — a
-   *  peek, a `FilePreview` — is the application's. */
-  onOpenFile?: (file: AttachmentFile, message: ChatMessage) => void;
-  /** Download a file a message carries by code (a token, a signed URL). Without it, a file
-   *  with a `url` downloads by link. Busy while the promise runs; a rejection is said. */
-  onDownloadFile?: (file: AttachmentFile, message: ChatMessage) => void | Promise<unknown>;
-  /** Add this emoji to the message, or take it back. Absent = the reactions are read. */
-  onReact?: (message: ChatMessage, emoji: string) => void;
-  /** The characters the reaction button offers. The short list, unless the application has its own. */
-  emoji?: readonly string[];
-  /** Start an answer to this message. The application keeps the quote and hands it to the composer. */
-  onReply?: (message: ChatMessage) => void;
-  /** More actions on a message, beside reply — the application's own, one per message. */
+  /** The first message the viewer has not read: the rule «Nuevos» goes before it, and the
+   *  thread opens there instead of at the bottom. */
+  unreadFrom?: string;
+  /** Or the instant the viewer last read: the first later message of somebody else. */
+  lastReadAt?: Date | string | number;
+  /** Who is writing right now. Said under the thread, without moving it. */
+  typing?: readonly string[];
+  /** From how many rows to draw only those in view. `Infinity` never. */
+  windowFrom?: number;
+  /** More actions on a message, written in its floating bar. Prefer `messageActions`. */
   actions?: (message: ChatMessage) => ReactNode;
 };
+
+type Row =
+  | { kind: "day"; key: string; label: string }
+  | { kind: "unread"; key: string }
+  | { kind: "message"; key: string; message: ChatMessage; first: boolean };
 
 export function ChatThread({
   messages,
   onLoadOlder,
   loadingOlder = false,
+  autoLoadOlder = true,
   label,
-  now,
-  onOpenFile,
-  onDownloadFile,
-  onReact,
-  emoji,
-  onReply,
+  unreadFrom,
+  lastReadAt,
+  typing,
+  windowFrom = CHAT_WINDOW_FROM,
   actions,
+  ...config
 }: ChatThreadProps) {
-  const copy = useUiCopy();
-  const scroller = useRef<HTMLDivElement>(null);
-  /* A ref, not state: the scroll handler writes it on every frame and nothing
-     draws from it, so it must not cause a render. */
-  const pinned = useRef(true);
-  const [showJump, setShowJump] = useState(false);
-  const clock = now ?? new Date();
+  const scope = useChatScope(config);
+  return (
+    <ChatScope value={scope}>
+      <EditingScope>
+        <ThreadBody
+          messages={messages}
+          onLoadOlder={onLoadOlder}
+          loadingOlder={loadingOlder}
+          autoLoadOlder={autoLoadOlder}
+          label={label}
+          unreadFrom={unreadFrom}
+          lastReadAt={lastReadAt}
+          typing={typing}
+          windowFrom={windowFrom}
+          actions={actions}
+        />
+      </EditingScope>
+    </ChatScope>
+  );
+}
 
-  /* Runs after the messages change and before the paint: the thread moves to the
-     newest message in the same frame, so nobody sees it open at the top. */
+function ThreadBody({
+  messages,
+  onLoadOlder,
+  loadingOlder,
+  autoLoadOlder,
+  label,
+  unreadFrom,
+  lastReadAt,
+  typing,
+  windowFrom,
+  actions,
+}: Omit<ChatThreadProps, keyof ChatConfig> & {
+  loadingOlder: boolean;
+  autoLoadOlder: boolean;
+  windowFrom: number;
+}) {
+  const copy = useUiCopy();
+  const { now } = useChat();
+  const scroller = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLDivElement>(null);
+  /* A ref, not state: the scroll handler writes it on every frame and nothing draws from it. */
+  const pinned = useRef(true);
+  const asked = useRef(false);
+  const opened = useRef(false);
+  const [showJump, setShowJump] = useState(false);
+  const [unseen, setUnseen] = useState(0);
+  const [margin, setMargin] = useState(0);
+  /* The rows read the LATEST `actions` without redrawing when the function is new. */
+  const extra = useRef(actions);
+  extra.current = actions;
+
+  const nowTime = (now ?? new Date()).getTime();
+  const unreadId = firstUnread(
+    [...messages].sort((a, b) => a.at.getTime() - b.at.getTime()),
+    { unreadFrom, lastReadAt },
+  );
+  const rows = useMemo(() => {
+    const clock = new Date(nowTime);
+    const words = { today: copy.chat.today, yesterday: copy.chat.yesterday };
+    const out: Row[] = [];
+    for (const group of groupByDay(messages)) {
+      out.push({
+        kind: "day",
+        key: `d-${group.key}`,
+        label: dayLabel(group.day, clock, words, copy.locale),
+      });
+      group.messages.forEach((message, index) => {
+        if (message.id === unreadId) out.push({ kind: "unread", key: "unread" });
+        out.push({
+          kind: "message",
+          key: `m-${message.id}`,
+          message,
+          first: startsRun(group.messages, index) || message.id === unreadId,
+        });
+      });
+    }
+    return out;
+    /* The day names change with the day, not with every tick of `now`. */
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [messages, unreadId, Math.floor(nowTime / 3_600_000), copy]);
+
+  const windowed = rows.length >= windowFrom;
+  const v = useVirtualizer<HTMLDivElement, HTMLDivElement>({
+    count: rows.length,
+    enabled: windowed,
+    getScrollElement: () => scroller.current,
+    estimateSize: (index) =>
+      rows[index]?.kind === "message" ? ESTIMATE_MESSAGE : ESTIMATE_RULE,
+    overscan: OVERSCAN,
+    scrollMargin: margin,
+    getItemKey: (index) => rows[index]?.key ?? String(index),
+    /* React 19: a synchronous re-render from inside the scroll and resize handlers re-enters a
+       render already in progress («Should not already be working») and drops the updates
+       after it — an edit, a retry. The rows follow one frame later instead. */
+    useFlushSync: false,
+  });
+
+  const memory = useRef({
+    first: messages[0]?.id,
+    last: messages[messages.length - 1]?.id,
+    count: messages.length,
+    height: 0,
+    top: 0,
+  });
+
+  function toBottom() {
+    const el = scroller.current;
+    if (el === null) return;
+    el.scrollTop = el.scrollHeight;
+    pinned.current = true;
+    setShowJump(false);
+    setUnseen(0);
+  }
+
+  /* Where the rows start inside the scroller: the virtual rows count from there. No
+     dependency list on purpose: it measures the layout, and sets only on a real change. */
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => {
+    const at = content.current?.offsetTop ?? 0;
+    if (Math.abs(at - margin) > 1) setMargin(at);
+  });
+
+  /* After the messages change and before the paint: the thread opens at the bottom (or at
+     «Nuevos»), keeps the reading when older ones are prepended, follows when new ones come. */
   useLayoutEffect(() => {
     const el = scroller.current;
-    if (el === null || !pinned.current) return;
-    el.scrollTop = el.scrollHeight;
+    if (el === null) return;
+    const before = memory.current;
+    const first = messages[0]?.id;
+    const last = messages[messages.length - 1]?.id;
+    if (!opened.current) {
+      opened.current = true;
+      const rule = rows.findIndex((row) => row.kind === "unread");
+      if (rule === -1) toBottom();
+      else {
+        pinned.current = false;
+        if (windowed) v.scrollToIndex(rule, { align: "start" });
+        else
+          el.querySelector<HTMLElement>("[data-row='unread']")?.scrollIntoView({
+            block: "start",
+          });
+      }
+    } else if (
+      first !== before.first &&
+      before.first !== undefined &&
+      messages.some((m) => m.id === before.first)
+    ) {
+      /* The earlier page arrived above: move by exactly what grew. */
+      el.scrollTop = before.top + (el.scrollHeight - before.height);
+      asked.current = false;
+    } else if (last !== before.last) {
+      const newest = messages[messages.length - 1];
+      if (pinned.current || newest?.mine === true) toBottom();
+      else {
+        const added = Math.max(1, messages.length - before.count);
+        setUnseen((n) => n + added);
+        setShowJump(true);
+      }
+    }
+    memory.current = {
+      first,
+      last,
+      count: messages.length,
+      height: el.scrollHeight,
+      top: el.scrollTop,
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the messages are the trigger
   }, [messages]);
+
+  /* A picture that loads, a rich text that arrives, a row measured: at the bottom, stay. */
+  useLayoutEffect(() => {
+    const box = content.current;
+    if (box === null || typeof ResizeObserver === "undefined") return;
+    const watch = new ResizeObserver(() => {
+      const el = scroller.current;
+      if (el !== null && pinned.current) el.scrollTop = el.scrollHeight;
+    });
+    watch.observe(box);
+    return () => watch.disconnect();
+  }, [windowed]);
 
   function onScroll(event: UIEvent<HTMLDivElement>) {
     const el = event.currentTarget;
     const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
     pinned.current = distance < AT_BOTTOM;
-    setShowJump(!pinned.current);
+    memory.current.height = el.scrollHeight;
+    memory.current.top = el.scrollTop;
+    if (pinned.current) {
+      setShowJump(false);
+      setUnseen(0);
+    } else setShowJump(true);
+    if (
+      autoLoadOlder &&
+      onLoadOlder !== undefined &&
+      !loadingOlder &&
+      !asked.current &&
+      el.scrollTop < NEAR_TOP &&
+      el.scrollHeight > el.clientHeight
+    ) {
+      asked.current = true;
+      onLoadOlder();
+    }
   }
 
-  function toLatest() {
-    const el = scroller.current;
-    if (el === null) return;
-    el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
-    pinned.current = true;
-    setShowJump(false);
-  }
-
-  const groups = groupByDay(messages);
-  const words = { today: copy.chat.today, yesterday: copy.chat.yesterday };
+  const typingWords =
+    typing === undefined || typing.length === 0
+      ? ""
+      : typing.length === 1
+        ? fillCopy(copy.chat.typingOne, { name: typing[0]! })
+        : typing.length === 2
+          ? fillCopy(copy.chat.typingTwo, { first: typing[0]!, second: typing[1]! })
+          : copy.chat.typingMany;
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
@@ -137,46 +343,68 @@ export function ChatThread({
         tabIndex={0}
         aria-label={label ?? copy.chat.thread}
         aria-live="polite"
+        aria-busy={loadingOlder}
         onScroll={onScroll}
-        className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-5 py-5"
+        className="flex min-h-0 flex-1 flex-col overflow-y-auto px-5 py-5"
       >
         {onLoadOlder === undefined ? null : (
           <div className="flex justify-center pb-3">
-            <Button role="ghost" size="sm" disabled={loadingOlder} onClick={onLoadOlder}>
+            <Button
+              role="ghost"
+              size="sm"
+              disabled={loadingOlder}
+              onClick={() => {
+                asked.current = true;
+                onLoadOlder();
+              }}
+            >
               {loadingOlder ? copy.chat.loadingOlder : copy.chat.loadOlder}
             </Button>
           </div>
         )}
         {messages.length === 0 ? <Empty sentence={copy.chat.empty} /> : null}
-        {groups.map((group) => (
-          <section key={group.key} className="flex flex-col gap-1">
-            <div className="my-4 flex justify-center">
-              <span className="rounded-control border border-line bg-surface px-3 py-1 text-micro font-medium text-muted">
-                {dayLabel(group.day, clock, words, copy.locale)}
-              </span>
-            </div>
-            {group.messages.map((message, index) => (
-              <MessageRow
-                key={message.id}
-                message={message}
-                first={startsRun(group.messages, index)}
-                locale={copy.locale}
-                onOpenFile={onOpenFile}
-                onDownloadFile={onDownloadFile}
-                onReact={onReact}
-                emoji={emoji}
-                onReply={onReply}
-                actions={actions}
-              />
+        {windowed ? (
+          <div
+            ref={content}
+            data-windowed=""
+            className="relative w-full shrink-0"
+            style={{ height: v.getTotalSize() }}
+          >
+            {v.getVirtualItems().map((item) => (
+              <div
+                key={item.key}
+                data-index={item.index}
+                ref={v.measureElement}
+                className="absolute inset-x-0 top-0"
+                style={{ transform: `translateY(${String(item.start - margin)}px)` }}
+              >
+                <RowView row={rows[item.index]!} extra={extra} />
+              </div>
             ))}
-          </section>
-        ))}
+          </div>
+        ) : (
+          <div ref={content} className="flex w-full flex-col">
+            {rows.map((row) => (
+              <RowView key={row.key} row={row} extra={extra} />
+            ))}
+          </div>
+        )}
       </div>
+      <p
+        aria-live="polite"
+        className="pointer-events-none absolute bottom-1 left-5 text-micro text-muted italic"
+      >
+        {typingWords}
+      </p>
       {showJump ? (
         <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center">
           <div className="pointer-events-auto">
-            <Button role="secondary" size="sm" onClick={toLatest}>
-              {copy.chat.jumpLatest}
+            <Button role="secondary" size="sm" onClick={toBottom}>
+              {unseen > 0
+                ? fillCopy(copy.chat.jumpLatestCount, {
+                    count: unseen.toLocaleString(copy.locale),
+                  })
+                : copy.chat.jumpLatest}
             </Button>
           </div>
         </div>
@@ -185,125 +413,69 @@ export function ChatThread({
   );
 }
 
-function MessageRow({
-  message,
-  first,
-  locale,
-  onOpenFile,
-  onDownloadFile,
-  onReact,
-  emoji,
-  onReply,
-  actions,
-}: {
-  message: ChatMessage;
-  /** The first of a run: its face and its name are drawn. The rest of the run aligns under them. */
-  first: boolean;
-  locale: string;
-} & Pick<
-  ChatThreadProps,
-  "onOpenFile" | "onDownloadFile" | "onReact" | "emoji" | "onReply" | "actions"
->) {
-  const copy = useUiCopy();
-  const time = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" }).format(
-    message.at,
-  );
-  const rich = message.format === "html";
-  const words =
-    message.body === "" || (rich && isRichTextEmpty(message.body)) ? null : message.body;
-  /* `active` is the person chatting: the trailing edge. The bubble carries the ground,
-     so the row itself stays clear — a full-width wash read as a stripe. */
-  const active = messageSide(message) === "active";
-  const pending = message.pending === true;
+type ExtraRef = RefObject<((message: ChatMessage) => ReactNode) | undefined>;
+
+function RowView({ row, extra }: { row: Row; extra: ExtraRef }) {
+  if (row.kind === "day") return <DayRow label={row.label} />;
+  if (row.kind === "unread") return <UnreadRule />;
+  return <MessageRow message={row.message} first={row.first} extra={extra} />;
+}
+
+function DayRow({ label }: { label: string }) {
+  const { components } = useChat();
+  const Own = components.DayRule;
+  if (Own !== undefined) return <Own label={label} />;
   return (
-    <div
-      data-side={active ? "active" : "incoming"}
-      className={cn("flex w-full min-w-0", first && "mt-3", active && "justify-end")}
-    >
-      <div
-        className={cn(
-          "flex w-fit max-w-(--container-short) min-w-0 items-start gap-3",
-          active && "flex-row-reverse",
-        )}
-      >
-        <div className="w-7 shrink-0">
-          {first ? <Avatar name={message.author} size="md" decorative /> : null}
-        </div>
-        <div className="flex min-w-0 flex-col gap-2">
-          {first || pending ? (
-            <header
-              className={cn(
-                "flex min-w-0 flex-wrap items-baseline gap-x-2",
-                active && "justify-end",
-              )}
-            >
-              {first ? (
-                <span className="truncate text-meta font-semibold text-ink">
-                  {message.author}
-                </span>
-              ) : null}
-              <time dateTime={message.at.toISOString()} className="text-micro text-muted">
-                {time}
-              </time>
-              {pending ? (
-                <span className="text-micro text-muted">{copy.chat.sending}</span>
-              ) : null}
-            </header>
-          ) : (
-            <time dateTime={message.at.toISOString()} className="sr-only">
-              {time}
-            </time>
-          )}
-          <div
-            className={cn(
-              "flex min-w-0 flex-col gap-2 rounded-box px-3 py-2.5",
-              active ? "bg-primary/12" : "border border-line bg-surface",
-              /* Not confirmed yet: a dashed edge, and «Enviando…» in words. Not a faded
-                 bubble — faded, its grey text (the time, a file's size) fell under 4.5:1. */
-              pending && "border border-dashed border-line",
-            )}
-          >
-            {message.reply === undefined ? null : <MessageQuote reply={message.reply} />}
-            {words === null ? null : rich ? (
-              <div className="min-w-0 text-body text-ink">
-                <RichTextValue value={words} />
-              </div>
-            ) : (
-              <p className="text-body break-words whitespace-pre-wrap text-ink">{words}</p>
-            )}
-            {message.files === undefined ? null : (
-              <FileList
-                files={message.files}
-                onOpen={
-                  onOpenFile === undefined
-                    ? undefined
-                    : (file: AttachmentFile) => onOpenFile(file, message)
-                }
-                onDownload={
-                  onDownloadFile === undefined
-                    ? undefined
-                    : (file: AttachmentFile) => onDownloadFile(file, message)
-                }
-              />
-            )}
-          </div>
-          <MessageReactions
-            className={active ? "justify-end" : undefined}
-            reactions={message.reactions}
-            emoji={emoji}
-            onReact={onReact === undefined ? undefined : (one) => onReact(message, one)}
-          >
-            {onReply === undefined ? null : (
-              <IconButton
-                icon={Reply}
-                label={copy.chat.reply}
-                onClick={() => onReply(message)}
-              />
-            )}
-            {actions?.(message)}
-          </MessageReactions>
-        </div>
-      </div>
+    <div className="my-4 flex justify-center">
+      <span className="rounded-control border border-line bg-surface px-3 py-1 text-micro font-medium text-muted first-letter:uppercase">
+        {label}
+      </span>
     </div>
   );
 }
+
+function UnreadRule() {
+  const copy = useUiCopy();
+  return (
+    <div
+      data-row="unread"
+      role="separator"
+      aria-label={copy.chat.unreadRule}
+      className="my-3 flex items-center gap-2 text-micro font-semibold text-info"
+    >
+      <span className="h-px flex-1 bg-info/40" aria-hidden />
+      {copy.chat.unreadRule}
+      <span className="h-px flex-1 bg-info/40" aria-hidden />
+    </div>
+  );
+}
+
+/** One message row, redrawn only when ITS message changes. */
+const MessageRow = memo(function MessageRow({
+  message,
+  first,
+  extra,
+}: {
+  message: AnyMessage;
+  first: boolean;
+  extra: ExtraRef;
+}) {
+  const { components } = useChat();
+  const Own = components.Message;
+  const value = useMemo(
+    () => ({
+      message,
+      first,
+      variant: "bubble" as const,
+      extra: extra.current?.(message as ChatMessage),
+    }),
+    [message, first, extra],
+  );
+  return (
+    <div className="pb-1">
+      <MessageProvider value={value}>
+        {Own === undefined ? <MessageView /> : <Own />}
+      </MessageProvider>
+    </div>
+  );
+});

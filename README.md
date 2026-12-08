@@ -359,9 +359,9 @@ The parts: `button`, `icon-button`, `control`, `popover`, `menu`, `menu.trigger`
 `empty.title`, `outcome`, `outcome.figure`, `receipt`,
 `receipt.document`, `receipt.lines`, `receipt.totals`, `kiosk`, `kiosk.attract`,
 `kiosk.content`, `kiosk.reach`, `board.tile`,
-`board.stat`, `board.stat.value`, `activity.changes`, `activity.composer` (with `data-channel`), `file-list`, `file-list.file`, `file-value`, `metric`, `metric.detail`, `tag`, `tags.item`, `search`, `search.field`, `search.chip`, `search.facet-mark`,
+`board.stat`, `board.stat.value`, `activity.changes`, `activity.composer` (with `data-channel`), `chat.composer` (with `data-channel`), `chat.draft`, `chat.layout` (with `data-showing`), `chat.message` (with `data-side`, `data-message` `mine` | `other` | `note`, `data-status`), `chat.bubble`, `chat.actions`, `chat.thread-summary`, `chat.thread` (with `data-look` `side` | `inline`), `chat.block` (with `data-kind`), `chat.voice`, `chat.video`, `chat.recorder`, `file-list`, `file-list.file`, `file-value`, `metric`, `metric.detail`, `tag`, `tags.item`, `search`, `search.field`, `search.chip`, `search.facet-mark`,
 `search.panel`, `search.suggestions`, `search.suggestion`, `search.record`, `search.recent`,
-`search.advanced`, `search.keys`, `search.completion`, `search.undo`, `search.slash`,
+`search.advanced`, `search.keys`, `search.completion`, `search.undo`, `search.slash`, `search.quick`,
 `search.rule` (with `data-kind` and `data-depth`), `search.rule.field`, `search.rule.operator`,
 `search.rule.value`, `field-path` (with `data-depth`), `field-path.option` (with `data-kind`),
 `search-entry`, `search-entry.keys`, `table`, `table.pile`, `list.pile`, `pile.pager`, `yes-no`,
@@ -702,6 +702,53 @@ be pointed at:
   every step announced. `onStepChange` and `startAt` let an application save and resume it.
 - `placeCard`, `findTarget`, `selectorOf` and `boxOf` are exported: a tour of your own follows the
   same rules.
+
+#### A conversation you compose: chat, chatter and threads
+
+The chat (`ChatThread`, `ChatComposer`, `ChatLayout`, `ThreadPanel`) and the record's activity
+(`Activity`) draw the same message (`MessageView`). Say the answers once with `ChatProvider`,
+and every piece under it offers what you gave — a button is drawn only when its callback exists:
+
+```tsx
+<ChatProvider
+  onReact={react}
+  onReply={setReplying}
+  onOpenThread={(m) => setThread(m.id)}
+  onEdit={save}
+  onDelete={(m) => { hide(m); return () => restore(m); }}   // «Deshacer», never «¿Seguro?»
+  onAction={({ action, message }) => run(action.id, message)} // the blocks' buttons
+  blocks={{ invoice: InvoiceCard }}                          // your own block, by `type`
+  messageActions={[{ id: "task", label: "Convertir en tarea", run: toTask }]}
+  composerActions={[{ id: "meet", label: "Programar reunión", run: () => api.open(Meeting) }]}
+>
+  <ChatLayout>
+    <ChatLayout.List><ConversationList … /></ChatLayout.List>
+    <ChatLayout.Main>
+      <ChatThread messages={messages} onLoadOlder={older} lastReadAt={readAt} />
+      <ChatComposer onSend={send} attach voice />
+    </ChatLayout.Main>
+    {open ? <ChatLayout.Side><ThreadPanel root={root} replies={replies} onSend={answer} onClose={close} /></ChatLayout.Side> : null}
+  </ChatLayout>
+</ChatProvider>
+```
+
+- **A message carries data, not markup.** `blocks` holds typed blocks — `record`, `approval`,
+  `event` (a meeting, with «Unirse» and RSVP), `audio` (a voice note with its waveform and
+  transcript), `video`, `link`, `fields`, `actions` and `custom` — drawn by the system or by your
+  registry. A block's button never opens anything itself: it emits `onAction`, and the
+  application opens what it wants (in web-composer, a composer view).
+- **Your own row, your own box.** `components={{ Message }}` draws each row your way with
+  `useMessage()` and the parts `MessageView.Avatar`, `.Header`, `.Bubble`, `.Reactions`,
+  `.Thread`, `.Actions`…; `ChatComposer` takes its parts as children (`ChatComposer.Input`,
+  `.Toolbar`, `.Attach`, `.Record`, `.Emoji`, `.Actions`, `.Send`), and `useComposer()` gives a
+  button of yours the draft and `send`.
+- **Long conversations stay light.** From `CHAT_WINDOW_FROM` (150) rows the thread draws only what
+  is in view; rows are memoized, so a new message re-renders one row; earlier pages load near the
+  top without moving what you are reading; the rich text, the block cards, the players and the
+  editor arrive with the first message that needs them.
+- **The record's activity** takes the same answers as props (`onEdit`, `onDelete`, `onAction`,
+  `onOpenThread` with `threadOf` for the thread under its message), plus `planned` («Lo
+  próximo»), the pinned messages on top, and runs of one person's edits folded into one line.
 
 #### Living beside a site's own CSS
 

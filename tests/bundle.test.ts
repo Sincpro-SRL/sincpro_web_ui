@@ -35,7 +35,11 @@ const SRC = join(import.meta.dirname, "..", "src");
 const APPS = {
   button: { code: `export { Button } from "@sincpro/web-ui";`, budget: 8 },
   form: { code: `export { Field, TextInput } from "@sincpro/web-ui";`, budget: 90 },
-  record: { code: `export { Record } from "@sincpro/web-ui";`, budget: 150 },
+  /* 150 → 155 on 2026-12-07 (the chat round): the activity became a chatter — edit, delete
+     with undo, threads, plans, pins, folded edits. Its row's drawing, the editor, the blocks,
+     the players and the plans/pins are `lazy(import())`; what is left is the scope, the model
+     and the words (145.2 → 151.6, most of it the price of the extra chunks the splits make). */
+  record: { code: `export { Record } from "@sincpro/web-ui";`, budget: 155 },
   list: { code: `export { List } from "@sincpro/web-ui";`, budget: 330 },
 } as const;
 type App = keyof typeof APPS;

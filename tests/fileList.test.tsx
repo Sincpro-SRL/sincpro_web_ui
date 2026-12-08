@@ -12,6 +12,7 @@ import {
 import { Download } from "lucide-react";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { prerender } from "react-dom/static";
 import { test } from "vitest";
 
 /**
@@ -25,6 +26,15 @@ function spanish(children: ReactNode): string {
   return renderToStaticMarkup(
     <UiCopyProvider copy={SPANISH_COPY}>{children}</UiCopyProvider>,
   );
+}
+
+/* For what renders under a `lazy(import())` — the activity's rows: waits, as a streaming
+   server render does. */
+async function spanishAwaited(children: ReactNode): Promise<string> {
+  const { prelude } = await prerender(
+    <UiCopyProvider copy={SPANISH_COPY}>{children}</UiCopyProvider>,
+  );
+  return new Response(prelude).text();
 }
 
 const PDF: AttachmentFile = {
@@ -99,8 +109,8 @@ test("IconButton ocupado lo dice y no se deshabilita", () => {
   assert.match(html, /animate-spin/);
 });
 
-test("un mensaje del chatter y uno del chat llevan sus archivos; sin texto, no hay párrafo vacío", () => {
-  const chatter = spanish(
+test("un mensaje del chatter y uno del chat llevan sus archivos; sin texto, no hay párrafo vacío", async () => {
+  const chatter = await spanishAwaited(
     <Activity
       open
       onToggle={() => {}}

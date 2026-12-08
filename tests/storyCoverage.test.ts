@@ -65,6 +65,14 @@ const SHOWN_THROUGH: Readonly<Record<string, string>> = {
     "a reply in ChatThread and Activity — 3 · Componentes/Actividad/Chat · conversación",
   MessageReactions:
     "under each message in ChatThread and Activity — 3 · Componentes/Actividad/Chat · conversación",
+  MessageBlocks:
+    "MessageView.Bubble draws a message's blocks — 3 · Componentes/Actividad/Chat · mensajes, bloques y API · Con bloques",
+  MessageBlockView:
+    "each block of MessageBlocks, the registry's or the system's — 3 · Componentes/Actividad/Chat · mensajes, bloques y API · Bloque y fila propios",
+  EditingScope:
+    "ChatThread, Activity and ThreadPanel give one to their rows — 3 · Componentes/Actividad/Chat · mensajes, bloques y API · Gestionar",
+  ChatScope:
+    "ChatThread, Activity and ThreadPanel merge their props with it — 3 · Componentes/Actividad/Avisos, conversación e historial · Chatter completo",
 };
 
 const ROOT = join(import.meta.dirname, "..");

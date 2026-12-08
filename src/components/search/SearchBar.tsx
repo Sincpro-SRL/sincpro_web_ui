@@ -18,6 +18,7 @@ import {
   type SearchCriteria,
 } from "@sincpro/web-ui/components/search/criteria";
 import { CriteriaChips } from "@sincpro/web-ui/components/search/CriteriaChips";
+import { quickFilters, searchPlaceholder } from "@sincpro/web-ui/components/search/discover";
 import type { ModelDefinition } from "@sincpro/web-ui/components/search/model";
 import {
   chipParts,
@@ -819,6 +820,11 @@ export function SearchBar({
      «three» has to be what is seen in the bar, and what
      is seen is a group, not its two conditions. */
   const puestos = criteria.length;
+  /* The empty bar says WHERE it searches — «Buscar por cliente, número o estado…» — instead of
+     «buscar…»: a bar that names its fields is a bar people learn to ask. Three at most. */
+  const fieldsPlaceholder = searchPlaceholder(facets, copy);
+  /* The filters marked `quick`, one press away under the bar. */
+  const quick = quickFilters(filters);
   const pieces = facetPaths(criteria);
   /* The list as it is NOW, for an «undo» pressed in a notice long after it was offered: the
      notice keeps the closure of the moment it was shown. */
@@ -1569,7 +1575,7 @@ export function SearchBar({
       : { ...node, of: [...node.of, one] };
   }
 
-  return (
+  const bar = (
     <div
       ref={box}
       onKeyDown={closePanelOnEscape}
@@ -1988,7 +1994,7 @@ export function SearchBar({
                 step.field !== undefined
                   ? copy.search.typeValue
                   : criteria.length === 0
-                    ? (placeholder ?? copy.search.placeholder)
+                    ? (placeholder ?? fieldsPlaceholder ?? copy.search.placeholder)
                     : ""
               }
               /* WITH A FIELD CHOSEN, what is written is the VALUE — and it is drawn
@@ -2135,6 +2141,14 @@ export function SearchBar({
             }`}
           >
             <ListFilter className="size-(--size-icon-sm)" strokeWidth={2} aria-hidden />
+            {/* The word, when the bar has room and nothing is set: an icon alone was the
+                reason few found the filters. Once something is set the button is lit and shows
+                the count, and the word goes — «Filtrar 2» would not be inside its name. */}
+            {puestos > 0 ? null : (
+              <span className="hidden font-medium @md/bar:inline">
+                {copy.search.toolsShort}
+              </span>
+            )}
             {puestos > 0 ? <span className="text-micro tabular-nums">{puestos}</span> : null}
           </button>
         )}
@@ -2430,6 +2444,52 @@ export function SearchBar({
           </div>
         </Overlay>
       ) : null}
+    </div>
+  );
+
+  if (quick.length === 0) return bar;
+  return (
+    <div className="flex min-w-48 flex-col gap-1.5">
+      {bar}
+      <div
+        role="group"
+        aria-label={copy.search.quickFilters}
+        data-ui="search.quick"
+        className="flex min-w-0 flex-wrap items-center gap-1.5"
+      >
+        {quick.map((option) => {
+          const Icon = option.icon;
+          const on = option.checked === true;
+          return (
+            <button
+              key={option.id}
+              type="button"
+              aria-pressed={on}
+              disabled={option.disabled}
+              title={option.hint}
+              onClick={() => (option.onSelect ?? (() => onFilterSelect?.(option.id)))()}
+              className={`inline-flex h-(--size-control-sm) shrink-0 items-center gap-1 rounded-pill border px-2.5 text-micro font-medium transition-colors duration-(--duration-instant) focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary disabled:opacity-45 ${
+                on
+                  ? bySurface(
+                      sup,
+                      "border-primary/40 bg-primary/10 text-primary",
+                      "border-chrome-link/40 bg-chrome-link/15 text-chrome-link",
+                    )
+                  : bySurface(
+                      sup,
+                      "border-line-strong text-ink hover:bg-ink/5",
+                      "border-chrome-ink/30 text-chrome-ink hover:bg-chrome-ink/10",
+                    )
+              }`}
+            >
+              {Icon === undefined ? null : (
+                <Icon className="size-(--size-icon-sm)" strokeWidth={2} aria-hidden />
+              )}
+              {option.label}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }

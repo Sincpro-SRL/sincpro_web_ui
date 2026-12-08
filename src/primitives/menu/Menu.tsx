@@ -138,6 +138,10 @@ export interface MenuOption {
    *  and `checked` are ignored — a row that opens something does not also do something.
    *  Children may carry `items` too, but a third level is usually a dialog in disguise. */
   items?: readonly MenuOption[];
+  /** A filter people reach for every day: besides the panel, `SearchBar` draws it as a pill
+   *  under the bar, on or off in one press — the panel's filters are found by those who open
+   *  it, and most never do. Only in a `SearchBar`'s `filters`; a menu ignores it. */
+  quick?: boolean;
 }
 
 export interface MenuGroup {

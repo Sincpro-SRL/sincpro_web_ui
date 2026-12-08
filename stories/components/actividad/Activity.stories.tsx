@@ -2,19 +2,24 @@ import {
   Activity,
   type ActivityAlert,
   type ActivityEvent,
+  type ActivityPlan,
+  addToThread,
   Button,
   type ChatReply,
   type Message,
   MessageComposer,
   type MessageKind,
   replyTo,
+  ThreadPanel,
+  ToastProvider,
   toggleReaction,
   useActivity,
   writeANote,
 } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { Phone } from "lucide-react";
 import { useState } from "react";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 
 /**
  * Context: **todo lo que rodea a un registro, en una línea de tiempo.** Arriba lo que es
@@ -449,5 +454,220 @@ export const ConUnComprobante: Story = {
       canvas.getByRole("button", { name: "Extracto BNB noviembre.xlsx" }),
     ).toBeVisible();
     await expect(canvas.getAllByRole("link", { name: "Descargar" })).toHaveLength(2);
+  },
+};
+
+/* ── El chatter completo ───────────────────────────────────────────────────── */
+
+const AHORA = new Date(2026, 11, 7, 12, 0);
+const hoyA = (h: number, m: number) => new Date(2026, 11, 7, h, m);
+
+const PLANES: ActivityPlan[] = [
+  {
+    id: "p1",
+    label: "Llamar a Compras Andina por el saldo",
+    due: new Date(2026, 11, 5, 10, 0),
+    assignee: "Carla Rojas",
+    icon: Phone,
+  },
+  {
+    id: "p2",
+    label: "Enviar el estado de cuenta actualizado",
+    due: hoyA(17, 0),
+    assignee: "Josefa Muñoz",
+  },
+  {
+    id: "p3",
+    label: "Revisar el límite de crédito",
+    due: new Date(2026, 11, 12, 9, 0),
+    note: "Si no pagan, bajarlo a Bs. 20.000.",
+  },
+];
+
+/* A morning of small edits: one line, «4 cambios de Josefa Muñoz». */
+const RONDA: ActivityEvent[] = [
+  {
+    id: "r1",
+    label: "cambió el plazo de pago",
+    at: hoyA(9, 0),
+    by: "Josefa Muñoz",
+    changes: [{ field: "Plazo", from: "30 días", to: "45 días" }],
+  },
+  {
+    id: "r2",
+    label: "cambió la referencia",
+    at: hoyA(9, 2),
+    by: "Josefa Muñoz",
+    changes: [{ field: "Referencia", from: "OC-118", to: "OC-118-B" }],
+  },
+  {
+    id: "r3",
+    label: "cambió el vendedor",
+    at: hoyA(9, 4),
+    by: "Josefa Muñoz",
+    changes: [{ field: "Vendedor", from: "Carla Rojas", to: "Luis David" }],
+  },
+  {
+    id: "r4",
+    label: "cambió la nota",
+    at: hoyA(9, 5),
+    by: "Josefa Muñoz",
+    changes: [{ field: "Nota", to: "Entregar en almacén" }],
+  },
+];
+
+const CHARLA: Message[] = [
+  {
+    id: "c1",
+    author: "Carla Rojas",
+    mine: true,
+    at: hoyA(10, 0),
+    pinned: true,
+    body: "Acordado: 15 días más, sin pedidos nuevos a crédito hasta que salden.",
+    thread: { count: 2, lastAt: hoyA(10, 40), participants: ["Josefa Muñoz", "Luis David"] },
+  },
+  {
+    id: "c2",
+    author: "Josefa Muñoz",
+    internal: true,
+    at: hoyA(11, 0),
+    body: "Ojo que tienen otra factura por vencer el viernes.",
+  },
+  {
+    id: "c3",
+    author: "Josefa Muñoz",
+    internal: true,
+    at: hoyA(11, 2),
+    body: "La FAC/2026/0131.",
+  },
+];
+
+const RESPUESTAS: Message[] = [
+  {
+    id: "t1",
+    author: "Josefa Muñoz",
+    at: hoyA(10, 20),
+    body: "De acuerdo. ¿Lo comunicás vos?",
+  },
+  { id: "t2", author: "Luis David", at: hoyA(10, 40), body: "Les escribo hoy a la tarde." },
+];
+
+function ChatterDemo() {
+  const panel = useActivity(true);
+  const [mensajes, setMensajes] = useState(CHARLA);
+  const [planes, setPlanes] = useState(PLANES);
+  const [hiloAbierto, setHiloAbierto] = useState<string | null>(null);
+  const [respuestas, setRespuestas] = useState(RESPUESTAS);
+  const cambiar = (id: string, change: (m: Message) => Message) =>
+    setMensajes((prev) => prev.map((m) => (m.id === id ? change(m) : m)));
+  return (
+    <ToastProvider>
+      <Escenario>
+        <Activity
+          open={panel.open}
+          onToggle={panel.toggle}
+          now={AHORA}
+          planned={planes}
+          onPlanDone={(plan) => setPlanes((prev) => prev.filter((p) => p.id !== plan.id))}
+          events={[...RONDA, ...EVENTOS]}
+          messages={mensajes}
+          onReact={(m, emoji) =>
+            cambiar(m.id, (x) => ({ ...x, reactions: toggleReaction(x.reactions, emoji) }))
+          }
+          onEdit={(m, body) => cambiar(m.id, (x) => ({ ...x, body, editedAt: new Date() }))}
+          onDelete={(m) => {
+            cambiar(m.id, (x) => ({ ...x, deleted: true }));
+            return () => cambiar(m.id, (x) => ({ ...x, deleted: false }));
+          }}
+          onPin={(m, pinned) => cambiar(m.id, (x) => ({ ...x, pinned }))}
+          onOpenThread={(m) => setHiloAbierto(hiloAbierto === m.id ? null : m.id)}
+          threadOf={(m) =>
+            m.id !== hiloAbierto ? null : (
+              <ThreadPanel
+                look="inline"
+                root={m}
+                replies={respuestas}
+                onClose={() => setHiloAbierto(null)}
+                onSend={(body) => {
+                  const nueva: Message = {
+                    id: `t${respuestas.length + 1}`,
+                    author: "Carla Rojas",
+                    mine: true,
+                    at: AHORA,
+                    body,
+                  };
+                  setRespuestas((prev) => [...prev, nueva]);
+                  cambiar(m.id, (x) => ({ ...x, thread: addToThread(x.thread, nueva) }));
+                }}
+              />
+            )
+          }
+          composer={
+            <MessageComposer
+              kinds={FORMAS}
+              attach
+              onSend={(body, kind) =>
+                setMensajes((prev) => [
+                  ...prev,
+                  {
+                    id: `n${prev.length}`,
+                    author: "Carla Rojas",
+                    mine: true,
+                    at: AHORA,
+                    body,
+                    internal: kind.channel === "note",
+                  },
+                ])
+              }
+            />
+          }
+        />
+      </Escenario>
+    </ToastProvider>
+  );
+}
+
+/**
+ * **El chatter completo.** Arriba «Lo próximo»: lo planificado, lo vencido primero y dicho
+ * en palabras, cada uno con «Marcar como hecha». Después lo fijado, que se abre en su
+ * mensaje. En la línea de tiempo, los mensajes de una misma persona seguidos comparten
+ * cara y nombre; las cuatro ediciones de una mañana son una línea («4 cambios de Josefa
+ * Muñoz») que se abre; el hilo de un mensaje se abre DEBAJO de él, con su caja. Lo propio
+ * se edita en su lugar y se borra con «Deshacer».
+ */
+export const ChatterCompleto: Story = {
+  name: "Chatter completo",
+  args: { open: true, onToggle: () => {} },
+  render: () => <ChatterDemo />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const proximo = await canvas.findByRole(
+      "region",
+      { name: "Lo próximo" },
+      { timeout: 10000 },
+    );
+    await expect(within(proximo).getByText("Vencida")).toBeVisible();
+    await userEvent.click(
+      within(proximo).getAllByRole("button", { name: "Marcar como hecha" })[0]!,
+    );
+    await waitFor(() =>
+      expect(within(proximo).queryByText("Llamar a Compras Andina por el saldo")).toBeNull(),
+    );
+
+    const pliegue = canvas.getByRole("button", { name: /4 cambios de Josefa Muñoz/ });
+    await userEvent.click(pliegue);
+    await expect(canvas.getByText("cambió el plazo de pago")).toBeVisible();
+    await userEvent.click(pliegue);
+
+    await userEvent.click(
+      await canvas.findByRole("button", { name: /2 respuestas/ }, { timeout: 10000 }),
+    );
+    const hilo = await canvas.findByRole("region", { name: "Hilo" });
+    await expect(within(hilo).getByText("Les escribo hoy a la tarde.")).toBeVisible();
+    await userEvent.type(within(hilo).getByRole("textbox"), "Listo, quedó avisado.{Enter}");
+    await expect(await within(hilo).findByText("Listo, quedó avisado.")).toBeVisible();
+    await expect(canvas.getByRole("button", { name: /3 respuestas/ })).toBeVisible();
+    await userEvent.click(within(hilo).getByRole("button", { name: "Ocultar el hilo" }));
+    await expect(canvas.queryByRole("region", { name: "Hilo" })).toBeNull();
   },
 };

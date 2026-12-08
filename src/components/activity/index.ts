@@ -5,6 +5,7 @@ export {
   type ActivityChange,
   type ActivityEvent,
   type ActivityLayout,
+  type ActivityPlan,
   type ActivityProps,
   useActivity,
 } from "@sincpro/web-ui/components/activity/Activity";
@@ -23,6 +24,13 @@ export {
   MessageComposer,
   type MessageComposerProps,
 } from "@sincpro/web-ui/components/activity/Messages";
+export {
+  activityStream,
+  FOLD_FROM,
+  FOLD_GAP_MS,
+  foldEvents,
+  type StreamItem,
+} from "@sincpro/web-ui/components/activity/stream";
 export {
   Timeline,
   type TimelineItemProps,
