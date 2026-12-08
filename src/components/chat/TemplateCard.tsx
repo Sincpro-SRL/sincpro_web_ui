@@ -24,7 +24,8 @@ import { type ReactNode, useState } from "react";
  *  rest go quiet. A link and a call are real links: they work with nobody
  *  answering. A code is copied.
  *
- *  `act` absent draws it inert: the preview of `TemplateForm`, a quote.
+ *  `act` absent: the replies and the list are drawn and answer nothing; the links, the call
+ *  and the code still work. `preview` (`TemplateForm`) is a picture: nothing in it acts.
  * ==================================================================== */
 
 const ROW =
@@ -68,15 +69,19 @@ function ButtonRow({
   button,
   answer,
   act,
+  preview,
 }: {
   button: TemplateButton;
   answer: string | undefined;
   act: ((action: BlockAction) => Promise<void>) | undefined;
+  preview: boolean;
 }) {
   const copy = useUiCopy();
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
-  const live = act !== undefined;
+  /* A link, a call and a code need nobody to answer: they work in any conversation, read
+     only or not. Only a preview —the message not sent yet— is a picture. */
+  const live = !preview;
 
   if (button.kind === "url" || button.kind === "call") {
     const Icon = button.kind === "url" ? ExternalLink : Phone;
@@ -120,7 +125,7 @@ function ButtonRow({
   return (
     <button
       type="button"
-      disabled={!live || answered || busy}
+      disabled={preview || act === undefined || answered || busy}
       aria-pressed={answered ? chosen : undefined}
       onClick={async () => {
         if (act === undefined) return;
@@ -200,11 +205,15 @@ function ListRow({
 export function TemplateCard({
   block,
   act,
+  preview = false,
   aside,
 }: {
   block: TemplateBlock;
-  /** What a reply does. Absent: the card is a picture of the message — nothing answers. */
+  /** What a reply or a choice of the list does. Absent: they are drawn, and do nothing —
+   *  links, calls and codes still work. */
   act?: (action: BlockAction) => Promise<void>;
+  /** The message before it is sent (`TemplateForm`): nothing in it opens, calls or copies. */
+  preview?: boolean;
   /** Drawn under the words, inside the card — the sender's note «plantilla aprobada». */
   aside?: ReactNode;
 }) {
@@ -230,6 +239,7 @@ export function TemplateCard({
           button={button}
           answer={block.answer}
           act={act}
+          preview={preview}
         />
       ))}
       {block.list === undefined ? null : (

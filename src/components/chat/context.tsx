@@ -97,31 +97,36 @@ export type ChatComponents = {
 /** Undo for a delete: the function that brings it back, or nothing. */
 export type DeleteResult = void | (() => void) | Promise<void | (() => void)>;
 
-export type ChatCallbacks = {
+/**
+ * The answers of a conversation. `M` is the message they receive: a `ChatThread` hands its
+ * own `ChatMessage` back (its `at` a `Date`), so a handler typed for it keeps compiling; a
+ * provider over both the chat and the record's activity takes the loose `AnyMessage`.
+ */
+export type ChatCallbacks<M extends AnyMessage = AnyMessage> = {
   /** A block's button was pressed. A promise keeps the button busy until it settles. */
   onAction?: (event: BlockActionEvent) => void | Promise<unknown>;
   /** Add this emoji to the message, or take it back. Absent = the reactions are read. */
-  onReact?: (message: AnyMessage, emoji: string) => void;
+  onReact?: (message: M, emoji: string) => void;
   /** Start an answer to this message, quoting it. */
-  onReply?: (message: AnyMessage) => void;
+  onReply?: (message: M) => void;
   /** Open this message's thread. Present = «Responder en hilo» and the summary are buttons. */
-  onOpenThread?: (message: AnyMessage) => void;
+  onOpenThread?: (message: M) => void;
   /** Save the new text of a message. Offered on the viewer's own messages. */
-  onEdit?: (message: AnyMessage, body: string) => void | Promise<unknown>;
+  onEdit?: (message: M, body: string) => void | Promise<unknown>;
   /** Delete a message. Return how to bring it back, and the notice offers «Deshacer» —
    *  never «¿Estás seguro?» (PRINCIPLES §7). Offered on the viewer's own messages. */
-  onDelete?: (message: AnyMessage) => DeleteResult;
+  onDelete?: (message: M) => DeleteResult;
   /** Send again a message that failed. */
-  onRetry?: (message: AnyMessage) => void;
+  onRetry?: (message: M) => void;
   /** Pin it or unpin it. */
-  onPin?: (message: AnyMessage, pinned: boolean) => void;
+  onPin?: (message: M, pinned: boolean) => void;
   /** Open a file a message carries. WHERE it opens is the application's. */
-  onOpenFile?: (file: AttachmentFile, message: AnyMessage) => void;
+  onOpenFile?: (file: AttachmentFile, message: M) => void;
   /** Download a file by code (a signed URL). Without it a file with a `url` downloads by link. */
-  onDownloadFile?: (file: AttachmentFile, message: AnyMessage) => void | Promise<unknown>;
+  onDownloadFile?: (file: AttachmentFile, message: M) => void | Promise<unknown>;
 };
 
-export type ChatConfig = ChatCallbacks & {
+export type ChatConfig<M extends AnyMessage = AnyMessage> = ChatCallbacks<M> & {
   /** Who draws each custom block's `type` — or replaces a built-in kind («record»). */
   blocks?: Readonly<Record<string, ComponentType<BlockRendererProps>>>;
   /** Pieces drawn the application's way. */

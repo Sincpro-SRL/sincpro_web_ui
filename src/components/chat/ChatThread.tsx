@@ -27,7 +27,6 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import {
   memo,
   type ReactNode,
-  type RefObject,
   type UIEvent,
   useLayoutEffect,
   useMemo,
@@ -78,7 +77,7 @@ const ESTIMATE_MESSAGE = 72;
 const ESTIMATE_RULE = 48;
 const OVERSCAN = 8;
 
-export type ChatThreadProps = Omit<ChatConfig, "composerActions"> & {
+export type ChatThreadProps = Omit<ChatConfig<ChatMessage>, "composerActions"> & {
   messages: readonly ChatMessage[];
   /** Present = there are earlier messages: the top draws «Cargar mensajes anteriores», and
    *  scrolling near the top asks for them. */
@@ -120,7 +119,9 @@ export function ChatThread({
   actions,
   ...config
 }: ChatThreadProps) {
-  const scope = useChatScope(config);
+  /* The thread's messages are `ChatMessage`s, and so is what its answers receive: the
+     scope's looser type is only how the pieces call them. */
+  const scope = useChatScope(config as ChatConfig);
   return (
     <ChatScope value={scope}>
       <EditingScope>
@@ -168,9 +169,6 @@ function ThreadBody({
   const [showJump, setShowJump] = useState(false);
   const [unseen, setUnseen] = useState(0);
   const [margin, setMargin] = useState(0);
-  /* The rows read the LATEST `actions` without redrawing when the function is new. */
-  const extra = useRef(actions);
-  extra.current = actions;
 
   const nowTime = (now ?? new Date()).getTime();
   const unreadId = firstUnread(
@@ -251,7 +249,23 @@ function ThreadBody({
     const before = memory.current;
     const first = messages[0]?.id;
     const last = messages[messages.length - 1]?.id;
-    if (!opened.current) {
+    /* Another conversation in the same thread —none of the messages it showed is here— or
+       nothing yet (still loading): it opens again, as if mounted, when messages arrive —
+       at «Nuevos», with no count of «new» carried over and older pages asked for again. */
+    const another =
+      before.count > 0 &&
+      messages.length > 0 &&
+      !messages.some((m) => m.id === before.first || m.id === before.last);
+    if (messages.length === 0 || another) {
+      opened.current = false;
+      asked.current = false;
+      pinned.current = true;
+      setUnseen(0);
+      setShowJump(false);
+    }
+    if (messages.length === 0) {
+      /* Nothing to open at yet. */
+    } else if (!opened.current) {
       opened.current = true;
       const rule = rows.findIndex((row) => row.kind === "unread");
       if (rule === -1) toBottom();
@@ -378,14 +392,14 @@ function ThreadBody({
                 className="absolute inset-x-0 top-0"
                 style={{ transform: `translateY(${String(item.start - margin)}px)` }}
               >
-                <RowView row={rows[item.index]!} extra={extra} />
+                <RowView row={rows[item.index]!} actions={actions} />
               </div>
             ))}
           </div>
         ) : (
           <div ref={content} className="flex w-full flex-col">
             {rows.map((row) => (
-              <RowView key={row.key} row={row} extra={extra} />
+              <RowView key={row.key} row={row} actions={actions} />
             ))}
           </div>
         )}
@@ -413,12 +427,15 @@ function ThreadBody({
   );
 }
 
-type ExtraRef = RefObject<((message: ChatMessage) => ReactNode) | undefined>;
+/* `actions` is handed to every row as is: a new function redraws the rows, so what it returns
+   follows the application's state (a busy button). Wrap it in `useCallback` to keep the rows
+   still — or declare the actions once (`messageActions`), which never redraws a row. */
+type RowActions = ((message: ChatMessage) => ReactNode) | undefined;
 
-function RowView({ row, extra }: { row: Row; extra: ExtraRef }) {
+function RowView({ row, actions }: { row: Row; actions: RowActions }) {
   if (row.kind === "day") return <DayRow label={row.label} />;
   if (row.kind === "unread") return <UnreadRule />;
-  return <MessageRow message={row.message} first={row.first} extra={extra} />;
+  return <MessageRow message={row.message} first={row.first} actions={actions} />;
 }
 
 function DayRow({ label }: { label: string }) {
@@ -454,11 +471,11 @@ function UnreadRule() {
 const MessageRow = memo(function MessageRow({
   message,
   first,
-  extra,
+  actions,
 }: {
   message: AnyMessage;
   first: boolean;
-  extra: ExtraRef;
+  actions: RowActions;
 }) {
   const { components } = useChat();
   const Own = components.Message;
@@ -467,9 +484,9 @@ const MessageRow = memo(function MessageRow({
       message,
       first,
       variant: "bubble" as const,
-      extra: extra.current?.(message as ChatMessage),
+      extra: actions?.(message as ChatMessage),
     }),
-    [message, first, extra],
+    [message, first, actions],
   );
   return (
     <div className="pb-1">

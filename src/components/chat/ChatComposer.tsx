@@ -104,9 +104,13 @@ export type ComposerDraft = {
   text: string;
   files: readonly File[];
   blocks: readonly MessageBlock[];
+  /** The recorded note. Once sent its `url` is the application's: revoke it when the
+   *  server's copy replaces it. */
   voice?: VoiceDraft;
   /** The way it is written — a message, a note, WhatsApp — when the composer offers kinds. */
   kind?: MessageKind;
+  /** What `text` is: `html` when the box was rich, so it is stored with its format. */
+  format: "plain" | "html";
 };
 
 export type ComposerAttach = {
@@ -147,7 +151,8 @@ export type ChatComposerProps = {
   voice?: boolean;
   /** What the «+» and «/» offer. The nearest `ChatProvider`'s, when absent. */
   actions?: readonly ComposerActionSpec[];
-  /** Who «@» offers. Turns the box rich. The nearest `ChatProvider`'s, when absent. */
+  /** Who «@» offers. Turns the box rich. A rich box without its own takes the nearest
+   *  `ChatProvider`'s; a plain box never turns rich because a provider has them. */
   mentions?: (query: string) => readonly MentionItem[] | Promise<readonly MentionItem[]>;
   /** `chat` — the foot of a conversation. `panel` — the record's activity: the channel track,
    *  «Descartar», a note washed warm. */
@@ -276,8 +281,11 @@ function ComposerRoot({
   const [kindId, setKindId] = useState(ways[0]?.id);
   const kind = ways.find((one) => one.id === kindId) ?? ways[0];
   const channel = kind === undefined ? "message" : channelOf(kind);
-  const mentions = ownMentions ?? chat.mentions;
-  const rich = richProp || mentions !== undefined;
+  /* A box turns rich only when IT asks: `rich`, or mentions of its own. The provider's
+     mentions serve a box that is rich already — given at an application's root, they must not
+     turn every note below it into HTML its `onSend` does not expect. */
+  const rich = richProp || ownMentions !== undefined;
+  const mentions = rich ? (ownMentions ?? chat.mentions) : undefined;
   const composerActions = ownActions ?? chat.composerActions;
   const attach =
     attachProp === undefined || attachProp === false
@@ -293,6 +301,17 @@ function ComposerRoot({
   const restored = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (draftKey === undefined) return;
+    /* Another conversation: its words come back, and nothing else of the one before — a file,
+       a block or a voice note attached there must not be sent here. */
+    if (restored.current !== undefined && restored.current !== draftKey) {
+      setFiles([]);
+      setBlocks([]);
+      setVoiceDraft((current) => {
+        if (current !== undefined) URL.revokeObjectURL(current.url);
+        return undefined;
+      });
+      setError(undefined);
+    }
     restored.current = draftKey;
     setText(readDraft(draftKey));
   }, [draftKey]);
@@ -330,11 +349,14 @@ function ComposerRoot({
     });
   }
 
-  function clear() {
+  /* `sent`: the voice note's address went with the message — the application may be drawing
+     it right now (the sent note, before the server's copy), so it is the application's to
+     let go. Discarded, nobody else has it: it is let go here. */
+  function clear(sent = false) {
     setText("");
     setFiles([]);
     setBlocks([]);
-    if (voiceDraft !== undefined) URL.revokeObjectURL(voiceDraft.url);
+    if (voiceDraft !== undefined && !sent) URL.revokeObjectURL(voiceDraft.url);
     setVoiceDraft(undefined);
     setError(undefined);
   }
@@ -348,6 +370,7 @@ function ComposerRoot({
       blocks,
       voice: voiceDraft,
       kind,
+      format: rich ? "html" : "plain",
     };
     try {
       const result = onSend(draft.text, draft);
@@ -355,7 +378,7 @@ function ComposerRoot({
         setWaiting(true);
         await result;
       }
-      clear();
+      clear(true);
     } catch {
       /* It failed: the draft stays, so it can be sent again. */
     } finally {
@@ -412,7 +435,7 @@ function ComposerRoot({
       },
       setKind: setKindId,
       run,
-      discard: clear,
+      discard: () => clear(),
       submit,
       cancelReply: onCancelReply,
     },

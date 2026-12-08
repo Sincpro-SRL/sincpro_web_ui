@@ -92,7 +92,7 @@ export function TemplateForm({
           <span className="text-micro font-medium text-muted">
             {copy.chat.templatePreview}
           </span>
-          <TemplateCard block={filled} />
+          <TemplateCard block={filled} preview />
         </section>
       </div>
       <div className="flex flex-wrap items-center justify-end gap-2">

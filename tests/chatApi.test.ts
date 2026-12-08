@@ -9,6 +9,7 @@ import {
   firstUnread,
   foldEvents,
   formatClock,
+  instant,
   messageStatus,
   peaksOf,
   placeholderPeaks,
@@ -77,26 +78,34 @@ test("an answer grows the thread's summary: one more, its time, and its author o
   assert.equal(two.resolved, true);
 });
 
+const WORDS = { voiceNote: "Voice note", video: "Video" };
+
 test("a block says itself in words where only text fits — a notification, a quote", () => {
-  assert.equal(blockSummary({ kind: "record", title: "FAC-0418" }), "FAC-0418");
-  assert.equal(blockSummary({ kind: "audio", src: "x", duration: 65 }), "Voice note · 1:05");
+  assert.equal(blockSummary({ kind: "record", title: "FAC-0418" }, WORDS), "FAC-0418");
+  assert.equal(
+    blockSummary({ kind: "audio", src: "x", duration: 65 }, WORDS),
+    "Voice note · 1:05",
+  );
   assert.equal(
     blockSummary({ kind: "audio", src: "x" }, { voiceNote: "Nota de voz", video: "Video" }),
     "Nota de voz",
   );
   assert.equal(
-    blockSummary({ kind: "custom", type: "quote", fallback: "Cotización" }),
+    blockSummary({ kind: "custom", type: "quote", fallback: "Cotización" }, WORDS),
     "Cotización",
   );
-  assert.equal(blockSummary({ kind: "custom", type: "quote" }), "quote");
+  assert.equal(blockSummary({ kind: "custom", type: "quote" }, WORDS), "quote");
   assert.equal(
-    blockSummary({
-      kind: "actions",
-      actions: [
-        { id: "a", label: "Sí" },
-        { id: "b", label: "No" },
-      ],
-    }),
+    blockSummary(
+      {
+        kind: "actions",
+        actions: [
+          { id: "a", label: "Sí" },
+          { id: "b", label: "No" },
+        ],
+      },
+      WORDS,
+    ),
     "Sí · No",
   );
 });
@@ -230,11 +239,14 @@ test("a template's variables are read in order, each once, and a blank stays vis
     "Hola Ana, vence el {{2}}.",
   );
   assert.equal(
-    blockSummary({ kind: "template", body: "Hola {{1}}\nsegunda", values: { "1": "Ana" } }),
+    blockSummary(
+      { kind: "template", body: "Hola {{1}}\nsegunda", values: { "1": "Ana" } },
+      WORDS,
+    ),
     "Hola Ana",
   );
   assert.equal(
-    blockSummary({ kind: "template", header: "Recordatorio", body: "x" }),
+    blockSummary({ kind: "template", header: "Recordatorio", body: "x" }, WORDS),
     "Recordatorio",
   );
 });
@@ -242,4 +254,10 @@ test("a template's variables are read in order, each once, and a blank stays vis
 test("without a browser a draft is nothing, and writing one does not throw", () => {
   writeDraft("k", "hola");
   assert.equal(readDraft("k"), "");
+});
+
+test("a bare day is that day here, not UTC midnight — a plan due today is not overdue in La Paz", () => {
+  assert.equal(instant("2026-12-10"), new Date(2026, 11, 10).getTime());
+  assert.equal(instant("2026-12-10T08:00:00Z"), Date.UTC(2026, 11, 10, 8));
+  assert.equal(instant(new Date(2026, 0, 1)), new Date(2026, 0, 1).getTime());
 });

@@ -55,9 +55,14 @@ async function waveformOf(blob: Blob): Promise<number[]> {
       (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (Context === undefined) return [];
     const context = new Context();
-    const decoded = await context.decodeAudioData(await blob.arrayBuffer());
-    void context.close();
-    return peaksOf(decoded.getChannelData(0));
+    try {
+      const decoded = await context.decodeAudioData(await blob.arrayBuffer());
+      return peaksOf(decoded.getChannelData(0));
+    } finally {
+      /* Closed on a failure too: a browser allows few contexts, and each failed decode kept
+         one open. */
+      void context.close();
+    }
   } catch {
     /* A codec the browser records but cannot decode: the note keeps even bars. */
     return [];
@@ -80,18 +85,24 @@ export function VoiceRecorder({
   const started = useRef(0);
   const ticker = useRef<ReturnType<typeof setInterval> | null>(null);
 
+  /* Gone while the browser still asks for the microphone: the answer, when it comes, finds
+     nobody — and must not start a recording nobody can stop. */
+  const alive = useRef(true);
+
   /* Leaving the screen while recording: the microphone is let go. */
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    /* Set again on mount: Strict Mode mounts twice, and the first cleanup ran already. */
+    alive.current = true;
+    return () => {
+      alive.current = false;
       if (ticker.current !== null) clearInterval(ticker.current);
       const active = recorder.current;
       if (active !== null && active.state !== "inactive") {
         keep.current = false;
         active.stop();
       }
-    },
-    [],
-  );
+    };
+  }, []);
 
   if (!able) return null;
 
@@ -101,7 +112,11 @@ export function VoiceRecorder({
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch {
-      setState("denied");
+      if (alive.current) setState("denied");
+      return;
+    }
+    if (!alive.current) {
+      stream.getTracks().forEach((track) => track.stop());
       return;
     }
     const chunks: Blob[] = [];

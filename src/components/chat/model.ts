@@ -119,7 +119,16 @@ export type DayGroup = {
 
 /** An instant as milliseconds, whatever form it came in. */
 export function instant(when: Date | string | number): number {
-  return when instanceof Date ? when.getTime() : new Date(when).getTime();
+  if (when instanceof Date) return when.getTime();
+  /* A bare day —«2026-12-10», what Odoo sends for a deadline or an all-day event— is that
+     day HERE. `new Date("2026-12-10")` reads it as UTC midnight, which in La Paz is the 9th
+     at 20:00: a plan due today drew «Vencida» and an all-day event the day before. */
+  if (typeof when === "string") {
+    const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(when);
+    if (day !== null)
+      return new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3])).getTime();
+  }
+  return new Date(when).getTime();
 }
 
 /** The local calendar day of a date, as `YYYY-MM-DD`. */

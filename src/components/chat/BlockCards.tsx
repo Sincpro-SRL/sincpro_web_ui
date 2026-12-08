@@ -12,7 +12,7 @@ import {
   type RecordBlock,
 } from "@sincpro/web-ui/components/chat/blocks";
 import { type BlockRendererProps, useChat } from "@sincpro/web-ui/components/chat/context";
-import type { AnyMessage } from "@sincpro/web-ui/components/chat/model";
+import { type AnyMessage, instant } from "@sincpro/web-ui/components/chat/model";
 import { TemplateCard } from "@sincpro/web-ui/components/chat/TemplateCard";
 import { VideoClip } from "@sincpro/web-ui/components/chat/VideoClip";
 import { VoiceNote } from "@sincpro/web-ui/components/chat/VoiceNote";
@@ -301,8 +301,8 @@ function ApprovalCard({
 function EventCard({ block, act }: { block: EventBlock; act: BlockRendererProps["act"] }) {
   const copy = useUiCopy();
   const { has } = useChat();
-  const start = new Date(block.start);
-  const end = block.end === undefined ? undefined : new Date(block.end);
+  const start = new Date(instant(block.start));
+  const end = block.end === undefined ? undefined : new Date(instant(block.end));
   const time = new Intl.DateTimeFormat(copy.locale, { hour: "2-digit", minute: "2-digit" });
   const when = block.allDay
     ? copy.chat.allDay

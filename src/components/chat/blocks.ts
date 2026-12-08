@@ -264,7 +264,8 @@ export function blockKey(block: MessageBlock, index: number): string {
  *  excerpt, the line a notification shows. */
 export function blockSummary(
   block: MessageBlock,
-  words: { voiceNote: string; video: string } = { voiceNote: "Voice note", video: "Video" },
+  /* The words come from the copy table (`copy.chat`): no language is written here. */
+  words: { voiceNote: string; video: string },
 ): string {
   switch (block.kind) {
     case "template": {
