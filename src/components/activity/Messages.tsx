@@ -9,7 +9,11 @@ import {
 import type { AttachmentFile } from "@sincpro/web-ui/components/attachments/files";
 import { appendEmoji } from "@sincpro/web-ui/components/chat/emoji";
 import { EmojiPicker } from "@sincpro/web-ui/components/chat/EmojiPicker";
-import type { ChatReaction, ChatReply } from "@sincpro/web-ui/components/chat/model";
+import type {
+  ChatReaction,
+  ChatReply,
+  ChatSide,
+} from "@sincpro/web-ui/components/chat/model";
 import { MessageQuote } from "@sincpro/web-ui/components/chat/Quote";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { cn } from "@sincpro/web-ui/foundations/variants";
@@ -66,10 +70,12 @@ export type Message = {
   /** An internal note: it stays inside. Drawn differently on purpose. */
   internal?: boolean;
   /**
-   * The viewer wrote it. The row takes the viewer's colour, still in the same column as
-   * everyone else's — a side of its own read as a stripe. Absent = somebody else.
+   * The viewer wrote it. The bubble sits on the active side — the right, when the page
+   * is read left to right. Absent = somebody else, on the incoming side.
    */
   mine?: boolean;
+  /** Which edge the bubble sits on. Absent: `mine` is active, and the rest are incoming. */
+  side?: ChatSide;
   /**
    * `html` = `body` is rich text, drawn through `RichTextValue` (sanitized). Plain by
    * default: a body is text, and text that happens to contain `<` stays text.

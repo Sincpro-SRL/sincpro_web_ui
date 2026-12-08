@@ -310,6 +310,8 @@ test("a reply takes the viewer's ground, a note stays warm, and HTML is not run"
   assert.match(html, /data-message="other"/);
   assert.match(html, /data-message="mine"/);
   assert.match(html, /data-message="note"/);
+  assert.equal(html.match(/data-side="active"/g)?.length, 2);
+  assert.equal(html.match(/data-side="incoming"/g)?.length, 3);
   assert.match(html, /bg-primary\/12/);
   assert.match(html, /bg-warn\/10/);
   assert.doesNotMatch(html, /border-l-warn|border-l-4/);

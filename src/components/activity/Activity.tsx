@@ -6,6 +6,7 @@ import {
   type AttachmentFile,
   attachmentKind,
 } from "@sincpro/web-ui/components/attachments/files";
+import { messageSide } from "@sincpro/web-ui/components/chat/model";
 import { MessageQuote } from "@sincpro/web-ui/components/chat/Quote";
 import { MessageReactions } from "@sincpro/web-ui/components/chat/Reactions";
 import { usePagination } from "@sincpro/web-ui/components/listing/pages";
@@ -277,13 +278,12 @@ function at(when: Date | string | number): number {
   return when instanceof Date ? when.getTime() : new Date(when).getTime();
 }
 
-/* One column, three grounds. Pushing a reply to the other side, or painting a bar down
-   one edge, read as a stripe — and in a 22rem column the bubble threw away the width
-   the sentence needs.
- *
- *   somebody else  their face, their name, the words at the column's width
- *   the viewer     the same row, on the viewer's ground
- *   a note         the same row, warm, with the lock — a remark that does not leave
+/* The same dialogue as the chat, inside the record's column. The edge says who is
+   looking: the viewer's bubble sits on the active side, everyone else's on the
+   incoming side. The ground says what it is — the viewer's colour, or warm when
+   the words do not leave. A short line hugs its words, so the side is obvious; a
+   long one uses the column. Events stay on the rail: they are the record's
+   history, not a turn in the conversation.
  */
 
 function MessageBody({ message }: { message: Message }) {
@@ -376,50 +376,70 @@ function MessageEntry({
     <MessageFiles message={message} onOpenFile={onOpenFile} onDownloadFile={onDownloadFile} />
   );
 
-  const mine = message.mine === true;
+  const active = messageSide(message) === "active";
   const note = message.internal === true;
   return (
     <li
-      data-message={note ? "note" : mine ? "mine" : "other"}
-      className={cn(
-        "my-2 flex min-w-0 items-start gap-3 rounded-box px-3 py-3",
-        note ? "bg-warn/10" : mine && "bg-primary/12",
-      )}
+      data-message={note ? "note" : active ? "mine" : "other"}
+      data-side={active ? "active" : "incoming"}
+      className={cn("my-2 flex w-full min-w-0", active && "justify-end")}
     >
-      {note ? (
-        <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-pill bg-warn/15 text-warn">
-          <Lock className="size-3.5" aria-hidden />
-        </span>
-      ) : (
-        <Avatar name={message.author} size="sm" decorative />
-      )}
-      <div className="flex min-w-0 flex-1 flex-col gap-3">
-        <header className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-          <span className="truncate text-meta font-semibold text-ink">{message.author}</span>
-          <span className="text-micro text-muted">
-            <DateValue when={message.at} format="relative" />
-          </span>
-        </header>
+      <div
+        className={cn(
+          "flex w-fit max-w-5/6 min-w-0 items-start gap-2",
+          active && "flex-row-reverse",
+        )}
+      >
         {note ? (
-          <p className="text-micro font-medium text-warn">{copy.activity.internalNote}</p>
-        ) : null}
-        {message.reply === undefined ? null : <MessageQuote reply={message.reply} />}
-        <MessageBody message={message} />
-        {files}
-        <MessageReactions
-          reactions={message.reactions}
-          emoji={emoji}
-          onReact={onReact === undefined ? undefined : (one) => onReact(message, one)}
-        >
-          {onReply === undefined ? null : (
-            <IconButton
-              icon={Reply}
-              label={copy.chat.reply}
-              onClick={() => onReply(message)}
-            />
-          )}
-          {actions?.(message)}
-        </MessageReactions>
+          <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-pill bg-warn/15 text-warn">
+            <Lock className="size-3.5" aria-hidden />
+          </span>
+        ) : (
+          <Avatar name={message.author} size="sm" decorative />
+        )}
+        <div className="flex min-w-0 flex-col gap-2">
+          <header
+            className={cn(
+              "flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5",
+              active && "justify-end",
+            )}
+          >
+            <span className="truncate text-meta font-semibold text-ink">
+              {message.author}
+            </span>
+            <span className="text-micro text-muted">
+              <DateValue when={message.at} format="relative" />
+            </span>
+          </header>
+          <div
+            className={cn(
+              "flex min-w-0 flex-col gap-2 rounded-box px-3 py-2.5",
+              note ? "bg-warn/10" : active ? "bg-primary/12" : "border border-line bg-ground",
+            )}
+          >
+            {note ? (
+              <p className="text-micro font-medium text-warn">{copy.activity.internalNote}</p>
+            ) : null}
+            {message.reply === undefined ? null : <MessageQuote reply={message.reply} />}
+            <MessageBody message={message} />
+            {files}
+          </div>
+          <MessageReactions
+            className={active ? "justify-end" : undefined}
+            reactions={message.reactions}
+            emoji={emoji}
+            onReact={onReact === undefined ? undefined : (one) => onReact(message, one)}
+          >
+            {onReply === undefined ? null : (
+              <IconButton
+                icon={Reply}
+                label={copy.chat.reply}
+                onClick={() => onReply(message)}
+              />
+            )}
+            {actions?.(message)}
+          </MessageReactions>
+        </div>
       </div>
     </li>
   );
