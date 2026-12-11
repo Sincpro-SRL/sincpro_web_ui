@@ -53,11 +53,16 @@ const CONFIRMED_FOR = 2000;
 export function CopyButton({
   value,
   label,
+  tabIndex,
 }: {
   /** The text, or how to get it at the moment of the press. */
   value: string | (() => string);
   /** Its name at rest. Defaults to the copy table's «Copiar». */
   label?: string;
+  /** Out of the tab order (`-1`) when the button rides next to a control that
+   *  already is one — a field's label, a cell. Omitted, the button is the
+   *  action and Tab reaches it. */
+  tabIndex?: number;
 }) {
   const copy = useUiCopy();
   const [state, setState] = useState<"idle" | "done" | "failed" | "empty">("idle");
@@ -104,6 +109,7 @@ export function CopyButton({
   return (
     <button
       type="button"
+      tabIndex={tabIndex}
       onClick={(e) => {
         /* Inside a row that opens or a link: copying is not opening. */
         e.stopPropagation();

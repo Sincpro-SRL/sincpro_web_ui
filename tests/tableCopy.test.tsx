@@ -14,7 +14,8 @@ import { test } from "vitest";
 /**
  * Context: in a list and in a table a value is copied without opening its row — the number
  * of an invoice, a customer, an amount. Every cell carries a copy button where the pointer
- * or the focus is, and a list row one for its name. On by default, never imposed: a column
+ * or the cell holds the focus, and a list row one for its name. A cell's button is not a
+ * tab stop; a row's is, because there it is the action. On by default, never imposed: a column
  * says `copy: false` (or what to copy), the table `copyable={false}`, a row `copy={false}`.
  */
 
@@ -31,6 +32,7 @@ const COLUMNS: DataColumn<Factura>[] = [
 test("every cell of a table carries a copy button named by its column", () => {
   const out = html(<DataTable data={FILAS} columns={COLUMNS} getRowId={(f) => f.id} />);
   assert.match(out, /aria-label="Copiar «Número»"/);
+  assert.match(out, /tabindex="-1"[^>]*aria-label="Copiar «Número»"/);
   assert.match(out, /aria-label="Copiar «Importe»"/);
   /* In a numeric cell the button goes first, so the figures keep the right edge. */
   const importe = out.slice(out.indexOf('aria-label="Copiar «Importe»"'));
@@ -56,6 +58,9 @@ test("off for a column, or for the whole table", () => {
 });
 
 test("a list row copies its name, or what it is told, or nothing", () => {
-  assert.match(html(<Row name="FAC/2026/0115" />), /aria-label="Copiar «FAC\/2026\/0115»"/);
+  const out = html(<Row name="FAC/2026/0115" />);
+  assert.match(out, /aria-label="Copiar «FAC\/2026\/0115»"/);
+  /* The row's button is the action: Tab reaches it, unlike a cell's. */
+  assert.doesNotMatch(out, /tabindex="-1"[^>]*aria-label="Copiar «FAC\/2026\/0115»"/);
   assert.doesNotMatch(html(<Row name="FAC/2026/0115" copy={false} />), /Copiar/);
 });

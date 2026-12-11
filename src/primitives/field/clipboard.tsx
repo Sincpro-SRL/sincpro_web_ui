@@ -13,8 +13,11 @@ import { createContext, type ReactNode, type RefObject, useContext } from "react
  *  many2one is a link that OPENS when pressed, a date is three segments, a
  *  number field holds its value in an input. So every `Field` and `DataField`
  *  carries a small copy button next to its label, in read mode and in edit
- *  mode alike, revealed by the pointer or the focus (always shown on a touch
- *  screen, where there is no hover).
+ *  mode alike, revealed by the pointer or when the field holds the focus
+ *  (always shown on a touch screen, where there is no hover). The button is
+ *  not a tab stop: Tab walks the controls — the input, the picker, the link —
+ *  and a click on the button copies. A stop on every label turns a form of
+ *  twelve fields into twenty-four presses.
  *
  *  ── It copies what is SEEN ──────────────────────────────────────────
  *
@@ -89,9 +92,11 @@ export function FieldCopy({
   return (
     <span
       data-copy-skip=""
-      className="inline-flex shrink-0 opacity-0 transition-opacity duration-(--duration-instant) group-hover/field:opacity-100 focus-within:opacity-100 touch:opacity-100"
+      className="inline-flex shrink-0 opacity-0 transition-opacity duration-(--duration-instant) group-hover/field:opacity-100 group-focus-within/field:opacity-100 touch:opacity-100"
     >
+      {/* Not a tab stop: the control beside it already is. A click still copies. */}
       <CopyButton
+        tabIndex={-1}
         label={fillCopy(ui.copyable.field, { label })}
         value={() => value ?? (scope.current === null ? "" : shownText(scope.current))}
       />

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 
 import {
+  CopyButton,
   DataField,
   Field,
   FieldCopyProvider,
@@ -33,6 +34,14 @@ test("a field in edit mode carries a copy button named by the field", () => {
     </Field>,
   );
   assert.match(out, button("Referencia"));
+  /* Beside the control, not instead of it: Tab walks the inputs. */
+  assert.match(out, /tabindex="-1"[^>]*aria-label="Copiar «Referencia»"/);
+});
+
+test("a copy button that is the action stays in the tab order", () => {
+  const out = html(<CopyButton value="233" label="Copiar registro CAUOR" />);
+  assert.match(out, /aria-label="Copiar registro CAUOR"/);
+  assert.doesNotMatch(out, /tabindex/);
 });
 
 test("a many2one carries it too, in edit and in read mode", () => {
