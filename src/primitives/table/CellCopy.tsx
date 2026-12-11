@@ -10,11 +10,12 @@ import { type ReactNode, useRef } from "react";
  * `primitives/field/copy.tsx`): the number of an invoice, a customer's name, an amount, copied
  * without opening the row or selecting by hand.
  *
- * Context: the button appears where the pointer or the focus is (on a touch screen it is
- * always there) and always takes its room, so nothing in the row moves when it shows. In a
- * numeric cell it goes BEFORE the figure, so the figures stay aligned on the right edge —
- * which is what makes a column of amounts comparable. It copies what the cell shows
- * («Bs. 4.132,50», not `4132.5`) unless the column says what to copy.
+ * Context: the button appears where the pointer is, or when the cell holds the focus (on a
+ * touch screen it is always there), and always takes its room, so nothing in the row moves
+ * when it shows. It is not a tab stop — a table of fifty rows would otherwise be fifty
+ * presses per column. In a numeric cell it goes BEFORE the figure, so the figures stay
+ * aligned on the right edge — which is what makes a column of amounts comparable. It copies
+ * what the cell shows («Bs. 4.132,50», not `4132.5`) unless the column says what to copy.
  */
 export function CellCopy({
   children,
@@ -34,9 +35,10 @@ export function CellCopy({
   const button = (
     <span
       data-copy-skip=""
-      className="inline-flex shrink-0 opacity-0 transition-opacity duration-(--duration-instant) group-hover/cell:opacity-100 focus-within:opacity-100 touch:opacity-100"
+      className="inline-flex shrink-0 opacity-0 transition-opacity duration-(--duration-instant) group-hover/cell:opacity-100 group-focus-within/cell:opacity-100 touch:opacity-100"
     >
       <CopyButton
+        tabIndex={-1}
         label={fillCopy(ui.copyable.field, { label: header })}
         value={() => value ?? (shown.current === null ? "" : shownText(shown.current))}
       />

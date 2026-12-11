@@ -806,8 +806,9 @@ export const ZonaDeArchivo: Story = {
 
 /**
  * **Copiar sin entrar.** Cada campo trae un botón chico de copiar junto a su rótulo, en
- * lectura y en edición: pasá el puntero (o llegá con el tabulador) y aparece; en una pantalla
- * táctil está siempre. Copia lo que se VE —el nombre del cliente aunque el campo sea un
+ * lectura y en edición: pasá el puntero, o enfocate en el campo, y aparece; en una pantalla
+ * táctil está siempre. El tabulador no para ahí: recorre los controles, y el botón se
+ * pulsa con el puntero. Copia lo que se VE —el nombre del cliente aunque el campo sea un
  * vínculo que abre su ficha, el monto formateado, la fecha armada—, así que lo que se pega es
  * lo que se leía.
  *
