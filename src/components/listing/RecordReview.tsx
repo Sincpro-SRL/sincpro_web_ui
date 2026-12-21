@@ -9,9 +9,9 @@ import {
 import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { useShortcuts } from "@sincpro/web-ui/foundations/shortcut";
 import { Button } from "@sincpro/web-ui/primitives/button/Button";
-import { Checkbox } from "@sincpro/web-ui/primitives/field/Checks";
 import { Kbd } from "@sincpro/web-ui/primitives/hint/Kbd";
 import { Empty } from "@sincpro/web-ui/primitives/notice/Notice";
+import { SelectBox } from "@sincpro/web-ui/primitives/table/Table";
 import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
 
@@ -31,11 +31,17 @@ export type RecordReviewProps<T> = {
   /** The application says a record is already done: it leaves the stack. */
   done?: (item: T) => boolean;
   fields?: (item: T) => readonly ReviewField[];
+  /** The record body, replacing `fields`. A framework draws the entity here. */
+  render?: (item: T) => ReactNode;
   /** The scan, the PDF, whatever sits beside the record. */
   aside?: (item: T) => ReactNode;
   actions?: (item: T) => readonly ReviewAction<T>[];
   /** A record was skipped. The stack itself stays here; the application may record it. */
   onSkip?: (item: T) => void;
+  /** Controlled place in the stack, or the one it starts on. */
+  index?: number;
+  defaultIndex?: number;
+  onIndexChange?: (next: number) => void;
 };
 
 /**
@@ -55,13 +61,22 @@ export function RecordReview<T>({
   titleOf,
   done,
   fields,
+  render,
   aside,
   actions,
   onSkip,
+  index: indexProp,
+  defaultIndex = 0,
+  onIndexChange,
 }: RecordReviewProps<T>) {
   const copy = useUiCopy();
   const stack = useMemo(() => reviewStackOf(set.items, done), [set.items, done]);
-  const [at, setAt] = useState(0);
+  const [indexState, setIndexState] = useState(defaultIndex);
+  const at = indexProp ?? indexState;
+  const setAt = (next: number) => {
+    if (indexProp === undefined) setIndexState(next);
+    onIndexChange?.(next);
+  };
   const [skipped, setSkipped] = useState<ReadonlySet<string>>(() => new Set());
   const [lastSkip, setLastSkip] = useState<string | null>(null);
 
@@ -164,20 +179,24 @@ export function RecordReview<T>({
             )}
           </h2>
           {set.selection === undefined ? null : (
-            <Checkbox
+            <SelectBox
               checked={set.selection.has(set.keyOf(current!))}
               onChange={() => set.selection?.toggle(set.keyOf(current!))}
               label={fillCopy(copy.selection.named, { name: titleOf(current!) })}
             />
           )}
-          <dl className="grid gap-3 sm:grid-cols-2">
-            {(fields?.(current!) ?? []).map((field) => (
-              <div key={field.label} className="flex min-w-0 flex-col gap-0.5">
-                <dt className="text-micro font-medium text-muted">{field.label}</dt>
-                <dd className="text-body text-ink">{field.value}</dd>
-              </div>
-            ))}
-          </dl>
+          {render === undefined ? (
+            <dl className="grid gap-3 sm:grid-cols-2">
+              {(fields?.(current!) ?? []).map((field) => (
+                <div key={field.label} className="flex min-w-0 flex-col gap-0.5">
+                  <dt className="text-micro font-medium text-muted">{field.label}</dt>
+                  <dd className="text-body text-ink">{field.value}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : (
+            render(current!)
+          )}
           <div data-ui="record-review.actions" className="flex flex-wrap items-center gap-2">
             <Button role="secondary" onClick={back}>
               {copy.review.back} <Kbd keys="K" />

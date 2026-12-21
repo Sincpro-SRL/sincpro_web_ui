@@ -8,6 +8,7 @@ import {
   clampBox,
   EMPTY_MAP_BOUNDS,
   fieldDiffers,
+  fieldDiffersFrom,
   floorPathLength,
   FloorPlan,
   List,
@@ -20,6 +21,7 @@ import {
   plainListSet,
   RecordCompare,
   RecordMap,
+  RecordQueue,
   RecordReview,
   reviewStackOf,
   reviewTallyOf,
@@ -54,6 +56,21 @@ test("compare marks a difference and the best amount the application named", () 
   ];
   assert.equal(fieldDiffers(fields[0]!, ORDERS), true);
   assert.deepEqual([...bestKeysOf(fields[0]!, ORDERS, (o) => o.id)], ["b"]);
+  assert.deepEqual(
+    [
+      ...bestKeysOf(
+        {
+          id: "total",
+          label: "Total",
+          value: (o: Order) => String(o.total),
+          compare: (a, b) => a.total - b.total,
+        },
+        ORDERS,
+        (o) => o.id,
+      ),
+    ],
+    ["b"],
+  );
 });
 
 test("compare draws render when the field gives one, and still compares value", () => {
@@ -92,6 +109,69 @@ test("compare without two chosen records says so, and does not trim in silence",
   assert.match(out, /at least two|al menos dos/i);
   assert.match(out, /Norte/);
   assert.match(out, /Este/);
+});
+
+test("a matrix ranks N records with a compare function and draws a render widget", () => {
+  const set = plainListSet(ORDERS, (o) => o.id, {
+    selection: { has: () => true, toggle: () => {} },
+  });
+  const html = draw(
+    <RecordCompare
+      set={set}
+      titleOf={(o) => o.name}
+      fields={[{ id: "name", label: "Name", value: (o) => o.name }]}
+      matrix={{
+        rowsOf: () => [{ id: "units" }],
+        rowKey: (row) => row.id,
+        rowLabel: (row) => row.id,
+        cell: (_row, o) => String(o.total),
+        compare: (_row, a, b) => a.total - b.total,
+        render: (_row, o) => <em>{o.total} u</em>,
+      }}
+    />,
+  );
+  assert.match(html, /record-compare.matrix/);
+  assert.match(html, /10 u/);
+  assert.match(html, /4 u/);
+  assert.match(html, /Best|Mejor/);
+  assert.match(html, /3 records|3 registros/);
+});
+
+test("same compares the data when two formatted values look alike", () => {
+  const field = {
+    id: "total",
+    label: "Total",
+    value: (o: Order) => o.total.toFixed(0),
+    same: (a: Order, b: Order) => a.total === b.total,
+  };
+  const pair: Order[] = [
+    { id: "a", name: "Norte", total: 10.2, point: null },
+    { id: "b", name: "Sur", total: 10.4, point: null },
+  ];
+  assert.equal(fieldDiffers({ ...field, same: undefined }, pair), false);
+  assert.equal(fieldDiffers(field, pair), true);
+  assert.equal(fieldDiffersFrom(field, pair[0]!, pair[1]!), true);
+});
+
+test("compare draws headerOf and honours a controlled onlyDiff", () => {
+  const set = plainListSet(ORDERS, (o) => o.id, {
+    selection: { has: () => true, toggle: () => {} },
+  });
+  const html = draw(
+    <RecordCompare
+      set={set}
+      titleOf={(o) => o.name}
+      headerOf={(o) => <em>{o.name} head</em>}
+      onlyDiff
+      fields={[
+        { id: "name", label: "Name", value: (o) => o.name },
+        { id: "kind", label: "Kind", value: () => "order" },
+      ]}
+    />,
+  );
+  assert.match(html, /Norte head/);
+  assert.match(html, /Name/);
+  assert.doesNotMatch(html, />Kind</);
 });
 
 test("compare draws the chosen records", () => {
@@ -138,6 +218,19 @@ test("review of an empty set says so, instead of a finished tally", () => {
     <RecordReview set={plainListSet([] as Order[], (o) => o.id)} titleOf={(o) => o.name} />,
   );
   assert.match(html, /no records to review|no hay registros para revisar/i);
+});
+
+test("review draws render in place of the fields", () => {
+  const html = draw(
+    <RecordReview
+      set={plainListSet(ORDERS, (o) => o.id)}
+      titleOf={(o) => o.name}
+      fields={() => [{ label: "Hidden", value: "no" }]}
+      render={(o) => <strong>{o.name} body</strong>}
+    />,
+  );
+  assert.match(html, /Norte body/);
+  assert.doesNotMatch(html, /Hidden/);
 });
 
 test("review walks the stack and leaves out what the application marked done", () => {
@@ -273,6 +366,57 @@ test("List.Map is a presentation of the same list", () => {
   assert.match(html, /record-map/);
   assert.match(html, /Este/);
   assert.doesNotMatch(html, /leaflet|maplibre/i);
+});
+
+test("a queue draws the same records categorized into lanes", () => {
+  const html = draw(
+    <RecordQueue
+      set={plainListSet(ORDERS, (o) => o.id)}
+      titleOf={(o) => o.name}
+      categoryOf={(o) => (o.point === null ? "waiting" : "placed")}
+      categoryLabel={(id) => (id === "waiting" ? "Waiting" : "Placed")}
+    />,
+  );
+  assert.match(html, /record-queue/);
+  assert.match(html, /Waiting/);
+  assert.match(html, /Placed/);
+  assert.match(html, /Este/);
+});
+
+test("a queue keeps the named lanes in order, including an empty one", () => {
+  const html = draw(
+    <RecordQueue
+      set={plainListSet(ORDERS, (o) => o.id, {
+        selection: { has: (id) => id === "a", toggle: () => {} },
+      })}
+      titleOf={(o) => o.name}
+      categoryOf={(o) => (o.point === null ? "waiting" : "placed")}
+      categories={[
+        { id: "placed", label: "Placed" },
+        { id: "waiting", label: "Waiting" },
+        { id: "done", label: "Done" },
+      ]}
+    />,
+  );
+  assert.match(html, /Placed/);
+  assert.match(html, /Waiting/);
+  assert.match(html, /Done/);
+  assert.ok(html.indexOf("Placed") < html.indexOf("Waiting"));
+  assert.match(html, /Select Norte|Elegir Norte/);
+});
+
+test("List.Queue is a presentation of the same list", () => {
+  const html = draw(
+    <List<Order> items={ORDERS} keyOf={(o) => o.id} present="queue">
+      <List.Rows row={(o: Order) => ({ name: o.name })} />
+      <List.Queue<Order>
+        titleOf={(o) => o.name}
+        categoryOf={(o) => (o.point === null ? "waiting" : "placed")}
+      />
+    </List>,
+  );
+  assert.match(html, /record-queue/);
+  assert.match(html, /Norte/);
 });
 
 test("now serving shows the token and the counter, never a name", () => {

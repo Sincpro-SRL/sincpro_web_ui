@@ -346,6 +346,7 @@ follows:
 | `RecordReview`                                                                 | `--ui-review-radius`, `--ui-review-bg`, `--ui-review-border`, `--ui-review-aside`                      |
 | `FloorPlan`                                                                    | `--ui-plan-radius`, `--ui-plan-bg`, `--ui-plan-border`, `--ui-plan-shape-radius`, `--ui-plan-shape-bg` |
 | `NowServing`                                                                   | `--ui-serving-radius`, `--ui-serving-bg`, `--ui-serving-border`                                        |
+| `RecordQueue`                                                                  | `--ui-queue-radius`, `--ui-queue-bg`, `--ui-queue-border`                                              |
 
 What a token does not cover, a **part** does. Every customizable piece names its root
 `data-ui="<component>"` and its parts `data-ui="<component>.<part>"`, with its variant beside
@@ -394,10 +395,11 @@ The parts: `button`, `icon-button`, `control`, `popover`, `menu`, `menu.trigger`
 `form.card`, `form.index`, `dock`, `dock.pill`, `dock.bare`, `dock.message` (with `data-tone`), `dock.sentence` (a button with the whole of it in a tooltip, when cut), `dock.text`, `dock.detail`,
 `setup`, `setup.step`, `setup.reason`, `setup.preview`, `page`, `pager`, `pagination`, `smart`, `guide`, `guide.veil`, `guide.spot`, `guide.card`,
 `guide.progress`, `guide.title`, `guide.body`, `guide.actions`,
-`record-compare`, `record-compare.toolbar`, `record-compare.column`, `record-compare.row`, `record-compare.matrix`,
+`record-compare`, `record-compare.toolbar`, `record-compare.column`, `record-compare.row`, `record-compare.cell`, `record-compare.matrix`,
 `record-review`, `record-review.record`, `record-review.progress`, `record-review.actions`, `record-review.aside`,
 `floor-plan`, `floor-plan.toolbar`, `floor-plan.stage`, `floor-plan.route`, `floor-plan.shape`, `floor-plan.unplaced`, `floor-plan.unplaced.item`,
 `record-map`, `record-map.canvas`, `record-map.pin`, `record-map.route`, `record-map.cluster`, `record-map.unplaced`,
+`record-queue`, `record-queue.lane`, `record-queue.item`,
 `call-next`, `now-serving` (with `data-look` `card` | `wall`), `now-serving.token`, `now-serving.counter`, `now-serving.recent`, `now-serving.action`. A part that is one of many
 carries `data-key` too (`navigation.item`). Put your rules in a cascade layer above web-ui's, or
 outside any layer.

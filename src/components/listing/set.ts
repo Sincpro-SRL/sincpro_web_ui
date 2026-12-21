@@ -61,7 +61,8 @@ export type BuiltInPresent =
   | "compare"
   | "review"
   | "map"
-  | "plan";
+  | "plan"
+  | "queue";
 
 /** A presentation of a list: one the package draws, or the `id` of a `List.Present` the
  *  application wrote. `string & {}` keeps the built-in names in autocomplete. */

@@ -10,6 +10,7 @@ import type { ListPresent } from "@sincpro/web-ui/components/listing/set";
 import type { SortField } from "@sincpro/web-ui/components/listing/SortMenu";
 import type { ViewIcon } from "@sincpro/web-ui/components/listing/ViewSwitcher";
 import type { FloorPlanProps } from "@sincpro/web-ui/components/plan/FloorPlan";
+import type { RecordQueueProps } from "@sincpro/web-ui/components/queue/RecordQueue";
 import type { DockLook } from "@sincpro/web-ui/components/record/ActionDock";
 import type { DockAction } from "@sincpro/web-ui/components/record/dock";
 import type { PileChoice } from "@sincpro/web-ui/primitives/table/DataTable";
@@ -374,6 +375,8 @@ export type ListViewProps<T extends object> = {
   review?: ListReview<T>;
   /** Records on a drawing of the place. */
   plan?: ListPlan<T>;
+  /** Records waiting, categorized into lanes. */
+  queue?: ListQueue<T>;
 
   /**
    * The SHEET. With this, `present="sheet"` draws a `SheetTable`.
@@ -493,3 +496,6 @@ export type ListMap<T> = {
 
 /** `List.Plan`: the floor plan's own props; the set is the list's. */
 export type ListPlan<T> = Omit<FloorPlanProps<T>, "set">;
+
+/** `List.Queue`: the queue's own props; the set is the list's. */
+export type ListQueue<T> = Omit<RecordQueueProps<T>, "set">;

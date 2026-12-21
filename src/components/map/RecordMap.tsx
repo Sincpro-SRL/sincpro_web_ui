@@ -16,8 +16,8 @@ import {
 import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { useShortcuts } from "@sincpro/web-ui/foundations/shortcut";
 import { Button } from "@sincpro/web-ui/primitives/button/Button";
-import { Checkbox } from "@sincpro/web-ui/primitives/field/Checks";
 import { Empty } from "@sincpro/web-ui/primitives/notice/Notice";
+import { SelectBox } from "@sincpro/web-ui/primitives/table/Table";
 import type * as Leaflet from "leaflet";
 import type { LayerGroup, Map as LeafletMap } from "leaflet";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -352,7 +352,7 @@ export function RecordMap<T>({
                 return (
                   <li key={id} className="flex min-w-0 items-center gap-2">
                     {set.selection === undefined ? null : (
-                      <Checkbox
+                      <SelectBox
                         checked={set.selection.has(id)}
                         onChange={() => set.selection?.toggle(id)}
                         label={fillCopy(copy.selection.named, { name: labelOf(item) })}
@@ -373,7 +373,7 @@ export function RecordMap<T>({
           {focusItem === undefined ? null : (
             <div className="flex flex-wrap items-center gap-2">
               {set.selection === undefined ? null : (
-                <Checkbox
+                <SelectBox
                   checked={set.selection.has(set.keyOf(focusItem))}
                   onChange={() => set.selection?.toggle(set.keyOf(focusItem))}
                   label={fillCopy(copy.selection.named, { name: labelOf(focusItem) })}
@@ -414,7 +414,7 @@ export function RecordMap<T>({
                 return (
                   <li key={id} className="flex min-w-0 items-center gap-2">
                     {set.selection === undefined ? null : (
-                      <Checkbox
+                      <SelectBox
                         checked={set.selection.has(id)}
                         onChange={() => set.selection?.toggle(id)}
                         label={fillCopy(copy.selection.named, { name: labelOf(item) })}

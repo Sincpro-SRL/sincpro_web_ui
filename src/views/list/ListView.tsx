@@ -32,6 +32,7 @@ import {
   ViewSwitcher,
 } from "@sincpro/web-ui/components/listing/ViewSwitcher";
 import { FloorPlan } from "@sincpro/web-ui/components/plan/FloorPlan";
+import { RecordQueue } from "@sincpro/web-ui/components/queue/RecordQueue";
 import { ActionDock, useDockHost } from "@sincpro/web-ui/components/record/ActionDock";
 import { Breadcrumb } from "@sincpro/web-ui/components/record/Breadcrumb";
 import type { DockAction } from "@sincpro/web-ui/components/record/dock";
@@ -86,6 +87,7 @@ import {
   LayoutDashboard,
   LayoutGrid,
   List,
+  ListOrdered,
   MapPin,
   ScanSearch,
   Sheet,
@@ -172,6 +174,7 @@ const PRESENT_ICONS: readonly { id: BuiltInPresent; icon: LucideIcon }[] = [
   { id: "review", icon: ScanSearch },
   { id: "map", icon: MapPin },
   { id: "plan", icon: LayoutDashboard },
+  { id: "queue", icon: ListOrdered },
 ];
 
 export function ListView<T extends object>({
@@ -202,6 +205,7 @@ export function ListView<T extends object>({
   compare,
   review,
   plan,
+  queue,
   sheet,
   report,
   pivot,
@@ -833,6 +837,8 @@ export function ListView<T extends object>({
       <RecordReview<T> {...review} set={set} />
     ) : present === "plan" && plan !== undefined ? (
       <FloorPlan<T> {...plan} set={set} />
+    ) : present === "queue" && queue !== undefined ? (
+      <RecordQueue<T> {...queue} set={set} />
     ) : present === "table" && shownColumns !== undefined ? (
       /* The table receives EVERYTHING that belongs to the set: see `TablePresentation`. */
       <TablePresentation

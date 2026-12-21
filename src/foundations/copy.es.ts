@@ -43,6 +43,7 @@ export const SPANISH_COPY: UiCopyOverride = {
     review: "Revisar",
     map: "Mapa",
     plan: "Plano",
+    queue: "Cola",
     chart: "Gráfico",
     group: "Cómo verlo",
   },
@@ -1030,6 +1031,7 @@ export const SPANISH_COPY: UiCopyOverride = {
     matrix: "Líneas",
     line: "Línea",
     cell: "Valor",
+    count: "{count} registros",
   },
   review: {
     empty: "No hay registros para revisar.",
@@ -1062,6 +1064,9 @@ export const SPANISH_COPY: UiCopyOverride = {
     waiting: "{count} en espera",
     recent: "Recién llamados",
     callNext: "Llamar al siguiente",
+    empty: "No hay registros en la cola.",
+    all: "En espera",
+    count: "{count}",
   },
   map: {
     label: "Mapa",
