@@ -1,5 +1,6 @@
 import {
   Canvas,
+  ComparisonDelta,
   ENGLISH_COPY,
   FloorPlan,
   installCopy,
@@ -191,6 +192,11 @@ function CatalogList({ start, choose = false }: { start: ListPresent; choose?: b
                   id: "total",
                   label: "Total",
                   value: (o) => money(o.total),
+                  numeric: true,
+                  difference: (item, base) => (
+                    <ComparisonDelta change={money(item.total - base.total)} />
+                  ),
+                  summary: (items) => `${items.length} offers`,
                   same: (a, b) => a.total === b.total,
                   compare: (a, b) => b.total - a.total,
                   render: (o) => <span className="tabular-nums">{money(o.total)}</span>,
@@ -326,6 +332,9 @@ export const Compare: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole("checkbox", { name: "Only differences" })).toBeVisible();
+    await expect(canvas.getByText("3 offers")).toBeVisible();
+    await userEvent.click(canvas.getAllByRole("button", { name: "Pin" })[0]!);
+    await expect(canvas.getByRole("button", { name: "Unpin reference" })).toBeVisible();
     await userEvent.click(canvas.getByRole("checkbox", { name: "Only differences" }));
     await userEvent.click(canvas.getAllByRole("button", { name: "Look" })[0]!);
     await expect(canvas.getByText(/preview ·/)).toBeVisible();
@@ -360,10 +369,28 @@ export const Map: Story = {
 
 export const Review: Story = {
   render: () => <CatalogList start="review" />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const progress = canvas.getByRole("progressbar");
+    await expect(progress.firstElementChild?.getBoundingClientRect().width).toBeGreaterThan(
+      0,
+    );
+    await userEvent.click(canvas.getByRole("button", { name: "Skip" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Undo skip" }));
+    await expect(canvas.queryByRole("button", { name: "Undo skip" })).toBeNull();
+  },
 };
 
 export const Plan: Story = {
   render: () => <CatalogList start="plan" />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const order = ITEMS.find((o) => o.stage === "order")!;
+    await userEvent.click(canvas.getByRole("button", { name: order.number }));
+    await expect(canvas.getByRole("group", { name: order.number })).toHaveTextContent(
+      order.number,
+    );
+  },
 };
 
 export const CompareAlone: Story = {

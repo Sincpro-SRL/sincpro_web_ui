@@ -647,7 +647,7 @@
      now-serving card, and the map canvas. */
   --container-compare-label: 9rem;
   --container-compare-col: 14rem;
-  --container-queue-lane: 20rem;
+  --container-queue-lane: 16rem;
   --container-place-side: 14rem;
   --container-serving: 20rem;
   --size-map: 24rem;

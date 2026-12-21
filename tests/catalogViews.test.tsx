@@ -435,3 +435,25 @@ test("now serving shows the token and the counter, never a name", () => {
   );
   assert.match(wall, /data-look="wall"/);
 });
+
+test("a partial selection never ranks the visible subset", () => {
+  const html = renderToStaticMarkup(
+    <RecordCompare
+      set={plainListSet(ORDERS, (o) => o.id, {
+        selection: { has: () => true, toggle: () => {}, count: 7 },
+      })}
+      titleOf={(o) => o.name}
+      fields={[
+        {
+          id: "total",
+          label: "Total",
+          value: (o) => String(o.total),
+          amountOf: (o) => o.total,
+          best: "min",
+        },
+      ]}
+    />,
+  );
+  assert.match(html, /7 records/);
+  assert.doesNotMatch(html, /record-compare.cell/);
+});

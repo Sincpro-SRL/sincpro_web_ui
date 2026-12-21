@@ -12,6 +12,7 @@ import { Button } from "@sincpro/web-ui/primitives/button/Button";
 import { Kbd } from "@sincpro/web-ui/primitives/hint/Kbd";
 import { Empty } from "@sincpro/web-ui/primitives/notice/Notice";
 import { SelectBox } from "@sincpro/web-ui/primitives/table/Table";
+import { ProgressBar } from "@sincpro/web-ui/primitives/value/ProgressBar";
 import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
 
@@ -150,7 +151,11 @@ export function RecordReview<T>({
           data-ui="record-review.record"
           className="flex min-w-0 flex-1 flex-col gap-3"
         >
-          <p data-ui="record-review.progress" className="text-meta text-ink">
+          <p
+            data-ui="record-review.progress"
+            aria-live="polite"
+            className="text-meta tabular-nums text-muted"
+          >
             {fillCopy(
               tally.skipped === 0
                 ? copy.review.progress
@@ -165,28 +170,38 @@ export function RecordReview<T>({
               },
             )}
           </p>
-          <h2 className="text-title font-semibold text-ink">
-            {set.press === undefined ? (
-              titleOf(current!)
-            ) : (
-              <button
-                type="button"
-                className="hit-target text-left text-ink underline-offset-2 hover:underline"
-                onClick={() => set.press?.(current!)}
-              >
-                {titleOf(current!)}
-              </button>
+          <ProgressBar
+            label={copy.present.review}
+            value={done === undefined ? safeAt + 1 : tally.done}
+            maxValue={set.items.length}
+            showValue={false}
+            width="w-full"
+            tone="info"
+          />
+          <div className="flex items-center gap-2">
+            <h2 className="text-title font-semibold text-ink">
+              {set.press === undefined ? (
+                titleOf(current!)
+              ) : (
+                <button
+                  type="button"
+                  className="hit-target text-left text-ink underline-offset-2 hover:underline"
+                  onClick={() => set.press?.(current!)}
+                >
+                  {titleOf(current!)}
+                </button>
+              )}
+            </h2>
+            {set.selection === undefined ? null : (
+              <SelectBox
+                checked={set.selection.has(set.keyOf(current!))}
+                onChange={() => set.selection?.toggle(set.keyOf(current!))}
+                label={fillCopy(copy.selection.named, { name: titleOf(current!) })}
+              />
             )}
-          </h2>
-          {set.selection === undefined ? null : (
-            <SelectBox
-              checked={set.selection.has(set.keyOf(current!))}
-              onChange={() => set.selection?.toggle(set.keyOf(current!))}
-              label={fillCopy(copy.selection.named, { name: titleOf(current!) })}
-            />
-          )}
+          </div>
           {render === undefined ? (
-            <dl className="grid gap-3 sm:grid-cols-2">
+            <dl className="grid gap-4 @lg:grid-cols-2">
               {(fields?.(current!) ?? []).map((field) => (
                 <div key={field.label} className="flex min-w-0 flex-col gap-0.5">
                   <dt className="text-micro font-medium text-muted">{field.label}</dt>
@@ -197,13 +212,21 @@ export function RecordReview<T>({
           ) : (
             render(current!)
           )}
-          <div data-ui="record-review.actions" className="flex flex-wrap items-center gap-2">
+          <div
+            data-ui="record-review.actions"
+            className="mt-1 flex flex-wrap items-center gap-2 border-t border-line pt-3"
+          >
             <Button role="secondary" onClick={back}>
               {copy.review.back} <Kbd keys="K" />
             </Button>
             <Button role="secondary" onClick={skip}>
               {copy.review.skip} <Kbd keys="J" />
             </Button>
+            {lastSkip !== null && stack.some((item) => set.keyOf(item) === lastSkip) && (
+              <Button role="ghost" onClick={undoSkip}>
+                {copy.review.undoSkip} <Kbd keys="Z" />
+              </Button>
+            )}
             {itemActions.map((action) => (
               <Button
                 key={action.id}

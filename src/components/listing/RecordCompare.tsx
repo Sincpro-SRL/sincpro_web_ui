@@ -82,6 +82,7 @@ export function RecordCompare<T, R = never>({
     onOnlyDiffChange?.(next);
   };
   const setPin = (next: string | null) => {
+    setFocus(0);
     if (pinProp === undefined) setPinState(next);
     onPinChange?.(next);
   };
@@ -94,16 +95,19 @@ export function RecordCompare<T, R = never>({
     return [pinned, ...chosen.filter((item) => set.keyOf(item) !== pin)];
   }, [chosen, pin, set]);
 
+  const selection = set.selection;
+  const count = selection?.count ?? chosen.length;
+  const complete = count === chosen.length && count >= 2 && count <= max;
   useShortcuts([
     {
       keys: "ArrowRight",
       run: () => setFocus((n) => Math.min(shown.length - 1, n + 1)),
-      enabled: shown.length > 0,
+      enabled: complete,
     },
     {
       keys: "ArrowLeft",
       run: () => setFocus((n) => Math.max(0, n - 1)),
-      enabled: shown.length > 0,
+      enabled: complete,
     },
     {
       keys: "Enter",
@@ -111,19 +115,20 @@ export function RecordCompare<T, R = never>({
         const item = shown[focus];
         if (item !== undefined) set.press?.(item);
       },
-      enabled: shown[focus] !== undefined && set.press !== undefined,
+      enabled: complete && shown[focus] !== undefined && set.press !== undefined,
     },
   ]);
 
-  const selection = set.selection;
   if (selection === undefined) {
     return <Empty sentence={copy.compare.needSelection} />;
   }
-  if (chosen.length < 2 || chosen.length > max) {
+  if (!complete) {
     const sentence =
-      chosen.length > max
-        ? fillCopy(copy.compare.tooMany, { count: chosen.length, max })
-        : copy.compare.needTwo;
+      count > max
+        ? fillCopy(copy.compare.tooMany, { count, max })
+        : count !== chosen.length
+          ? fillCopy(copy.compare.partial, { count })
+          : copy.compare.needTwo;
     return (
       <div data-ui="record-compare" className={`${SHELL} flex flex-col gap-3 p-3`}>
         <Empty sentence={sentence} />
@@ -195,31 +200,39 @@ export function RecordCompare<T, R = never>({
                     }`}
                   >
                     <div className="flex min-w-0 flex-col gap-1">
-                      <div className="flex min-w-0 items-start gap-2">
+                      <div className="flex min-w-0 items-center gap-2">
                         <SelectBox
                           checked={selection.has(id)}
                           onChange={() => selection.toggle(id)}
                           label={fillCopy(copy.selection.named, { name })}
                         />
-                        <button
-                          type="button"
-                          className="hit-target min-w-0 text-left text-lead font-semibold text-ink underline-offset-2 hover:underline"
-                          onClick={() => {
-                            setFocus(at);
-                            set.press?.(item);
-                          }}
-                        >
-                          {headerOf?.(item) ?? name}
-                        </button>
+                        {set.press === undefined ? (
+                          <span className="text-lead font-semibold text-ink">
+                            {headerOf?.(item) ?? name}
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            className="hit-target min-w-0 text-left text-lead font-semibold text-ink underline-offset-2 hover:underline"
+                            onClick={() => {
+                              setFocus(at);
+                              set.press?.(item);
+                            }}
+                          >
+                            {headerOf?.(item) ?? name}
+                          </button>
+                        )}
                       </div>
-                      <div className="flex flex-nowrap items-center gap-1">
-                        <Button
-                          role={pin === id ? "secondary" : "ghost"}
-                          size="sm"
-                          onClick={() => setPin(pin === id ? null : id)}
-                        >
-                          {pin === id ? copy.compare.pinned : copy.compare.pin}
-                        </Button>
+                      <div className="flex flex-wrap items-center gap-1">
+                        {at === 0 ? (
+                          <span className="text-micro font-medium text-primary">
+                            {copy.compare.pinned}
+                          </span>
+                        ) : (
+                          <Button role="ghost" size="sm" onClick={() => setPin(id)}>
+                            {copy.compare.pin}
+                          </Button>
+                        )}
                         {set.peek === undefined ? null : (
                           <Button role="ghost" size="sm" onClick={() => set.peek?.(item)}>
                             {copy.compare.peek}
@@ -261,11 +274,14 @@ export function RecordCompare<T, R = never>({
                         <span className="inline-flex items-center gap-2">
                           {field.label}
                           {differs ? (
-                            <span className="text-micro font-medium text-warn">
-                              {copy.compare.differs}
-                            </span>
+                            <span className="sr-only">{copy.compare.differs}</span>
                           ) : null}
                         </span>
+                        {field.summary && (
+                          <div className="text-micro font-normal tabular-nums text-muted">
+                            {field.summary(shown)}
+                          </div>
+                        )}
                       </th>
                       {shown.map((item) => {
                         const id = set.keyOf(item);
@@ -273,11 +289,13 @@ export function RecordCompare<T, R = never>({
                           <CompareCell
                             key={id}
                             id={`${field.id}:${id}`}
+                            numeric={field.numeric}
                             differs={fieldDiffersFrom(field, item, referenceItem)}
                             win={best.has(id)}
                             bestLabel={copy.compare.best}
                           >
                             {field.render?.(item) ?? field.value(item)}
+                            {item !== reference && field.difference?.(item, reference)}
                           </CompareCell>
                         );
                       })}
@@ -339,12 +357,14 @@ function CompareCell({
   id,
   differs,
   win,
+  numeric,
   bestLabel,
   children,
 }: {
   id: string;
   differs: boolean;
   win: boolean;
+  numeric?: boolean;
   bestLabel: string;
   children: ReactNode;
 }) {
@@ -352,11 +372,17 @@ function CompareCell({
     <td
       data-ui="record-compare.cell"
       data-key={id}
-      className={`px-3 py-2 align-top text-ink ${differs ? "bg-ui-compare-diff" : ""} ${
+      className={`px-3 py-2 align-top text-ink ${numeric ? "text-right tabular-nums" : ""} ${differs ? "bg-ui-compare-diff font-medium" : ""} ${
         win ? "font-semibold" : ""
       }`}
     >
-      <span className="inline-flex min-w-0 flex-wrap items-center gap-2">
+      <span
+        className={
+          numeric
+            ? "inline-flex min-w-0 flex-col items-end gap-1"
+            : "inline-flex min-w-0 flex-wrap items-center gap-2"
+        }
+      >
         {children}
         {win ? <span className="text-micro font-medium text-good">{bestLabel}</span> : null}
       </span>

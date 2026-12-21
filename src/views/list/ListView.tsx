@@ -637,7 +637,13 @@ export function ListView<T extends object>({
    * downloaded. Counting the records there is covering a whole grid with «todavía no
    * hay datos».
    */
+  // A range without records must keep its navigation, or the user cannot go back.
+  const navigable =
+    (present === "calendar" && calendar?.onRangeChange !== undefined) ||
+    (present === "timeline" && timeline?.onRangeChange !== undefined) ||
+    (present === "map" && face !== undefined);
   const isEmpty =
+    !navigable &&
     !loading &&
     error === null &&
     (present === "pivot" && pivotShown !== undefined
@@ -822,7 +828,9 @@ export function ListView<T extends object>({
         }),
     ...(selection === undefined
       ? {}
-      : { selection: { has: selection.has, toggle: selection.toggle } }),
+      : {
+          selection: { count: selection.count, has: selection.has, toggle: selection.toggle },
+        }),
     ...(press === undefined ? {} : { press }),
     ...(onPeek === undefined || choosing ? {} : { peek: onPeek }),
     ...(onOpen === undefined || choosing ? {} : { open: onOpen }),

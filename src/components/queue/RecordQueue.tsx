@@ -9,7 +9,7 @@ import type { ReactNode } from "react";
 /** A lane the application named, in the order it wants them — including one with no record. */
 export type QueueCategory = { id: string; label: string };
 
-export type QueueLane<T> = { id: string; label: string; items: readonly T[] };
+export type QueueLane<T> = { count?: number; id: string; label: string; items: readonly T[] };
 
 export type RecordQueueProps<T> = {
   set: ListSet<T>;
@@ -28,6 +28,10 @@ export type RecordQueueProps<T> = {
   renderItem?: (item: T, place: { at: number; lane: string }) => ReactNode;
   /** The whole lane, replacing the header and the list. */
   renderLane?: (lane: QueueLane<T>) => ReactNode;
+  /** Separate from the press target so actions can be real buttons. */
+  actions?: (item: T) => ReactNode;
+  /** A server position instead of a page-relative index. */
+  positionOf?: (item: T) => ReactNode;
   /** The place in the lane. On by default. */
   numbered?: boolean;
 };
@@ -44,7 +48,14 @@ function lanesOf<T>(
       piles.flatMap((pile) =>
         pile.piles.length > 0
           ? leaves(pile.piles)
-          : [{ id: pile.path.join("/"), label: pile.label, items: pile.items }],
+          : [
+              {
+                id: pile.path.join("/"),
+                label: pile.label,
+                count: pile.count,
+                items: pile.items,
+              },
+            ],
       );
     return leaves(set.piles);
   }
@@ -105,6 +116,8 @@ export function RecordQueue<T>({
   render,
   renderItem,
   renderLane,
+  actions,
+  positionOf,
   numbered = true,
 }: RecordQueueProps<T>) {
   const copy = useUiCopy();
@@ -113,34 +126,42 @@ export function RecordQueue<T>({
   }
   const lanes = lanesOf(set, categoryOf, categoryLabel, categories, copy.queue.all);
   return (
-    <div data-ui="record-queue" className="flex min-w-0 gap-3 overflow-x-auto p-3">
+    <div
+      data-ui="record-queue"
+      className="grid min-w-0 items-start gap-3 p-3"
+      style={{
+        gridTemplateColumns:
+          "repeat(auto-fit,minmax(min(100%,var(--container-queue-lane)),1fr))",
+      }}
+    >
       {lanes.map((lane) => (
         <section
           key={lane.id}
           data-ui="record-queue.lane"
           data-key={lane.id}
-          className="flex w-(--container-queue-lane) shrink-0 flex-col gap-2 rounded-ui-queue border border-ui-queue-border bg-ui-queue p-2"
+          className="flex min-w-0 flex-col rounded-ui-queue border border-ui-queue-border bg-surface"
         >
           {renderLane === undefined ? (
             <>
-              <header className="flex items-baseline justify-between gap-2 px-1">
+              <header className="flex items-baseline justify-between gap-2 rounded-t-ui-queue border-b border-ui-queue-border bg-ui-queue px-3 py-2">
                 <h3 className="min-w-0 truncate text-meta font-semibold text-ink">
                   {lane.label}
                 </h3>
                 <span className="text-micro tabular-nums text-muted">
-                  {fillCopy(copy.queue.count, { count: lane.items.length })}
+                  {fillCopy(copy.queue.count, { count: lane.count ?? lane.items.length })}
                 </span>
               </header>
-              <ol className="flex flex-col gap-1">
+              <ol className="flex flex-col divide-y divide-line">
                 {lane.items.map((item, at) => {
                   const id = set.keyOf(item);
                   const name = titleOf(item);
+                  const Trigger = set.press ? "button" : "div";
                   return (
                     <li key={id}>
                       <div
                         data-ui="record-queue.item"
                         data-key={id}
-                        className="flex w-full min-w-0 items-start gap-2 rounded-control border border-line bg-surface px-2 py-2 hover:border-line-strong"
+                        className={`flex w-full min-w-0 items-center gap-2 px-3 py-2 ${set.selection?.has(id) ? "bg-primary/8" : "hover:bg-ground focus-within:bg-ground"}`}
                       >
                         {set.selection === undefined ? null : (
                           <SelectBox
@@ -149,14 +170,14 @@ export function RecordQueue<T>({
                             label={fillCopy(copy.selection.named, { name })}
                           />
                         )}
-                        <button
-                          type="button"
+                        <Trigger
+                          type={set.press ? "button" : undefined}
                           className="hit-target flex min-w-0 flex-1 items-start gap-2 text-left"
-                          onClick={() => set.press?.(item)}
+                          onClick={set.press ? () => set.press?.(item) : undefined}
                         >
                           {numbered ? (
-                            <span className="w-5 shrink-0 text-micro tabular-nums text-muted">
-                              {at + 1}
+                            <span className="min-w-4 shrink-0 text-left text-meta tabular-nums text-muted">
+                              {positionOf ? positionOf(item) : at + 1}
                             </span>
                           ) : null}
                           {renderItem === undefined ? (
@@ -176,7 +197,8 @@ export function RecordQueue<T>({
                           ) : (
                             renderItem(item, { at, lane: lane.id })
                           )}
-                        </button>
+                        </Trigger>
+                        {actions?.(item)}
                       </div>
                     </li>
                   );

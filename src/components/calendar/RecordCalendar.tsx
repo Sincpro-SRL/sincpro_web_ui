@@ -57,6 +57,8 @@ export type RecordCalendarProps<T> = {
   view?: CalendarView;
   /** The day it opens on. Today by default. */
   date?: Date;
+  /** Inclusive start and exclusive end, including padded days. */
+  onRangeChange?: (start: Date, end: Date) => void;
   /** An event was dragged to another moment or stretched. The calendar does NOT keep the move:
    *  `items` is the truth — the app saves and passes the new dates back. */
   onMove?: (item: T, start: Date, end: Date | null) => void;
@@ -91,6 +93,7 @@ export function RecordCalendar<T>({
   renderEvent,
   view = "month",
   date,
+  onRangeChange,
   onMove,
   onCreate,
   onOpen,
@@ -167,6 +170,7 @@ export function RecordCalendar<T>({
         locale={copy.locale.toLowerCase().startsWith("es") ? "es" : "en"}
         initialView={VIEW[view]}
         initialDate={date}
+        datesSet={({ start, end }) => onRangeChange?.(start, end)}
         /* «Hoy» is what the button SAYS, and so what it is called: the locale's hint named
            it «Este mes» — a name that hides the visible word from voice control. */
         todayText={copy.calendar.today}

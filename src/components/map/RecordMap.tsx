@@ -90,6 +90,7 @@ export function RecordMap<T>({
   toneOf,
   stopOf,
   onMove,
+  onBoundsChange,
   tileUrl = DEFAULT_TILE_URL,
   attribution = DEFAULT_TILE_ATTRIBUTION,
   routes = [],
@@ -104,6 +105,9 @@ export function RecordMap<T>({
   const mapRef = useRef<LeafletMap | null>(null);
   const layerRef = useRef<LayerGroup | null>(null);
   const leafletRef = useRef<typeof Leaflet | null>(null);
+  const [unavailable, setUnavailable] = useState(false);
+  const boundsChange = useRef(onBoundsChange);
+  boundsChange.current = onBoundsChange;
   const fitted = useRef("");
   const latest = useRef({ set, at, labelOf, toneOf, stopOf, onMove, copy, routes });
   latest.current = { set, at, labelOf, toneOf, stopOf, onMove, copy, routes };
@@ -117,7 +121,7 @@ export function RecordMap<T>({
   const focusItem =
     picked === null ? undefined : set.items.find((item) => set.keyOf(item) === picked);
   const focusPoint = focusItem === undefined ? null : at(focusItem);
-  const empty = set.items.length === 0;
+  const empty = set.items.length === 0 && onBoundsChange === undefined;
 
   const report = (item: T, next: MapPoint) => {
     latest.current.onMove?.(item, next);
@@ -220,20 +224,48 @@ export function RecordMap<T>({
     };
     window.addEventListener("pointerup", onPointerUp);
 
-    void import("leaflet").then((loaded) => {
-      if (cancelled || host.current === null) return;
-      const L = loaded;
-      if (typeof L.map !== "function") return;
-      leafletRef.current = L;
-      const next = L.map(el, { zoomControl: true, attributionControl: true });
-      L.tileLayer(tileUrl, { attribution, maxZoom: 19 }).addTo(next);
-      const layer = L.layerGroup().addTo(next);
-      map = next;
-      mapRef.current = next;
-      layerRef.current = layer;
-      next.setView([0, 0], 2);
-      setReady(true);
-    });
+    void import("leaflet")
+      .then((loaded) => {
+        if (cancelled || host.current === null) return;
+        const L = loaded;
+        if (typeof L.map !== "function") {
+          setUnavailable(true);
+          return;
+        }
+        leafletRef.current = L;
+        const next = L.map(el, { zoomControl: true, attributionControl: true });
+        const tiles = L.tileLayer(tileUrl, { attribution, maxZoom: 19 });
+        let failed = false;
+        tiles.on("loading", () => {
+          failed = false;
+        });
+        tiles.on("tileerror", () => {
+          failed = true;
+        });
+        tiles.on("load", () => {
+          if (!cancelled) setUnavailable(failed);
+        });
+        tiles.addTo(next);
+        next.on("moveend", () => {
+          const bounds = next.getBounds();
+          boundsChange.current?.({
+            south: bounds.getSouth(),
+            west: bounds.getWest(),
+            north: bounds.getNorth(),
+            east: bounds.getEast(),
+          });
+        });
+        const layer = L.layerGroup().addTo(next);
+        map = next;
+        mapRef.current = next;
+        layerRef.current = layer;
+        if (latest.current.set.items.every((item) => latest.current.at(item) === null))
+          next.setView([0, 0], 2);
+        setReady(true);
+      })
+      .catch(() => {
+        if (!cancelled) setUnavailable(true);
+      });
 
     return () => {
       cancelled = true;
@@ -335,6 +367,11 @@ export function RecordMap<T>({
     >
       <div className="flex min-w-0 flex-col gap-3 p-3 @3xl:flex-row">
         <div className="flex min-w-0 flex-1 flex-col gap-2">
+          {unavailable && (
+            <p role="status" className="text-meta text-warn">
+              {copy.map.unavailable}
+            </p>
+          )}
           <div
             ref={host}
             role="application"
@@ -371,7 +408,14 @@ export function RecordMap<T>({
             </ul>
           )}
           {focusItem === undefined ? null : (
-            <div className="flex flex-wrap items-center gap-2">
+            <div
+              role="group"
+              aria-label={labelOf(focusItem)}
+              className="flex flex-wrap items-center gap-2 border-t border-line pt-2"
+            >
+              <span className="min-w-0 flex-1 text-meta font-semibold wrap-anywhere text-ink">
+                {labelOf(focusItem)}
+              </span>
               {set.selection === undefined ? null : (
                 <SelectBox
                   checked={set.selection.has(set.keyOf(focusItem))}
@@ -397,17 +441,15 @@ export function RecordMap<T>({
             </div>
           )}
         </div>
-        <aside
-          data-ui="record-map.unplaced"
-          aria-label={fillCopy(copy.map.unplaced, { count: unplaced.length })}
-          className="flex w-full shrink-0 flex-col gap-2 rounded-ui-card border border-ui-card-border bg-ground p-2 @3xl:w-(--container-place-side)"
-        >
-          <h3 className="px-1 text-meta font-semibold text-ink">
-            {fillCopy(copy.map.unplaced, { count: unplaced.length })}
-          </h3>
-          {unplaced.length === 0 ? (
-            <p className="text-micro text-muted">{copy.map.allPlaced}</p>
-          ) : (
+        {unplaced.length > 0 && (
+          <aside
+            data-ui="record-map.unplaced"
+            aria-label={fillCopy(copy.map.unplaced, { count: unplaced.length })}
+            className="flex w-full shrink-0 flex-col gap-2 rounded-ui-card border border-ui-card-border bg-ground p-2 @3xl:w-(--container-place-side)"
+          >
+            <h3 className="px-1 text-meta font-semibold text-ink">
+              {fillCopy(copy.map.unplaced, { count: unplaced.length })}
+            </h3>
             <ul className="flex flex-col gap-1">
               {unplaced.map((item) => {
                 const id = set.keyOf(item);
@@ -454,9 +496,9 @@ export function RecordMap<T>({
                 );
               })}
             </ul>
-          )}
-          <p className="px-1 text-micro text-muted">{copy.map.dragHint}</p>
-        </aside>
+            {onMove && <p className="px-1 text-micro text-muted">{copy.map.dragHint}</p>}
+          </aside>
+        )}
       </div>
     </div>
   );

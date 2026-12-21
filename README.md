@@ -395,7 +395,7 @@ The parts: `button`, `icon-button`, `control`, `popover`, `menu`, `menu.trigger`
 `form.card`, `form.index`, `dock`, `dock.pill`, `dock.bare`, `dock.message` (with `data-tone`), `dock.sentence` (a button with the whole of it in a tooltip, when cut), `dock.text`, `dock.detail`,
 `setup`, `setup.step`, `setup.reason`, `setup.preview`, `page`, `pager`, `pagination`, `smart`, `guide`, `guide.veil`, `guide.spot`, `guide.card`,
 `guide.progress`, `guide.title`, `guide.body`, `guide.actions`,
-`record-compare`, `record-compare.toolbar`, `record-compare.column`, `record-compare.row`, `record-compare.cell`, `record-compare.matrix`,
+`period-grid`, `comparison-delta`, `record-compare`, `record-compare.toolbar`, `record-compare.column`, `record-compare.row`, `record-compare.cell`, `record-compare.matrix`,
 `record-review`, `record-review.record`, `record-review.progress`, `record-review.actions`, `record-review.aside`,
 `floor-plan`, `floor-plan.toolbar`, `floor-plan.stage`, `floor-plan.route`, `floor-plan.shape`, `floor-plan.unplaced`, `floor-plan.unplaced.item`,
 `record-map`, `record-map.canvas`, `record-map.pin`, `record-map.route`, `record-map.cluster`, `record-map.unplaced`,

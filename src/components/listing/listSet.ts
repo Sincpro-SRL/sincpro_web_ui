@@ -47,7 +47,7 @@ export type ListSet<T> = {
    *  it to `pilesFoot(parent, piles, pilesPaging)` after the last pile of each level and
    *  draw `PileFootLine of="piles"` — the «Ver 50 grupos más» the built-in faces draw. */
   pilesPaging?: PilesPaging<T>;
-  selection?: { has: (id: string) => boolean; toggle: (id: string) => void };
+  selection?: { count?: number; has: (id: string) => boolean; toggle: (id: string) => void };
   /** What a press on a record does in THIS list: choose it, look at it or open it, as the
    *  list decided (`onChoose`, `rowClick`). Call this from the body of a card or a marker. */
   press?: (item: T) => void;
