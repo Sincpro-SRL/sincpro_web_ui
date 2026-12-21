@@ -1046,6 +1046,7 @@ export const SPANISH_COPY: UiCopyOverride = {
     skip: "Saltar",
     peek: "Mirar",
     open: "Abrir",
+    undoSkip: "Deshacer salto",
     wasSkipped: "Este registro se saltó.",
   },
   plan: {

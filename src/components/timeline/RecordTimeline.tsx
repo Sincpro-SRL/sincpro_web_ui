@@ -343,7 +343,12 @@ export function RecordTimeline<T>({
                     />
                   )}
                   <div className="min-w-0">
-                    <p className="truncate text-meta text-ink">{row.label}</p>
+                    <p
+                      title={typeof row.label === "string" ? row.label : undefined}
+                      className="truncate text-meta text-ink"
+                    >
+                      {row.label}
+                    </p>
                     {row.detail === undefined ? null : (
                       <p className="truncate text-micro text-muted">{row.detail}</p>
                     )}
@@ -385,7 +390,13 @@ export function RecordTimeline<T>({
                       <button
                         key={keyOf(item)}
                         type="button"
-                        title={onMove === undefined ? undefined : words.moveHint}
+                        title={
+                          onMove === undefined
+                            ? typeof text === "string"
+                              ? text
+                              : title
+                            : words.moveHint
+                        }
                         aria-label={typeof text === "string" ? text : title}
                         aria-keyshortcuts={
                           onMove === undefined

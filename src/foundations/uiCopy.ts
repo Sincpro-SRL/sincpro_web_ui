@@ -1501,6 +1501,7 @@ export type UiCopy = {
     skip: string;
     peek: string;
     open: string;
+    undoSkip: string;
     wasSkipped: string;
   };
   plan: {
@@ -2571,6 +2572,7 @@ export const ENGLISH_COPY: UiCopy = {
     skip: "Skip",
     peek: "Look",
     open: "Open",
+    undoSkip: "Undo skip",
     wasSkipped: "This record was skipped.",
   },
   plan: {

@@ -82,6 +82,7 @@ export function RecordCompare<T, R = never>({
     onOnlyDiffChange?.(next);
   };
   const setPin = (next: string | null) => {
+    setFocus(0);
     if (pinProp === undefined) setPinState(next);
     onPinChange?.(next);
   };
@@ -199,36 +200,39 @@ export function RecordCompare<T, R = never>({
                     }`}
                   >
                     <div className="flex min-w-0 flex-col gap-1">
-                      <div className="flex min-w-0 items-start gap-2">
+                      <div className="flex min-w-0 items-center gap-2">
                         <SelectBox
                           checked={selection.has(id)}
                           onChange={() => selection.toggle(id)}
                           label={fillCopy(copy.selection.named, { name })}
                         />
-                        <button
-                          type="button"
-                          className="hit-target min-w-0 text-left text-lead font-semibold text-ink underline-offset-2 hover:underline"
-                          onClick={() => {
-                            setFocus(at);
-                            set.press?.(item);
-                          }}
-                        >
-                          {headerOf?.(item) ?? name}
-                        </button>
+                        {set.press === undefined ? (
+                          <span className="text-lead font-semibold text-ink">
+                            {headerOf?.(item) ?? name}
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            className="hit-target min-w-0 text-left text-lead font-semibold text-ink underline-offset-2 hover:underline"
+                            onClick={() => {
+                              setFocus(at);
+                              set.press?.(item);
+                            }}
+                          >
+                            {headerOf?.(item) ?? name}
+                          </button>
+                        )}
                       </div>
                       <div className="flex flex-wrap items-center gap-1">
-                        {at === 0 && pin !== id ? (
+                        {at === 0 ? (
                           <span className="text-micro font-medium text-primary">
                             {copy.compare.pinned}
                           </span>
-                        ) : null}
-                        <Button
-                          role={pin === id ? "secondary" : "ghost"}
-                          size="sm"
-                          onClick={() => setPin(pin === id ? null : id)}
-                        >
-                          {pin === id ? copy.compare.pinned : copy.compare.pin}
-                        </Button>
+                        ) : (
+                          <Button role="ghost" size="sm" onClick={() => setPin(id)}>
+                            {copy.compare.pin}
+                          </Button>
+                        )}
                         {set.peek === undefined ? null : (
                           <Button role="ghost" size="sm" onClick={() => set.peek?.(item)}>
                             {copy.compare.peek}
@@ -270,9 +274,7 @@ export function RecordCompare<T, R = never>({
                         <span className="inline-flex items-center gap-2">
                           {field.label}
                           {differs ? (
-                            <span className="text-micro font-medium text-warn">
-                              {copy.compare.differs}
-                            </span>
+                            <span className="sr-only">{copy.compare.differs}</span>
                           ) : null}
                         </span>
                         {field.summary && (
@@ -370,7 +372,7 @@ function CompareCell({
     <td
       data-ui="record-compare.cell"
       data-key={id}
-      className={`px-3 py-2 align-top text-ink ${numeric ? "text-right tabular-nums" : ""} ${differs ? "bg-ui-compare-diff" : ""} ${
+      className={`px-3 py-2 align-top text-ink ${numeric ? "text-right tabular-nums" : ""} ${differs ? "bg-ui-compare-diff font-medium" : ""} ${
         win ? "font-semibold" : ""
       }`}
     >

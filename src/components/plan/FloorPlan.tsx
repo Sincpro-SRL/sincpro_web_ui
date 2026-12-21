@@ -285,7 +285,7 @@ export function FloorPlan<T>({
                     className={`absolute flex min-h-(--size-target) min-w-(--size-target) flex-col items-start justify-center gap-0.5 overflow-hidden rounded-ui-plan-shape border bg-ui-plan-shape px-2 py-1 text-left text-micro shadow-raised ${
                       picked === id || selected
                         ? "border-primary ring-2 ring-primary"
-                        : "border-line-strong"
+                        : "border-line-strong hover:border-primary"
                     }`}
                     style={{
                       left: `${box.x}%`,
@@ -323,7 +323,14 @@ export function FloorPlan<T>({
                         className={`size-2 shrink-0 rounded-pill ${DOT_TONE[tone].canvas}`}
                         aria-hidden
                       />
-                      <span title={labelOf(item)} className="truncate font-medium text-ink">
+                      <span
+                        title={labelOf(item)}
+                        className={
+                          status === undefined
+                            ? "line-clamp-2 font-medium wrap-anywhere text-ink"
+                            : "truncate font-medium text-ink"
+                        }
+                      >
                         {labelOf(item)}
                       </span>
                     </span>
@@ -336,7 +343,14 @@ export function FloorPlan<T>({
             </div>
           </div>
           {focusItem === undefined ? null : (
-            <div className="flex flex-wrap items-center gap-2">
+            <div
+              role="group"
+              aria-label={labelOf(focusItem)}
+              className="flex flex-wrap items-center gap-2 border-t border-line pt-2"
+            >
+              <span className="min-w-0 flex-1 text-meta font-semibold wrap-anywhere text-ink">
+                {labelOf(focusItem)}
+              </span>
               {set.selection === undefined ? null : (
                 <SelectBox
                   checked={chosen}

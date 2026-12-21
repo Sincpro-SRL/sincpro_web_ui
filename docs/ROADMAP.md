@@ -316,7 +316,8 @@ without pins. Range navigation in Gantt still needs a contract.
 
 Use `PeriodGrid` when a row has a value in each period. Gantt is still the view for a
 continuous task. Period IDs are independent of the displayed label. Give each group
-its ordered records, tone and optional subtotal. `valueOf(item, period)` returns a
+its ordered records, tone and optional subtotal. Readers can fold labelled groups
+and keep comparing the subtotals. Set `collapsible={false}` to always show every row. `valueOf(item, period)` returns a
 primary figure and optional detail. Null is an empty cell and zero is a value.
 `totalOf`, `subtotal` and `footer` read independent measures supplied by the caller.
 This also works for a year computed from unrounded values and for a partial page.

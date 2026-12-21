@@ -408,7 +408,14 @@ export function RecordMap<T>({
             </ul>
           )}
           {focusItem === undefined ? null : (
-            <div className="flex flex-wrap items-center gap-2">
+            <div
+              role="group"
+              aria-label={labelOf(focusItem)}
+              className="flex flex-wrap items-center gap-2 border-t border-line pt-2"
+            >
+              <span className="min-w-0 flex-1 text-meta font-semibold wrap-anywhere text-ink">
+                {labelOf(focusItem)}
+              </span>
               {set.selection === undefined ? null : (
                 <SelectBox
                   checked={set.selection.has(set.keyOf(focusItem))}

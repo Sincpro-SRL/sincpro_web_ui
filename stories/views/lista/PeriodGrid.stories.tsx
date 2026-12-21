@@ -1,4 +1,4 @@
-import { Button, PeriodGrid, type PeriodGroup, Tag } from "@sincpro/web-ui";
+import { Button, PeriodGrid, type PeriodGroup } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
@@ -73,22 +73,31 @@ export const RecurringAndOneTime: StoryObj = {
             valueOf: (p) => value(p.id === "3" ? 5760 : p.id === "12" ? 6460 : 5160),
             total: value(63820),
           }}
-          preview={({ item, period }) => (
+          preview={({ item, period, figure }) => (
             <div className="flex flex-col gap-2 p-3">
-              <Tag tone="info">{period.label}</Tag>
               <strong>{item.name}</strong>
-              {item.when}
+              <span className="text-meta text-muted">{item.when}</span>
+              <div className="flex justify-between gap-4 border-t border-line pt-2 text-meta">
+                {period.label}
+                <strong className="tabular-nums">{figure.value}</strong>
+              </div>
               <Button onClick={() => setOpened(item.name)}>View subscription</Button>
             </div>
           )}
           onPress={({ item, period }) => setOpened(item.name + " · " + period.label)}
         />
-        <output>{opened}</output>
+        <output className="sr-only">{opened}</output>
       </>
     );
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    const studio = canvas.getByRole("button", { name: "Studio", expanded: true });
+    await userEvent.click(studio);
+    await expect(canvas.queryByText("Cloud hosting")).toBeNull();
+    await expect(canvas.getByText("Studio total")).toBeVisible();
+    await userEvent.keyboard("{Enter}");
+    await expect(canvas.getByText("Cloud hosting")).toBeVisible();
     const target = canvas.getByRole("button", { name: /Domain renewal.*Mar/ });
     await expect(canvas.queryByRole("button", { name: /Domain renewal.*Feb/ })).toBeNull();
     await expect(canvas.getByText("63,820")).toBeVisible();
