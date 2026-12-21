@@ -175,7 +175,7 @@ export function RecordReview<T>({
             value={done === undefined ? safeAt + 1 : tally.done}
             maxValue={set.items.length}
             showValue={false}
-            width="100%"
+            width="w-full"
             tone="info"
           />
           <div className="flex items-center gap-2">

@@ -371,6 +371,10 @@ export const Review: Story = {
   render: () => <CatalogList start="review" />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    const progress = canvas.getByRole("progressbar");
+    await expect(progress.firstElementChild?.getBoundingClientRect().width).toBeGreaterThan(
+      0,
+    );
     await userEvent.click(canvas.getByRole("button", { name: "Skip" }));
     await userEvent.click(canvas.getByRole("button", { name: "Undo skip" }));
     await expect(canvas.queryByRole("button", { name: "Undo skip" })).toBeNull();
