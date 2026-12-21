@@ -1,5 +1,6 @@
 import {
   Canvas,
+  ComparisonDelta,
   ENGLISH_COPY,
   FloorPlan,
   installCopy,
@@ -191,6 +192,11 @@ function CatalogList({ start, choose = false }: { start: ListPresent; choose?: b
                   id: "total",
                   label: "Total",
                   value: (o) => money(o.total),
+                  numeric: true,
+                  difference: (item, base) => (
+                    <ComparisonDelta change={money(item.total - base.total)} />
+                  ),
+                  summary: (items) => `${items.length} offers`,
                   same: (a, b) => a.total === b.total,
                   compare: (a, b) => b.total - a.total,
                   render: (o) => <span className="tabular-nums">{money(o.total)}</span>,
@@ -326,6 +332,9 @@ export const Compare: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole("checkbox", { name: "Only differences" })).toBeVisible();
+    await expect(canvas.getByText("3 offers")).toBeVisible();
+    await userEvent.click(canvas.getAllByRole("button", { name: "Pin" })[1]!);
+    await expect(canvas.getByRole("button", { name: "Reference" })).toBeVisible();
     await userEvent.click(canvas.getByRole("checkbox", { name: "Only differences" }));
     await userEvent.click(canvas.getAllByRole("button", { name: "Look" })[0]!);
     await expect(canvas.getByText(/preview ·/)).toBeVisible();

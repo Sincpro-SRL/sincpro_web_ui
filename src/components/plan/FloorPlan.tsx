@@ -318,12 +318,14 @@ export function FloorPlan<T>({
                     }}
                     onDragEnd={() => setGhost(null)}
                   >
-                    <span className="flex min-w-0 items-center gap-1.5">
+                    <span className="flex w-full min-w-0 items-center gap-1.5">
                       <span
                         className={`size-2 shrink-0 rounded-pill ${DOT_TONE[tone].canvas}`}
                         aria-hidden
                       />
-                      <span className="truncate font-medium text-ink">{labelOf(item)}</span>
+                      <span title={labelOf(item)} className="truncate font-medium text-ink">
+                        {labelOf(item)}
+                      </span>
                     </span>
                     {status === undefined ? null : (
                       <span className="truncate text-muted">{status}</span>
@@ -360,17 +362,15 @@ export function FloorPlan<T>({
             </div>
           )}
         </div>
-        <aside
-          data-ui="floor-plan.unplaced"
-          aria-label={`${label}. ${fillCopy(copy.plan.unplaced, { count: unplaced.length })}`}
-          className="flex w-full shrink-0 flex-col gap-2 rounded-ui-plan border border-ui-plan-border bg-ground p-2 @3xl:w-(--container-place-side)"
-        >
-          <h3 className="px-1 text-meta font-semibold text-ink">
-            {fillCopy(copy.plan.unplaced, { count: unplaced.length })}
-          </h3>
-          {unplaced.length === 0 ? (
-            <p className="px-1 text-micro text-muted">{copy.plan.allPlaced}</p>
-          ) : (
+        {unplaced.length > 0 && (
+          <aside
+            data-ui="floor-plan.unplaced"
+            aria-label={`${label}. ${fillCopy(copy.plan.unplaced, { count: unplaced.length })}`}
+            className="flex w-full shrink-0 flex-col gap-2 rounded-ui-plan border border-ui-plan-border bg-ground p-2 @3xl:w-(--container-place-side)"
+          >
+            <h3 className="px-1 text-meta font-semibold text-ink">
+              {fillCopy(copy.plan.unplaced, { count: unplaced.length })}
+            </h3>
             <ul className="flex flex-col gap-1">
               {unplaced.map((item) => {
                 const id = set.keyOf(item);
@@ -417,9 +417,9 @@ export function FloorPlan<T>({
                 );
               })}
             </ul>
-          )}
-          <p className="px-1 text-micro text-muted">{copy.plan.dragHint}</p>
-        </aside>
+            {onPlace && <p className="px-1 text-micro text-muted">{copy.plan.dragHint}</p>}
+          </aside>
+        )}
       </div>
     </div>
   );

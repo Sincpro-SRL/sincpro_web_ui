@@ -12,6 +12,12 @@ import type { ReactNode } from "react";
 export type CompareBest = "min" | "max";
 
 export type CompareField<T> = {
+  /** Below the field name. Receives only the complete, bounded comparison. */
+  summary?: (items: readonly T[]) => ReactNode;
+  /** Beside a non-reference value, for a delta or a field-specific diff. */
+  difference?: (item: T, reference: T) => ReactNode;
+  ranked?: (item: T) => boolean;
+  numeric?: boolean;
   id: string;
   label: string;
   /** The text two records are compared by. Already formatted by the application. */
@@ -55,6 +61,8 @@ export function bestKeysOf<T>(
   items: readonly T[],
   keyOf: (item: T) => string,
 ): ReadonlySet<string> {
+  if (field.ranked) items = items.filter(field.ranked);
+  if (items.length < 2) return new Set();
   if (field.compare !== undefined) {
     return new Set(
       items

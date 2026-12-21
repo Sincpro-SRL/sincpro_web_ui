@@ -53,6 +53,7 @@ export type MapRouter = (request: MapRouteRequest) => MapRoute | Promise<MapRout
 
 export type RecordMapProps<T> = {
   set: ListSet<T>;
+  onBoundsChange?: (bounds: MapBounds) => void;
   /** `null`: the record has no place yet. Those records are listed, not pinned. */
   at: (item: T) => MapPoint | null;
   labelOf: (item: T) => string;

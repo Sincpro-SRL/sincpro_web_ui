@@ -1471,6 +1471,7 @@ export type UiCopy = {
     signature: string;
   };
   compare: {
+    partial: string;
     needSelection: string;
     needTwo: string;
     tooMany: string;
@@ -1531,6 +1532,7 @@ export type UiCopy = {
     allPlaced: string;
     dragHint: string;
     cluster: string;
+    unavailable: string;
     nonePlaced: string;
     place: string;
     peek: string;
@@ -2539,6 +2541,7 @@ export const ENGLISH_COPY: UiCopy = {
     signature: "Signature",
   },
   compare: {
+    partial: "{count} records selected. Keep only records on this page to compare.",
     needSelection: "Choose records in the list to compare them.",
     needTwo: "Choose at least two records to compare.",
     tooMany: "{count} records are chosen. Compare at most {max}.",
@@ -2600,7 +2603,8 @@ export const ENGLISH_COPY: UiCopy = {
     dragHint:
       "Drag a pin, or a record from the list, to report a new coordinate. The pin stays until the list saves it.",
     cluster: "{count} records here",
-    nonePlaced: "No record has a coordinate yet. Place one from the list.",
+    unavailable: "The map background could not load.",
+    nonePlaced: "No record has coordinates yet.",
     place: "Place on the map",
     peek: "Look",
     open: "Open",

@@ -297,3 +297,31 @@ One component or one measured refinement per iteration, all in one PR.
 | Logic and static HTML                                | ✅ 10-31 | `tests/`, vitest `model` project                            |
 | Interaction inside the story (`play`), like composer | ✅ 10-31 | `storybook` and `storybook-dark` projects                   |
 | Accessibility (axe) as an error in every story       | ✅ 11-03 | `a11y: "error"`; what is excluded says why, right beside it |
+
+## Catalog interactions
+
+A paged selection carries its count into `ListSet`. `RecordCompare` requires all chosen
+records before it calls a ranking, a field summary or a difference. Provide `selection.count`
+when using a paged set outside List. `summary(items)` describes this comparison alone.
+`difference(item, reference)` can draw `ComparisonDelta` with already formatted amounts.
+`ranked` excludes missing values. A reference is independent of keyboard focus.
+
+Queue actions sit outside the row button. `positionOf` can show server positions, and
+`numbered={false}` hides local numbering. Calendar and timeline report a half-open interval
+through `onRangeChange`. The map reports geographic bounds after motion. The application
+owns querying, loading and cancellation. An empty interval keeps its navigation, and a map with a bounds listener stays mounted
+without pins. Range navigation in Gantt still needs a contract.
+
+### Discrete periods beside the Gantt
+
+Use `PeriodGrid` when a row has a value in each period. Gantt is still the view for a
+continuous task. Period IDs are independent of the displayed label. Give each group
+its ordered records, tone and optional subtotal. `valueOf(item, period)` returns a
+primary figure and optional detail. Null is an empty cell and zero is a value.
+`totalOf`, `subtotal` and `footer` read independent measures supplied by the caller.
+This also works for a year computed from unrounded values and for a partial page.
+
+`renderCell` replaces the inline content. `preview` mounts a component on demand in
+the existing non-modal Preview. `onPress` receives the record, period and figure,
+and `onOpen` opens the record from the row header. Keep interactive controls in
+the preview when the cell is a button. See the Period grid story in List.

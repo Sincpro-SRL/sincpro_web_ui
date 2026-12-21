@@ -12,6 +12,7 @@ import { Button } from "@sincpro/web-ui/primitives/button/Button";
 import { Kbd } from "@sincpro/web-ui/primitives/hint/Kbd";
 import { Empty } from "@sincpro/web-ui/primitives/notice/Notice";
 import { SelectBox } from "@sincpro/web-ui/primitives/table/Table";
+import { ProgressBar } from "@sincpro/web-ui/primitives/value/ProgressBar";
 import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
 
@@ -150,7 +151,11 @@ export function RecordReview<T>({
           data-ui="record-review.record"
           className="flex min-w-0 flex-1 flex-col gap-3"
         >
-          <p data-ui="record-review.progress" className="text-meta text-ink">
+          <p
+            data-ui="record-review.progress"
+            aria-live="polite"
+            className="text-meta text-ink"
+          >
             {fillCopy(
               tally.skipped === 0
                 ? copy.review.progress
@@ -165,6 +170,14 @@ export function RecordReview<T>({
               },
             )}
           </p>
+          <ProgressBar
+            label={copy.present.review}
+            value={done === undefined ? safeAt + 1 : tally.done}
+            maxValue={set.items.length}
+            showValue={false}
+            width="100%"
+            tone="info"
+          />
           <h2 className="text-title font-semibold text-ink">
             {set.press === undefined ? (
               titleOf(current!)

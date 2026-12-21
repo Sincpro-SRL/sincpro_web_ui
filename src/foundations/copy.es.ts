@@ -1015,6 +1015,8 @@ export const SPANISH_COPY: UiCopyOverride = {
     signature: "Firma",
   },
   compare: {
+    partial:
+      "Hay {count} registros elegidos. Para comparar, conserva solo registros de esta página.",
     needSelection: "Elegí registros en la lista para compararlos.",
     needTwo: "Elegí al menos dos registros para comparar.",
     tooMany: "Hay {count} registros elegidos. Compará como máximo {max}.",
@@ -1076,7 +1078,8 @@ export const SPANISH_COPY: UiCopyOverride = {
     dragHint:
       "Arrastrá un pin, o un registro de la lista, para informar una coordenada nueva. El pin se queda hasta que la lista la guarda.",
     cluster: "{count} registros acá",
-    nonePlaced: "Ningún registro tiene coordenada todavía. Ubicá uno desde la lista.",
+    unavailable: "No se pudo cargar el fondo del mapa.",
+    nonePlaced: "Ningún registro tiene coordenadas todavía.",
     place: "Ubicar en el mapa",
     peek: "Mirar",
     open: "Abrir",
@@ -1152,6 +1155,5 @@ export const SPANISH_COPY_TU: UiCopyOverride = mergeCopyOver(SPANISH_COPY, {
   map: {
     dragHint:
       "Arrastra un pin, o un registro de la lista, para informar una coordenada nueva. El pin se queda hasta que la lista la guarda.",
-    nonePlaced: "Ningún registro tiene coordenada todavía. Ubica uno desde la lista.",
   },
 });

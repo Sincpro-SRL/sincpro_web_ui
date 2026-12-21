@@ -116,6 +116,7 @@ export {
   ChartExplorer,
   type ChartExplorerProps,
 } from "@sincpro/web-ui/components/listing/ChartExplorer";
+export { ComparisonDelta } from "@sincpro/web-ui/components/listing/ComparisonDelta";
 export {
   type GroupingControl,
   useGroupingControl,

@@ -60,6 +60,7 @@ export type RecordTimelineProps<T> = {
   /** Controlled date, or the one it starts on (today). */
   date?: Date;
   defaultDate?: Date;
+  onRangeChange?: (start: Date, end: Date) => void;
   onDateChange?: (next: Date) => void;
   /** A bar was dragged (in time, or to another row) or stretched. The app saves and passes the
    *  new `items`; until then the bar goes back. */
@@ -118,6 +119,7 @@ export function RecordTimeline<T>({
   date: outerDate,
   defaultDate,
   onDateChange,
+  onRangeChange,
   onMove,
   onCreate,
   onOpen,
@@ -153,6 +155,11 @@ export function RecordTimeline<T>({
   const range = rangeOf(scale, date, copy.locale);
   const from = +range.start;
   const span = +range.end - from;
+  const notifyRange = useRef(onRangeChange);
+  notifyRange.current = onRangeChange;
+  useEffect(() => {
+    notifyRange.current?.(new Date(from), new Date(from + span));
+  }, [from, span]);
   const step = snapOf(scale);
   const cell = BASE[scale] * (ZOOM[zoom - 1] ?? 1);
   const time = new Intl.DateTimeFormat(copy.locale, {
