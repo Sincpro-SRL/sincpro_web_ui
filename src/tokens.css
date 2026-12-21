@@ -12,10 +12,11 @@
 @import "@fontsource/ibm-plex-mono/latin-500.css";
 @import "@fontsource/ibm-plex-mono/latin-ext-500.css";
 /* Only what every screen uses is imported here. A library's own stylesheet — the Gantt's
- * (SVAR, ~160 KB), the calendar's (FullCalendar), markdown's (streamdown), React Flow's — is
- * imported by the component that draws it, together with the mapping of its variables to
- * these tokens (`gantt.css`, `calendar.css`, `canvas.css`), so it travels in that component's
- * chunk: an application that never opens a Gantt never downloads its CSS.
+ * (SVAR, ~160 KB), the calendar's (FullCalendar), markdown's (streamdown), React Flow's,
+ * Leaflet's — is imported by the component that draws it, together with the mapping of its
+ * variables to these tokens (`gantt.css`, `calendar.css`, `canvas.css`, `map.css`), so it
+ * travels in that component's chunk: an application that never opens a Gantt never downloads
+ * its CSS.
  * `tests/bundle.test.ts` keeps it that way. */
 
 @import "tailwindcss";
@@ -642,6 +643,14 @@
   /* The names column of a timeline (an employee with an avatar, a room, a machine): wide enough
      for «Ammy Shalem Aranibar Zambrana» before it truncates. */
   --container-timeline-label: 15rem;
+  /* A compare column, its field labels, the unplaced list beside a map or a floor plan, the
+     now-serving card, and the map canvas. */
+  --container-compare-label: 9rem;
+  --container-compare-col: 14rem;
+  --container-place-side: 14rem;
+  --container-serving: 20rem;
+  --size-map: 24rem;
+  --size-review-aside: 10rem;
   --container-facet: 16rem;
   /* The grouping chain is several levels in one chip, so it asks for more before it
      truncates — at its end, as one sentence, never level by level. */
@@ -949,6 +958,33 @@
      its own colour (`text-ui-guide-scrim`) — the hole is exact and rounded, and it glides. The
      same in both themes: the colour is the scrim's, which already is per theme. */
   --shadow-guide-veil: 0 0 0 100vmax currentColor;
+
+  /* Chosen records side by side. */
+  --radius-ui-compare: var(--ui-compare-radius, var(--radius-box));
+  --color-ui-compare: var(--ui-compare-bg, var(--color-surface));
+  --color-ui-compare-border: var(--ui-compare-border, var(--color-line));
+  --color-ui-compare-diff: var(
+    --ui-compare-diff,
+    color-mix(in srgb, var(--color-warn) 12%, transparent)
+  );
+
+  /* Walk a list one record at a time. */
+  --radius-ui-review: var(--ui-review-radius, var(--radius-box));
+  --color-ui-review: var(--ui-review-bg, var(--color-surface));
+  --color-ui-review-border: var(--ui-review-border, var(--color-line));
+  --color-ui-review-aside: var(--ui-review-aside, var(--color-ground));
+
+  /* Records on a drawing of the place. `plan` is already the pricing card. */
+  --radius-ui-plan: var(--ui-plan-radius, var(--radius-box));
+  --color-ui-plan: var(--ui-plan-bg, var(--color-ground));
+  --color-ui-plan-border: var(--ui-plan-border, var(--color-line));
+  --radius-ui-plan-shape: var(--ui-plan-shape-radius, var(--radius-control));
+  --color-ui-plan-shape: var(--ui-plan-shape-bg, var(--color-surface));
+
+  /* The now-serving display. */
+  --radius-ui-serving: var(--ui-serving-radius, var(--radius-panel));
+  --color-ui-serving: var(--ui-serving-bg, var(--color-surface));
+  --color-ui-serving-border: var(--ui-serving-border, var(--color-line));
 }
 
 /* From a third and not from nothing: the chip is THERE from its first frame — read, found by

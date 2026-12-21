@@ -17,6 +17,8 @@ import viteConfig from "../vite.config";
  *     the application's bundler drops every module it does not reach.
  *   - The heavy libraries (calendar, Gantt, editors, charts, PDF) are reached through
  *     `lazy(import())` — their own chunk, fetched when drawn (`heavyChunks.test.ts`).
+ *   - The map is optional on top of that: Leaflet is an optional peer, and `List` never
+ *     imports `RecordMap`. An application that does not draw a map never ships Leaflet.
  *   - A library's stylesheet is imported by the component that draws it, so it travels in
  *     that chunk; `tokens.css` carries only what every screen uses. The SVAR Gantt's CSS alone
  *     is ~160 KB: in `tokens.css` it reached an app that only had a `Button`.
@@ -58,6 +60,7 @@ const HEAVY = [
   "recharts",
   "streamdown",
   "dompurify",
+  "leaflet",
 ];
 
 type Chunk = {
@@ -73,10 +76,10 @@ type Chunk = {
 type Asset = { type: "asset"; fileName: string; source: string | Uint8Array };
 
 /** The application's code, as a virtual module: nothing on disk for Tailwind to scan. */
-const entry = (app: App): Plugin => ({
+const entry = (code: string): Plugin => ({
   name: "bundle-test-entry",
   resolveId: (id) => (id === "app" ? "\0app" : null),
-  load: (id) => (id === "\0app" ? APPS[app].code : null),
+  load: (id) => (id === "\0app" ? code : null),
 });
 
 /** The package a module came from, by its last `node_modules/` segment; ours by its path. */
@@ -89,17 +92,17 @@ function packageOf(id: string): string {
 
 /* One build per application — built together they would share chunks, and the smallest
    would be measured with the others' code. */
-async function buildApp(app: App) {
+async function buildApp(name: string, code: string) {
   const result = await build({
     configFile: false,
     logLevel: "silent",
     resolve: viteConfig.resolve,
-    plugins: [react(), entry(app)],
+    plugins: [react(), entry(code)],
     build: {
       write: false,
       minify: true,
       rollupOptions: {
-        input: { [app]: "app" },
+        input: { [name]: "app" },
         preserveEntrySignatures: "exports-only",
         external: (id) => /^react(-dom)?($|\/)/.test(id),
       },
@@ -135,7 +138,8 @@ async function buildApp(app: App) {
 
 const built = (async () => {
   const apps = {} as Record<App, Awaited<ReturnType<typeof buildApp>>>;
-  for (const app of Object.keys(APPS) as App[]) apps[app] = await buildApp(app);
+  for (const app of Object.keys(APPS) as App[])
+    apps[app] = await buildApp(app, APPS[app].code);
   return apps;
 })();
 
@@ -173,7 +177,7 @@ test(
   "la hoja de estilos de una librería viaja con el componente que la dibuja, no en la primera carga",
   async () => {
     const apps = await built;
-    const VENDOR = /\.(wx-gantt|fc-[a-z-]+|react-flow)\b/;
+    const VENDOR = /\.(wx-gantt|fc-[a-z-]+|react-flow|leaflet-[a-z-]+)\b/;
     for (const app of Object.keys(APPS) as App[]) {
       const first = apps[app].firstLoad.flatMap(apps[app].cssOf);
       assert.ok(
@@ -188,6 +192,45 @@ test(
   },
   BUILDS,
 );
+
+test(
+  "el mapa es opcional: un List no lleva Leaflet, RecordMap sí",
+  async () => {
+    const apps = await built;
+    const listChunks = [...apps.list.firstLoad, ...apps.list.lazy];
+    const listPkgs = [
+      ...new Set(
+        listChunks.flatMap((c) =>
+          Object.entries(c.modules)
+            .filter(([, m]) => m.renderedLength > 0)
+            .map(([id]) => packageOf(id)),
+        ),
+      ),
+    ];
+    assert.ok(
+      listPkgs.every((pkg) => !pkg.startsWith("leaflet")),
+      `un List lleva Leaflet: ${listPkgs.filter((pkg) => pkg.startsWith("leaflet")).join(", ")}`,
+    );
+    const listCss = listChunks.flatMap(apps.list.cssOf).join("\n");
+    assert.doesNotMatch(listCss, /\.leaflet-[a-z-]+/, "un List lleva el CSS de Leaflet");
+
+    const map = await buildApp("map", `export { RecordMap } from "@sincpro/web-ui";`);
+    const mapCss = [...map.firstLoad, ...map.lazy].flatMap(map.cssOf).join("\n");
+    assert.match(mapCss, /\.leaflet-[a-z-]+/, "el CSS del mapa no viaja con RecordMap");
+  },
+  BUILDS,
+);
+
+test("leaflet es un peer opcional, no una dependencia del paquete", () => {
+  const pkg = JSON.parse(readFileSync(join(SRC, "..", "package.json"), "utf8")) as {
+    dependencies?: Record<string, string>;
+    peerDependencies?: Record<string, string>;
+    peerDependenciesMeta?: { leaflet?: { optional?: boolean } };
+  };
+  assert.equal(pkg.dependencies?.leaflet, undefined);
+  assert.equal(pkg.peerDependencies?.leaflet, "^1.9.4");
+  assert.equal(pkg.peerDependenciesMeta?.leaflet?.optional, true);
+});
 
 test("tokens.css importa sólo las fuentes y Tailwind: el CSS de una librería lo importa su componente", () => {
   const tokens = readFileSync(join(SRC, "tokens.css"), "utf8");

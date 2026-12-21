@@ -5,11 +5,15 @@ import { join, relative } from "node:path";
 import { test } from "vitest";
 
 /**
- * Context: the calendar (FullCalendar), the gantt (SVAR), the JSON editor (CodeMirror) and the
- * rich-text editor (Tiptap) are each hundreds of KB, and most screens never show them. Each
+ * Context: the calendar (FullCalendar), the gantt (SVAR), the map (Leaflet), the JSON editor
+ * (CodeMirror) and the rich-text editor (Tiptap) are each hundreds of KB, and most screens
+ * never show them. Each
  * lives in ONE module, and the rest of the package reaches that module with `lazy(import())`
  * — so an application's bundler splits it into a chunk fetched when it is drawn. One static
  * import from a list, a builder or a field, and every screen pays for it again.
+ *
+ * The map is stricter: Leaflet is an optional peer, so `List` does not reach `RecordMap`
+ * at all — not even lazily. The application imports `RecordMap` when it draws `List.Map`.
  *
  * Allowed static importers: the family barrel (the public export, for whoever wants it eager)
  * and `import type` (erased at build).
@@ -22,6 +26,7 @@ const HEAVY = [
   "components/gantt/RecordGantt",
   "components/search/JsonEditor",
   "primitives/field/RichTextEditor",
+  "components/map/RecordMap",
 ] as const;
 
 function files(dir: string): string[] {
