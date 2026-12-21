@@ -24,8 +24,10 @@ export {
   type CompareField,
   type CompareMatrix,
   fieldDiffers,
+  fieldDiffersFrom,
   matrixBestKeys,
   matrixDiffers,
+  matrixDiffersFrom,
 } from "@sincpro/web-ui/components/listing/compare";
 export { Listing } from "@sincpro/web-ui/components/listing/Listing";
 export {

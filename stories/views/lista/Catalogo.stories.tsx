@@ -1,39 +1,66 @@
 import {
-  CallNext,
-  type FloorBox,
+  Canvas,
+  ENGLISH_COPY,
   FloorPlan,
+  installCopy,
   List,
   type ListPresent,
-  NowServing,
+  mapPathLengthMeters,
   plainListSet,
   RecordCompare,
   RecordMap,
+  RecordQueue,
   RecordReview,
-  type Tone,
+  SearchBar,
+  type SearchCriteria,
+  SPANISH_COPY,
+  Tag,
+  UiCopyProvider,
 } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo, useState } from "react";
 import { expect, userEvent, within } from "storybook/test";
 
-import { money } from "../../support/erp";
-import { orderName, type SalesOrder, STAGE_LABEL, STAGE_TONE } from "../../support/erp-lists";
-import { COLUMNAS, filaDe, ITEMS, ORDENABLES } from "./shared";
+import { orderName, type SalesOrder, STAGE_TONE } from "../../support/erp-lists";
+import { ITEMS } from "./shared";
+
+const STAGE = {
+  quotation: "Quotation",
+  order: "Order",
+  invoiced: "Invoiced",
+} as const;
+
+const money = (value: number) =>
+  value.toLocaleString("en-US", { style: "currency", currency: "BOB" });
+
+const linesOf = (count: number) => `${count} ${count === 1 ? "line" : "lines"}`;
 
 const PLAN =
   "data:image/svg+xml," +
   encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500"><rect width="800" height="500" fill="whitesmoke"/><rect x="40" y="40" width="340" height="200" fill="white" stroke="gray"/><rect x="420" y="40" width="340" height="200" fill="white" stroke="gray"/><rect x="40" y="280" width="720" height="180" fill="white" stroke="gray"/><text x="60" y="70" font-size="18" fill="dimgray">Depósito A</text><text x="440" y="70" font-size="18" fill="dimgray">Depósito B</text></svg>`,
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500"><rect width="800" height="500" fill="whitesmoke"/><rect x="40" y="40" width="340" height="200" fill="white" stroke="gray"/><rect x="420" y="40" width="340" height="200" fill="white" stroke="gray"/><rect x="40" y="280" width="720" height="180" fill="white" stroke="gray"/><text x="60" y="70" font-size="18" fill="dimgray">Warehouse A</text><text x="440" y="70" font-size="18" fill="dimgray">Warehouse B</text></svg>`,
   );
+
+const POINTS: Record<string, { lat: number; lng: number } | null> = Object.fromEntries(
+  ITEMS.map((order, at) => [
+    order.id,
+    at === ITEMS.length - 1 ? null : { lat: -16.5 - at * 0.008, lng: -68.15 + at * 0.012 },
+  ]),
+);
 
 const meta: Meta = {
   tags: ["screen"],
-  title: "4 · Vistas/Lista/Catálogo",
+  title: "4 · Views/List/Catalog",
+  beforeEach: () => {
+    installCopy(ENGLISH_COPY);
+    return () => installCopy(SPANISH_COPY);
+  },
   parameters: {
     layout: "fullscreen",
     docs: {
       description: {
         component:
-          "Comparar, revisar, el plano, el mapa y la cola: presentaciones de la misma lista, o piezas sueltas con el mismo conjunto.",
+          "One collection of records, looked at as rows, a table, a timeline, a comparison, a review, a queue, a map and a floor plan. Search, selection and grouping stay the list's.",
       },
     },
   },
@@ -42,54 +69,138 @@ const meta: Meta = {
 export default meta;
 type Story = StoryObj;
 
-function useChosen(initial: string[]) {
-  const [elegidos, setElegidos] = useState(initial);
+function needlesOf(criteria: readonly SearchCriteria[]): string[] {
+  return criteria.flatMap((one) => {
+    if (one.kind !== "filter") return [];
+    if (one.selection !== undefined && "value" in one.selection) {
+      return [String(one.selection.value).toLowerCase()];
+    }
+    return [one.label.toLowerCase()];
+  });
+}
+
+function matches(order: SalesOrder, needles: readonly string[]): boolean {
+  if (needles.length === 0) return true;
+  const hay = `${order.number} ${order.customer} ${STAGE[order.stage]}`.toLowerCase();
+  return needles.every((needle) => hay.includes(needle));
+}
+
+function useCollection(choose: boolean) {
+  const [criteria, setCriteria] = useState<SearchCriteria[]>([]);
+  const [chosen, setChosen] = useState(choose ? ITEMS.slice(0, 3).map((o) => o.id) : []);
+  const [seen, setSeen] = useState("none");
+  const needles = needlesOf(criteria);
+  const items = ITEMS.filter((order) => matches(order, needles));
   return {
-    elegidos,
+    criteria,
+    setCriteria,
+    items,
+    seen,
+    setSeen,
     selection: {
-      has: (id: string) => elegidos.includes(id),
+      has: (id: string) => chosen.includes(id),
       toggle: (id: string) =>
-        setElegidos((e) => (e.includes(id) ? e.filter((x) => x !== id) : [...e, id])),
-      count: elegidos.length,
-      clear: () => setElegidos([]),
+        setChosen((now) => (now.includes(id) ? now.filter((x) => x !== id) : [...now, id])),
+      count: chosen.length,
+      clear: () => setChosen([]),
     },
   };
 }
 
-export const Comparar: Story = {
-  render: function Render() {
-    const [present, setPresent] = useState<ListPresent>("compare");
-    const { selection } = useChosen(ITEMS.slice(0, 3).map((o) => o.id));
-    const [visto, setVisto] = useState("ninguno");
-    return (
+function CatalogList({ start, choose = false }: { start: ListPresent; choose?: boolean }) {
+  const [present, setPresent] = useState<ListPresent>(start);
+  const { criteria, setCriteria, items, seen, setSeen, selection } = useCollection(choose);
+  const [points, setPoints] = useState(POINTS);
+  const placed = items.filter((order) => (points[order.id] ?? null) !== null);
+  const route = placed
+    .map((order) => points[order.id])
+    .filter(
+      (point): point is { lat: number; lng: number } => point !== null && point !== undefined,
+    );
+
+  return (
+    <UiCopyProvider copy={ENGLISH_COPY}>
       <div className="flex flex-col gap-3 bg-ground p-8">
-        <p className="text-meta text-muted">{visto}</p>
+        <p className="text-meta text-muted">{seen}</p>
         <div className="@container overflow-clip rounded-box border border-line-strong bg-surface">
           <List<SalesOrder>
-            items={ITEMS}
+            items={items}
             keyOf={(o) => o.id}
             present={present}
             onPresentChange={setPresent}
-            sortable={ORDENABLES}
             selection={selection}
-            onPeek={(o) => setVisto(`vista previa · ${orderName(o)}`)}
-            onOpen={(o) => setVisto(`abrir · ${orderName(o)}`)}
+            onPeek={(o) => setSeen(`preview · ${orderName(o)}`)}
+            onOpen={(o) => setSeen(`open · ${orderName(o)}`)}
+            filtered={needlesOf(criteria).length > 0}
           >
-            <List.Identity title="Pedidos" />
-            <List.Rows row={filaDe} />
-            <List.Table columns={COLUMNAS} />
+            <List.Bar>
+              <List.Identity title="Orders" />
+              <List.Search>
+                <SearchBar
+                  facets={[
+                    { id: "number", label: "in the number" },
+                    { id: "customer", label: "in the customer" },
+                  ]}
+                  criteria={criteria}
+                  onCriteriaChange={setCriteria}
+                  placeholder="Search an order or a customer…"
+                />
+              </List.Search>
+            </List.Bar>
+            <List.Rows<SalesOrder>
+              row={(o) => ({
+                name: orderName(o),
+                tags: <Tag tone={STAGE_TONE[o.stage]}>{STAGE[o.stage]}</Tag>,
+                meta: `${linesOf(o.lines)} · ${money(o.total)}`,
+              })}
+            />
+            <List.Table<SalesOrder>
+              columns={[
+                { id: "name", header: "Order", value: (o) => orderName(o) },
+                { id: "stage", header: "Stage", value: (o) => STAGE[o.stage] },
+                {
+                  id: "total",
+                  header: "Total",
+                  value: (o) => o.total,
+                  decimals: 2,
+                  numeric: true,
+                },
+              ]}
+            />
+            <List.Timeline<SalesOrder>
+              rowOf={(o) => o.salesperson}
+              startOf={(o) => new Date(`${o.date}T09:00:00`)}
+              endOf={(o) => new Date(`${o.date}T17:00:00`)}
+              titleOf={orderName}
+              toneOf={(o) => STAGE_TONE[o.stage]}
+              rowHeader="Salesperson"
+              defaultScale="month"
+              defaultDate={new Date("2026-10-15")}
+            />
             <List.Compare<SalesOrder, { id: string }>
               titleOf={orderName}
+              headerOf={(o) => (
+                <span className="inline-flex items-center gap-2">
+                  {orderName(o)}
+                  <Tag tone={STAGE_TONE[o.stage]}>{STAGE[o.stage]}</Tag>
+                </span>
+              )}
               fields={[
-                { id: "customer", label: "Cliente", value: (o) => o.customer },
+                { id: "customer", label: "Customer", value: (o) => o.customer },
                 {
                   id: "total",
                   label: "Total",
                   value: (o) => money(o.total),
-                  best: "min",
-                  amountOf: (o) => o.total,
+                  same: (a, b) => a.total === b.total,
+                  compare: (a, b) => b.total - a.total,
+                  render: (o) => <span className="tabular-nums">{money(o.total)}</span>,
                 },
-                { id: "stage", label: "Estado", value: (o) => STAGE_LABEL[o.stage] },
+                {
+                  id: "stage",
+                  label: "Stage",
+                  value: (o) => STAGE[o.stage],
+                  render: (o) => <Tag tone={STAGE_TONE[o.stage]}>{STAGE[o.stage]}</Tag>,
+                },
               ]}
               matrix={{
                 rowsOf: (orders) =>
@@ -102,282 +213,260 @@ export const Comparar: Story = {
                   const line = order.deliveries.find((d) => d.id === row.id);
                   return line === undefined ? "—" : String(line.units);
                 },
+                same: (row, a, b) => {
+                  const left = a.deliveries.find((d) => d.id === row.id)?.units;
+                  const right = b.deliveries.find((d) => d.id === row.id)?.units;
+                  return left === right;
+                },
+                ranked: (row, order) => order.deliveries.some((d) => d.id === row.id),
+                compare: (row, a, b) => {
+                  const left = a.deliveries.find((d) => d.id === row.id)?.units ?? 0;
+                  const right = b.deliveries.find((d) => d.id === row.id)?.units ?? 0;
+                  return right - left;
+                },
+                render: (row, order) => {
+                  const line = order.deliveries.find((d) => d.id === row.id);
+                  return line === undefined ? "—" : `${line.units} u`;
+                },
               }}
             />
-          </List>
-        </div>
-      </div>
-    );
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      canvas.getByRole("checkbox", { name: /Solo diferencias|Only differences/ }),
-    ).toBeVisible();
-    await userEvent.click(
-      canvas.getByRole("checkbox", { name: /Solo diferencias|Only differences/ }),
-    );
-    await userEvent.click(canvas.getAllByRole("button", { name: /Mirar|Look/ })[0]!);
-    await expect(canvas.getByText(/vista previa ·/)).toBeVisible();
-  },
-};
-
-export const CompararSuelto: Story = {
-  render: function Render() {
-    const chosen = ITEMS.slice(0, 3);
-    const [ids, setIds] = useState(chosen.map((o) => o.id));
-    const [visto, setVisto] = useState("ninguno");
-    const set = plainListSet(ITEMS, (o) => o.id, {
-      selection: {
-        has: (id) => ids.includes(id),
-        toggle: (id) =>
-          setIds((e) => (e.includes(id) ? e.filter((x) => x !== id) : [...e, id])),
-      },
-      press: (o) => setVisto(`abrir · ${orderName(o)}`),
-    });
-    return (
-      <div className="bg-ground p-8">
-        <p className="mb-3 text-meta text-muted">{visto}</p>
-        <RecordCompare
-          set={set}
-          titleOf={orderName}
-          fields={[
-            { id: "customer", label: "Cliente", value: (o) => o.customer },
-            {
-              id: "total",
-              label: "Total",
-              value: (o) => money(o.total),
-              best: "min",
-              amountOf: (o) => o.total,
-            },
-          ]}
-        />
-      </div>
-    );
-  },
-};
-
-export const Revisar: Story = {
-  render: function Render() {
-    const [present, setPresent] = useState<ListPresent>("review");
-    const [hechos, setHechos] = useState<string[]>([]);
-    const pendientes = ITEMS.filter((o) => !hechos.includes(o.id));
-    return (
-      <div className="@container overflow-clip rounded-box border border-line-strong bg-surface">
-        <List<SalesOrder>
-          items={pendientes}
-          keyOf={(o) => o.id}
-          present={present}
-          onPresentChange={setPresent}
-          onOpen={() => {}}
-        >
-          <List.Identity title="Borradores" />
-          <List.Rows row={filaDe} />
-          <List.Review<SalesOrder>
-            titleOf={orderName}
-            fields={(o) => [
-              { label: "Cliente", value: o.customer },
-              { label: "Total", value: money(o.total) },
-            ]}
-            aside={(o) => <p className="p-4 text-meta text-muted">Escaneo de {o.number}</p>}
-            actions={(o) => [
-              {
-                id: "post",
-                label: "Publicar",
-                shortcut: "A",
-                primary: true,
-                onSelect: () => setHechos((h) => [...h, o.id]),
-              },
-            ]}
-          />
-        </List>
-      </div>
-    );
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: /Saltar|Skip/ }));
-    await expect(canvas.getByRole("button", { name: /Publicar|Post/ })).toBeVisible();
-  },
-};
-
-export const RevisarSuelto: Story = {
-  render: function Render() {
-    return (
-      <div className="bg-ground p-8">
-        <RecordReview
-          set={plainListSet(ITEMS.slice(0, 4), (o) => o.id)}
-          titleOf={orderName}
-          fields={(o) => [{ label: "Cliente", value: o.customer }]}
-        />
-      </div>
-    );
-  },
-};
-
-export const Plano: Story = {
-  render: function Render() {
-    const [present, setPresent] = useState<ListPresent>("plan");
-    const [boxes, setBoxes] = useState<Record<string, FloorBox>>({
-      [ITEMS[0]!.id]: { x: 8, y: 12, w: 14, h: 12 },
-      [ITEMS[1]!.id]: { x: 55, y: 14, w: 14, h: 12 },
-    });
-    const [visto, setVisto] = useState("ninguno");
-    return (
-      <div className="flex flex-col gap-3 bg-ground p-8">
-        <p className="text-meta text-muted">{visto}</p>
-        <div className="@container overflow-clip rounded-box border border-line-strong bg-surface">
-          <List<SalesOrder>
-            items={ITEMS.slice(0, 6)}
-            keyOf={(o) => o.id}
-            present={present}
-            onPresentChange={setPresent}
-            onPeek={(o) => setVisto(`vista previa · ${orderName(o)}`)}
-            onOpen={(o) => setVisto(`abrir · ${orderName(o)}`)}
-          >
-            <List.Identity title="Pedidos en el depósito" />
-            <List.Rows row={filaDe} />
-            <List.Plan<SalesOrder>
-              image={PLAN}
-              label="Depósito central"
-              boxOf={(o) => boxes[o.id] ?? null}
-              labelOf={(o) => o.number}
-              toneOf={(o) => STAGE_TONE[o.stage] as Tone}
-              statusOf={(o) => STAGE_LABEL[o.stage]}
-              onPlace={(o, box) => setBoxes((b) => ({ ...b, [o.id]: box }))}
+            <List.Review<SalesOrder>
+              titleOf={orderName}
+              fields={(o) => [
+                { label: "Customer", value: o.customer },
+                { label: "Total", value: money(o.total) },
+              ]}
             />
-          </List>
-        </div>
-      </div>
-    );
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(canvas.getByText(/Sin ubicar|Not placed/)).toBeVisible();
-    const waiting = ITEMS[2]!;
-    await userEvent.click(canvas.getByRole("button", { name: waiting.number }));
-    await expect(canvas.getByText(/vista previa ·/)).toBeVisible();
-    await userEvent.click(
-      canvas.getByRole("button", { name: /Ubicar en el dibujo|Place on the drawing/ }),
-    );
-  },
-};
-
-export const PlanoSuelto: Story = {
-  render: function Render() {
-    const [boxes, setBoxes] = useState<Record<string, FloorBox>>({
-      [ITEMS[0]!.id]: { x: 8, y: 12, w: 14, h: 12 },
-    });
-    return (
-      <div className="bg-ground p-8">
-        <FloorPlan
-          set={plainListSet(ITEMS.slice(0, 4), (o) => o.id)}
-          image={PLAN}
-          label="Depósito central"
-          boxOf={(o) => boxes[o.id] ?? null}
-          labelOf={(o) => o.number}
-          onPlace={(o, box) => setBoxes((b) => ({ ...b, [o.id]: box }))}
-        />
-      </div>
-    );
-  },
-};
-
-const POINTS: Record<string, { lat: number; lng: number } | null> = {
-  [ITEMS[0]!.id]: { lat: -16.5, lng: -68.15 },
-  [ITEMS[1]!.id]: { lat: -16.5, lng: -68.15 },
-  [ITEMS[2]!.id]: { lat: -16.51, lng: -68.13 },
-  [ITEMS[3]!.id]: null,
-};
-
-export const Mapa: Story = {
-  render: function Render() {
-    const [present, setPresent] = useState<ListPresent>("map");
-    const [points, setPoints] = useState(POINTS);
-    const [visto, setVisto] = useState("ninguno");
-    return (
-      <div className="flex flex-col gap-3 bg-ground p-8">
-        <p className="text-meta text-muted">{visto}</p>
-        <div className="@container overflow-clip rounded-box border border-line-strong bg-surface">
-          <List<SalesOrder>
-            items={ITEMS.slice(0, 4)}
-            keyOf={(o) => o.id}
-            present={present}
-            onPresentChange={setPresent}
-            onPeek={(o) => setVisto(`vista previa · ${orderName(o)}`)}
-            onOpen={(o) => setVisto(`abrir · ${orderName(o)}`)}
-          >
-            <List.Identity title="Entregas" />
-            <List.Rows row={filaDe} />
-            <List.Map<SalesOrder>>
+            <List.Queue<SalesOrder>
+              titleOf={orderName}
+              categoryOf={(o) => o.stage}
+              categories={[
+                { id: "quotation", label: STAGE.quotation },
+                { id: "order", label: STAGE.order },
+                { id: "invoiced", label: STAGE.invoiced },
+              ]}
+              metaOf={(o) => `${o.salesperson} · ${money(o.total)}`}
+              render={(o) => <Tag tone={STAGE_TONE[o.stage]}>{STAGE[o.stage]}</Tag>}
+            />
+            <List.Map<SalesOrder> wide>
               {(set) => (
-                <div className="p-3">
+                <div className="flex flex-col gap-3 p-3">
                   <RecordMap
                     set={set}
                     at={(o) => points[o.id] ?? null}
                     labelOf={(o) => o.number}
-                    toneOf={(o) => STAGE_TONE[o.stage] as Tone}
-                    onMove={(o, next) => setPoints((p) => ({ ...p, [o.id]: next }))}
+                    toneOf={(o) => STAGE_TONE[o.stage]}
+                    stopOf={(o) => {
+                      const at = placed.findIndex((one) => one.id === o.id);
+                      return at < 0 ? undefined : at + 1;
+                    }}
+                    routes={
+                      route.length < 2
+                        ? []
+                        : [
+                            {
+                              id: "run",
+                              label: `Delivery run · ${(mapPathLengthMeters(route) / 1000).toFixed(1)} km`,
+                              path: route,
+                              tone: "info",
+                            },
+                          ]
+                    }
+                    onMove={(o, next) => setPoints((now) => ({ ...now, [o.id]: next }))}
+                  />
+                  <Canvas
+                    readOnly
+                    label="Delivery graph"
+                    nodes={placed.map((order, at) => ({
+                      id: order.id,
+                      position: { x: at * 180, y: 40 },
+                      data: { label: order.number },
+                    }))}
+                    edges={placed.slice(1).map((order, at) => ({
+                      id: `${placed[at]!.id}-${order.id}`,
+                      source: placed[at]!.id,
+                      target: order.id,
+                    }))}
                   />
                 </div>
               )}
             </List.Map>
+            <List.Plan<SalesOrder>
+              image={PLAN}
+              label="Warehouse floor"
+              boxOf={(o) =>
+                o.stage === "invoiced"
+                  ? { x: 12, y: 18, w: 16, h: 14 }
+                  : o.stage === "order"
+                    ? { x: 62, y: 20, w: 16, h: 14 }
+                    : null
+              }
+              labelOf={(o) => o.number}
+            />
           </List>
         </div>
       </div>
-    );
-  },
+    </UiCopyProvider>
+  );
+}
+
+export const Collection: Story = {
+  render: () => <CatalogList start="rows" />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(await canvas.findByText(/Sin ubicar|Not placed/)).toBeVisible();
-    await userEvent.click(canvas.getByRole("button", { name: ITEMS[3]!.number }));
-    await expect(canvas.getByText(/vista previa ·/)).toBeVisible();
+    await expect(canvas.getByPlaceholderText("Search an order or a customer…")).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Planning" })).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Queue" }));
+    await expect(canvas.getByRole("heading", { name: "Quotation" })).toBeVisible();
   },
 };
 
-export const MapaSuelto: Story = {
+export const Compare: Story = {
+  render: () => <CatalogList start="compare" choose />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole("checkbox", { name: "Only differences" })).toBeVisible();
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Only differences" }));
+    await userEvent.click(canvas.getAllByRole("button", { name: "Look" })[0]!);
+    await expect(canvas.getByText(/preview ·/)).toBeVisible();
+  },
+};
+
+export const Timeline: Story = {
+  render: () => <CatalogList start="timeline" />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("Andrés Gutiérrez")).toBeVisible();
+  },
+};
+
+export const Queue: Story = {
+  render: () => <CatalogList start="queue" />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole("heading", { name: "Order" })).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: new RegExp(ITEMS[0]!.number) }));
+    await expect(canvas.getByText(/preview ·|open ·/)).toBeVisible();
+  },
+};
+
+export const Map: Story = {
+  render: () => <CatalogList start="map" />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByText(/Not placed|Delivery graph/)).toBeVisible();
+  },
+};
+
+export const Review: Story = {
+  render: () => <CatalogList start="review" />,
+};
+
+export const Plan: Story = {
+  render: () => <CatalogList start="plan" />,
+};
+
+export const CompareAlone: Story = {
+  render: function Render() {
+    const chosen = ITEMS.slice(0, 4);
+    const [ids, setIds] = useState(chosen.map((o) => o.id));
+    const set = plainListSet(ITEMS, (o) => o.id, {
+      selection: {
+        has: (id) => ids.includes(id),
+        toggle: (id) =>
+          setIds((now) => (now.includes(id) ? now.filter((x) => x !== id) : [...now, id])),
+      },
+    });
+    return (
+      <UiCopyProvider copy={ENGLISH_COPY}>
+        <div className="bg-ground p-8">
+          <RecordCompare
+            set={set}
+            titleOf={orderName}
+            fields={[
+              { id: "customer", label: "Customer", value: (o) => o.customer },
+              {
+                id: "total",
+                label: "Total",
+                value: (o) => money(o.total),
+                compare: (a, b) => b.total - a.total,
+                render: (o) => money(o.total),
+              },
+            ]}
+          />
+        </div>
+      </UiCopyProvider>
+    );
+  },
+};
+
+export const QueueAlone: Story = {
+  render: function Render() {
+    const set = useMemo(() => plainListSet(ITEMS, (o) => o.id), []);
+    return (
+      <UiCopyProvider copy={ENGLISH_COPY}>
+        <div className="bg-ground p-8">
+          <RecordQueue
+            set={set}
+            titleOf={orderName}
+            categoryOf={(o) => o.stage}
+            categories={[
+              { id: "quotation", label: STAGE.quotation },
+              { id: "order", label: STAGE.order },
+              { id: "invoiced", label: STAGE.invoiced },
+            ]}
+            metaOf={(o) => o.salesperson}
+          />
+        </div>
+      </UiCopyProvider>
+    );
+  },
+};
+
+export const MapAlone: Story = {
   render: function Render() {
     const [points, setPoints] = useState(POINTS);
     return (
-      <div className="bg-ground p-8">
-        <RecordMap
-          set={plainListSet(ITEMS.slice(0, 4), (o) => o.id)}
-          at={(o) => points[o.id] ?? null}
-          labelOf={(o) => o.number}
-          onMove={(o, next) => setPoints((p) => ({ ...p, [o.id]: next }))}
-        />
-      </div>
+      <UiCopyProvider copy={ENGLISH_COPY}>
+        <div className="bg-ground p-8">
+          <RecordMap
+            set={plainListSet(ITEMS.slice(0, 5), (o) => o.id)}
+            at={(o) => points[o.id] ?? null}
+            labelOf={(o) => o.number}
+            onMove={(o, next) => setPoints((now) => ({ ...now, [o.id]: next }))}
+          />
+        </div>
+      </UiCopyProvider>
     );
   },
 };
 
-export const Cola: Story = {
-  render: function Render() {
-    const cola = useMemo(() => ["A-012", "A-013", "B-004", "A-014"], []);
-    const [at, setAt] = useState(0);
-    const current = cola[at];
-    return (
-      <div className="flex flex-col items-center gap-4 bg-ground p-8">
-        <NowServing
-          current={current === undefined ? null : { token: current, counter: "Mostrador 3" }}
-          recent={cola.slice(Math.max(0, at - 2), at)}
-          waiting={Math.max(0, cola.length - at - 1)}
-          action={
-            <CallNext
-              disabled={at >= cola.length - 1}
-              onCall={() => setAt((n) => Math.min(cola.length - 1, n + 1))}
-            />
-          }
+export const PlanAlone: Story = {
+  render: () => (
+    <UiCopyProvider copy={ENGLISH_COPY}>
+      <div className="bg-ground p-8">
+        <FloorPlan
+          set={plainListSet(ITEMS.slice(0, 4), (o) => o.id)}
+          image={PLAN}
+          label="Warehouse floor"
+          boxOf={(o) => (o.stage === "quotation" ? null : { x: 30, y: 30, w: 16, h: 14 })}
+          labelOf={(o) => o.number}
         />
       </div>
-    );
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(canvas.getByText("A-012")).toBeVisible();
-    await userEvent.click(
-      canvas.getByRole("button", { name: /Llamar al siguiente|Call next/ }),
-    );
-    await expect(canvas.getByText("A-013")).toBeVisible();
-  },
+    </UiCopyProvider>
+  ),
+};
+
+export const ReviewAlone: Story = {
+  render: () => (
+    <UiCopyProvider copy={ENGLISH_COPY}>
+      <div className="bg-ground p-8">
+        <RecordReview
+          set={plainListSet(ITEMS.slice(0, 4), (o) => o.id)}
+          titleOf={orderName}
+          fields={(o) => [{ label: "Customer", value: o.customer }]}
+        />
+      </div>
+    </UiCopyProvider>
+  ),
 };

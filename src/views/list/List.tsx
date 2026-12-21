@@ -32,6 +32,7 @@ import type {
   ListPivot,
   ListPlan,
   ListPresent,
+  ListQueue,
   ListReport,
   ListReview,
   ListSet,
@@ -158,6 +159,7 @@ type SlotName =
   | "review"
   | "map"
   | "plan"
+  | "queue"
   | "present";
 
 /* ---------------------------------------------------------------- *
@@ -326,6 +328,7 @@ const PRESENT_OF: Readonly<Record<string, BuiltInPresent>> = {
   review: "review",
   map: "map",
   plan: "plan",
+  queue: "queue",
 };
 
 const FACES: readonly SlotName[] = [
@@ -344,6 +347,7 @@ const FACES: readonly SlotName[] = [
   "review",
   "map",
   "plan",
+  "queue",
 ];
 
 /** Records grouped in rows across time, N per row — a planning (`RecordTimeline`). */
@@ -386,6 +390,11 @@ const MapSlot = slot("map", (_props: ListMap<never>): ReactNode => null) as unkn
 /** Records on a drawing of the place (`FloorPlan`). */
 const PlanSlot = slot("plan", (_props: ListPlan<never>): ReactNode => null) as <T>(
   props: ListPlan<T>,
+) => ReactNode;
+
+/** Records waiting, categorized into lanes (`RecordQueue`). */
+const QueueSlot = slot("queue", (_props: ListQueue<never>): ReactNode => null) as <T>(
+  props: ListQueue<T>,
 ) => ReactNode;
 
 export type ListPresentProps<T> = {
@@ -553,6 +562,7 @@ export function List<T extends object>({
   const review = propsOf<ListReview<T>>(pick(top, "review"));
   const map = propsOf<ListMap<T>>(pick(top, "map"));
   const plan = propsOf<ListPlan<T>>(pick(top, "plan"));
+  const queue = propsOf<ListQueue<T>>(pick(top, "queue"));
 
   /* The faces there are, are the ones written, IN THAT ORDER. The switcher
      cannot offer one that cannot be drawn, because the one drawn and the
@@ -648,6 +658,7 @@ export function List<T extends object>({
       compare={compare}
       review={review}
       plan={plan}
+      queue={queue}
       faces={faces.length === 0 ? undefined : faces}
       presents={presents.length === 0 ? undefined : presents}
       /* Without `present`, the first face written — as documented. Falling to the view's
@@ -704,4 +715,5 @@ List.Compare = CompareSlot;
 List.Review = ReviewSlot;
 List.Map = MapSlot;
 List.Plan = PlanSlot;
+List.Queue = QueueSlot;
 List.Present = Present;

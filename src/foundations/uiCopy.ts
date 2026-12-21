@@ -46,6 +46,7 @@ export type UiCopy = {
     review: string;
     map: string;
     plan: string;
+    queue: string;
     chart: string;
     group: string;
   };
@@ -1486,6 +1487,7 @@ export type UiCopy = {
     matrix: string;
     line: string;
     cell: string;
+    count: string;
   };
   review: {
     empty: string;
@@ -1518,6 +1520,9 @@ export type UiCopy = {
     waiting: string;
     recent: string;
     callNext: string;
+    empty: string;
+    all: string;
+    count: string;
   };
   map: {
     label: string;
@@ -1551,6 +1556,7 @@ export const ENGLISH_COPY: UiCopy = {
     review: "Review",
     map: "Map",
     plan: "Floor plan",
+    queue: "Queue",
     chart: "Chart",
     group: "How to view",
   },
@@ -2549,6 +2555,7 @@ export const ENGLISH_COPY: UiCopy = {
     matrix: "Lines",
     line: "Line",
     cell: "Value",
+    count: "{count} records",
   },
   review: {
     empty: "There are no records to review.",
@@ -2581,6 +2588,9 @@ export const ENGLISH_COPY: UiCopy = {
     waiting: "{count} waiting",
     recent: "Just called",
     callNext: "Call next",
+    empty: "There are no records in the queue.",
+    all: "Waiting",
+    count: "{count}",
   },
   map: {
     label: "Map",

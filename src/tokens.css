@@ -647,6 +647,7 @@
      now-serving card, and the map canvas. */
   --container-compare-label: 9rem;
   --container-compare-col: 14rem;
+  --container-queue-lane: 20rem;
   --container-place-side: 14rem;
   --container-serving: 20rem;
   --size-map: 24rem;
@@ -985,6 +986,11 @@
   --radius-ui-serving: var(--ui-serving-radius, var(--radius-panel));
   --color-ui-serving: var(--ui-serving-bg, var(--color-surface));
   --color-ui-serving-border: var(--ui-serving-border, var(--color-line));
+
+  /* A queue of records, categorized into lanes. */
+  --radius-ui-queue: var(--ui-queue-radius, var(--radius-box));
+  --color-ui-queue: var(--ui-queue-bg, var(--color-ground));
+  --color-ui-queue-border: var(--ui-queue-border, var(--color-line));
 }
 
 /* From a third and not from nothing: the chip is THERE from its first frame — read, found by

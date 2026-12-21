@@ -33,6 +33,8 @@ export const WIDE_PRESENTS: readonly ListPresent[] = [
   "timeline",
   "compare",
   "plan",
+  "queue",
+  "map",
 ];
 
 /** The id of the column that answers for a model field, when there is one. */

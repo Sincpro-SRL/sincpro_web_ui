@@ -13,7 +13,6 @@ import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { useShortcuts } from "@sincpro/web-ui/foundations/shortcut";
 import type { Tone } from "@sincpro/web-ui/foundations/types";
 import { Button } from "@sincpro/web-ui/primitives/button/Button";
-import { Checkbox } from "@sincpro/web-ui/primitives/field/Checks";
 import { Empty } from "@sincpro/web-ui/primitives/notice/Notice";
 import { SelectBox } from "@sincpro/web-ui/primitives/table/Table";
 import { DOT_TONE } from "@sincpro/web-ui/primitives/tag/Tag";
@@ -337,7 +336,7 @@ export function FloorPlan<T>({
           {focusItem === undefined ? null : (
             <div className="flex flex-wrap items-center gap-2">
               {set.selection === undefined ? null : (
-                <Checkbox
+                <SelectBox
                   checked={chosen}
                   onChange={() => set.selection?.toggle(set.keyOf(focusItem))}
                   label={fillCopy(copy.selection.named, { name: labelOf(focusItem) })}
