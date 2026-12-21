@@ -73,6 +73,12 @@ enforces it, is in
 yarn add @sincpro/web-ui react react-dom tailwindcss @tanstack/react-table @tanstack/react-virtual
 ```
 
+A map is optional. Install Leaflet only when the application draws `RecordMap` or writes `List.Map`:
+
+```bash
+yarn add leaflet
+```
+
 Your bundler must run Tailwind v4 (`@tailwindcss/vite` or `@tailwindcss/postcss`). Then import
 the tokens once — fonts, theme and Tailwind come with it:
 
@@ -109,7 +115,9 @@ Each level is also its own entry — `@sincpro/web-ui/foundations`, `/primitives
 ~74, a `Record` ~130, a `List` ~283 — React aside. The heavy pieces (calendar, Gantt, rich-text
 and JSON editors, charts, PDF) load in their own chunk when they are drawn, and a library's
 stylesheet comes with the component that draws it (the Gantt's alone is ~160 KB), not with
-`tokens.css`. `tests/bundle.test.ts` holds those numbers. Your bundler only needs to handle a
+`tokens.css`. The map is optional on top of that: Leaflet is an optional peer, `List` never
+imports `RecordMap`, and an application that does not install Leaflet never ships it.
+`tests/bundle.test.ts` holds those numbers. Your bundler only needs to handle a
 CSS import from a dependency — Vite, webpack, Turbopack and Next.js do. Tests that load the
 package in Node (Vitest's `node` environment) inline it so those imports go through Vite:
 `test: { server: { deps: { inline: [/@sincpro\/web-ui/] } } }`.
@@ -317,23 +325,27 @@ follows:
 }
 ```
 
-| Component                                                                      | Tokens                                                                                 |
-| ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------- |
-| `Button`, `ButtonLink`                                                         | `--ui-button-radius`                                                                   |
-| `IconButton`, `IconLink`                                                       | `--ui-icon-button-radius`                                                              |
-| Inputs, selects, date and pickers' boxes                                       | `--ui-control-radius`, `--ui-control-bg`, `--ui-control-border`                        |
-| Menus, lists, popovers, the cuts panel                                         | `--ui-popover-radius`, `--ui-popover-bg`, `--ui-popover-border`, `--ui-popover-shadow` |
-| A row inside them (menu item, option)                                          | `--ui-option-radius`, `--ui-option-active-bg`                                          |
-| `Dialog`                                                                       | `--ui-dialog-radius`, `--ui-dialog-bg`                                                 |
-| `Block`, `RecordCard`, `Metric`                                                | `--ui-card-radius`, `--ui-card-bg`, `--ui-card-border`                                 |
-| A record's card on a board or a grid (`RecordCard`, `RadioGroup look="cards"`) | `--ui-record-card-radius` (falls back to the card's, then to the control's corner)     |
-| A board's `BoardTile` and `BoardStat`                                          | `--ui-tile-radius`, `--ui-tile-bg`, `--ui-tile-border` (fall back to the card's)       |
-| `Tag`, `Tags`, the search bar's chips                                          | `--ui-tag-radius`                                                                      |
-| `SearchBar`'s field                                                            | `--ui-search-radius` (and the control's bg and border)                                 |
-| The sidebar on the canvas                                                      | `--ui-sidebar-bg`, `--ui-sidebar-border`                                               |
-| `NavigationTree`                                                               | `--ui-nav-radius`, `--ui-nav-current-bg`                                               |
-| Table headers (`DataTable`, `EditableTable`, `ReportTable`)                    | `--ui-table-head-bg`                                                                   |
-| `Guide` (a guided tour): its card and its veil                                 | `--ui-guide-radius`, `--ui-guide-bg`, `--ui-guide-scrim`                               |
+| Component                                                                      | Tokens                                                                                                 |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| `Button`, `ButtonLink`                                                         | `--ui-button-radius`                                                                                   |
+| `IconButton`, `IconLink`                                                       | `--ui-icon-button-radius`                                                                              |
+| Inputs, selects, date and pickers' boxes                                       | `--ui-control-radius`, `--ui-control-bg`, `--ui-control-border`                                        |
+| Menus, lists, popovers, the cuts panel                                         | `--ui-popover-radius`, `--ui-popover-bg`, `--ui-popover-border`, `--ui-popover-shadow`                 |
+| A row inside them (menu item, option)                                          | `--ui-option-radius`, `--ui-option-active-bg`                                                          |
+| `Dialog`                                                                       | `--ui-dialog-radius`, `--ui-dialog-bg`                                                                 |
+| `Block`, `RecordCard`, `Metric`                                                | `--ui-card-radius`, `--ui-card-bg`, `--ui-card-border`                                                 |
+| A record's card on a board or a grid (`RecordCard`, `RadioGroup look="cards"`) | `--ui-record-card-radius` (falls back to the card's, then to the control's corner)                     |
+| A board's `BoardTile` and `BoardStat`                                          | `--ui-tile-radius`, `--ui-tile-bg`, `--ui-tile-border` (fall back to the card's)                       |
+| `Tag`, `Tags`, the search bar's chips                                          | `--ui-tag-radius`                                                                                      |
+| `SearchBar`'s field                                                            | `--ui-search-radius` (and the control's bg and border)                                                 |
+| The sidebar on the canvas                                                      | `--ui-sidebar-bg`, `--ui-sidebar-border`                                                               |
+| `NavigationTree`                                                               | `--ui-nav-radius`, `--ui-nav-current-bg`                                                               |
+| Table headers (`DataTable`, `EditableTable`, `ReportTable`)                    | `--ui-table-head-bg`                                                                                   |
+| `Guide` (a guided tour): its card and its veil                                 | `--ui-guide-radius`, `--ui-guide-bg`, `--ui-guide-scrim`                                               |
+| `RecordCompare`                                                                | `--ui-compare-radius`, `--ui-compare-bg`, `--ui-compare-border`, `--ui-compare-diff`                   |
+| `RecordReview`                                                                 | `--ui-review-radius`, `--ui-review-bg`, `--ui-review-border`, `--ui-review-aside`                      |
+| `FloorPlan`                                                                    | `--ui-plan-radius`, `--ui-plan-bg`, `--ui-plan-border`, `--ui-plan-shape-radius`, `--ui-plan-shape-bg` |
+| `NowServing`                                                                   | `--ui-serving-radius`, `--ui-serving-bg`, `--ui-serving-border`                                        |
 
 What a token does not cover, a **part** does. Every customizable piece names its root
 `data-ui="<component>"` and its parts `data-ui="<component>.<part>"`, with its variant beside
@@ -381,7 +393,12 @@ The parts: `button`, `icon-button`, `control`, `popover`, `menu`, `menu.trigger`
 `data-look`), `tabs.tab`, `dirty.blocked`, `dirty.bar`, `field`, `field.label`, `form.section`,
 `form.card`, `form.index`, `dock`, `dock.pill`, `dock.bare`, `dock.message` (with `data-tone`), `dock.sentence` (a button with the whole of it in a tooltip, when cut), `dock.text`, `dock.detail`,
 `setup`, `setup.step`, `setup.reason`, `setup.preview`, `page`, `pager`, `pagination`, `smart`, `guide`, `guide.veil`, `guide.spot`, `guide.card`,
-`guide.progress`, `guide.title`, `guide.body`, `guide.actions`. A part that is one of many
+`guide.progress`, `guide.title`, `guide.body`, `guide.actions`,
+`record-compare`, `record-compare.toolbar`, `record-compare.column`, `record-compare.row`, `record-compare.matrix`,
+`record-review`, `record-review.record`, `record-review.progress`, `record-review.actions`, `record-review.aside`,
+`floor-plan`, `floor-plan.toolbar`, `floor-plan.stage`, `floor-plan.route`, `floor-plan.shape`, `floor-plan.unplaced`, `floor-plan.unplaced.item`,
+`record-map`, `record-map.canvas`, `record-map.pin`, `record-map.route`, `record-map.cluster`, `record-map.unplaced`,
+`call-next`, `now-serving` (with `data-look` `card` | `wall`), `now-serving.token`, `now-serving.counter`, `now-serving.recent`, `now-serving.action`. A part that is one of many
 carries `data-key` too (`navigation.item`). Put your rules in a cascade layer above web-ui's, or
 outside any layer.
 
@@ -795,7 +812,7 @@ src/
 ├── index.ts       the public surface: the four levels below
 ├── foundations/   density, surface, copy, slots, calendar, pivot, xlsx
 ├── primitives/    one folder per family: button, field, menu, table, tabs, …
-├── components/    one folder per family: listing, record, search, form, activity, frame, shell
+├── components/    one folder per family: listing, record, search, form, activity, frame, shell, map, plan, queue
 └── views/         list (N records) · record (one record)
 stories/           Storybook, by level — and templates/: whole pages built from the public API
 tests/             vitest, `model` project: logic and static markup in Node

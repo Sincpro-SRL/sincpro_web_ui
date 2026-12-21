@@ -65,7 +65,11 @@ are drawn — it keeps being applied to the rest of the system and refined.
 | Kanban: quick create, total, activity bar, collapse, add stage                        | ✅ 10-31 | `List.Board stages`                                                         |
 | Per-resource calendar, automatic scheduling, critical path                            | 💲       | license: FullCalendar scheduler / SVAR PRO                                  |
 | Export what is seen (xlsx)                                                            | ✅       | `foundations/xlsx`                                                          |
-| A presentation of your own (map, gallery, floor plan) with the same set               | ✅ 11-03 | `List.Present` (`ListSet`: order, piles, selection)                         |
+| A presentation of your own (a gallery, a face of the application's) with the same set | ✅ 11-03 | `List.Present` (`ListSet`: order, piles, selection)                         |
+| Compare chosen records side by side                                                   | ✅ 12-21 | `List.Compare` (`RecordCompare`)                                            |
+| Review a pile one record at a time                                                    | ✅ 12-21 | `List.Review` (`RecordReview`)                                              |
+| Records on a floor plan                                                               | ✅ 12-21 | `List.Plan` (`FloorPlan`)                                                   |
+| A now-serving display and call-next                                                   | ✅ 12-21 | `NowServing`, `CallNext`                                                    |
 | An operation over N chosen records (Odoo's «wizard»)                                  | ✅ 11-03 | `5 · Plantillas/Procesos/Operación`: `Record` in a modal + `api.pick`       |
 | An operation in SEVERAL steps in one sitting (import: upload › map › review)          | ✅ 11-04 | `StepFlow` (`components/flow`); `5 · Plantillas/Procesos/Importar`          |
 | Thousands of rows in the table: draws only the ones in view (from 200)                | ✅ 11-03 | `DataTable` (`primitives/table/rowWindow`)                                  |
@@ -235,17 +239,17 @@ shop — and a kanban that reads as records, not as boxes inside boxes.
 What a shop's product, a customer portal and any application's frame needed and drew by hand —
 and the same urgency painted the same way everywhere.
 
-| Need                                                                                      | Status   | Piece / owner                                                          |
-| ----------------------------------------------------------------------------------------- | -------- | ---------------------------------------------------------------------- |
-| A price as a shelf says it: the one before struck, how much less (computed, rounded down) | ✅ 11-22 | `Price` (`compareAt`, `per`, `size`), `discountPercent`, `formatPrice` |
-| Stars for «how good»: an average with its figure and how many opinions, or asked          | ✅ 11-22 | `Rating` (half stars, radio group in a `Field`, read mode)             |
-| The images of one thing: arrows, strip, keyboard, swipe, full size                        | ✅ 11-22 | `Gallery`, `Lightbox`                                                  |
-| The notifications: a bell with the unread count and the list; the list as a page          | ✅ 11-22 | `Inbox`, `InboxList`; `SystrayButton` forwards `ref`                   |
-| A notice about the whole application, above the bar                                       | ✅ 11-22 | `Banner`, `AppFrame banner`; one tone table with `Callout`             |
-| A key drawn as a key, the same in every place (four `<kbd>` drew it four ways)            | ✅ 11-22 | `Kbd` (`keys` by platform, or written)                                 |
-| A callout's × named in the session's language (it said «cerrar» in every language)        | ✅ 11-22 | `Callout` (`copy.shell.closeNotice`), `hit-target` + focus ring        |
-| The shop and the tiles show the discount with `Price`, not a hand-made tag                | ✅ 11-22 | `5 · Plantillas/Mostrador/Tienda`, `4 · Vistas/Lista/Mosaicos`         |
-| A map as a list's presentation (addresses, deliveries)                                    | ❓       | later — a heavy library, lazily                                        |
+| Need                                                                                      | Status   | Piece / owner                                                                                                                                                                                       |
+| ----------------------------------------------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A price as a shelf says it: the one before struck, how much less (computed, rounded down) | ✅ 11-22 | `Price` (`compareAt`, `per`, `size`), `discountPercent`, `formatPrice`                                                                                                                              |
+| Stars for «how good»: an average with its figure and how many opinions, or asked          | ✅ 11-22 | `Rating` (half stars, radio group in a `Field`, read mode)                                                                                                                                          |
+| The images of one thing: arrows, strip, keyboard, swipe, full size                        | ✅ 11-22 | `Gallery`, `Lightbox`                                                                                                                                                                               |
+| The notifications: a bell with the unread count and the list; the list as a page          | ✅ 11-22 | `Inbox`, `InboxList`; `SystrayButton` forwards `ref`                                                                                                                                                |
+| A notice about the whole application, above the bar                                       | ✅ 11-22 | `Banner`, `AppFrame banner`; one tone table with `Callout`                                                                                                                                          |
+| A key drawn as a key, the same in every place (four `<kbd>` drew it four ways)            | ✅ 11-22 | `Kbd` (`keys` by platform, or written)                                                                                                                                                              |
+| A callout's × named in the session's language (it said «cerrar» in every language)        | ✅ 11-22 | `Callout` (`copy.shell.closeNotice`), `hit-target` + focus ring                                                                                                                                     |
+| The shop and the tiles show the discount with `Price`, not a hand-made tag                | ✅ 11-22 | `5 · Plantillas/Mostrador/Tienda`, `4 · Vistas/Lista/Mosaicos`                                                                                                                                      |
+| A map as a list's presentation (addresses, deliveries)                                    | ✅ 12-21 | `List.Map` is a face the application draws (`RecordMap`). Leaflet is an optional peer: a list that never shows a map neither installs it nor ships it. Router and geocoding stay in the application |
 
 ## 4f. Modern UI round, iterated (from 2026-11-22, issue #80)
 

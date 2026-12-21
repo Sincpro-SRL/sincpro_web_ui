@@ -31,6 +31,8 @@ export const WIDE_PRESENTS: readonly ListPresent[] = [
   "pivot",
   "gantt",
   "timeline",
+  "compare",
+  "plan",
 ];
 
 /** The id of the column that answers for a model field, when there is one. */

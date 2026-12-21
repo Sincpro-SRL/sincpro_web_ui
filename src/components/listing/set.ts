@@ -57,7 +57,11 @@ export type BuiltInPresent =
   | "chart"
   | "calendar"
   | "gantt"
-  | "timeline";
+  | "timeline"
+  | "compare"
+  | "review"
+  | "map"
+  | "plan";
 
 /** A presentation of a list: one the package draws, or the `id` of a `List.Present` the
  *  application wrote. `string & {}` keeps the built-in names in autocomplete. */

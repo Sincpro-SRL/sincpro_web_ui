@@ -17,12 +17,46 @@ export {
   toggleColumn,
   visibleColumns,
 } from "@sincpro/web-ui/components/listing/columnSpecs";
+export {
+  bestKeysOf,
+  chosenOf,
+  type CompareBest,
+  type CompareField,
+  type CompareMatrix,
+  fieldDiffers,
+  matrixBestKeys,
+  matrixDiffers,
+} from "@sincpro/web-ui/components/listing/compare";
 export { Listing } from "@sincpro/web-ui/components/listing/Listing";
 export {
   type ListCounter,
   type ListIdentity,
   ListingBar,
 } from "@sincpro/web-ui/components/listing/ListingBar";
+export {
+  type CardWays,
+  type ListSet,
+  plainListSet,
+} from "@sincpro/web-ui/components/listing/listSet";
+export {
+  EMPTY_MAP_BOUNDS,
+  type MapBounds,
+  mapBoundsOf,
+  type MapCluster,
+  mapDistanceMeters,
+  mapPathFromStops,
+  mapPathLengthMeters,
+  mapPercentOf,
+  mapPinsOf,
+  type MapPoint,
+  mapPointFromPercent,
+  mapPointKey,
+  type MapRoute,
+  type MapRouter,
+  type MapRouteRequest,
+  nudgeMapPoint,
+  type RecordMapProps,
+} from "@sincpro/web-ui/components/listing/map";
 export { type ModelCellKind } from "@sincpro/web-ui/components/listing/modelCells";
 export {
   type ClaimedField,
@@ -41,7 +75,23 @@ export {
 } from "@sincpro/web-ui/components/listing/pages";
 export { DEFAULT_PAGE_SIZE, PAGE_SIZES } from "@sincpro/web-ui/components/listing/pageSizes";
 export { Pagination } from "@sincpro/web-ui/components/listing/Pagination";
+export {
+  RecordCompare,
+  type RecordCompareProps,
+} from "@sincpro/web-ui/components/listing/RecordCompare";
 export { RecordLink } from "@sincpro/web-ui/components/listing/RecordLink";
+export {
+  RecordReview,
+  type RecordReviewProps,
+  type ReviewAction,
+  type ReviewField,
+} from "@sincpro/web-ui/components/listing/RecordReview";
+export {
+  nextReviewIndex,
+  reviewStackOf,
+  type ReviewTally,
+  reviewTallyOf,
+} from "@sincpro/web-ui/components/listing/review";
 export { GroupHeader, Row } from "@sincpro/web-ui/components/listing/Row";
 export { type Selection, useSelection } from "@sincpro/web-ui/components/listing/selection";
 export { type SetControl, useSetControl } from "@sincpro/web-ui/components/listing/set";

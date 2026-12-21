@@ -21,20 +21,25 @@ import type {
   CardWays,
   ListCalendar,
   ListChart,
+  ListCompare,
   ListCrumb,
   ListDock,
   ListEmpty,
   ListFace,
   ListGantt,
   ListGroup,
+  ListMap,
   ListPivot,
+  ListPlan,
   ListPresent,
   ListReport,
+  ListReview,
   ListSet,
   ListSheet,
   ListTimeline,
   RowOf,
 } from "@sincpro/web-ui/views/list/types";
+import { MapPin } from "lucide-react";
 import type { ReactNode } from "react";
 
 /**
@@ -116,15 +121,15 @@ import type { ReactNode } from "react";
  *
  * ── A presentation of your own: `List.Present` ──────────────────────
  *
- *     <List.Present<Store> id="map" label="Mapa" icon={MapPin}>
- *       {(set) => <StoreMap stores={set.items} pick={set.press} />}
+ *     <List.Present<Store> id="gallery" label="Galería" icon={Images}>
+ *       {(set) => <StoreGallery stores={set.items} pick={set.press} />}
  *     </List.Present>
  *
- * The package draws nine presentations; an application needs the tenth — a map, a
- * gallery, a floor plan. It is written in the tree like the others, takes its place in
- * the switcher in the order it was written, and draws from the SAME set (`ListSet`):
- * sorted by the bar, split by the search's grouping, with the selection and the rule of
- * what a press does. What it draws is its own — the list only hands it the set.
+ * The package draws the faces written as slots. An application that needs another — a
+ * gallery, a face of its own — writes `List.Present` in the tree like the others, takes
+ * its place in the switcher in the order it was written, and draws from the SAME set
+ * (`ListSet`): sorted by the bar, split by the search's grouping, with the selection and
+ * the rule of what a press does. What it draws is its own — the list only hands it the set.
  */
 
 type SlotName =
@@ -149,6 +154,10 @@ type SlotName =
   | "calendar"
   | "gantt"
   | "timeline"
+  | "compare"
+  | "review"
+  | "map"
+  | "plan"
   | "present";
 
 /* ---------------------------------------------------------------- *
@@ -313,6 +322,10 @@ const PRESENT_OF: Readonly<Record<string, BuiltInPresent>> = {
   calendar: "calendar",
   gantt: "gantt",
   timeline: "timeline",
+  compare: "compare",
+  review: "review",
+  map: "map",
+  plan: "plan",
 };
 
 const FACES: readonly SlotName[] = [
@@ -327,6 +340,10 @@ const FACES: readonly SlotName[] = [
   "calendar",
   "gantt",
   "timeline",
+  "compare",
+  "review",
+  "map",
+  "plan",
 ];
 
 /** Records grouped in rows across time, N per row — a planning (`RecordTimeline`). */
@@ -348,14 +365,37 @@ const GanttSlot = slot("gantt", (_props: ListGantt<never>): ReactNode => null) a
   props: ListGantt<T>,
 ) => ReactNode;
 
+/** Chosen records side by side (`RecordCompare`). */
+const CompareSlot = slot(
+  "compare",
+  (_props: ListCompare<never>): ReactNode => null,
+) as unknown as <T, R = never>(props: ListCompare<T, R>) => ReactNode;
+
+/** Walk the list one record at a time, with the scan beside it (`RecordReview`). */
+const ReviewSlot = slot("review", (_props: ListReview<never>): ReactNode => null) as <T>(
+  props: ListReview<T>,
+) => ReactNode;
+
+/** Records on a map. The application draws the face — usually `RecordMap` — so Leaflet
+ *  stays optional: `List` never imports the drawing, and never loads the library. */
+/* Through `unknown`, like `Present`: the children take the set, so the props are invariant in `T`. */
+const MapSlot = slot("map", (_props: ListMap<never>): ReactNode => null) as unknown as <T>(
+  props: ListMap<T>,
+) => ReactNode;
+
+/** Records on a drawing of the place (`FloorPlan`). */
+const PlanSlot = slot("plan", (_props: ListPlan<never>): ReactNode => null) as <T>(
+  props: ListPlan<T>,
+) => ReactNode;
+
 export type ListPresentProps<T> = {
-  /** Its own name — not one of the nine the package draws. What `present` asks for. */
+  /** Its own name — not one the package already draws. What `present` asks for. */
   id: string;
   /** Its name in the switcher: the button's `title` and accessible name. */
   label: string;
   icon: ViewIcon;
   /** It needs width — a grid of columns — so a narrow list (a phone, a panel) does not
-   *  offer it. A map or a gallery reflows, and stays. */
+   *  offer it. A gallery reflows, and stays. */
   wide?: boolean;
   children: (set: ListSet<T>) => ReactNode;
 };
@@ -509,11 +549,28 @@ export function List<T extends object>({
   const calendar = propsOf<ListCalendar<T>>(pick(top, "calendar"));
   const gantt = propsOf<ListGantt<T>>(pick(top, "gantt"));
   const timeline = propsOf<ListTimeline<T>>(pick(top, "timeline"));
+  const compare = propsOf<ListCompare<T>>(pick(top, "compare"));
+  const review = propsOf<ListReview<T>>(pick(top, "review"));
+  const map = propsOf<ListMap<T>>(pick(top, "map"));
+  const plan = propsOf<ListPlan<T>>(pick(top, "plan"));
 
   /* The faces there are, are the ones written, IN THAT ORDER. The switcher
      cannot offer one that cannot be drawn, because the one drawn and the
      one offered are the same node. */
-  const faces = facesOf<T>(top);
+  const faces = [
+    ...facesOf<T>(top),
+    ...(map === undefined
+      ? []
+      : [
+          {
+            id: "map",
+            label: map.label ?? "",
+            icon: map.icon ?? MapPin,
+            wide: map.wide,
+            render: map.children,
+          },
+        ]),
+  ];
   const presents = top.flatMap((node): ListPresent[] => {
     const name = slotOf<SlotName>(node);
     if (name === "present") return [propsOf<ListPresentProps<T>>(node)!.id];
@@ -588,6 +645,9 @@ export function List<T extends object>({
       calendar={calendar}
       gantt={gantt}
       timeline={timeline}
+      compare={compare}
+      review={review}
+      plan={plan}
       faces={faces.length === 0 ? undefined : faces}
       presents={presents.length === 0 ? undefined : presents}
       /* Without `present`, the first face written — as documented. Falling to the view's
@@ -640,4 +700,8 @@ List.Chart = ChartSlot;
 List.Calendar = CalendarSlot;
 List.Gantt = GanttSlot;
 List.Timeline = TimelineSlot;
+List.Compare = CompareSlot;
+List.Review = ReviewSlot;
+List.Map = MapSlot;
+List.Plan = PlanSlot;
 List.Present = Present;

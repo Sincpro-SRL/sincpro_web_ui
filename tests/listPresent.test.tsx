@@ -47,8 +47,8 @@ const draw = (node: Parameters<typeof renderToStaticMarkup>[0]) => renderToStati
 
 test("a presentation of its own draws the set the list hands it", () => {
   const out = draw(
-    <List<Store> items={STORES} keyOf={(s) => s.id} present="map">
-      <List.Present<Store> id="map" label="Mapa" icon={MapIcon}>
+    <List<Store> items={STORES} keyOf={(s) => s.id} present="gallery">
+      <List.Present<Store> id="gallery" label="Galería" icon={MapIcon}>
         {(set) => <Plain set={set} />}
       </List.Present>
     </List>,
@@ -61,10 +61,10 @@ test("grouped, it receives the piles and the list's folding", () => {
     <List<Store>
       items={STORES}
       keyOf={(s) => s.id}
-      present="map"
+      present="gallery"
       group={{ levels: [{ field: "city" }], of: (s) => s.city, collapsed: ["Santa Cruz"] }}
     >
-      <List.Present<Store> id="map" label="Mapa" icon={MapIcon}>
+      <List.Present<Store> id="gallery" label="Galería" icon={MapIcon}>
         {(set) => <Plain set={set} />}
       </List.Present>
     </List>,
@@ -79,12 +79,12 @@ test("its press follows the list's rule: choosing wins, and the ways in are not 
     <List<Store>
       items={STORES}
       keyOf={(s) => s.id}
-      present="map"
+      present="gallery"
       onOpen={() => {}}
       onPeek={() => {}}
       onChoose={() => {}}
     >
-      <List.Present<Store> id="map" label="Mapa" icon={MapIcon}>
+      <List.Present<Store> id="gallery" label="Galería" icon={MapIcon}>
         {(set) => {
           seen = set;
           return null;

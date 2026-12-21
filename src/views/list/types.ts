@@ -3,9 +3,13 @@ import type { RecordGanttProps } from "@sincpro/web-ui/components/gantt/RecordGa
 import type { BoardStages } from "@sincpro/web-ui/components/listing/BoardColumns";
 import type { ChartComparison } from "@sincpro/web-ui/components/listing/ChartExplorer";
 import type { ListIdentity } from "@sincpro/web-ui/components/listing/ListingBar";
+import type { CardWays, ListSet } from "@sincpro/web-ui/components/listing/listSet";
+import type { RecordCompareProps } from "@sincpro/web-ui/components/listing/RecordCompare";
+import type { RecordReviewProps } from "@sincpro/web-ui/components/listing/RecordReview";
 import type { ListPresent } from "@sincpro/web-ui/components/listing/set";
 import type { SortField } from "@sincpro/web-ui/components/listing/SortMenu";
 import type { ViewIcon } from "@sincpro/web-ui/components/listing/ViewSwitcher";
+import type { FloorPlanProps } from "@sincpro/web-ui/components/plan/FloorPlan";
 import type { DockLook } from "@sincpro/web-ui/components/record/ActionDock";
 import type { DockAction } from "@sincpro/web-ui/components/record/dock";
 import type { PileChoice } from "@sincpro/web-ui/primitives/table/DataTable";
@@ -14,12 +18,7 @@ export type { PileChoice };
 import type { RecordTimelineProps } from "@sincpro/web-ui/components/timeline/RecordTimeline";
 import type { ChartKind, ChartOrder } from "@sincpro/web-ui/foundations/chart";
 import type { GroupableField } from "@sincpro/web-ui/foundations/grouping";
-import type {
-  Grouping,
-  GroupLevel,
-  Pile,
-  PilesPaging,
-} from "@sincpro/web-ui/foundations/grouping";
+import type { Grouping, GroupLevel } from "@sincpro/web-ui/foundations/grouping";
 import type { Pivot, PivotKey, PivotSpec } from "@sincpro/web-ui/foundations/pivot";
 import type { OpenTarget } from "@sincpro/web-ui/foundations/types";
 import type { Surface, Tone } from "@sincpro/web-ui/foundations/types";
@@ -54,57 +53,9 @@ export type RowOf = {
   actions?: ReactNode;
 };
 
-/**
- * What a press on ONE card does in this list, already bound to its record.
- *
- * Context: a board's own card replaced the built-in one and lost, with it, the rule of what
- * a press does — the application had to pass it by hand. It gets the same three ways as a
- * `List.Present` (`ListSet`), so a card written by the domain answers a click like the
- * list's own: `press` is the rule (choose, look or open, as the list decided); `peek` and
- * `open` are the two ways in, absent while the list is choosing.
- */
-export type CardWays = {
-  press?: () => void;
-  peek?: () => void;
-  open?: () => void;
-};
-
-/**
- * The set as a presentation receives it — what a `List.Present` draws from.
- *
- * Context: the built-in presentations do not each sort, group and wire selection on their
- * own; the list does it once and hands them the result. A presentation the application
- * writes gets the same hand-off, so a map or a gallery is one more way of looking at the
- * SAME set: the bar's sort, the search's grouping, the selection and the rule of what a
- * press on a record does all hold, and switching to it and back loses none of them.
- */
-export type ListSet<T> = {
-  /** In the order the bar asks for. The page, when the list pages. */
-  items: readonly T[];
-  keyOf: (item: T) => string;
-  /** Grouped: the piles, outermost level first, each with its sub-piles or its items.
-   *  `null` when the list is not grouped — draw `items`. */
-  piles: readonly Pile<T>[] | null;
-  /** Whether a pile is open, with the same keys every presentation folds by. */
-  isOpen: (pile: Pile<T>) => boolean;
-  /** Folds or unfolds a pile — present when the list lets it. */
-  toggle?: (pile: Pile<T>) => void;
-  /** Asks for the next page of a pile that holds fewer records than it counts
-   *  (`pile.items.length < pile.count`) — present when whoever keeps the data can. */
-  more?: (pile: Pile<T>) => void;
-  /** How the levels of piles page, when the first one was counted over the whole set: hand
-   *  it to `pilesFoot(parent, piles, pilesPaging)` after the last pile of each level and
-   *  draw `PileFootLine of="piles"` — the «Ver 50 grupos más» the built-in faces draw. */
-  pilesPaging?: PilesPaging<T>;
-  selection?: { has: (id: string) => boolean; toggle: (id: string) => void };
-  /** What a press on a record does in THIS list: choose it, look at it or open it, as the
-   *  list decided (`onChoose`, `rowClick`). Call this from the body of a card or a marker. */
-  press?: (item: T) => void;
-  /** The two ways in, for a presentation that offers both buttons (👁 and ↗). Absent while
-   *  the list is choosing. */
-  peek?: (item: T) => void;
-  open?: (item: T) => void;
-};
+/* The set a presentation draws from lives in listing, so a component can take it without
+   importing a view. Re-exported here: whoever already read it from the view keeps reading it. */
+export type { CardWays, ListSet };
 
 /** A presentation the application writes, as the list receives it from `List.Present`. */
 export type ListFace<T> = {
@@ -417,6 +368,12 @@ export type ListViewProps<T extends object> = {
   gantt?: ListGantt<T>;
   /** The planning presentation: records grouped in rows across time (Odoo's Gantt). */
   timeline?: ListTimeline<T>;
+  /** Chosen records side by side. */
+  compare?: ListCompare<T>;
+  /** Walk the list one record at a time. */
+  review?: ListReview<T>;
+  /** Records on a drawing of the place. */
+  plan?: ListPlan<T>;
 
   /**
    * The SHEET. With this, `present="sheet"` draws a `SheetTable`.
@@ -518,3 +475,21 @@ export type ListGantt<T> = Omit<RecordGanttProps<T>, "items" | "keyOf" | "onOpen
 
 /** `List.Timeline`: the planning's own props; the records, their key and «open» are the list's. */
 export type ListTimeline<T> = Omit<RecordTimelineProps<T>, "items" | "keyOf" | "onOpen">;
+
+/** `List.Compare`: the comparison's own props; the set is the list's. */
+export type ListCompare<T, R = never> = Omit<RecordCompareProps<T, R>, "set">;
+
+/** `List.Review`: the review's own props; the set is the list's. */
+export type ListReview<T> = Omit<RecordReviewProps<T>, "set">;
+
+/** `List.Map`: a map face. The application draws it — usually with `RecordMap` — so a list
+ *  that never shows a map never loads Leaflet. The set is the list's. */
+export type ListMap<T> = {
+  label?: string;
+  icon?: ViewIcon;
+  wide?: boolean;
+  children: (set: ListSet<T>) => ReactNode;
+};
+
+/** `List.Plan`: the floor plan's own props; the set is the list's. */
+export type ListPlan<T> = Omit<FloorPlanProps<T>, "set">;

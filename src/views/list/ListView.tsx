@@ -13,6 +13,8 @@ import { Listing } from "@sincpro/web-ui/components/listing/Listing";
 import { ListingBar } from "@sincpro/web-ui/components/listing/ListingBar";
 import { PivotExplorer } from "@sincpro/web-ui/components/listing/PivotExplorer";
 import { RecordCard } from "@sincpro/web-ui/components/listing/RecordCard";
+import { RecordCompare } from "@sincpro/web-ui/components/listing/RecordCompare";
+import { RecordReview } from "@sincpro/web-ui/components/listing/RecordReview";
 import {
   GroupHeader,
   GroupMore,
@@ -29,6 +31,7 @@ import {
   type ViewOption,
   ViewSwitcher,
 } from "@sincpro/web-ui/components/listing/ViewSwitcher";
+import { FloorPlan } from "@sincpro/web-ui/components/plan/FloorPlan";
 import { ActionDock, useDockHost } from "@sincpro/web-ui/components/record/ActionDock";
 import { Breadcrumb } from "@sincpro/web-ui/components/record/Breadcrumb";
 import type { DockAction } from "@sincpro/web-ui/components/record/dock";
@@ -69,7 +72,7 @@ import {
   SheetPresentation,
   TablePresentation,
 } from "@sincpro/web-ui/views/list/presentations";
-import type { CardWays, ListViewProps } from "@sincpro/web-ui/views/list/types";
+import type { CardWays, ListSet, ListViewProps } from "@sincpro/web-ui/views/list/types";
 import { useNarrowList } from "@sincpro/web-ui/views/list/useNarrowList";
 import { useReachBottom } from "@sincpro/web-ui/views/list/useReachBottom";
 import type { LucideIcon } from "lucide-react";
@@ -78,9 +81,13 @@ import {
   CalendarRange,
   ChartColumnBig,
   ChartGantt,
+  Columns2,
   Grid3x3,
+  LayoutDashboard,
   LayoutGrid,
   List,
+  MapPin,
+  ScanSearch,
   Sheet,
   Sigma,
   SquareKanban,
@@ -161,6 +168,10 @@ const PRESENT_ICONS: readonly { id: BuiltInPresent; icon: LucideIcon }[] = [
   { id: "calendar", icon: CalendarDays },
   { id: "gantt", icon: ChartGantt },
   { id: "timeline", icon: CalendarRange },
+  { id: "compare", icon: Columns2 },
+  { id: "review", icon: ScanSearch },
+  { id: "map", icon: MapPin },
+  { id: "plan", icon: LayoutDashboard },
 ];
 
 export function ListView<T extends object>({
@@ -188,6 +199,9 @@ export function ListView<T extends object>({
   calendar,
   gantt,
   timeline,
+  compare,
+  review,
+  plan,
   sheet,
   report,
   pivot,
@@ -265,7 +279,17 @@ export function ListView<T extends object>({
   /* In the order the tree wrote them — the application's own among the package's. */
   const options = offered.flatMap((id): ViewOption[] => {
     const own = faces?.find((one) => one.id === id);
-    if (own !== undefined) return [{ id, label: own.label, icon: own.icon }];
+    if (own !== undefined)
+      return [
+        {
+          id,
+          label:
+            own.label === "" && own.id in copy.present
+              ? copy.present[own.id as BuiltInPresent]
+              : own.label,
+          icon: own.icon,
+        },
+      ];
     const builtIn = PRESENT_ICONS.find((option) => option.id === id);
     return builtIn === undefined
       ? []
@@ -771,36 +795,44 @@ export function ListView<T extends object>({
     lg: "grid-cols-(--grid-tiles-lg)",
   } as const;
 
+  /* One hand-off for every face that draws from the set: a `List.Present`, compare, review,
+     `List.Map` and the floor plan. The same click, peek, open and selection rules. */
+  const set: ListSet<T> = {
+    items: ordered,
+    keyOf,
+    piles,
+    isOpen,
+    ...(group?.onToggle === undefined
+      ? {}
+      : { toggle: (pile: Pile<T>) => group.onToggle?.(pathKey(pile.path)) }),
+    ...(group?.onMore === undefined ? {} : { more: group.onMore }),
+    ...(group === undefined ||
+    (group.pilesCount === undefined && group.onMorePiles === undefined)
+      ? {}
+      : {
+          pilesPaging: {
+            ...(group.pilesCount === undefined ? {} : { pilesCount: group.pilesCount }),
+            ...(group.morePiles === undefined ? {} : { morePiles: group.morePiles }),
+            ...(group.onMorePiles === undefined ? {} : { onMorePiles: group.onMorePiles }),
+          },
+        }),
+    ...(selection === undefined
+      ? {}
+      : { selection: { has: selection.has, toggle: selection.toggle } }),
+    ...(press === undefined ? {} : { press }),
+    ...(onPeek === undefined || choosing ? {} : { peek: onPeek }),
+    ...(onOpen === undefined || choosing ? {} : { open: onOpen }),
+  };
+
   const body =
     face !== undefined ? (
-      face.render({
-        items: ordered,
-        keyOf,
-        piles,
-        isOpen,
-        ...(group?.onToggle === undefined
-          ? {}
-          : { toggle: (pile: Pile<T>) => group.onToggle?.(pathKey(pile.path)) }),
-        ...(group?.onMore === undefined ? {} : { more: group.onMore }),
-        ...(group === undefined ||
-        (group.pilesCount === undefined && group.onMorePiles === undefined)
-          ? {}
-          : {
-              pilesPaging: {
-                ...(group.pilesCount === undefined ? {} : { pilesCount: group.pilesCount }),
-                ...(group.morePiles === undefined ? {} : { morePiles: group.morePiles }),
-                ...(group.onMorePiles === undefined
-                  ? {}
-                  : { onMorePiles: group.onMorePiles }),
-              },
-            }),
-        ...(selection === undefined
-          ? {}
-          : { selection: { has: selection.has, toggle: selection.toggle } }),
-        ...(press === undefined ? {} : { press }),
-        ...(onPeek === undefined || choosing ? {} : { peek: onPeek }),
-        ...(onOpen === undefined || choosing ? {} : { open: onOpen }),
-      })
+      face.render(set)
+    ) : present === "compare" && compare !== undefined ? (
+      <RecordCompare<T> {...compare} set={set} />
+    ) : present === "review" && review !== undefined ? (
+      <RecordReview<T> {...review} set={set} />
+    ) : present === "plan" && plan !== undefined ? (
+      <FloorPlan<T> {...plan} set={set} />
     ) : present === "table" && shownColumns !== undefined ? (
       /* The table receives EVERYTHING that belongs to the set: see `TablePresentation`. */
       <TablePresentation

@@ -42,6 +42,10 @@ export type UiCopy = {
     calendar: string;
     gantt: string;
     timeline: string;
+    compare: string;
+    review: string;
+    map: string;
+    plan: string;
     chart: string;
     group: string;
   };
@@ -1465,6 +1469,69 @@ export type UiCopy = {
     /** The image of a signature, when the form does not say whose it is. */
     signature: string;
   };
+  compare: {
+    needSelection: string;
+    needTwo: string;
+    tooMany: string;
+    onlyDiff: string;
+    pin: string;
+    pinned: string;
+    unpin: string;
+    peek: string;
+    open: string;
+    field: string;
+    differs: string;
+    best: string;
+    noDiff: string;
+    matrix: string;
+    line: string;
+    cell: string;
+  };
+  review: {
+    empty: string;
+    finished: string;
+    tally: string;
+    progress: string;
+    progressSkipped: string;
+    progressSkippedOne: string;
+    back: string;
+    skip: string;
+    peek: string;
+    open: string;
+    wasSkipped: string;
+  };
+  plan: {
+    empty: string;
+    unplaced: string;
+    allPlaced: string;
+    dragHint: string;
+    zoomIn: string;
+    zoomOut: string;
+    place: string;
+    peek: string;
+    open: string;
+    route: string;
+  };
+  queue: {
+    nowServing: string;
+    idle: string;
+    waiting: string;
+    recent: string;
+    callNext: string;
+  };
+  map: {
+    label: string;
+    empty: string;
+    unplaced: string;
+    allPlaced: string;
+    dragHint: string;
+    cluster: string;
+    nonePlaced: string;
+    place: string;
+    peek: string;
+    open: string;
+    route: string;
+  };
 };
 
 export const ENGLISH_COPY: UiCopy = {
@@ -1480,6 +1547,10 @@ export const ENGLISH_COPY: UiCopy = {
     calendar: "Calendar",
     gantt: "Gantt",
     timeline: "Planning",
+    compare: "Compare",
+    review: "Review",
+    map: "Map",
+    plan: "Floor plan",
     chart: "Chart",
     group: "How to view",
   },
@@ -2460,6 +2531,70 @@ export const ENGLISH_COPY: UiCopy = {
     drawInstead: "Draw the signature",
     typedName: "Name for the signature",
     signature: "Signature",
+  },
+  compare: {
+    needSelection: "Choose records in the list to compare them.",
+    needTwo: "Choose at least two records to compare.",
+    tooMany: "{count} records are chosen. Compare at most {max}.",
+    onlyDiff: "Only differences",
+    pin: "Pin",
+    pinned: "Reference",
+    unpin: "Unpin reference",
+    peek: "Look",
+    open: "Open",
+    field: "Field",
+    differs: "Differs",
+    best: "Best",
+    noDiff: "These records show the same values.",
+    matrix: "Lines",
+    line: "Line",
+    cell: "Value",
+  },
+  review: {
+    empty: "There are no records to review.",
+    finished: "Nothing left to review",
+    tally: "{done} done, {skipped} skipped, {remaining} remaining.",
+    progress: "{at} of {total} · {remaining} remaining",
+    progressSkipped: "{at} of {total} · {remaining} remaining · {skipped} skipped",
+    progressSkippedOne: "{at} of {total} · {remaining} remaining · 1 skipped",
+    back: "Back",
+    skip: "Skip",
+    peek: "Look",
+    open: "Open",
+    wasSkipped: "This record was skipped.",
+  },
+  plan: {
+    empty: "There are no records to place.",
+    unplaced: "Not placed ({count})",
+    allPlaced: "Every record has a place.",
+    dragHint: "Drag a record onto the drawing. Arrow keys nudge the chosen one.",
+    zoomIn: "Zoom in",
+    zoomOut: "Zoom out",
+    place: "Place on the drawing",
+    peek: "Look",
+    open: "Open",
+    route: "Route",
+  },
+  queue: {
+    nowServing: "Now serving",
+    idle: "No ticket is being served.",
+    waiting: "{count} waiting",
+    recent: "Just called",
+    callNext: "Call next",
+  },
+  map: {
+    label: "Map",
+    empty: "There are no records to place.",
+    unplaced: "Not placed ({count})",
+    allPlaced: "Every record has a place.",
+    dragHint:
+      "Drag a pin, or a record from the list, to report a new coordinate. The pin stays until the list saves it.",
+    cluster: "{count} records here",
+    nonePlaced: "No record has a coordinate yet. Place one from the list.",
+    place: "Place on the map",
+    peek: "Look",
+    open: "Open",
+    route: "Route",
   },
 };
 
