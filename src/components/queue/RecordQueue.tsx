@@ -1,9 +1,20 @@
 "use client";
 
 import type { ListSet } from "@sincpro/web-ui/components/listing/listSet";
+import { GroupHeader } from "@sincpro/web-ui/components/listing/Row";
 import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import {
+  pathKey,
+  type Pile,
+  pileFoot,
+  pilePage,
+  pilesFoot,
+} from "@sincpro/web-ui/foundations/grouping";
 import { Empty } from "@sincpro/web-ui/primitives/notice/Notice";
+import { PileFootLine } from "@sincpro/web-ui/primitives/table/PileFootLine";
+import { PilePager } from "@sincpro/web-ui/primitives/table/PilePager";
 import { SelectBox } from "@sincpro/web-ui/primitives/table/Table";
+import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 
 /** A lane the application named, in the order it wants them — including one with no record. */
@@ -32,10 +43,10 @@ export type RecordQueueProps<T> = {
   actions?: (item: T) => ReactNode;
   /** A server position instead of a page-relative index. */
   positionOf?: (item: T) => ReactNode;
-  /** The place in the lane. On by default. */
   /** Local lane sizes cover just the loaded page. Server pile counts take precedence. */
   partial?: boolean;
   renderLaneHeader?: (lane: QueueLane<T>) => ReactNode;
+  /** The place in the lane. On by default. */
   numbered?: boolean;
 };
 
@@ -46,22 +57,6 @@ function lanesOf<T>(
   categories: readonly QueueCategory[] | undefined,
   fallback: string,
 ): QueueLane<T>[] {
-  if (set.piles !== null && set.piles.length > 0) {
-    const leaves = (piles: NonNullable<ListSet<T>["piles"]>): QueueLane<T>[] =>
-      piles.flatMap((pile) =>
-        pile.piles.length > 0
-          ? leaves(pile.piles)
-          : [
-              {
-                id: pile.path.join("/"),
-                label: pile.label,
-                count: pile.count,
-                items: pile.items,
-              },
-            ],
-      );
-    return leaves(set.piles);
-  }
   if (categoryOf === undefined) {
     return [{ id: "all", label: fallback, items: set.items }];
   }
@@ -129,28 +124,149 @@ export function RecordQueue<T>({
   if (set.items.length === 0 && !set.piles?.length) {
     return <Empty sentence={copy.queue.empty} />;
   }
-  const lanes = lanesOf(set, categoryOf, categoryLabel, categories, copy.queue.all);
-  return (
-    <div
-      data-ui="record-queue"
-      className="grid min-w-0 items-start gap-3 p-3"
-      style={{
-        gridTemplateColumns:
-          "repeat(auto-fit,minmax(min(100%,var(--container-queue-lane)),1fr))",
-      }}
-    >
-      {lanes.map((lane) => (
-        <section
-          key={lane.id}
-          data-ui="record-queue.lane"
-          data-key={lane.id}
-          className="flex min-w-0 flex-col rounded-ui-queue border border-ui-queue-border bg-surface"
-        >
-          {renderLane === undefined ? (
-            <>
+  const rowsOf = (lane: QueueLane<T>, offset: number) => (
+    <ol className="flex flex-col divide-y divide-line">
+      {lane.items.map((item, at) => {
+        const id = set.keyOf(item);
+        const name = titleOf(item);
+        const Trigger = set.press ? "button" : "div";
+        return (
+          <li key={id}>
+            <div
+              data-ui="record-queue.item"
+              data-key={id}
+              className={`flex w-full min-w-0 items-center gap-2 px-3 py-2 ${set.selection?.has(id) ? "bg-primary/8" : "hover:bg-ground focus-within:bg-ground"}`}
+            >
+              {set.selection === undefined ? null : (
+                <SelectBox
+                  checked={set.selection.has(id)}
+                  onChange={() => set.selection?.toggle(id)}
+                  label={fillCopy(copy.selection.named, { name })}
+                />
+              )}
+              <Trigger
+                type={set.press ? "button" : undefined}
+                className="hit-target flex min-w-0 flex-1 items-start gap-2 text-left"
+                onClick={set.press ? () => set.press?.(item) : undefined}
+              >
+                {numbered ? (
+                  <span className="min-w-4 shrink-0 text-left text-meta tabular-nums text-muted">
+                    {positionOf ? positionOf(item) : at + 1 + offset}
+                  </span>
+                ) : null}
+                {renderItem === undefined ? (
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className="min-w-0 flex-1 truncate text-meta font-medium text-ink">
+                        {name}
+                      </span>
+                      {render?.(item)}
+                    </span>
+                    {metaOf === undefined ? null : (
+                      <span className="truncate text-micro text-muted">{metaOf(item)}</span>
+                    )}
+                  </span>
+                ) : (
+                  renderItem(item, { at, lane: lane.id })
+                )}
+              </Trigger>
+              {actions?.(item)}
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+  );
+
+  // A closed parent may have no children in memory yet. Keep the same
+  // section and disclosure when the server supplies the next level.
+  const level = (parent: Pile<T> | null): ReactNode => {
+    const piles = parent?.piles ?? set.piles;
+    const foot = piles && pilesFoot(parent, piles, set.pilesPaging);
+    return (
+      <div
+        data-ui={parent ? "record-queue.groups" : "record-queue"}
+        className="grid min-w-0 items-start gap-3 p-3"
+        style={{
+          gridTemplateColumns:
+            "repeat(auto-fit,minmax(min(100%,var(--container-queue-lane)),1fr))",
+        }}
+      >
+        {piles?.length
+          ? piles.map((pile) =>
+              laneOf(
+                {
+                  id: pile.path.join("/"),
+                  label: pile.label,
+                  count: pile.count,
+                  items: pile.items,
+                },
+                pile,
+              ),
+            )
+          : lanesOf(set, categoryOf, categoryLabel, categories, copy.queue.all).map((lane) =>
+              laneOf(lane),
+            )}
+        {foot && (
+          <div className="col-span-full">
+            <PileFootLine
+              foot={foot}
+              of="piles"
+              onMore={() => set.pilesPaging?.onMorePiles?.(parent)}
+            />
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const laneOf = (lane: QueueLane<T>, pile?: Pile<T>): ReactNode => {
+    const open = !pile || set.isOpen(pile);
+    const toggle = pile && set.toggle ? () => set.toggle?.(pile) : undefined;
+    const page = pile && open ? pilePage(pile, set.page) : null;
+    const pager = page && <PilePager page={page} />;
+    // A page-only source already reports the window in the header.
+    const foot = pile && open && (!page || set.more) ? pileFoot(pile, !!set.more) : null;
+    const branch = pile && pile.piles.length > 0;
+    return (
+      <section
+        key={pile ? pathKey(pile.path) : lane.id}
+        data-ui="record-queue.lane"
+        data-key={lane.id}
+        className={`flex min-w-0 flex-col rounded-ui-queue border border-ui-queue-border bg-surface ${branch ? "col-span-full" : ""}`}
+      >
+        {branch || renderLane === undefined ? (
+          <>
+            {pile && (branch || !renderLaneHeader) ? (
+              <GroupHeader
+                label={lane.label}
+                count={lane.count}
+                detail={pile.detail}
+                open={open}
+                onToggle={toggle}
+                pager={pager}
+              />
+            ) : (
               <header className="flex items-baseline justify-between gap-2 rounded-t-ui-queue border-b border-ui-queue-border bg-ui-queue px-3 py-2">
                 {renderLaneHeader ? (
-                  renderLaneHeader(lane)
+                  <>
+                    {toggle && (
+                      <button
+                        type="button"
+                        className="hit-target shrink-0 self-center"
+                        aria-label={lane.label}
+                        aria-expanded={open}
+                        onClick={toggle}
+                      >
+                        <ChevronRight
+                          aria-hidden
+                          className={`size-(--size-icon-sm) ${open ? "rotate-90" : ""}`}
+                        />
+                      </button>
+                    )}
+                    {renderLaneHeader(lane)}
+                    {pager}
+                  </>
                 ) : (
                   <>
                     <h3 className="min-w-0 truncate text-meta font-semibold text-ink">
@@ -167,65 +283,19 @@ export function RecordQueue<T>({
                   </>
                 )}
               </header>
-              <ol className="flex flex-col divide-y divide-line">
-                {lane.items.map((item, at) => {
-                  const id = set.keyOf(item);
-                  const name = titleOf(item);
-                  const Trigger = set.press ? "button" : "div";
-                  return (
-                    <li key={id}>
-                      <div
-                        data-ui="record-queue.item"
-                        data-key={id}
-                        className={`flex w-full min-w-0 items-center gap-2 px-3 py-2 ${set.selection?.has(id) ? "bg-primary/8" : "hover:bg-ground focus-within:bg-ground"}`}
-                      >
-                        {set.selection === undefined ? null : (
-                          <SelectBox
-                            checked={set.selection.has(id)}
-                            onChange={() => set.selection?.toggle(id)}
-                            label={fillCopy(copy.selection.named, { name })}
-                          />
-                        )}
-                        <Trigger
-                          type={set.press ? "button" : undefined}
-                          className="hit-target flex min-w-0 flex-1 items-start gap-2 text-left"
-                          onClick={set.press ? () => set.press?.(item) : undefined}
-                        >
-                          {numbered ? (
-                            <span className="min-w-4 shrink-0 text-left text-meta tabular-nums text-muted">
-                              {positionOf ? positionOf(item) : at + 1}
-                            </span>
-                          ) : null}
-                          {renderItem === undefined ? (
-                            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                              <span className="flex min-w-0 items-center gap-2">
-                                <span className="min-w-0 flex-1 truncate text-meta font-medium text-ink">
-                                  {name}
-                                </span>
-                                {render?.(item)}
-                              </span>
-                              {metaOf === undefined ? null : (
-                                <span className="truncate text-micro text-muted">
-                                  {metaOf(item)}
-                                </span>
-                              )}
-                            </span>
-                          ) : (
-                            renderItem(item, { at, lane: lane.id })
-                          )}
-                        </Trigger>
-                        {actions?.(item)}
-                      </div>
-                    </li>
-                  );
-                })}
-              </ol>
-            </>
-          ) : (
-            renderLane(lane)
-          )}
-        </section>
-      ))}
-    </div>
-  );
+            )}
+            {!open ? null : branch ? level(pile) : rowsOf(lane, pile?.from ?? 0)}
+            {foot && pile && (
+              <div className="border-t border-line px-3 py-2">
+                <PileFootLine foot={foot} onMore={() => set.more?.(pile)} />
+              </div>
+            )}
+          </>
+        ) : (
+          renderLane(lane)
+        )}
+      </section>
+    );
+  };
+  return level(null);
 }
