@@ -174,7 +174,7 @@ export function RecordCompare<T, R = never>({
           {fillCopy(copy.compare.count, { count: shown.length })}
         </p>
         <Checkbox checked={onlyDiff} onChange={setOnlyDiff} label={copy.compare.onlyDiff} />
-        {pin === null ? null : (
+        {pin === null || set.keyOf(reference) !== pin ? null : (
           <Button role="ghost" size="sm" onClick={() => setPin(null)}>
             {copy.compare.unpin}
           </Button>
@@ -324,18 +324,28 @@ export function RecordCompare<T, R = never>({
                           data-differs={differs ? "true" : undefined}
                           className="border-b border-line"
                         >
-                          <th className={LABEL}>{matrix.rowLabel(row)}</th>
+                          <th className={LABEL}>
+                            {matrix.rowLabel(row)}
+                            {matrix.summary && (
+                              <div className="text-micro font-normal tabular-nums text-muted">
+                                {matrix.summary(row, shown)}
+                              </div>
+                            )}
+                          </th>
                           {shown.map((item) => {
                             const id = set.keyOf(item);
                             return (
                               <CompareCell
                                 key={id}
                                 id={`${matrix.rowKey(row)}:${id}`}
+                                numeric={matrix.numeric}
                                 differs={matrixDiffersFrom(matrix, row, item, reference)}
                                 win={best.has(id)}
                                 bestLabel={copy.compare.best}
                               >
                                 {matrix.render?.(row, item) ?? matrix.cell(row, item)}
+                                {item !== reference &&
+                                  matrix.difference?.(row, item, reference)}
                               </CompareCell>
                             );
                           })}

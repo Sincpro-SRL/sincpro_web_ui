@@ -7,7 +7,7 @@
  *  downloads it.
  *
  *  Willow DECLARES its `--wx-*` on `.wx-willow-theme`; redeclared on the same class here, after
- *  its import in the same file, they win — whenever the chunk arrives. Bars are the navy of the
+ *  its import in the same file, they win — whenever the chunk arrives. Bars are tints of the navy of the
  *  system, a summary the ink, a milestone the info tone; the type is the system's. Aliases:
  *  they flip with the theme.
  * ==================================================================== */
@@ -35,12 +35,24 @@
   --wx-border-radius: var(--radius-control);
   --wx-radius-major: var(--radius-box);
   --wx-gantt-border-color: var(--color-line);
-  --wx-gantt-task-color: var(--color-primary);
-  --wx-gantt-task-fill-color: var(--color-primary-hover);
-  --wx-gantt-task-border-color: var(--color-primary-hover);
-  --wx-gantt-task-font-color: var(--color-surface);
-  --wx-gantt-summary-color: var(--color-line-strong);
-  --wx-gantt-summary-fill-color: color-mix(in srgb, var(--color-ink) 45%, transparent);
+  --wx-gantt-task-color: color-mix(in srgb, var(--color-primary) 12%, var(--color-surface));
+  --wx-gantt-task-fill-color: color-mix(
+    in srgb,
+    var(--color-primary) 33%,
+    var(--color-surface)
+  );
+  --wx-gantt-task-border-color: color-mix(
+    in srgb,
+    var(--color-primary) 45%,
+    var(--color-surface)
+  );
+  --wx-gantt-task-font-color: var(--color-ink);
+  --wx-gantt-summary-color: var(--color-ground);
+  --wx-gantt-summary-fill-color: color-mix(
+    in srgb,
+    var(--color-ink) 16%,
+    var(--color-surface)
+  );
   --wx-gantt-summary-border-color: var(--color-line-strong);
   --wx-gantt-summary-font-color: var(--color-ink);
   --wx-gantt-milestone-color: var(--color-info);

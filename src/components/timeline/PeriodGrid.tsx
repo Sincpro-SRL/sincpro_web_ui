@@ -3,7 +3,7 @@
 import type { Tone } from "@sincpro/web-ui/foundations/types";
 import { Preview } from "@sincpro/web-ui/primitives/overlay/Preview";
 import { ChevronDown } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useState } from "react";
 
 /** Period IDs are stable across locales. A label can repeat in another year. */
 export type GridPeriod = { id: string; label: string };
@@ -76,6 +76,41 @@ function Figure({ figure }: { figure: PeriodValue | null | undefined }) {
   );
 }
 
+/** Skip sparse periods and subtotal rows without taking keys from a preview
+ * (React events from a portalled dialog also reach the table). */
+function navigate(event: KeyboardEvent<HTMLElement>) {
+  if (
+    event.altKey ||
+    event.metaKey ||
+    event.ctrlKey ||
+    event.shiftKey ||
+    event.target !== event.currentTarget
+  )
+    return;
+  const horizontal = event.key === "ArrowLeft" || event.key === "ArrowRight";
+  if (!horizontal && event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+  const cell = event.currentTarget.closest("td");
+  const table = cell?.closest("table");
+  const row = cell?.closest("tr");
+  if (!cell || !table || !row) return;
+  event.preventDefault();
+  event.stopPropagation();
+  const step = event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 1;
+  let r = row.rowIndex,
+    c = cell.cellIndex;
+  while (true) {
+    if (horizontal) c += step;
+    else r += step;
+    const nextRow = table.rows[r];
+    if (!nextRow || (horizontal && !nextRow.cells[c])) return;
+    const trigger = nextRow.cells[c]?.querySelector<HTMLElement>("[data-period-trigger]");
+    if (trigger) {
+      trigger.focus();
+      return;
+    }
+  }
+}
+
 /** A time axis with discrete values. Context: each total is an independent
  * answer. A year can include rows on other pages or use a non-additive measure.
  * The caller supplies a bounded window of rows and periods in display order. */
@@ -140,13 +175,15 @@ export function PeriodGrid<T>({
           look +
           " hover:ring-1 hover:ring-primary focus-visible:outline-2 focus-visible:outline-primary"
         }
+        data-period-trigger=""
+        onKeyDown={navigate}
         onClick={() => onPress(cell)}
       >
         <span className="sr-only">{name}</span>
         {content}
       </button>
     ) : (
-      <span className={look} tabIndex={0}>
+      <span className={look} tabIndex={0} data-period-trigger="" onKeyDown={navigate}>
         <span className="sr-only">{name}</span>
         {content}
       </span>

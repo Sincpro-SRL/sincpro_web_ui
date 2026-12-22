@@ -33,6 +33,9 @@ export type RecordQueueProps<T> = {
   /** A server position instead of a page-relative index. */
   positionOf?: (item: T) => ReactNode;
   /** The place in the lane. On by default. */
+  /** Local lane sizes cover just the loaded page. Server pile counts take precedence. */
+  partial?: boolean;
+  renderLaneHeader?: (lane: QueueLane<T>) => ReactNode;
   numbered?: boolean;
 };
 
@@ -119,9 +122,11 @@ export function RecordQueue<T>({
   actions,
   positionOf,
   numbered = true,
+  partial = false,
+  renderLaneHeader,
 }: RecordQueueProps<T>) {
   const copy = useUiCopy();
-  if (set.items.length === 0) {
+  if (set.items.length === 0 && !set.piles?.length) {
     return <Empty sentence={copy.queue.empty} />;
   }
   const lanes = lanesOf(set, categoryOf, categoryLabel, categories, copy.queue.all);
@@ -144,12 +149,23 @@ export function RecordQueue<T>({
           {renderLane === undefined ? (
             <>
               <header className="flex items-baseline justify-between gap-2 rounded-t-ui-queue border-b border-ui-queue-border bg-ui-queue px-3 py-2">
-                <h3 className="min-w-0 truncate text-meta font-semibold text-ink">
-                  {lane.label}
-                </h3>
-                <span className="text-micro tabular-nums text-muted">
-                  {fillCopy(copy.queue.count, { count: lane.count ?? lane.items.length })}
-                </span>
+                {renderLaneHeader ? (
+                  renderLaneHeader(lane)
+                ) : (
+                  <>
+                    <h3 className="min-w-0 truncate text-meta font-semibold text-ink">
+                      {lane.label}
+                    </h3>
+                    <span className="text-micro tabular-nums text-muted">
+                      {fillCopy(
+                        lane.count === undefined && partial
+                          ? copy.queue.onPage
+                          : copy.queue.count,
+                        { count: lane.count ?? lane.items.length },
+                      )}
+                    </span>
+                  </>
+                )}
               </header>
               <ol className="flex flex-col divide-y divide-line">
                 {lane.items.map((item, at) => {

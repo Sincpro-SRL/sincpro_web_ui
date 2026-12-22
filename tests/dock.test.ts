@@ -76,3 +76,10 @@ test("sin principal, la píldora es sólo secundarias", () => {
   assert.equal(plan.primary, undefined);
   assert.deepEqual(ids(plan.shown), ["enviar", "imprimir"]);
 });
+
+test("the last secondary action can stay in More when the pill runs out of room", () => {
+  const plan = dockPlan([a("primary", { primary: true }), a("export")], 0, true);
+  assert.equal(plan.primary?.id, "primary");
+  assert.deepEqual(ids(plan.shown), []);
+  assert.deepEqual(ids(plan.more), ["export"]);
+});

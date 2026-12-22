@@ -84,7 +84,11 @@ export interface DockPlan {
  *      in   [Registrar pago*, Enviar, Imprimir▸, Duplicar, Anular!], visible 2
  *      out  shown [Enviar, Imprimir]  more [Duplicar]  danger [Anular]  primary Registrar pago
  */
-export function dockPlan(actions: readonly DockAction[], visible = 2): DockPlan {
+export function dockPlan(
+  actions: readonly DockAction[],
+  visible = 2,
+  constrained = false,
+): DockPlan {
   const primary = actions.find((one) => one.primary === true);
   const rest = actions.filter((one) => one !== primary);
   const danger = rest.filter((one) => one.danger === true);
@@ -93,7 +97,7 @@ export function dockPlan(actions: readonly DockAction[], visible = 2): DockPlan 
   const more = rest.filter((one) => one.danger !== true && !shown.includes(one));
   /* One action alone in «Más» is drawn instead of the menu — unless it was tucked on purpose
      or something destructive shares the menu with it. */
-  if (more.length === 1 && danger.length === 0 && more[0]!.tucked !== true) {
+  if (!constrained && more.length === 1 && danger.length === 0 && more[0]!.tucked !== true) {
     return { primary, shown: [...shown, more[0]!], more: [], danger };
   }
   return { primary, shown, more, danger };

@@ -4,9 +4,21 @@ import "@sincpro/web-ui/components/gantt/gantt.css";
 
 import { TimelineToolbar } from "@sincpro/web-ui/components/timeline/TimelineToolbar";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useDensity } from "@sincpro/web-ui/foundations/density";
+import { HANDHELD_WIDTH } from "@sincpro/web-ui/foundations/layout";
 import { Skeleton } from "@sincpro/web-ui/primitives/notice/Notice";
+import { Preview } from "@sincpro/web-ui/primitives/overlay/Preview";
 import { Gantt, type IApi, Willow } from "@svar-ui/react-gantt";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  createContext,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 
 /* Nothing to listen to: the answer («is this a browser?») never changes after the first
    render. Only the hydrating pass reads the server's `false`. */
@@ -25,22 +37,19 @@ export type GanttZoom = "day" | "week" | "month";
 /* The two rows of the time scale per zoom, written with `Intl` in the system's language
    (SVAR's own format strings would ignore it), and how wide one cell of the finer row is. */
 function scalesOf(zoom: GanttZoom, locale: string) {
-  const say = (options: Intl.DateTimeFormatOptions) => (date: Date) =>
-    new Intl.DateTimeFormat(locale, options).format(date);
-  const week = (date: Date) => {
-    const first = new Date(date.getFullYear(), 0, 1);
-    return `S${Math.ceil(((+date - +first) / 86_400_000 + first.getDay() + 1) / 7)}`;
-  };
+  const say = (options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat(locale, options).format;
+  const week = say({ day: "numeric", month: "short" });
   return {
     day: {
-      cellWidth: 36,
+      cellWidth: 31,
       scales: [
         { unit: "month", step: 1, format: say({ month: "long", year: "numeric" }) },
         { unit: "day", step: 1, format: say({ day: "numeric" }) },
       ],
     },
     week: {
-      cellWidth: 72,
+      cellWidth: 88,
       scales: [
         { unit: "month", step: 1, format: say({ month: "long", year: "numeric" }) },
         { unit: "week", step: 1, format: week },
@@ -62,6 +71,12 @@ export type RecordGanttProps<T> = {
   titleOf: (item: T) => string;
   startOf: (item: T) => Date;
   endOf: (item: T) => Date;
+  /** Secondary line under the name in comfortable density. */
+  detailOf?: (item: T) => ReactNode;
+  /** On demand, from the task name. May include record actions. */
+  preview?: (item: T) => ReactNode;
+  /** Non-interactive content in the draggable bar. */
+  renderBar?: (item: T) => ReactNode;
   /** 0 to 100. Without it the bar has no progress handle. */
   progressOf?: (item: T) => number;
   /** The record it hangs under — a task under its project. Summaries are drawn for parents. */
@@ -81,6 +96,26 @@ export type RecordGanttProps<T> = {
   /** The left grid's column title for the names. */
   nameHeader?: string;
 };
+
+// The grid retains the cell component across updates. Resolve the id against
+// the current records without remounting an open preview on every refresh.
+const Content = createContext<{
+  name: (id: string) => ReactNode;
+  bar: (id: string) => ReactNode;
+} | null>(null);
+function Name({ row }: { row: Record<string, unknown> }) {
+  return useContext(Content)?.name(String(row.id));
+}
+function Bar({ data }: { data: { id?: unknown } }) {
+  return (
+    <div className="pointer-events-none relative flex h-full min-w-0 items-center justify-center px-1 text-micro font-semibold tabular-nums">
+      <span className="truncate">{useContext(Content)?.bar(String(data.id))}</span>
+    </div>
+  );
+}
+function TaskPreview<T>({ render, item }: { render: (item: T) => ReactNode; item: T }) {
+  return render(item);
+}
 
 /**
  * Records on a timeline — Odoo's Gantt view: projects, tasks, manufacturing orders.
@@ -106,6 +141,9 @@ export function RecordGantt<T>({
   startOf,
   endOf,
   progressOf,
+  detailOf,
+  preview,
+  renderBar,
   parentOf,
   milestoneOf,
   links = [],
@@ -117,14 +155,40 @@ export function RecordGantt<T>({
   nameHeader,
 }: RecordGanttProps<T>) {
   const copy = useUiCopy();
+  const compact = useDensity() === "compact";
+  const dates = useMemo(
+    () =>
+      new Intl.DateTimeFormat(copy.locale, {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      }),
+    [copy.locale],
+  );
+  const short = useMemo(
+    () => new Intl.DateTimeFormat(copy.locale, { day: "numeric", month: "short" }),
+    [copy.locale],
+  );
   /* The toolbar's: the scale starts at `zoom`, the closeness in the middle. */
   const [scale, setScale] = useState<GanttZoom>(zoom);
   const [closeness, setCloseness] = useState(3);
-  const time = scalesOf(scale, copy.locale);
+  const time = useMemo(() => scalesOf(scale, copy.locale), [scale, copy.locale]);
   const cellWidth = Math.round(
     time.cellWidth * ([0.5, 0.75, 1, 1.5, 2.25][closeness - 1] ?? 1),
   );
   const root = useRef<HTMLDivElement>(null);
+  // Leave the beginning of the chart visible beside the names in a narrow panel.
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const element = root.current;
+    if (!element || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() =>
+      setNarrow(element.clientWidth < HANDHELD_WIDTH),
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  const gridWidth = narrow ? 180 : compact ? 240 : 316;
   const [fullscreen, setFullscreen] = useState(false);
   useEffect(() => {
     const follow = () => setFullscreen(document.fullscreenElement === root.current);
@@ -150,6 +214,74 @@ export function RecordGantt<T>({
       open: true,
     };
   });
+  let from = Infinity,
+    to = -Infinity;
+  for (const task of tasks) {
+    if (Number.isFinite(+task.start) && Number.isFinite(+task.end)) {
+      from = Math.min(from, +task.start);
+      to = Math.max(to, +task.end);
+    }
+  }
+  const content = {
+    name: (id: string) => {
+      const item = byId.get(id);
+      if (item === undefined) return null;
+      const title = titleOf(item);
+      const start = startOf(item),
+        end = endOf(item);
+      const range =
+        Number.isFinite(+start) && Number.isFinite(+end) && start <= end
+          ? short.formatRange(start, end)
+          : undefined;
+      const detail = detailOf ? detailOf(item) : range;
+      const lines = (
+        <>
+          <span className="block truncate text-meta font-medium text-ink">{title}</span>
+          {!compact && detail != null && (
+            <span className="block truncate text-micro text-muted">{detail}</span>
+          )}
+        </>
+      );
+      const look = "block w-full min-w-0 text-left leading-tight";
+      const trigger = onOpen ? (
+        <button
+          type="button"
+          aria-label={title}
+          title={preview ? undefined : title}
+          className={look + " hover:underline"}
+          onClick={(e) => {
+            e.stopPropagation();
+            onOpen(item);
+          }}
+        >
+          {lines}
+        </button>
+      ) : (
+        <span
+          tabIndex={preview ? 0 : undefined}
+          className={look}
+          title={preview ? undefined : title}
+        >
+          {lines}
+        </span>
+      );
+      return preview ? (
+        <Preview label={title} trigger={trigger}>
+          <TaskPreview item={item} render={preview} />
+        </Preview>
+      ) : (
+        trigger
+      );
+    },
+    bar: (id: string) => {
+      const item = byId.get(id);
+      if (item === undefined || milestoneOf?.(item)) return null;
+      if (renderBar) return renderBar(item);
+      return progressOf ? progressOf(item) + "%" : titleOf(item);
+    },
+  };
+  const latest = useRef({ byId, onMove, onProgress, onOpen });
+  latest.current = { byId, onMove, onProgress, onOpen };
   const editable = onMove !== undefined || onProgress !== undefined;
   const inBrowser = useSyncExternalStore(
     subscribe,
@@ -164,16 +296,17 @@ export function RecordGantt<T>({
       "update-task",
       (ev: { id: unknown; task: Record<string, unknown>; inProgress?: boolean }) => {
         if (ev.inProgress === true) return;
-        const item = byId.get(String(ev.id));
+        const item = latest.current.byId.get(String(ev.id));
         if (item === undefined) return;
         const { start, end, progress } = ev.task;
-        if (start instanceof Date && end instanceof Date) onMove?.(item, start, end);
-        if (typeof progress === "number") onProgress?.(item, progress);
+        if (start instanceof Date && end instanceof Date)
+          latest.current.onMove?.(item, start, end);
+        if (typeof progress === "number") latest.current.onProgress?.(item, progress);
       },
     );
     api.on("select-task", (ev: { id: unknown }) => {
-      const item = byId.get(String(ev.id));
-      if (item !== undefined) onOpen?.(item);
+      const item = latest.current.byId.get(String(ev.id));
+      if (item !== undefined) latest.current.onOpen?.(item);
     });
   };
 
@@ -184,6 +317,7 @@ export function RecordGantt<T>({
       style={{ height }}
     >
       <TimelineToolbar
+        title={from <= to ? dates.formatRange(from, to) : undefined}
         scale={scale}
         onScaleChange={(next) => {
           if (next !== "year") setScale(next);
@@ -197,19 +331,34 @@ export function RecordGantt<T>({
           else if (document.fullscreenElement !== null) void document.exitFullscreen();
         }}
       />
-      <div className="min-h-0 flex-1">
+      <div className="min-h-0 flex-1 overflow-x-auto">
         {inBrowser ? (
-          <Willow fonts={false}>
-            <Gantt
-              tasks={tasks}
-              links={links.map((link) => ({ ...link, type: link.type ?? "e2s" }))}
-              scales={time.scales}
-              cellWidth={cellWidth}
-              readonly={!editable}
-              columns={[{ id: "text", header: nameHeader ?? "", width: 260 }]}
-              init={init}
-            />
-          </Willow>
+          <div className="h-full min-w-3xl">
+            <Content.Provider value={content}>
+              <Willow fonts={false}>
+                <Gantt
+                  tasks={tasks}
+                  gridWidth={gridWidth}
+                  cellHeight={compact ? 36 : 52}
+                  scaleHeight={32}
+                  taskTemplate={Bar}
+                  links={links.map((link) => ({ ...link, type: link.type ?? "e2s" }))}
+                  scales={time.scales}
+                  cellWidth={cellWidth}
+                  readonly={!editable}
+                  columns={[
+                    {
+                      id: "text",
+                      header: nameHeader ?? "",
+                      width: gridWidth,
+                      cell: Name,
+                    },
+                  ]}
+                  init={init}
+                />
+              </Willow>
+            </Content.Provider>
+          </div>
         ) : (
           <Skeleton label={copy.failed.loading} />
         )}

@@ -326,3 +326,21 @@ This also works for a year computed from unrounded values and for a partial page
 the existing non-modal Preview. `onPress` receives the record, period and figure,
 and `onOpen` opens the record from the row header. Keep interactive controls in
 the preview when the cell is a button. See the Period grid story in List.
+
+### Planning and dense ERP lists
+
+`RecordGantt` reads the surrounding density. The date span above the chart
+describes tasks in hand. The name shows dates in comfortable density unless
+`detailOf(record)` supplies another line. `renderBar(record)` is for non-interactive
+content. Keep actions in `preview(record)`, mounted from the task name, so dragging
+a bar still belongs to the chart. Weekly ticks give their start date. The example
+in the Gantt story also uses a milestone and dependencies.
+
+- Arrow keys move between occupied, actionable period cells on an axis, across
+  group headers and subtotals. A preview keeps its own keyboard controls.
+- A comparison matrix can supply `summary(row, items)`, `difference(row, item, reference)`
+  and `numeric` just like the record fields. Rows keep their own equality and ranking.
+- Set `partial` on a queue to distinguish loaded counts from server totals.
+  `renderLaneHeader(lane)` keeps the built-in rows and their interactions.
+- The floating dock adapts the number of secondary actions to the available
+  width. Even one action can move to More when space runs out.

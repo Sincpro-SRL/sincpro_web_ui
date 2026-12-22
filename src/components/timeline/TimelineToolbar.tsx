@@ -71,7 +71,7 @@ export function TimelineToolbar({
   const copy = useUiCopy();
   const words = copy.timeline;
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-line px-3 py-2">
+    <div className="@container flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-line px-3 py-2">
       {onStep === undefined && onDateChange === undefined ? null : (
         <div className="flex shrink-0 items-center gap-1">
           {onStep === undefined ? null : (
@@ -99,11 +99,11 @@ export function TimelineToolbar({
         </div>
       )}
       {title === undefined ? null : (
-        <p className="min-w-0 flex-1 truncate text-body font-semibold text-ink first-letter:uppercase">
+        <p className="min-w-36 flex-1 truncate text-body font-semibold text-ink first-letter:uppercase">
           {title}
         </p>
       )}
-      <div className="ml-auto flex shrink-0 flex-wrap items-center gap-3">
+      <div className="ml-auto flex min-w-0 flex-wrap items-center gap-2">
         {zoom === undefined || onZoomChange === undefined ? null : (
           <div className="flex items-center gap-1">
             <IconButton
@@ -112,7 +112,7 @@ export function TimelineToolbar({
               disabled={zoom <= 1}
               onClick={() => onZoomChange(Math.max(1, zoom - 1))}
             />
-            <div className="w-24">
+            <div className="hidden w-24 @md:block">
               <Slider
                 aria-label={words.zoom}
                 value={zoom}
