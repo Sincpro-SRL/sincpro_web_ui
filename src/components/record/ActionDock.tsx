@@ -25,7 +25,16 @@ import { SurfaceProvider, useSurface } from "@sincpro/web-ui/foundations/surface
 import { Button, type ButtonRole } from "@sincpro/web-ui/primitives/button/Button";
 import { Menu } from "@sincpro/web-ui/primitives/menu/Menu";
 import { Check, MoreHorizontal } from "lucide-react";
-import { createContext, type CSSProperties, type ReactNode, type Ref, use } from "react";
+import {
+  createContext,
+  type CSSProperties,
+  type ReactNode,
+  type Ref,
+  use,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 
 /* ==================================================================== *
  *  THE ACTION DOCK — the record's actions, floating: the modern style's.
@@ -219,16 +228,45 @@ function Pill({
   const copy = useUiCopy();
   const platform = useKeyboardPlatform();
   const label_ = (keys: string) => keysLabel(keys, platform);
-  const plan = dockPlan(actions, visible);
+  // Fit the actual translated controls, including the selection lead. A panel
+  // can be narrower than the window. Retry the full layout when it grows.
+  const ref = useRef<HTMLDivElement>(null);
+  const maximum = Math.max(0, Math.min(visible, actions.length));
+  const [limit, setLimit] = useState(maximum);
+  const editing = dirty !== undefined;
+  const signature = JSON.stringify(
+    actions.map((a) => [a.id, a.label, a.primary, a.tucked, a.danger]),
+  );
+  useLayoutEffect(() => {
+    const parent = ref.current?.parentElement;
+    setLimit(maximum);
+    if (!parent || typeof ResizeObserver === "undefined") return;
+    let last = parent.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (parent.clientWidth !== last) {
+        last = parent.clientWidth;
+        setLimit(maximum);
+      }
+    });
+    observer.observe(parent);
+    return () => observer.disconnect();
+  }, [signature, maximum, editing]);
+  const plan = dockPlan(actions, limit, limit < maximum);
+  useLayoutEffect(() => {
+    const pill = ref.current;
+    if (pill && !editing && limit > 0 && pill.scrollWidth > pill.clientWidth + 1)
+      setLimit(Math.max(0, limit - 1));
+  }, [editing, limit, signature, lead, moment]);
   const more = moreGroups(plan, label_);
   return (
     <SurfaceProvider value={look}>
       <div
         role="toolbar"
         aria-label={label ?? copy.dock.label}
+        ref={ref}
         data-ui="dock.pill"
         style={PILL}
-        className={`pointer-events-auto flex max-w-full min-w-0 items-center gap-1 rounded-pill p-1.5 shadow-float *:shrink-0 ${
+        className={`pointer-events-auto flex max-w-full min-w-0 items-center justify-center gap-1 p-1.5 shadow-float *:shrink-0 ${limit === 0 && !editing ? "flex-wrap rounded-box" : "rounded-pill"} ${
           look === "chrome"
             ? "border border-chrome-edge bg-chrome"
             : "border border-line bg-surface"

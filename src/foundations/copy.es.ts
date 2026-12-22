@@ -1070,6 +1070,7 @@ export const SPANISH_COPY: UiCopyOverride = {
     empty: "No hay registros en la cola.",
     all: "En espera",
     count: "{count}",
+    onPage: "{count} en esta página",
   },
   map: {
     label: "Mapa",

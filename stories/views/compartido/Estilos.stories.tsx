@@ -8,7 +8,7 @@ import {
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Archive, Download, Mail, Plus, Printer, Upload } from "lucide-react";
 import { useState } from "react";
-import { expect, waitFor, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { ORDER_COUNTERS } from "../../support/erp-lists";
 import type { Item } from "../lista/shared";
@@ -263,4 +263,27 @@ export const ListaTradicional: Story = {
 export const ListaTradicionalElegidas: Story = {
   name: "Lista · tradicional, con filas elegidas",
   render: () => <Pedidos chosen={[ITEMS[1]!.id, ITEMS[2]!.id]} />,
+};
+
+export const AccionesEnPanel: Story = {
+  render: () => (
+    <div className="w-96 max-w-full">
+      <ViewStyleProvider value="modern">
+        <Pedidos />
+      </ViewStyleProvider>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const pill = await canvas.findByRole("toolbar", { name: "Acciones de los pedidos" });
+    const primary = within(pill).getByRole("button", { name: /Nueva cotización/ });
+    await waitFor(() =>
+      expect(primary.getBoundingClientRect().right).toBeLessThanOrEqual(
+        pill.getBoundingClientRect().right,
+      ),
+    );
+    await userEvent.click(within(pill).getByRole("button", { name: "Más acciones" }));
+    await expect(await within(document.body).findByText("Importar")).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+  },
 };

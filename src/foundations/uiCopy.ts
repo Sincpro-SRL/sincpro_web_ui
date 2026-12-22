@@ -1525,6 +1525,7 @@ export type UiCopy = {
     empty: string;
     all: string;
     count: string;
+    onPage: string;
   };
   map: {
     label: string;
@@ -2596,6 +2597,7 @@ export const ENGLISH_COPY: UiCopy = {
     empty: "There are no records in the queue.",
     all: "Waiting",
     count: "{count}",
+    onPage: "{count} on this page",
   },
   map: {
     label: "Map",

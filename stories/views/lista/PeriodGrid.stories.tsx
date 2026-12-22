@@ -111,5 +111,11 @@ export const RecurringAndOneTime: StoryObj = {
     await userEvent.keyboard("{Escape}");
     await userEvent.click(target);
     await expect(canvas.getByRole("status")).toHaveTextContent("Domain renewal · Mar");
+    await userEvent.keyboard("{ArrowDown}");
+    await expect(canvas.getByRole("button", { name: /Internet.*Mar/ })).toHaveFocus();
+    await userEvent.keyboard("{ArrowRight}");
+    await expect(canvas.getByRole("button", { name: /Internet.*Apr/ })).toHaveFocus();
+    await userEvent.keyboard("{Escape}");
+    await userEvent.unhover(target);
   },
 };

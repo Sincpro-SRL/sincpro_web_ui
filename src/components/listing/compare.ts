@@ -97,6 +97,10 @@ export function chosenOf<T>(
 
 export type CompareMatrix<T, R> = {
   rowsOf: (items: readonly T[]) => readonly R[];
+  /** The same complete selection and reference as the record fields. */
+  summary?: (row: R, items: readonly T[]) => ReactNode;
+  difference?: (row: R, item: T, reference: T) => ReactNode;
+  numeric?: boolean;
   rowKey: (row: R) => string;
   rowLabel: (row: R) => string;
   cell: (row: R, item: T) => string;

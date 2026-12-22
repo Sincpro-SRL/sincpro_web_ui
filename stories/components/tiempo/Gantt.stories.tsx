@@ -1,10 +1,11 @@
-import { type GanttLink, RecordGantt } from "@sincpro/web-ui";
+import { Button, type GanttLink, RecordGantt } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 
 const meta: Meta = {
   title: "3 · Componentes/Tiempo/Gantt · registros en una línea de tiempo",
+  tags: ["screen"],
   parameters: {
     layout: "padded",
     /* SVAR draws its task grid as `role="grid"` rows with `aria-expanded` and an
@@ -112,26 +113,45 @@ export const Implementacion: Story = {
           milestoneOf={(t) => t.hito === true}
           links={DEPENDENCIAS}
           nameHeader="Tarea"
+          preview={(t) => (
+            <div className="flex flex-col gap-2">
+              <strong>{t.nombre}</strong>
+              <span className="text-meta text-muted">{t.avance} % completado</span>
+              <Button onClick={() => setDicho(t.nombre)}>Abrir tarea</Button>
+            </div>
+          )}
           onMove={(t, inicio, fin) => {
             setTareas((all) =>
               all.map((one) => (one.id === t.id ? { ...one, inicio, fin } : one)),
             );
             setDicho(`movida: ${t.nombre}`);
           }}
-          onProgress={(t, avance) => setDicho(`${t.nombre}: ${avance} %`)}
+          onProgress={(t, avance) => {
+            setTareas((all) =>
+              all.map((one) => (one.id === t.id ? { ...one, avance } : one)),
+            );
+            setDicho(`${t.nombre}: ${avance} %`);
+          }}
           onOpen={(t) => setDicho(`abrir: ${t.nombre}`)}
         />
-        <p className="text-meta text-muted">
+        <output className="sr-only">
           último gesto: <span className="text-ink">{dicho}</span>
-        </p>
+        </output>
       </div>
     );
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(
-      await canvas.findAllByText("Configuración de ventas y POS"),
-    ).not.toHaveLength(0);
+    const name = "Configuración de ventas y POS";
+    const task = await canvas.findByRole("button", { name });
+    await userEvent.hover(task);
+    const dialog = await within(document.body).findByRole("dialog", { name });
+    await waitFor(() => expect(dialog).toBeVisible());
+    await expect(within(dialog).getByText("40 % completado")).toBeVisible();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Abrir tarea" }));
+    await expect(canvas.getByText(name, { selector: "output span" })).toHaveTextContent(name);
+    await userEvent.keyboard("{Escape}");
+    await userEvent.unhover(task);
   },
 };
 

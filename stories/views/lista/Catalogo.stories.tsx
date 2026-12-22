@@ -215,6 +215,16 @@ function CatalogList({ start, choose = false }: { start: ListPresent; choose?: b
                   ),
                 rowKey: (row) => row.id,
                 rowLabel: (row) => row.id,
+                summary: (row, orders) =>
+                  orders.filter((o) => o.deliveries.some((d) => d.id === row.id)).length +
+                  " matches",
+                difference: (row, order, reference) => {
+                  const units = (o: SalesOrder) =>
+                    o.deliveries.find((d) => d.id === row.id)?.units;
+                  const a = units(order),
+                    b = units(reference);
+                  return a === undefined || b === undefined ? null : <small>{a - b} u</small>;
+                },
                 cell: (row, order) => {
                   const line = order.deliveries.find((d) => d.id === row.id);
                   return line === undefined ? "—" : String(line.units);
@@ -333,6 +343,7 @@ export const Compare: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole("checkbox", { name: "Only differences" })).toBeVisible();
     await expect(canvas.getByText("3 offers")).toBeVisible();
+    await expect(canvas.getAllByText(/matches$/)[0]).toBeVisible();
     await userEvent.click(canvas.getAllByRole("button", { name: "Pin" })[0]!);
     await expect(canvas.getByRole("button", { name: "Unpin reference" })).toBeVisible();
     await userEvent.click(canvas.getByRole("checkbox", { name: "Only differences" }));
