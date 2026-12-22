@@ -27,7 +27,10 @@ export function PileFootLine({
   const words =
     of === "piles"
       ? {
-          more: copy.table.pilesMore,
+          more:
+            foot.kind === "more" && foot.left === 1
+              ? (copy.table.pilesMoreOne ?? copy.table.pilesMore)
+              : copy.table.pilesMore,
           moreOf: copy.table.pilesMoreOf,
           shown: copy.table.pilesShown,
         }

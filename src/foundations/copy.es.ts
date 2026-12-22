@@ -280,6 +280,7 @@ export const SPANISH_COPY: UiCopyOverride = {
     pileMore: "Ver {count} más",
     pileMoreOf: "Ver {count} más de {left}",
     pileShown: "Se muestran {shown} de {count}",
+    pilesMoreOne: "Ver un grupo más",
     pilesMore: "Ver {count} grupos más",
     pilesMoreOf: "Ver {count} grupos más de {left}",
     pilesShown: "Se muestran {shown} de {count} grupos",

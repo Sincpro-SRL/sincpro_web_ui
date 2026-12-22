@@ -362,6 +362,7 @@ export type UiCopy = {
     /** Under a short pile with no next page: what it shows of what it counts. */
     pileShown: string;
     /** After the last pile of a level that holds fewer piles than it counts. */
+    pilesMoreOne?: string;
     pilesMore: string;
     /** The same, saying what one press brings: «Show 50 more groups of 760». */
     pilesMoreOf: string;
@@ -1763,6 +1764,7 @@ export const ENGLISH_COPY: UiCopy = {
     pileMore: "Show {count} more",
     pileMoreOf: "Show {count} more of {left}",
     pileShown: "Showing {shown} of {count}",
+    pilesMoreOne: "Show one more group",
     pilesMore: "Show {count} more groups",
     pilesMoreOf: "Show {count} more groups of {left}",
     pilesShown: "Showing {shown} of {count} groups",

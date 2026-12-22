@@ -573,6 +573,7 @@ export const GroupedQueue: Story = {
     const north = c.getByRole("button", { name: /North/ });
     await expect(north).toHaveAttribute("aria-expanded", "false");
     await userEvent.click(north);
+    await expect(north).toHaveFocus();
     await expect(c.getByText(ITEMS[0]!.number)).toBeVisible();
     await userEvent.click(c.getByRole("button", { name: "Next page" }));
     await expect(c.queryByText(ITEMS[0]!.number)).toBeNull();
@@ -580,7 +581,7 @@ export const GroupedQueue: Story = {
     await userEvent.click(c.getByRole("button", { name: "Previous page" }));
     await userEvent.click(c.getByRole("button", { name: "Show 1 more" }));
     await expect(c.getByText(ITEMS[1]!.number)).toBeVisible();
-    await userEvent.click(c.getByRole("button", { name: "Show 1 more groups" }));
+    await userEvent.click(c.getByRole("button", { name: "Show one more group" }));
     await expect(c.getByText("South")).toBeVisible();
     await userEvent.click(north);
     await expect(c.queryByText(ITEMS[0]!.number)).toBeNull();

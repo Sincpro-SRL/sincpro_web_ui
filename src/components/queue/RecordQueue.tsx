@@ -224,7 +224,9 @@ export function RecordQueue<T>({
     const open = !pile || set.isOpen(pile);
     const toggle = pile && set.toggle ? () => set.toggle?.(pile) : undefined;
     const page = pile && open ? pilePage(pile, set.page) : null;
-    const pager = page && <PilePager page={page} />;
+    // Keep the disclosure in the same DOM node as the pager appears and
+    // disappears. Otherwise expanding a group drops keyboard focus.
+    const pager = set.page ? <>{page && <PilePager page={page} />}</> : null;
     // A page-only source already reports the window in the header.
     const foot = pile && open && (!page || set.more) ? pileFoot(pile, !!set.more) : null;
     const branch = pile && pile.piles.length > 0;
