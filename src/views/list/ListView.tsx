@@ -815,6 +815,7 @@ export function ListView<T extends object>({
     ...(group?.onToggle === undefined
       ? {}
       : { toggle: (pile: Pile<T>) => group.onToggle?.(pathKey(pile.path)) }),
+    page: group?.onPage,
     ...(group?.onMore === undefined ? {} : { more: group.onMore }),
     ...(group === undefined ||
     (group.pilesCount === undefined && group.onMorePiles === undefined)

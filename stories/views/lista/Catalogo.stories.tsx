@@ -508,3 +508,127 @@ export const ReviewAlone: Story = {
     </UiCopyProvider>
   ),
 };
+
+export const GroupedQueue: Story = {
+  render: function Render() {
+    const [open, setOpen] = useState(false);
+    const [size, setSize] = useState(1);
+    const [groups, setGroups] = useState(1);
+    const [from, setFrom] = useState(0);
+    const items = open ? ITEMS.slice(from, from + size) : [];
+    const pile = {
+      path: ["north"],
+      key: "north",
+      depth: 0,
+      field: "region",
+      from,
+      label: "North",
+      count: 2,
+      items,
+      piles: [],
+    };
+    return (
+      <UiCopyProvider copy={ENGLISH_COPY}>
+        <RecordQueue
+          set={{
+            ...plainListSet(items, (o) => o.id),
+            piles:
+              groups === 1
+                ? [pile]
+                : [
+                    pile,
+                    {
+                      ...pile,
+                      path: ["south"],
+                      key: "south",
+                      label: "South",
+                      items: [],
+                      count: 0,
+                    },
+                  ],
+            isOpen: (p) => (p.key === "north" ? open : true),
+            toggle: (p) => {
+              if (p.key === "north") setOpen(!open);
+            },
+            page: (p, step) => {
+              if (p.key === "north") setFrom(from + step);
+            },
+            more: (p) => {
+              if (p.key === "north") setSize(2);
+            },
+            pilesPaging: {
+              pilesCount: 2,
+              onMorePiles: (parent) => {
+                if (parent === null) setGroups(2);
+              },
+            },
+          }}
+          titleOf={(o) => o.number}
+        />
+      </UiCopyProvider>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    const north = c.getByRole("button", { name: /North/ });
+    await expect(north).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(north);
+    await expect(north).toHaveFocus();
+    await expect(c.getByText(ITEMS[0]!.number)).toBeVisible();
+    await userEvent.click(c.getByRole("button", { name: "Next page" }));
+    await expect(c.queryByText(ITEMS[0]!.number)).toBeNull();
+    await expect(c.getByText(ITEMS[1]!.number)).toBeVisible();
+    await userEvent.click(c.getByRole("button", { name: "Previous page" }));
+    await userEvent.click(c.getByRole("button", { name: "Show 1 more" }));
+    await expect(c.getByText(ITEMS[1]!.number)).toBeVisible();
+    await userEvent.click(c.getByRole("button", { name: "Show one more group" }));
+    await expect(c.getByText("South")).toBeVisible();
+    await userEvent.click(north);
+    await expect(c.queryByText(ITEMS[0]!.number)).toBeNull();
+  },
+};
+
+export const ReviewActions: Story = {
+  render: function Render() {
+    const [sent, setSent] = useState(0);
+    const [reversed, setReversed] = useState(false);
+    const rows = ITEMS.slice(0, 3);
+    return (
+      <UiCopyProvider copy={ENGLISH_COPY}>
+        <RecordReview
+          set={plainListSet(reversed ? rows.reverse() : rows, (o) => o.id)}
+          titleOf={(o) => o.number}
+          fields={() => [{ label: "Sent", value: String(sent) }]}
+          actions={() => [
+            {
+              id: "send",
+              label: "Send",
+              shortcut: "S",
+              busy: sent > 0,
+              onSelect: () => setSent((n) => n + 1),
+            },
+            {
+              id: "cancel",
+              label: "Cancel",
+              shortcut: "C",
+              disabled: true,
+              onSelect: () => setSent(9),
+            },
+            { id: "sort", label: "Reverse", onSelect: () => setReversed(true) },
+          ]}
+        />
+      </UiCopyProvider>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    await expect(c.getByRole("button", { name: /Cancel/ })).toBeDisabled();
+    await userEvent.keyboard("css");
+    const send = c.getByRole("button", { name: /Send/ });
+    await expect(send).toHaveAttribute("aria-busy", "true");
+    await userEvent.click(send);
+    await expect(c.getByText("1", { selector: "dd" })).toBeVisible();
+    await userEvent.click(c.getByRole("button", { name: "Reverse" }));
+    await expect(c.getByRole("heading", { name: ITEMS[0]!.number })).toBeVisible();
+  },
+};

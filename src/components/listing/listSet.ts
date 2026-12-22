@@ -43,6 +43,8 @@ export type ListSet<T> = {
   /** Asks for the next page of a pile that holds fewer records than it counts
    *  (`pile.items.length < pile.count`) — present when whoever keeps the data can. */
   more?: (pile: Pile<T>) => void;
+  /** Turn a pile's page in place, keeping the same window as the table. */
+  page?: (pile: Pile<T>, step: 1 | -1) => void;
   /** How the levels of piles page, when the first one was counted over the whole set: hand
    *  it to `pilesFoot(parent, piles, pilesPaging)` after the last pile of each level and
    *  draw `PileFootLine of="piles"` — the «Ver 50 grupos más» the built-in faces draw. */

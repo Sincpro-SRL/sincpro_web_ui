@@ -23,6 +23,9 @@ export type ReviewAction<T> = {
   label: string;
   shortcut?: string;
   primary?: boolean;
+  /** The application owns the command state. Both flags also block its shortcut. */
+  busy?: boolean;
+  disabled?: boolean;
   onSelect: (item: T) => void;
 };
 
@@ -72,17 +75,31 @@ export function RecordReview<T>({
 }: RecordReviewProps<T>) {
   const copy = useUiCopy();
   const stack = useMemo(() => reviewStackOf(set.items, done), [set.items, done]);
-  const [indexState, setIndexState] = useState(defaultIndex);
-  const at = indexProp ?? indexState;
+  // Keep the same record across a refresh. If it leaves, take its successor
+  // at the same position. A controlled index always names a position.
+  const placeAt = (index: number) => {
+    const item = stack[index];
+    return { index, key: item === undefined ? undefined : set.keyOf(item) };
+  };
+  const [place, setPlace] = useState(() => placeAt(defaultIndex));
+  const found =
+    indexProp === undefined && place.key !== undefined
+      ? stack.findIndex((item) => set.keyOf(item) === place.key)
+      : -1;
+  const at = indexProp ?? (found < 0 ? place.index : found);
   const setAt = (next: number) => {
-    if (indexProp === undefined) setIndexState(next);
+    if (indexProp === undefined) setPlace(placeAt(next));
     onIndexChange?.(next);
   };
   const [skipped, setSkipped] = useState<ReadonlySet<string>>(() => new Set());
   const [lastSkip, setLastSkip] = useState<string | null>(null);
 
-  const safeAt = stack.length === 0 ? 0 : Math.min(at, stack.length - 1);
+  const safeAt = stack.length === 0 ? 0 : Math.max(0, Math.min(at, stack.length - 1));
   const current = stack[safeAt];
+  if (indexProp === undefined && current !== undefined) {
+    const key = set.keyOf(current);
+    if (key !== place.key || safeAt !== place.index) setPlace({ index: safeAt, key });
+  }
   const itemActions = current === undefined ? [] : (actions?.(current) ?? []);
 
   const skip = () => {
@@ -122,6 +139,7 @@ export function RecordReview<T>({
       )
       .map((action) => ({
         keys: action.shortcut,
+        enabled: !action.disabled && !action.busy,
         run: () => {
           if (current !== undefined) action.onSelect(current);
         },
@@ -230,6 +248,8 @@ export function RecordReview<T>({
             {itemActions.map((action) => (
               <Button
                 key={action.id}
+                busy={action.busy}
+                disabled={action.disabled}
                 role={action.primary === true ? "primary" : "secondary"}
                 onClick={() => action.onSelect(current!)}
               >

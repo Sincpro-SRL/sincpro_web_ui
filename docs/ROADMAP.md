@@ -344,3 +344,17 @@ in the Gantt story also uses a milestone and dependencies.
   `renderLaneHeader(lane)` keeps the built-in rows and their interactions.
 - The floating dock adapts the number of secondary actions to the available
   width. Even one action can move to More when space runs out.
+
+### Working through a grouped queue
+
+`List.Queue` and `RecordQueue` share the table's open groups, totals, row windows
+and group pages. Parent groups keep identically named lanes apart. The header
+turns a page in place (`ListSet.page`), while the footer adds records (`more`)
+or groups (`pilesPaging`). Use `renderLaneHeader` to change the title and
+keep navigation, or `renderLane` to replace the entire leaf lane.
+
+`List.Review` and `RecordReview` follow the current key across a refresh. If
+the key leaves the stack, the next record at that position takes its place,
+or the last remaining record. Pass `index` to control the position instead.
+Each action can set `busy` while a command runs or `disabled` when unavailable.
+Both apply to the button and its shortcut. The application owns command state.
