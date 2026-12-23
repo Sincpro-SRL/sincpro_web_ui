@@ -279,3 +279,49 @@ export const ConfiguracionDeLaEmpresa: Story = {
     await expect(within(setup).getAllByRole("button", { name: /Conectar/ })).toHaveLength(1);
   },
 };
+
+/**
+ * A section that holds sections: a person's two records on one page. The outer one is a heading
+ * over them — its status, its action —, never one more card around their cards.
+ */
+export const UnaSeccionDeSecciones: Story = {
+  render: () => (
+    <FormStyleProvider value="settings">
+      <Page>
+        <FormSection
+          title="Contacto"
+          status={{ label: "Activo", tone: "good" }}
+          actions={
+            <Button size="sm" role="ghost">
+              Editar
+            </Button>
+          }
+        >
+          <FormSection title="Datos personales">
+            <Field label="Nombre">
+              <TextInput value="María Fernanda" />
+            </Field>
+            <Field label="Documento">
+              <TextInput value="4821930" />
+            </Field>
+          </FormSection>
+          <FormSection title="Cómo ubicarla">
+            <Field label="Teléfono">
+              <TextInput value="71234560" />
+            </Field>
+          </FormSection>
+        </FormSection>
+      </Page>
+    </FormStyleProvider>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const cardOf = (name: string) =>
+      canvas
+        .getByRole("heading", { name })
+        .closest("section")!
+        .querySelector("[data-ui='form.card']")!;
+    await expect(getComputedStyle(cardOf("Contacto")).borderTopWidth).toBe("0px");
+    await expect(getComputedStyle(cardOf("Datos personales")).borderTopWidth).toBe("1px");
+  },
+};

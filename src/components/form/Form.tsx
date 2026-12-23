@@ -18,6 +18,12 @@ import type { ReactNode } from "react";
  *  folders: `primitives/field` is WITH WHAT you write, this is HOW it is put together.
  * ==================================================================== */
 
+/* A section of sections is a heading over them, not one more card: each one inside is a card
+   already, and a box around boxes says nothing (web-framework's record of two aggregates — a
+   member and their account — read as a card holding four). */
+const OF_SECTIONS =
+  "has-[>[data-ui='form.section']]:gap-6 has-[>[data-ui='form.section']]:divide-y-0 has-[>[data-ui='form.section']]:border-0 has-[>[data-ui='form.section']]:bg-transparent has-[>[data-ui='form.section']]:px-0 has-[>[data-ui='form.section']]:*:py-0";
+
 /** A group of fields with its name and its status.
  *
  *  The `status` is the only thing worth copying from the old console: every
@@ -99,7 +105,7 @@ export function FormSection({
         ) : null}
         <div
           data-ui="form.card"
-          className="@container flex min-w-0 flex-col divide-y divide-line rounded-ui-card border border-ui-card-border bg-ui-card px-5 *:py-3.5"
+          className={`@container flex min-w-0 flex-col divide-y divide-line rounded-ui-card border border-ui-card-border bg-ui-card px-5 *:py-3.5 ${OF_SECTIONS}`}
         >
           {children}
         </div>
