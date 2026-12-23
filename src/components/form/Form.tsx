@@ -163,7 +163,9 @@ export function FormSection({
         <header className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
           {title === undefined && hint === undefined ? null : (
             <h3 className="flex min-w-0 items-center gap-1 text-meta font-medium text-ink">
-              {title === undefined ? null : <span className="min-w-0 truncate">{title}</span>}
+              {title === undefined ? null : (
+                <span className={inCard ? "min-w-0" : "min-w-0 truncate"}>{title}</span>
+              )}
               {hint === undefined ? null : <Hint>{hint}</Hint>}
             </h3>
           )}

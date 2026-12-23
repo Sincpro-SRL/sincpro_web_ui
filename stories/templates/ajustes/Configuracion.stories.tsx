@@ -11,6 +11,7 @@ import {
   Record,
   Select,
   SetupCard,
+  Sheet,
   Sidebar,
   SystrayButton,
   type TabItem,
@@ -330,7 +331,7 @@ export const UnaSeccionDeSecciones: Story = {
 export const UnaSeccionDeSeccionesConIndice: Story = {
   render: () => (
     <FormStyleProvider value="sections">
-      <Page>
+      <Sheet>
         <FormSection title="Contacto">
           <FormSection title="Datos personales">
             <Field label="Nombre">
@@ -338,7 +339,12 @@ export const UnaSeccionDeSeccionesConIndice: Story = {
             </Field>
           </FormSection>
         </FormSection>
-      </Page>
+        <FormSection title="Facturación">
+          <Field label="NIT">
+            <TextInput value="4821930" />
+          </Field>
+        </FormSection>
+      </Sheet>
     </FormStyleProvider>
   ),
   play: async ({ canvasElement }) => {
@@ -347,5 +353,9 @@ export const UnaSeccionDeSeccionesConIndice: Story = {
       canvas.getByRole("heading", { name }).closest("section")!;
     await expect(getComputedStyle(sectionOf("Contacto")).borderTopWidth).toBe("1px");
     await expect(getComputedStyle(sectionOf("Datos personales")).borderTopWidth).toBe("0px");
+    const index = within(await canvas.findByRole("navigation"));
+    await expect(index.getByText("Contacto")).toBeVisible();
+    await expect(index.getByText("Facturación")).toBeVisible();
+    await expect(index.queryByText("Datos personales")).toBeNull();
   },
 };
