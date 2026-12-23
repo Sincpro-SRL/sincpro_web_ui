@@ -325,3 +325,27 @@ export const UnaSeccionDeSecciones: Story = {
     await expect(getComputedStyle(cardOf("Datos personales")).borderTopWidth).toBe("1px");
   },
 };
+
+/** The same in «sections»: the group inside a card has no box, and the index names the card. */
+export const UnaSeccionDeSeccionesConIndice: Story = {
+  render: () => (
+    <FormStyleProvider value="sections">
+      <Page>
+        <FormSection title="Contacto">
+          <FormSection title="Datos personales">
+            <Field label="Nombre">
+              <TextInput value="María Fernanda" />
+            </Field>
+          </FormSection>
+        </FormSection>
+      </Page>
+    </FormStyleProvider>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const sectionOf = (name: string) =>
+      canvas.getByRole("heading", { name }).closest("section")!;
+    await expect(getComputedStyle(sectionOf("Contacto")).borderTopWidth).toBe("1px");
+    await expect(getComputedStyle(sectionOf("Datos personales")).borderTopWidth).toBe("0px");
+  },
+};
