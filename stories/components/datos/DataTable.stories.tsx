@@ -420,6 +420,7 @@ export const MilesDeFilasEnCaja: Story = {
 };
 
 export const Inventario: Story = {
+  tags: ["screen"],
   render: function Render() {
     const [rows, setRows] = useState(() =>
       PRODUCTS.filter((p) => p.category === "Equipos" || p.category === "Insumos"),

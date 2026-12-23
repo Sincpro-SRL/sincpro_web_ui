@@ -304,6 +304,7 @@ export const EnUnPanel: Story = {
 };
 
 export const AbrirMedida: Story = {
+  tags: ["screen"],
   render: function Render() {
     const [detail, setDetail] = useState("");
     return (

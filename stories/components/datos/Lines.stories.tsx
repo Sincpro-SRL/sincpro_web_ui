@@ -560,6 +560,7 @@ export const ConSecciones: Story = {
 };
 
 export const Pedido: Story = {
+  tags: ["screen"],
   render: function Render() {
     const [lines, setLines] = useState<Renglon[]>(() => [
       seccion("services", "Servicios"),
@@ -688,6 +689,7 @@ export const Pedido: Story = {
             {
               id: "amount",
               header: "Importe",
+              width: 150,
               numeric: true,
               value: importe,
               cell: (r) => money(importe(r)),
@@ -726,6 +728,8 @@ export const Pedido: Story = {
   },
   play: async ({ canvasElement }) => {
     const c = within(canvasElement);
+    const subtotal = c.getByText(money(PRODUCTS[0]!.price + PRODUCTS[1]!.price));
+    await expect(getComputedStyle(subtotal).whiteSpace).toBe("nowrap");
     await userEvent.click(c.getByRole("button", { name: /Stock · Impresora/ }));
     await expect(c.getByText(/14 disponibles · 2 en este pedido/)).toBeVisible();
     await expect(c.queryByLabelText("Descripción")).toBeNull();

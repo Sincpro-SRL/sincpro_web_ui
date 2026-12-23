@@ -127,6 +127,7 @@ export const Plano: Story = {
 };
 
 export const FlujoDeCaja: Story = {
+  tags: ["screen"],
   render: function Render() {
     const [detail, setDetail] = useState("");
     const months = [

@@ -345,6 +345,7 @@ export const Anidado: Story = {
 };
 
 export const Existencias: Story = {
+  tags: ["screen"],
   render: function Render() {
     const [detail, setDetail] = useState("");
     const [stock, setStock] = useState("12");
