@@ -8,12 +8,14 @@ import {
 import {
   type DockAction,
   type DockMoment,
+  type DockMore,
   dockOption,
   dockPlan,
+  dockSections,
   dockShortcuts,
-  moreGroups,
 } from "@sincpro/web-ui/components/record/dock";
 import { DockMessage } from "@sincpro/web-ui/components/record/DockMessage";
+import { MoreActions } from "@sincpro/web-ui/components/record/MoreActions";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { keysLabel } from "@sincpro/web-ui/foundations/keys";
 import {
@@ -24,7 +26,7 @@ import {
 import { SurfaceProvider, useSurface } from "@sincpro/web-ui/foundations/surface";
 import { Button, type ButtonRole } from "@sincpro/web-ui/primitives/button/Button";
 import { Menu } from "@sincpro/web-ui/primitives/menu/Menu";
-import { Check, MoreHorizontal } from "lucide-react";
+import { Check } from "lucide-react";
 import {
   createContext,
   type CSSProperties,
@@ -77,6 +79,9 @@ export interface ActionDockProps {
   actions: readonly DockAction[];
   /** How many secondary actions are seen beside the primary; the rest wait in «Más». */
   visible?: number;
+  /** How «Más» says whose each action is, when they carry a `group` — or the application's own
+   *  «Más», drawn from the same sections. */
+  grouping?: DockMore;
   /** Unsaved changes: the dock holds Discard and Save instead of the actions. */
   dirty?: DirtyState;
   /** It has just saved: «Guardado» for a moment (`useJustSaved`). */
@@ -99,6 +104,8 @@ export interface ActionDockProps {
   moment?: DockMoment;
 }
 
+/** From the menu's trigger to past the pill's edge, so the panel stands off the pill. */
+const PILL_EDGE = 14;
 const PILL = { "--ui-button-radius": "var(--radius-pill)" } as CSSProperties;
 
 /** One action as a button, its shortcut in its title and in `aria-keyshortcuts`. */
@@ -148,14 +155,14 @@ function Bare({
   saved,
   label,
   moment,
+  grouping,
 }: Required<Pick<ActionDockProps, "actions" | "visible">> &
-  Pick<ActionDockProps, "dirty" | "saved" | "label" | "moment">) {
+  Pick<ActionDockProps, "dirty" | "saved" | "label" | "moment" | "grouping">) {
   const copy = useUiCopy();
   const surface = useSurface();
   const platform = useKeyboardPlatform();
   const label_ = (keys: string) => keysLabel(keys, platform);
   const plan = dockPlan(actions, visible);
-  const more = moreGroups(plan, label_);
   const tone = surface === "chrome" ? "chrome" : "canvas";
   if (dirty !== undefined) {
     return (
@@ -196,17 +203,13 @@ function Bare({
           />
         ),
       )}
-      {more.length === 0 ? null : (
-        <Menu
-          label={copy.dock.more}
-          icon={MoreHorizontal}
-          iconOnly
-          chevron={false}
-          size="sm"
-          surface={surface === "chrome" ? "chrome" : "canvas"}
-          groups={more}
-        />
-      )}
+      <MoreActions
+        sections={dockSections(plan, actions)}
+        grouping={grouping}
+        keys={label_}
+        size="sm"
+        surface={tone}
+      />
       <SavedMark saved={saved === true} />
     </div>
   );
@@ -222,9 +225,10 @@ function Pill({
   label,
   lead,
   moment,
+  grouping,
 }: Required<Pick<ActionDockProps, "actions" | "visible">> & {
   look: "chrome" | "canvas";
-} & Pick<ActionDockProps, "dirty" | "saved" | "label" | "lead" | "moment">) {
+} & Pick<ActionDockProps, "dirty" | "saved" | "label" | "lead" | "moment" | "grouping">) {
   const copy = useUiCopy();
   const platform = useKeyboardPlatform();
   const label_ = (keys: string) => keysLabel(keys, platform);
@@ -257,7 +261,6 @@ function Pill({
     if (pill && !editing && limit > 0 && pill.scrollWidth > pill.clientWidth + 1)
       setLimit(Math.max(0, limit - 1));
   }, [editing, limit, signature, lead, moment]);
-  const more = moreGroups(plan, label_);
   return (
     <SurfaceProvider value={look}>
       <div
@@ -309,18 +312,13 @@ function Pill({
                 />
               ),
             )}
-            {more.length === 0 ? null : (
-              <Menu
-                label={copy.dock.more}
-                icon={MoreHorizontal}
-                iconOnly
-                chevron={false}
-                variant="text"
-                surface={look}
-                align="end"
-                groups={more}
-              />
-            )}
+            <MoreActions
+              sections={dockSections(plan, actions)}
+              grouping={grouping}
+              keys={label_}
+              surface={look}
+              offset={PILL_EDGE}
+            />
             {plan.primary === undefined ? null : (
               <DockButton action={plan.primary} role="primary" surface={look} />
             )}
@@ -334,6 +332,7 @@ function Pill({
 export function ActionDock({
   actions,
   visible = 2,
+  grouping,
   dirty,
   saved,
   placement = "bottom",
@@ -351,6 +350,7 @@ export function ActionDock({
       <Bare
         actions={actions}
         visible={visible}
+        grouping={grouping}
         dirty={dirty}
         saved={saved}
         label={label}
@@ -360,6 +360,7 @@ export function ActionDock({
       <Pill
         actions={actions}
         visible={visible}
+        grouping={grouping}
         look={look}
         lead={lead ?? undefined}
         moment={moment}

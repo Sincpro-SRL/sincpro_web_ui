@@ -1,6 +1,9 @@
 import {
   ActionDock,
+  Button,
   DataField,
+  type DockAction,
+  type DockGroup,
   Field,
   List,
   Pagination,
@@ -178,6 +181,142 @@ function PedidosConAcciones({ crumbs = VENTAS }: { crumbs?: typeof VENTAS }) {
  * Importar · Exportar ▾ · Nueva cotización», la dorada última. Al elegir filas, la misma píldora
  * pasa a ser lo que se les hace: «2 elegidos ✕ │ Imprimir ▾ · ⋯ · Enviar».
  */
+const COLEGIADO: DockGroup = {
+  label: "Colegiado",
+  status: { label: "Activo", tone: "good" },
+};
+const CUENTA: DockGroup = {
+  label: "Cuenta de acceso",
+  status: { label: "Congelada", tone: "bad" },
+};
+const DE_DOS_REGISTROS: DockAction[] = [
+  { id: "observar", label: "Observar…", group: COLEGIADO },
+  { id: "baja", label: "Dar de baja…", icon: Archive, danger: true, group: COLEGIADO },
+  {
+    id: "areas",
+    label: "Delegar áreas",
+    icon: Users,
+    tucked: true,
+    group: CUENTA,
+  },
+  {
+    id: "clave",
+    label: "Restablecer contraseña",
+    icon: Mail,
+    tucked: true,
+    group: CUENTA,
+  },
+];
+
+/** De quién es cada acción, de cuatro formas: secciones, columnas, entre paréntesis, submenús. */
+export const DeQuienEsCadaAccion: Story = {
+  render: () => (
+    <div className="flex min-h-96 flex-wrap items-end justify-around gap-6 bg-ground p-8">
+      {(["sections", "columns", "note", "submenus"] as const).map((grouping) => (
+        <ActionDock
+          key={grouping}
+          label={grouping}
+          placement="inline"
+          visible={1}
+          actions={DE_DOS_REGISTROS}
+          grouping={grouping}
+        />
+      ))}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const page = within(canvasElement.ownerDocument.body);
+    const open = async (dock: string) => {
+      const pill = within(canvas.getByRole("toolbar", { name: dock }));
+      await userEvent.click(pill.getByRole("button", { name: /^Más/ }));
+      return within(await page.findByRole("menu"));
+    };
+    const close = async () => {
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() => expect(page.queryByRole("menu")).toBeNull());
+    };
+    const sections = await open("sections");
+    const account = within(sections.getByRole("group", { name: /^Cuenta de acceso/ }));
+    const row = account.getByRole("menuitem", { name: "Delegar áreas" });
+    const heading = account.getByText("Cuenta de acceso");
+    await expect(row.getBoundingClientRect().left).toBeGreaterThan(
+      heading.getBoundingClientRect().left,
+    );
+    await close();
+    const columns = await open("columns");
+    const topOf = (name: string) =>
+      columns.getByRole("group", { name: new RegExp(`^${name}`) }).getBoundingClientRect()
+        .top;
+    if (window.innerWidth >= 640)
+      await expect(topOf("Colegiado")).toBe(topOf("Cuenta de acceso"));
+    await expect(columns.getByText("Congelada")).toBeInTheDocument();
+    const title = columns.getByText("Cuenta de acceso");
+    await expect(title.scrollWidth).toBeLessThanOrEqual(title.clientWidth);
+    await close();
+    const note = await open("note");
+    await expect(
+      note.getByRole("menuitem", { name: "Delegar áreas (Cuenta de acceso)" }),
+    ).toBeInTheDocument();
+    await close();
+    const submenus = await open("submenus");
+    await expect(submenus.getAllByRole("menuitem")).toHaveLength(2);
+    await userEvent.click(submenus.getByRole("menuitem", { name: "Cuenta de acceso" }));
+    await expect(
+      await page.findByRole("menuitem", { name: "Restablecer contraseña" }),
+    ).toBeInTheDocument();
+  },
+};
+
+/** Ninguna forma alcanza: la aplicación dibuja su propio «Más» con los mismos datos. */
+export const UnMasPropio: Story = {
+  render: function Render() {
+    const [hecho, setHecho] = useState("");
+    return (
+      <div className="flex min-h-96 items-end justify-center gap-6 bg-ground p-8">
+        <ActionDock
+          placement="inline"
+          visible={1}
+          actions={DE_DOS_REGISTROS.map((one) => ({
+            ...one,
+            onSelect: () => setHecho(one.label),
+          }))}
+          grouping={({ sections, run }) => (
+            <div className="flex flex-col gap-3">
+              {sections.map((section) => (
+                <section key={section.label} aria-label={section.label}>
+                  <DataField label="Registro" value={section.label} />
+                  {section.actions.map((action) => (
+                    <Button
+                      key={action.id}
+                      role="ghost"
+                      size="sm"
+                      onClick={() => run(action)}
+                    >
+                      {action.label}
+                    </Button>
+                  ))}
+                </section>
+              ))}
+            </div>
+          )}
+        />
+        <output>{hecho}</output>
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const page = within(canvasElement.ownerDocument.body);
+    await userEvent.click(canvas.getByRole("button", { name: /^Más/ }));
+    const panel = within(await page.findByRole("dialog", { name: /^Más/ }));
+    const account = within(panel.getByRole("region", { name: "Cuenta de acceso" }));
+    await userEvent.click(account.getByRole("button", { name: "Restablecer contraseña" }));
+    await expect(canvas.getByText("Restablecer contraseña")).toBeInTheDocument();
+    await waitFor(() => expect(page.queryByRole("dialog")).toBeNull());
+  },
+};
+
 export const EnUnaLista: Story = {
   name: "En una lista · moderno",
   render: () => (

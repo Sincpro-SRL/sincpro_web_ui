@@ -30,6 +30,8 @@ export type PopoverTriggerProps = Naming & {
   /** The content. As a function it receives `close`, for the «Aplicar» of a small form. */
   children: ReactNode | ((close: () => void) => ReactNode);
   placement?: PopoverProps["placement"];
+  /** The gap to the trigger, in pixels: one inside a band clears the band's edge. */
+  offset?: number;
 };
 
 /**
@@ -64,6 +66,7 @@ export function PopoverTrigger({
   label,
   children,
   placement = "bottom start",
+  offset,
 }: PopoverTriggerProps) {
   const [open, setOpen] = useState(false);
 
@@ -79,7 +82,7 @@ export function PopoverTrigger({
           >
         }
       </Pressable>
-      <Popover placement={placement}>
+      <Popover placement={placement} offset={offset}>
         <Dialog
           aria-label={label}
           className="max-h-[inherit] max-w-sm min-w-56 overflow-auto p-3 outline-0"
