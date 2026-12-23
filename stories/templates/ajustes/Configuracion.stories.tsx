@@ -11,6 +11,7 @@ import {
   Record,
   Select,
   SetupCard,
+  Sheet,
   Sidebar,
   SystrayButton,
   type TabItem,
@@ -323,5 +324,38 @@ export const UnaSeccionDeSecciones: Story = {
         .querySelector("[data-ui='form.card']")!;
     await expect(getComputedStyle(cardOf("Contacto")).borderTopWidth).toBe("0px");
     await expect(getComputedStyle(cardOf("Datos personales")).borderTopWidth).toBe("1px");
+  },
+};
+
+/** The same in «sections»: the group inside a card has no box, and the index names the card. */
+export const UnaSeccionDeSeccionesConIndice: Story = {
+  render: () => (
+    <FormStyleProvider value="sections">
+      <Sheet>
+        <FormSection title="Contacto">
+          <FormSection title="Datos personales">
+            <Field label="Nombre">
+              <TextInput value="María Fernanda" />
+            </Field>
+          </FormSection>
+        </FormSection>
+        <FormSection title="Facturación">
+          <Field label="NIT">
+            <TextInput value="4821930" />
+          </Field>
+        </FormSection>
+      </Sheet>
+    </FormStyleProvider>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const sectionOf = (name: string) =>
+      canvas.getByRole("heading", { name }).closest("section")!;
+    await expect(getComputedStyle(sectionOf("Contacto")).borderTopWidth).toBe("1px");
+    await expect(getComputedStyle(sectionOf("Datos personales")).borderTopWidth).toBe("0px");
+    const index = within(await canvas.findByRole("navigation"));
+    await expect(index.getByText("Contacto")).toBeVisible();
+    await expect(index.getByText("Facturación")).toBeVisible();
+    await expect(index.queryByText("Datos personales")).toBeNull();
   },
 };

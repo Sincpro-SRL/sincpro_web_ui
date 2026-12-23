@@ -1,6 +1,10 @@
 "use client";
 
-import { InCardScope, useFormIndexEntry } from "@sincpro/web-ui/components/form/FormIndex";
+import {
+  InCardScope,
+  useFormIndexEntry,
+  useInCard,
+} from "@sincpro/web-ui/components/form/FormIndex";
 import { byDensity, useDensity } from "@sincpro/web-ui/foundations/density";
 import { useFormStyle } from "@sincpro/web-ui/foundations/form";
 import type { Tone } from "@sincpro/web-ui/foundations/types";
@@ -59,7 +63,9 @@ export function FormSection({
   const d = useDensity();
   const style = useFormStyle();
   const settings = style === "settings";
-  const sections = style === "sections";
+  // Inside a card it is a group of that card: no box of its own, and no line in the index.
+  const inCard = useInCard();
+  const sections = style === "sections" && !inCard;
   const indexed = useFormIndexEntry(settings || sections ? title : undefined);
   const asGrid = columns > 1 && d === "comfortable";
   const grid = columns === 3 ? "grid-cols-3" : "grid-cols-2";
@@ -157,7 +163,9 @@ export function FormSection({
         <header className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
           {title === undefined && hint === undefined ? null : (
             <h3 className="flex min-w-0 items-center gap-1 text-meta font-medium text-ink">
-              {title === undefined ? null : <span className="min-w-0 truncate">{title}</span>}
+              {title === undefined ? null : (
+                <span className={inCard ? "min-w-0" : "min-w-0 truncate"}>{title}</span>
+              )}
               {hint === undefined ? null : <Hint>{hint}</Hint>}
             </h3>
           )}
