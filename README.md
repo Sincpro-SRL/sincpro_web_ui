@@ -392,7 +392,7 @@ The parts: `button`, `icon-button`, `control`, `popover`, `menu`, `menu.trigger`
 `sidebar.user`, `sidebar.me` (the person at the foot, `account="menu"`), `sidebar.search`,
 `sidebar.nav`, `sidebar.account`, `navigation`, `navigation.item`, `menu.header`, `tabs` (with
 `data-look`), `tabs.tab`, `dirty.blocked`, `dirty.bar`, `field`, `field.label`, `form.section`,
-`form.card`, `form.index`, `dock`, `dock.pill`, `dock.bare`, `dock.message` (with `data-tone`), `dock.sentence` (a button with the whole of it in a tooltip, when cut), `dock.text`, `dock.detail`,
+`form.group`, `form.card`, `form.index`, `dock`, `dock.pill`, `dock.bare`, `dock.message` (with `data-tone`), `dock.sentence` (a button with the whole of it in a tooltip, when cut), `dock.text`, `dock.detail`,
 `setup`, `setup.step`, `setup.reason`, `setup.preview`, `page`, `pager`, `pagination`, `smart`, `guide`, `guide.veil`, `guide.spot`, `guide.card`,
 `guide.progress`, `guide.title`, `guide.body`, `guide.actions`,
 `period-grid`, `comparison-delta`, `record-compare`, `record-compare.toolbar`, `record-compare.column`, `record-compare.row`, `record-compare.cell`, `record-compare.matrix`,
@@ -470,7 +470,7 @@ The default form is the dense sheet of an ERP — label | control, two columns, 
 
 Then every `Field` is a row — the label with `*` or «(opcional)» (`optional`) and its `hint`
 written out under it on the left, the control on the right —, every `FormSection` is a card
-(`form.section`) with an index of the titled ones at the sheet's left (`form.index`), and a
+(`form.section`) — several under one name with `FormGroup` (`form.group`) —, with an index of the titled ones, two levels deep, at the sheet's left (`form.index`), and a
 `Record` with `dirty` floats Discard · Save at the bottom of the screen (`dirty.bar`) instead of
 the rail. The layout (`stacked` / `horizontal`) is still the screen's: stacked, the help and the
 control go under the label. Without the provider nothing changes.

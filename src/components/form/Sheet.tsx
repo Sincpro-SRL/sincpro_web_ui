@@ -3,11 +3,10 @@
 import {
   FormIndex,
   FormIndexScope,
-  InCardScope,
   useFormIndexEntry,
-  useInCard,
 } from "@sincpro/web-ui/components/form/FormIndex";
 import { byDensity, useDensity } from "@sincpro/web-ui/foundations/density";
+import { InCardScope, useInCard } from "@sincpro/web-ui/foundations/form";
 import { useFormStyle } from "@sincpro/web-ui/foundations/form";
 import {
   FieldLayoutProvider,
@@ -163,6 +162,7 @@ export function Sheet({
   columns = 2,
   layout = "stacked",
   head,
+  index = true,
   children,
 }: {
   fields?: readonly SheetField[];
@@ -173,6 +173,9 @@ export function Sheet({
    *  It shares a short gap with `fields`, so the tabs belong to the sheet
    *  and not to the page below. */
   head?: ReactNode;
+  /** `false`: no index beside the cards — a sheet of two or three, seen whole, or one already in
+   *  two columns. */
+  index?: boolean;
   children?: ReactNode;
 }) {
   const d = useDensity();
@@ -207,7 +210,7 @@ export function Sheet({
         <FormIndexScope>
           <div className="@container/form min-w-0">
             <div className="flex min-w-0 gap-6">
-              <FormIndex />
+              {index ? <FormIndex /> : null}
               <div className="flex min-w-0 flex-1 flex-col gap-4">
                 {top}
                 {children}

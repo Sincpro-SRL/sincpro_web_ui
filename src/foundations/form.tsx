@@ -179,3 +179,15 @@ export function FormStyleProvider({
 export function useFormStyle(): FormStyle {
   return useContext(StyleCtx);
 }
+
+/** Whether what is drawn is already INSIDE a card — a section of the «sections» style: a
+ *  group in it stays a group (titled, hairline columns), not a card inside a card. */
+const InCard = createContext(false);
+
+export function InCardScope({ children }: { children: ReactNode }) {
+  return <InCard value={true}>{children}</InCard>;
+}
+
+export function useInCard(): boolean {
+  return useContext(InCard);
+}

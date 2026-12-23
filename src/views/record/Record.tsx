@@ -234,6 +234,8 @@ type PaperProps = {
   /** `reading` (default): the sheet stops at a reading width, centred, with the rail lined
    *  up to it. `full`: the whole page, for a record whose body is mostly a wide table. */
   width?: "reading" | "full";
+  /** `false`: no index of the sections beside them, in the styles that draw one. */
+  index?: boolean;
   children?: ReactNode;
 };
 type FactsProps = { fields: readonly SheetField[] };
@@ -641,6 +643,7 @@ export function Record({
                 <Sheet
                   layout={paper?.layout ?? "stacked"}
                   columns={paper?.columns ?? 2}
+                  index={paper?.index}
                   fields={hasFacts ? fields : undefined}
                   head={
                     above.length > 0 || (globalSheet && aspectsNode !== undefined) ? (
