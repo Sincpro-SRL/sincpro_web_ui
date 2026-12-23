@@ -361,6 +361,8 @@ export type ListViewProps<T extends object> = {
    *  front of, `null` the end. Off while grouped or sorted by a column, and in the phone's
    *  rows — see `DataTable`'s `onReorder`. */
   onReorder?: (id: string, before: string | null) => void;
+  /** What a row of the table holds, opened under it by an arrow — see `DataTable`'s `detail`. */
+  detail?: (item: T) => ReactNode;
   /** The board presentation: the card of one record, with what a press on it does. */
   card?: (item: T, ways: CardWays) => ReactNode;
   /** The board by stages: one column each, cards moved between them. */
@@ -469,7 +471,13 @@ export type ListViewProps<T extends object> = {
    *  page changed—: the rows stay and a discreet bar says that a question is
    *  being asked. Swapping them for a skeleton on every question made the table flicker, and a
    *  click could land on a row that was no longer there. */
-  state?: { loading?: boolean; refreshing?: boolean; error?: string | null };
+  state?: {
+    loading?: boolean;
+    refreshing?: boolean;
+    error?: string | null;
+    /** Asks the failed question again: with it the failure offers «Reintentar». */
+    onRetry?: (() => void) | undefined;
+  };
   filtered?: boolean;
   empty?: ListEmpty;
 

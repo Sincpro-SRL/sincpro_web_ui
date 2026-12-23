@@ -49,7 +49,7 @@ import {
   useTable,
 } from "@tanstack/react-table";
 import { ChevronRight, Plus } from "lucide-react";
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 
 /* ==================================================================== *
  *  DATATABLE — grouping, sorting and expanding, without writing it ourselves.
@@ -491,6 +491,8 @@ type Entry<T> =
       choice: { state: boolean | "some"; toggle: () => void } | undefined;
     }
   | { kind: "row"; id: string; item: T }
+  /** What an open row holds, right under it. */
+  | { kind: "detail"; id: string; of: string; content: ReactNode }
   | {
       kind: "more";
       id: string;
@@ -600,6 +602,7 @@ export function DataTable<T extends object>({
   create,
   copyable = true,
   onReorder,
+  detail,
 }: {
   data: readonly T[];
   columns: readonly DataColumn<T>[];
@@ -671,8 +674,25 @@ export function DataTable<T extends object>({
    * being changed.
    */
   onReorder?: (id: string, before: string | null) => void;
+  /**
+   * What a row holds, opened UNDER it by an arrow at its start — an invoice's lines, a
+   * delivery's stops — to compare several without leaving the list. `null` for a row that
+   * holds nothing: it gets no arrow. A press on the row still does what it did.
+   *
+   * What is returned is mounted when its row opens and not before: a component that reads
+   * from the server asks for the rows a person opened, never for the whole page.
+   */
+  detail?: (row: T) => ReactNode;
 }) {
   const copy = useUiCopy();
+  const detailsId = useId();
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
+  const toggleDetail = (id: string) =>
+    setOpened((now) => {
+      const next = new Set(now);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
   const draft = create?.draft ?? null;
   const draftRow = useRef<HTMLElement | null>(null);
   const addButton = useRef<HTMLButtonElement>(null);
@@ -821,7 +841,7 @@ export function DataTable<T extends object>({
   /* ONE sequence for the body, whoever grouped: the piles counted elsewhere, or the tree
      TanStack built from the page. Before, the table only knew the second — grouped on the
      server, a list said «187» in rows and «12» in the table. */
-  const entries: readonly Entry<T>[] =
+  const listed: readonly Entry<T>[] =
     piles !== undefined
       ? entriesOfPiles(piles, {
           columns,
@@ -879,6 +899,19 @@ export function DataTable<T extends object>({
                   ),
           };
         });
+  /* An open row's detail is one more row of the sequence: windowed and measured like any. */
+  const entries: readonly Entry<T>[] =
+    detail === undefined || opened.size === 0
+      ? listed
+      : listed.flatMap((entry): Entry<T>[] => {
+          if (entry.kind !== "row" || !opened.has(entry.id)) return [entry];
+          const content = detail(entry.item);
+          if (isNothing(content)) return [entry];
+          return [
+            entry,
+            { kind: "detail", id: `${entry.id}\u0000detail`, of: entry.id, content },
+          ];
+        });
   const selecting = onSelectedChange !== undefined;
   const reorder = useRowReorder({
     order: entries.flatMap((entry) => (entry.kind === "row" ? [entry.id] : [])),
@@ -889,6 +922,7 @@ export function DataTable<T extends object>({
     columns.length +
     (selecting ? 1 : 0) +
     (reorder.on ? 1 : 0) +
+    (detail === undefined ? 0 : 1) +
     (rowActions === undefined ? 0 : 1);
 
   /* Past a few hundred rows only the ones in view are drawn — see `rowWindow.tsx`. It
@@ -920,7 +954,7 @@ export function DataTable<T extends object>({
      first one that sums, and from there each column says what the pile adds up to UNDER
      itself — Odoo's grouped list. With no column that sums, the name spans the row. */
   const firstSum = columns.findIndex((c) => c.aggregate !== undefined && c.numeric === true);
-  const lead = (selecting ? 1 : 0) + (reorder.on ? 1 : 0);
+  const lead = (selecting ? 1 : 0) + (reorder.on ? 1 : 0) + (detail === undefined ? 0 : 1);
   const labelSpan = firstSum < 0 ? width : Math.max(1, lead + firstSum);
   const sumsFrom = firstSum < 0 ? columns.length : labelSpan - lead;
   const all = leaves.length > 0 && leaves.every((id) => selected?.has(id) === true);
@@ -953,6 +987,7 @@ export function DataTable<T extends object>({
             />
           </Th>
         ) : null}
+        {detail === undefined ? null : <td className="w-0 border-b border-line-strong" />}
         {columns.map((c) => (
           <Th
             key={c.id}
@@ -990,7 +1025,7 @@ export function DataTable<T extends object>({
             `\u0000pad${slot.index}`,
           );
           const indent =
-            entry.kind === "row" || entry.depth === 0
+            entry.kind === "row" || entry.kind === "detail" || entry.depth === 0
               ? undefined
               : { paddingLeft: `calc(var(--spacing-indent) * ${entry.depth} + 0.75rem)` };
 
@@ -1104,6 +1139,22 @@ export function DataTable<T extends object>({
             ];
           }
 
+          if (entry.kind === "detail") {
+            return [
+              gap,
+              <tr key={entry.id} {...windowed} id={`${detailsId}${entry.of}`}>
+                {/* Under the first column, not under the arrow: it reads as its row's. */}
+                <td colSpan={lead} className="border-b border-line bg-ground" />
+                <td
+                  colSpan={width - lead}
+                  className="border-b border-line bg-ground px-3 py-3"
+                >
+                  {entry.content}
+                </td>
+              </tr>,
+            ];
+          }
+
           const original = entry.item;
           const id = entry.id;
           return [
@@ -1126,6 +1177,17 @@ export function DataTable<T extends object>({
                   />
                 </Td>
               ) : null}
+              {detail === undefined ? null : (
+                <Td fit>
+                  {isNothing(detail(original)) ? null : (
+                    <DetailToggle
+                      open={opened.has(id)}
+                      controls={`${detailsId}${id}`}
+                      onToggle={() => toggleDetail(id)}
+                    />
+                  )}
+                </Td>
+              )}
               {columns.map((c) => {
                 const t = c.tone?.(original);
                 const n = c.note?.(original);
@@ -1200,6 +1262,7 @@ export function DataTable<T extends object>({
           >
             {reorder.on ? <td className={DRAFT_CELL} /> : null}
             {selecting ? <td className={DRAFT_CELL} /> : null}
+            {detail === undefined ? null : <td className={DRAFT_CELL} />}
             {columns.map((c) => (
               <td
                 key={c.id}
@@ -1226,6 +1289,7 @@ export function DataTable<T extends object>({
           >
             {reorder.on ? <td className={FOOT_CELL} /> : null}
             {selecting ? <td className={FOOT_CELL} /> : null}
+            {detail === undefined ? null : <td className={FOOT_CELL} />}
             {columns.map((c, i) => {
               const value = footer[i] ?? null;
               return (
@@ -1279,6 +1343,45 @@ export function DataTable<T extends object>({
         )}
       </div>
     </FieldBoundary>
+  );
+}
+
+/** What React draws nothing for: a row with it has no detail to open. */
+function isNothing(content: ReactNode): boolean {
+  return content === null || content === undefined || content === false;
+}
+
+/** The arrow that opens a row's detail. The press stays here: the row has its own. */
+function DetailToggle({
+  open,
+  controls,
+  onToggle,
+}: {
+  open: boolean;
+  controls: string;
+  onToggle: () => void;
+}) {
+  const copy = useUiCopy();
+  return (
+    <button
+      type="button"
+      onClick={(event) => {
+        event.stopPropagation();
+        onToggle();
+      }}
+      aria-expanded={open}
+      aria-controls={open ? controls : undefined}
+      aria-label={copy.table.detail}
+      className="inline-flex size-6 items-center justify-center rounded-pill text-muted transition-colors duration-(--duration-instant) hover:bg-ink/6 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
+    >
+      <ChevronRight
+        className={`size-(--size-icon-sm) transition-transform duration-(--duration-instant) ${
+          open ? "rotate-90" : ""
+        }`}
+        strokeWidth={2}
+        aria-hidden
+      />
+    </button>
   );
 }
 

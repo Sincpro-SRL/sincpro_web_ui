@@ -355,6 +355,8 @@ export type UiCopy = {
     min: string;
     max: string;
     distinct: string;
+    /** The arrow at a row's start that opens what it holds under it (`detail`). */
+    detail: string;
     /** Under a pile that holds its first page and counts them all: ask for the rest. */
     pileMore: string;
     /** The same, when whoever pages says how many one press brings: «Show 50 more of 49,950». */
@@ -1763,6 +1765,7 @@ export const ENGLISH_COPY: UiCopy = {
     min: "min {value}",
     max: "max {value}",
     distinct: "{value} distinct",
+    detail: "Row detail",
     pileMore: "Show {count} more",
     pileMoreOf: "Show {count} more of {left}",
     pileShown: "Showing {shown} of {count}",
