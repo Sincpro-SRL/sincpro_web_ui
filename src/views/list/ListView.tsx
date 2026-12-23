@@ -51,7 +51,6 @@ import {
 import { type Pivot, pivotFrom, pivotIsEmpty } from "@sincpro/web-ui/foundations/pivot";
 import { bySurface, useSurface } from "@sincpro/web-ui/foundations/surface";
 import { useViewStyle } from "@sincpro/web-ui/foundations/viewStyle";
-import { Button } from "@sincpro/web-ui/primitives/button/Button";
 import { Empty, Failed, Skeleton } from "@sincpro/web-ui/primitives/notice/Notice";
 import { levelNameOf } from "@sincpro/web-ui/primitives/table/levels";
 import { PilePager } from "@sincpro/web-ui/primitives/table/PilePager";
@@ -1184,15 +1183,5 @@ function DockCount({
         </button>
       )}
     </>
-  );
-}
-
-/** What a list offers when it fails and can be retried. */
-export function RetryAction({ onRetry }: { onRetry: () => void }) {
-  const copy = useUiCopy();
-  return (
-    <Button role="secondary" size="sm" onClick={onRetry}>
-      {copy.failed.retry}
-    </Button>
   );
 }

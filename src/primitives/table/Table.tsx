@@ -10,8 +10,8 @@ import {
   sortPosition,
   type SortState,
 } from "@sincpro/web-ui/primitives/table/sorting";
-import { ArrowDown, ArrowUp, ChevronRight, ChevronsUpDown } from "lucide-react";
-import { createContext, type ReactNode, useContext, useId } from "react";
+import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react";
+import { createContext, type ReactNode, useContext } from "react";
 
 /* ==================================================================== *
  *  TABLE — the way this product shows N records.
@@ -278,80 +278,6 @@ export function Tr({
   );
 }
 
-/**
- * A row that opens its own detail underneath.
- *
- * Context: `DataTable` expands GROUPS —TanStack takes care of that— and that is
- * not enough for the most common case in this product: a column that opens up
- * to show its distribution. That is not a group, it is the detail of ONE row,
- * and every view was writing it by hand with its own `colSpan` and its own
- * chevron.
- *
- * The trigger is the first cell and not a column of chevrons: a whole column
- * for a 12 px control is width that a twelve-column table needs.
- */
-export function TrDetail({
-  children,
-  detail,
-  open,
-  onToggle,
-  columns,
-  label,
-  selected = false,
-}: {
-  children: ReactNode;
-  detail: ReactNode;
-  open: boolean;
-  onToggle: () => void;
-  /** How many columns the table has, so the detail spans all of them. */
-  columns: number;
-  /** What is being opened, for the screen reader: «distribución de importe». */
-  label: string;
-  selected?: boolean;
-}) {
-  const id = useId();
-  return (
-    <RowMark.Provider value={{ selected, interactive: true }}>
-      <>
-        <tr onClick={onToggle} className="group/row cursor-pointer">
-          <td
-            className={`border-b border-line py-1.5 pr-0 pl-2.5 align-middle ${rowWash({ selected, interactive: true })}`}
-          >
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onToggle();
-              }}
-              aria-expanded={open}
-              aria-controls={id}
-              aria-label={label}
-              className="hit-target inline-flex size-5 items-center justify-center rounded-pill text-muted transition-colors duration-(--duration-instant) hover:bg-ink/6 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-            >
-              <ChevronRight
-                className={`size-(--size-icon-sm) transition-transform duration-(--duration-instant) ${
-                  open ? "rotate-90" : ""
-                }`}
-                strokeWidth={2}
-              />
-            </button>
-          </td>
-          {children}
-        </tr>
-
-        {/* The detail row stays in the DOM ALWAYS and just hides: if it went away,
-          React would unmount what is inside and reopening it would lose its
-          state —a recomputed chart, a scroll position—. It is the same rule as
-          the composer's maximized panel. */}
-        <tr id={id} hidden={!open}>
-          <td colSpan={columns + 1} className="border-b border-line bg-ground px-3 py-3">
-            {detail}
-          </td>
-        </tr>
-      </>
-    </RowMark.Provider>
-  );
-}
 /* `CELL_TONE` is a plain table (`cellTone.ts`), without the directive, so a server component
    reads it; re-exported so every path that read it here keeps reading it. */
 export { CELL_TONE };
