@@ -1,6 +1,10 @@
 "use client";
 
-import { InCardScope, useFormIndexEntry } from "@sincpro/web-ui/components/form/FormIndex";
+import {
+  InCardScope,
+  useFormIndexEntry,
+  useInCard,
+} from "@sincpro/web-ui/components/form/FormIndex";
 import { byDensity, useDensity } from "@sincpro/web-ui/foundations/density";
 import { useFormStyle } from "@sincpro/web-ui/foundations/form";
 import type { Tone } from "@sincpro/web-ui/foundations/types";
@@ -59,7 +63,9 @@ export function FormSection({
   const d = useDensity();
   const style = useFormStyle();
   const settings = style === "settings";
-  const sections = style === "sections";
+  // Inside a card it is a group of that card: no box of its own, and no line in the index.
+  const inCard = useInCard();
+  const sections = style === "sections" && !inCard;
   const indexed = useFormIndexEntry(settings || sections ? title : undefined);
   const asGrid = columns > 1 && d === "comfortable";
   const grid = columns === 3 ? "grid-cols-3" : "grid-cols-2";
