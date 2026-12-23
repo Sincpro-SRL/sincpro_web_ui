@@ -49,6 +49,7 @@ type TableProps<T extends object> = {
   | "rowActions"
   | "create"
   | "onReorder"
+  | "detail"
   | "onPeek"
   | "onOpen"
   | "openTargets"
@@ -71,6 +72,7 @@ export function TablePresentation<T extends object>({
   rowActions,
   create,
   onReorder,
+  detail,
   onPeek,
   onOpen,
   openTargets,
@@ -178,6 +180,7 @@ export function TablePresentation<T extends object>({
       rowActions={withOpeners}
       create={create}
       onReorder={onReorder}
+      detail={detail}
       /* `onPeek` with `onOpen` as a fallback — see the same comment in
          `Listing.tsx`: without peek turned on, a click on the row
          has to open when it is the only thing they declared. */

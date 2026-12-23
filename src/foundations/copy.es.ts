@@ -277,6 +277,7 @@ export const SPANISH_COPY: UiCopyOverride = {
     min: "mín {value}",
     max: "máx {value}",
     distinct: "{value} distintos",
+    detail: "Detalle de la fila",
     pileMore: "Ver {count} más",
     pileMoreOf: "Ver {count} más de {left}",
     pileShown: "Se muestran {shown} de {count}",

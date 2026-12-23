@@ -51,6 +51,7 @@ import {
 import { type Pivot, pivotFrom, pivotIsEmpty } from "@sincpro/web-ui/foundations/pivot";
 import { bySurface, useSurface } from "@sincpro/web-ui/foundations/surface";
 import { useViewStyle } from "@sincpro/web-ui/foundations/viewStyle";
+import { Button } from "@sincpro/web-ui/primitives/button/Button";
 import { Empty, Failed, Skeleton } from "@sincpro/web-ui/primitives/notice/Notice";
 import { levelNameOf } from "@sincpro/web-ui/primitives/table/levels";
 import { PilePager } from "@sincpro/web-ui/primitives/table/PilePager";
@@ -218,6 +219,7 @@ export function ListView<T extends object>({
   sortable,
   totals = false,
   rowActions,
+  detail,
   onReorder,
   create,
   group,
@@ -649,7 +651,9 @@ export function ListView<T extends object>({
       ? pivotIsEmpty(pivotShown)
       : present === "chart" && chart?.folded !== undefined
         ? pivotIsEmpty(chart.folded)
-        : items.length === 0) &&
+        : /* Closed groups the server counted are not «nothing»: their rows are read when
+             each opens, so there may be none in hand. */
+          items.length === 0 && (group?.piles ?? []).length === 0) &&
     /* The first record of an empty list is written in the table, not under a sentence
        saying there is nothing. */
     !(present === "table" && create?.draft != null);
@@ -861,6 +865,7 @@ export function ListView<T extends object>({
         totals={totals}
         rowActions={rowActions}
         onReorder={onReorder === undefined || choosing ? undefined : onReorder}
+        detail={detail}
         create={create}
         onPeek={onPeek === undefined || choosing ? undefined : onPeek}
         onOpen={onOpen === undefined || choosing ? undefined : onOpen}
@@ -1102,7 +1107,17 @@ export function ListView<T extends object>({
 
       {error === null ? null : (
         <div className="px-3 pt-(--spacing-block)">
-          <Failed heading={copy.failed.list} sentence={error} />
+          <Failed
+            heading={copy.failed.list}
+            sentence={error}
+            action={
+              state?.onRetry === undefined ? undefined : (
+                <Button role="secondary" size="sm" onClick={state.onRetry}>
+                  {copy.failed.retry}
+                </Button>
+              )
+            }
+          />
         </div>
       )}
 

@@ -12,8 +12,8 @@ import {
   TextInput,
 } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
-import { expect, userEvent, within } from "storybook/test";
+import { useEffect, useState } from "react";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 import { orderName, STAGE_LABEL as LABEL } from "../../support/erp-lists";
 import type { Item, Tasa } from "./shared";
@@ -680,5 +680,191 @@ export const UnGrupoSePagina: Story = {
     await expect(
       canvas.getAllByRole("button", { name: /^Ver \d+ más/ }).length,
     ).toBeGreaterThan(0);
+  },
+};
+
+/** Los grupos los contó el servidor y ninguno está abierto: no hay filas en mano, y la lista
+ *  **no está vacía**. Las filas de cada grupo se leen al abrirlo. */
+export const GruposCerradosSinFilas: Story = {
+  render: () => (
+    <div className="bg-ground p-8">
+      <div className="@container overflow-clip rounded-box border border-line-strong bg-surface">
+        <List<Item>
+          items={[]}
+          keyOf={(d) => d.id}
+          group={{
+            levels: [{ field: "stage" }],
+            of: (d) => d.stage,
+            piles: [
+              {
+                key: "order",
+                path: ["order"],
+                depth: 0,
+                field: "stage",
+                piles: [],
+                label: "Pedidos",
+                count: 42,
+                items: [],
+              },
+              {
+                key: "invoiced",
+                path: ["invoiced"],
+                depth: 0,
+                field: "stage",
+                piles: [],
+                label: "Facturados",
+                count: 18,
+                items: [],
+              },
+            ],
+            collapsed: ["order", "invoiced"],
+          }}
+        >
+          <List.Bar>
+            <List.Identity title="Pedidos por estado" />
+          </List.Bar>
+          <List.Table<Item> columns={COLUMNAS} />
+        </List>
+      </div>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("Facturados")).toBeVisible();
+    await expect(canvas.queryByText("Todavía no hay nada.")).toBeNull();
+  },
+};
+
+/* What a row holds is mounted when it opens: the story counts how many were. */
+const mounted: string[] = [];
+
+function Deliveries({ order }: { order: Item }) {
+  useEffect(() => {
+    mounted.push(order.id);
+  }, [order.id]);
+  return (
+    <ul aria-label={`Entregas de ${order.number}`} className="flex flex-col gap-1 text-meta">
+      {order.deliveries.map((_, index) => (
+        <li key={index}>{`Entrega ${index + 1} de ${order.deliveries.length}`}</li>
+      ))}
+    </ul>
+  );
+}
+
+function WithDetail({ onOpen, rows = ITEMS }: { onOpen: () => void; rows?: Item[] }) {
+  return (
+    <div className="bg-ground p-8">
+      <div className="@container overflow-clip rounded-box border border-line-strong bg-surface">
+        <List<Item> items={rows} keyOf={(d) => d.id} onOpen={onOpen}>
+          <List.Bar>
+            <List.Identity title="Pedidos y sus entregas" />
+          </List.Bar>
+          <List.Table<Item>
+            columns={COLUMNAS}
+            totals
+            detail={(order) =>
+              order.deliveries.length === 0 ? null : <Deliveries order={order} />
+            }
+          />
+        </List>
+      </div>
+    </div>
+  );
+}
+
+const openRecord = fn();
+
+/**
+ * **Lo que cada fila tiene adentro, sin salir de la lista.** La flecha despliega las entregas
+ * del pedido debajo de su fila, y se pueden dejar varios abiertos para compararlos. Tocar la
+ * fila sigue abriendo el pedido. Un pedido sin entregas no lleva flecha.
+ *
+ * El detalle es un componente de la pantalla y se arma **al abrir la fila**: si pregunta al
+ * servidor, pregunta por las que se abrieron y no por la página entera.
+ */
+export const FilaConDetalle: Story = {
+  beforeEach: () => {
+    mounted.length = 0;
+    openRecord.mockClear();
+  },
+  render: () => <WithDetail onOpen={openRecord} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const delivering = ITEMS.filter((order) => order.deliveries.length > 0);
+    const arrows = canvas.getAllByRole("button", { name: "Detalle de la fila" });
+    await expect(arrows).toHaveLength(delivering.length);
+    await expect(delivering.length).toBeLessThan(ITEMS.length);
+    await expect(mounted).toHaveLength(0);
+
+    await userEvent.click(arrows[0]!);
+    await userEvent.click(arrows[1]!);
+    await expect(arrows[0]).toHaveAttribute("aria-expanded", "true");
+    for (const order of delivering.slice(0, 2))
+      await expect(
+        canvas.getByRole("list", { name: `Entregas de ${order.number}` }),
+      ).toBeVisible();
+    await expect(new Set(mounted)).toEqual(
+      new Set(delivering.slice(0, 2).map((one) => one.id)),
+    );
+    await expect(openRecord).not.toHaveBeenCalled();
+
+    await userEvent.click(arrows[0]!);
+    await expect(
+      canvas.queryByRole("list", { name: `Entregas de ${delivering[0]!.number}` }),
+    ).toBeNull();
+  },
+};
+
+const HUNDREDS: Item[] = Array.from({ length: 400 }, (_, index) => {
+  const order = ITEMS.find((one) => one.deliveries.length > 0)!;
+  return { ...order, id: `muchos-${index}`, number: `P-${index}` };
+});
+
+/** Con cientos de filas la tabla dibuja sólo las que se ven: el detalle abierto ocupa su
+ *  lugar entre ellas. */
+export const FilaConDetalleEntreCientos: Story = {
+  render: () => <WithDetail onOpen={openRecord} rows={HUNDREDS} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const table = canvas.getByRole("table");
+    const before = Number(table.getAttribute("aria-rowcount"));
+    await waitFor(() =>
+      expect(
+        canvas.getAllByRole("button", { name: "Detalle de la fila" }).length,
+      ).toBeLessThan(200),
+    );
+    await userEvent.click(canvas.getAllByRole("button", { name: "Detalle de la fila" })[1]!);
+    await expect(await canvas.findByRole("list", { name: "Entregas de P-1" })).toBeVisible();
+    await expect(Number(table.getAttribute("aria-rowcount"))).toBe(before + 1);
+  },
+};
+
+const retry = fn();
+
+/** Una lista que no se pudo leer lo dice y ofrece **preguntar de nuevo**, sin recargar la
+ *  pantalla. Sin `onRetry` queda sólo el aviso. */
+export const NoSePudoLeer: Story = {
+  beforeEach: () => {
+    retry.mockClear();
+  },
+  render: () => (
+    <div className="bg-ground p-8">
+      <div className="@container overflow-clip rounded-box border border-line-strong bg-surface">
+        <List<Item>
+          items={[]}
+          keyOf={(d) => d.id}
+          state={{ error: "El servidor no respondió.", onRetry: retry }}
+        >
+          <List.Bar>
+            <List.Identity title="Pedidos" />
+          </List.Bar>
+          <List.Table<Item> columns={COLUMNAS} />
+        </List>
+      </div>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "Reintentar" }));
+    await expect(retry).toHaveBeenCalledOnce();
   },
 };

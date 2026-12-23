@@ -244,6 +244,9 @@ type TableProps<T extends object> = {
    *  front of, `null` the end. Off while grouped or sorted by a column, and in the phone's
    *  rows — see `DataTable`'s `onReorder`. */
   onReorder?: (id: string, before: string | null) => void;
+  /** What a row holds, opened under it by an arrow — an invoice's lines. `null` = no arrow.
+   *  Mounted when the row opens: see `DataTable`'s `detail`. Of the table only. */
+  detail?: (item: T) => ReactNode;
 };
 
 /** The board. Without `card`, the card comes from what `List.Rows` already says: the
@@ -496,8 +499,15 @@ export type ListProps<T extends object> = {
    *  `refreshing` is asking again with rows in hand —something was typed in the search, the
    *  page changed—: the rows stay and a discreet bar says that a question is
    *  being asked. Swapping them for a skeleton on every question made the table flicker, and a
-   *  click could land on a row that was no longer there. */
-  state?: { loading?: boolean; refreshing?: boolean; error?: string | null };
+   *  click could land on a row that was no longer there.
+   *
+   *  `onRetry` asks the failed question again: with it, the failure offers «Reintentar». */
+  state?: {
+    loading?: boolean;
+    refreshing?: boolean;
+    error?: string | null;
+    onRetry?: (() => void) | undefined;
+  };
   /** Empty BECAUSE OF A FILTER is another situation: content is not missing, a
    *  cut is in excess. */
   filtered?: boolean;
@@ -626,6 +636,7 @@ export function List<T extends object>({
               ? table.columns.map(({ edit: _edit, ...c }) => c)
               : table.columns,
             ...(table.totals === undefined ? {} : { totals: table.totals }),
+            ...(table.detail === undefined ? {} : { detail: table.detail }),
             ...(table.create === undefined || readOnly ? {} : { create: table.create }),
             /* Read-only: moving a record is writing its position. */
             ...(table.onReorder === undefined || readOnly
