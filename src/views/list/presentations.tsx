@@ -218,6 +218,13 @@ export function SheetPresentation<T extends object>({
   return (
     <SheetTable
       columns={spec.columns}
+      renderCell={
+        spec.renderCell &&
+        ((cell) => {
+          const item = sheetItemAt(cell.row);
+          return item === undefined ? cell.content : spec.renderCell?.(item, cell);
+        })
+      }
       rows={entries === null ? ordered.length : entries.length}
       value={(index, column, columnIndex) => {
         const item = sheetItemAt(index);

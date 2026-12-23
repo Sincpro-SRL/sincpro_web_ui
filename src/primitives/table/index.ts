@@ -34,6 +34,7 @@ export {
   type PivotTableProps,
 } from "@sincpro/web-ui/primitives/table/PivotTable";
 export {
+  type ReportCell,
   type ReportColumn,
   type ReportRow,
   type ReportRowKind,
@@ -45,6 +46,7 @@ export {
   RowActions,
 } from "@sincpro/web-ui/primitives/table/RowActions";
 export {
+  type SheetCell,
   type SheetColumn,
   type SheetFoot,
   SheetTable,

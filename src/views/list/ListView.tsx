@@ -902,6 +902,7 @@ export function ListView<T extends object>({
         }
         rows={report.rows ?? reportRows}
         defaultOpen={report.defaultOpen}
+        onCell={report.onCell}
         height={report.height}
       />
     ) : present === "pivot" && pivot?.spec !== undefined && pivot.fields !== undefined ? (

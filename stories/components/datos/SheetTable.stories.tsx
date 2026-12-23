@@ -1,6 +1,8 @@
+import { Button, CellInline } from "@sincpro/web-ui";
 import { type SheetColumn, SheetTable, type Tone } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
+import { act, useState } from "react";
+import { expect, fireEvent, userEvent, within } from "storybook/test";
 
 import { BANK_BRANCHES, BANK_CHANNELS, pseudo, statementCell } from "../../support/erp-lists";
 
@@ -340,4 +342,64 @@ export const Agrupado: Story = {
  *  canal y el de su agencia cierran. */
 export const Anidado: Story = {
   render: () => <Planilla niveles={["agencia", "canal"]} />,
+};
+
+export const Existencias: Story = {
+  tags: ["screen"],
+  render: function Render() {
+    const [detail, setDetail] = useState("");
+    const [stock, setStock] = useState("12");
+    return (
+      <>
+        <SheetTable
+          columns={[
+            { id: "product", header: "Producto", width: 240 },
+            { id: "stock", header: "Disponible", numeric: true, width: 200 },
+          ]}
+          rows={1}
+          height="auto"
+          value={(_, c) => (c.id === "stock" ? stock : "Teclado inalámbrico")}
+          editable={(_, c) => c.id === "stock"}
+          onCommit={(_r, _c, _i, v) => setStock(v)}
+          renderCell={({ column, content, value }) =>
+            column.id === "stock" ? (
+              <CellInline
+                after={
+                  <Button
+                    role="ghost"
+                    size="sm"
+                    onClick={() => setDetail("Disponible · " + value)}
+                  >
+                    Historial
+                  </Button>
+                }
+              >
+                {content}
+              </CellInline>
+            ) : (
+              content
+            )
+          }
+        />
+        <output>{detail}</output>
+      </>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    await userEvent.click(await c.findByRole("button", { name: "Historial" }));
+    await expect(c.getByText("Disponible · 12")).toBeVisible();
+    await expect(c.queryByRole("textbox")).toBeNull();
+    await act(async () => {
+      fireEvent.doubleClick(c.getByText("12"));
+    });
+    const input = await c.findByRole("textbox", { name: "Disponible" });
+    await userEvent.clear(input);
+    await userEvent.type(input, "17");
+    await act(async () => {
+      await userEvent.keyboard("{Enter}");
+    });
+    await userEvent.click(c.getByRole("button", { name: "Historial" }));
+    await expect(c.getByText("Disponible · 17")).toBeVisible();
+  },
 };

@@ -81,7 +81,7 @@ export function CellStack({
    *  the color it has everywhere. The same contract as a list row's `avatar`. */
   avatar?: { name: string; src?: string };
   /** Let the second line wrap (a description) instead of truncating (a code). */
-  wrap?: boolean;
+  wrap?: boolean | "full";
 }) {
   return (
     <span className="flex min-w-0 items-center gap-2.5">
@@ -107,7 +107,7 @@ export function CellStack({
         </span>
         {secondary === undefined ? null : (
           <span
-            className={`text-micro text-muted ${wrap ? "line-clamp-2" : "line-clamp-1 break-all"}`}
+            className={`text-micro text-muted ${wrap === "full" ? "whitespace-pre-wrap wrap-anywhere" : wrap ? "line-clamp-2" : "line-clamp-1 break-all"}`}
             title={typeof secondary === "string" ? secondary : undefined}
           >
             {secondary}

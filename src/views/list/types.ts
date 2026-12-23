@@ -14,6 +14,7 @@ import type { RecordQueueProps } from "@sincpro/web-ui/components/queue/RecordQu
 import type { DockLook } from "@sincpro/web-ui/components/record/ActionDock";
 import type { DockAction } from "@sincpro/web-ui/components/record/dock";
 import type { PileChoice } from "@sincpro/web-ui/primitives/table/DataTable";
+import type { PivotTableProps } from "@sincpro/web-ui/primitives/table/PivotTable";
 
 export type { PileChoice };
 import type { RecordTimelineProps } from "@sincpro/web-ui/components/timeline/RecordTimeline";
@@ -24,9 +25,13 @@ import type { Pivot, PivotKey, PivotSpec } from "@sincpro/web-ui/foundations/piv
 import type { OpenTarget } from "@sincpro/web-ui/foundations/types";
 import type { Surface, Tone } from "@sincpro/web-ui/foundations/types";
 import type { DataColumn, DataTableCreate } from "@sincpro/web-ui/primitives/table/DataTable";
-import type { ReportColumn, ReportRow } from "@sincpro/web-ui/primitives/table/ReportTable";
+import type {
+  ReportCell,
+  ReportColumn,
+  ReportRow,
+} from "@sincpro/web-ui/primitives/table/ReportTable";
 import type { RowAction } from "@sincpro/web-ui/primitives/table/RowActions";
-import type { SheetColumn } from "@sincpro/web-ui/primitives/table/SheetTable";
+import type { SheetCell, SheetColumn } from "@sincpro/web-ui/primitives/table/SheetTable";
 import type { SortState } from "@sincpro/web-ui/primitives/table/sorting";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
@@ -120,6 +125,7 @@ export type ListGroup<T extends object> = Grouping<T> & {
  * list already declared.
  */
 export type ListSheet<T> = {
+  renderCell?: (item: T, cell: SheetCell) => ReactNode;
   columns: readonly SheetColumn[];
   /** A cell's value. `null` is a missing value and `""` an empty cell: they are
    *  different things and the engine tells them apart, so the interface does too. */
@@ -148,6 +154,7 @@ export type ListSheet<T> = {
  * `columns`.
  */
 export type ListReport = {
+  onCell?: (cell: ReportCell) => void;
   columns: readonly ReportColumn[];
   /**
    * The report's lines, when the DOMAIN builds them.
@@ -200,7 +207,7 @@ export type ListPivot<T> = {
    */
   spec?: PivotSpec<T>;
   /** What happens when a crossing is pressed: open the rows that fell there. */
-  onCell?: (row: PivotKey, column: PivotKey) => void;
+  onCell?: PivotTableProps["onCell"];
   height?: number | string;
   /** The fields the person may pivot by. With them (and `spec`) the pivot is EXPLORED — axes,
    *  measures and download on the grid (`PivotExplorer`) — and its rows follow the search

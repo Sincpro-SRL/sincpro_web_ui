@@ -216,6 +216,8 @@ export type LineItemsProps<T> = {
    * section and a note; with the dialog, beside the add button. None in `read`.
    */
   moreAdds?: readonly LineAdd[];
+  /** The main add action, in both the inline and dialog layouts. */
+  addLabel?: string;
   /** A line was removed. It is gone at once; the notice offers to undo it. */
   onRemove?: (id: string) => void;
   /** Put a removed line back where it was. Without it the notice has no «Deshacer». */
@@ -305,6 +307,7 @@ export function LineItems<T>({
   onAdd,
   newLine,
   moreAdds,
+  addLabel,
   onRemove,
   onRestore,
   editor,
@@ -641,7 +644,7 @@ export function LineItems<T>({
           </Button>
         ))}
         <Button role="secondary" size="sm" icon={Plus} onClick={add} data-line-add="">
-          {copy.lines.add}
+          {addLabel ?? copy.lines.add}
         </Button>
       </span>
     ) : null;
@@ -721,7 +724,7 @@ export function LineItems<T>({
               }
               layout={layout}
               onAdd={inline ? () => addInline() : undefined}
-              addLabel={inline ? copy.lines.add : undefined}
+              addLabel={inline ? (addLabel ?? copy.lines.add) : undefined}
               adds={tableAdds.length === 0 ? undefined : tableAdds}
               bands={bands}
               flag={flag}

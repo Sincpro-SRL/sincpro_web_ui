@@ -7,11 +7,14 @@ import type {
   GroupLevel,
   PileOf,
 } from "@sincpro/web-ui/foundations/grouping";
-import { type PivotFold, pivotFrom, type PivotKey } from "@sincpro/web-ui/foundations/pivot";
+import { type PivotFold, pivotFrom } from "@sincpro/web-ui/foundations/pivot";
 import { downloadPivot } from "@sincpro/web-ui/foundations/pivotSheet";
 import { Button, IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import { Menu } from "@sincpro/web-ui/primitives/menu/Menu";
-import { PivotTable } from "@sincpro/web-ui/primitives/table/PivotTable";
+import {
+  PivotTable,
+  type PivotTableProps,
+} from "@sincpro/web-ui/primitives/table/PivotTable";
 import { ArrowLeftRight, Download, Sigma } from "lucide-react";
 import { useMemo, useState } from "react";
 
@@ -30,7 +33,7 @@ export type PivotExplorerProps<T> = {
   defaultRows?: readonly GroupLevel[];
   defaultColumns?: readonly GroupLevel[];
   /** A cell was pressed: open the records that fell there. */
-  onCell?: (row: PivotKey, column: PivotKey) => void;
+  onCell?: PivotTableProps["onCell"];
   height?: number | string;
   /** The file's name when downloaded. */
   fileName?: string;

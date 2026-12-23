@@ -1,17 +1,31 @@
-import { LineItems, NumberInput, TextInput, ToastProvider } from "@sincpro/web-ui";
+import {
+  Button,
+  CellInline,
+  CellStack,
+  Dialog,
+  LineItems,
+  NumberInput,
+  Picker,
+  Tag,
+  TextInput,
+  ToastProvider,
+} from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type ReactNode, useState } from "react";
 import { expect, userEvent, within } from "storybook/test";
 
 import { type InvoiceLine, money } from "../../support/erp";
+import { PRODUCTS } from "../../support/erp-catalog";
 import {
   blankLine,
   DRAFT_LINES,
+  LINE_PRODUCTS,
   lineColumns,
   lineEditor,
   lineIsValid,
   lineTotals,
   MANY_LINES,
+  PRODUCT_ITEMS,
   restoreAt,
 } from "../../support/erp-lines";
 
@@ -542,5 +556,201 @@ export const ConSecciones: Story = {
         />
       </Sheet>
     );
+  },
+};
+
+export const Pedido: Story = {
+  tags: ["screen"],
+  render: function Render() {
+    const [lines, setLines] = useState<Renglon[]>(() => [
+      seccion("services", "Servicios"),
+      ...PRODUCTS.slice(0, 2).map((p) => renglon(p.id, p.name, 1, p.price, p.description)),
+      nota("service-note", "El soporte se factura cada mes."),
+      seccion("equipment", "Equipos y suministros"),
+      ...PRODUCTS.slice(2, 4).map((p) => renglon(p.id, p.name, 2, p.price, p.description)),
+    ]);
+    const [catalog, setCatalog] = useState(false);
+    const [detail, setDetail] = useState("");
+    const next = () => renglon(crypto.randomUUID(), "", 1, 0, "");
+    return (
+      <Sheet>
+        <LineItems<Renglon>
+          lines={lines}
+          getLineId={(r) => r.id}
+          addLabel="Agregar producto"
+          newLine={next}
+          onRemove={(id) => setLines((all) => all.filter((row) => row.id !== id))}
+          onRestore={(line, index) =>
+            setLines((all) => [...all.slice(0, index), line, ...all.slice(index)])
+          }
+          totals={[
+            {
+              label: "Total",
+              value: suma(lines.filter((row) => row.tipo === "line")),
+              total: true,
+            },
+          ]}
+          adding="inline"
+          onAdd={(row) => setLines((all) => [...all, row])}
+          onChange={(id, row) => setLines((all) => all.map((r) => (r.id === id ? row : r)))}
+          structure={{
+            kind: (r) => r.tipo,
+            text: (r) => r.texto,
+            withText: (r, texto) => ({ ...r, texto }),
+            newNote: () => ({ ...next(), tipo: "note" }),
+            newSection: () => ({ ...next(), tipo: "section" }),
+          }}
+          moreAdds={[{ label: "Catálogo", onAdd: () => setCatalog(true) }]}
+          columns={[
+            {
+              id: "product",
+              header: "Producto",
+              value: (r) => r.texto,
+              text: (r) => r.texto + " " + r.cuenta,
+              cell: (r) => <CellStack primary={r.texto} secondary={r.cuenta} wrap="full" />,
+              edit: (r, set) => (
+                <div className="flex min-w-0 flex-col gap-1">
+                  <Picker
+                    aria-label="Producto"
+                    items={PRODUCT_ITEMS}
+                    value={r.texto}
+                    onChange={(name) => {
+                      const p = LINE_PRODUCTS.find((p) => p.name === name);
+                      set({
+                        ...r,
+                        texto: name,
+                        cuenta: p?.description ?? "",
+                        precio: p?.price ?? 0,
+                      });
+                    }}
+                  />
+                  <TextInput
+                    aria-label="Descripción"
+                    value={r.cuenta}
+                    onChange={(cuenta) => set({ ...r, cuenta })}
+                  />
+                </div>
+              ),
+            },
+            {
+              id: "qty",
+              header: "Cantidad",
+              numeric: true,
+              value: (r) => r.cantidad,
+              cell: (r) => {
+                const product = PRODUCTS.find((p) => p.name === r.texto);
+                if (!product || !["Equipos", "Insumos"].includes(product.category))
+                  return r.cantidad;
+                return (
+                  <CellInline
+                    after={
+                      <Button
+                        role="ghost"
+                        size="sm"
+                        aria-label={"Stock · " + product.name}
+                        onClick={() =>
+                          setDetail(
+                            product.sku +
+                              " · " +
+                              product.stock +
+                              " disponibles · " +
+                              r.cantidad +
+                              " en este pedido",
+                          )
+                        }
+                      >
+                        Stock
+                      </Button>
+                    }
+                  >
+                    {r.cantidad}
+                  </CellInline>
+                );
+              },
+              edit: (r, set) => (
+                <NumberInput
+                  aria-label="Cantidad"
+                  value={r.cantidad}
+                  onChange={(n) => set({ ...r, cantidad: n === "" ? 0 : n })}
+                />
+              ),
+            },
+            {
+              id: "tax",
+              header: "Impuestos",
+              value: () => "IVA · IT",
+              cell: () => (
+                <span className="inline-flex flex-wrap gap-1">
+                  <Tag>IVA 13%</Tag>
+                  <Tag>IT 3%</Tag>
+                </span>
+              ),
+            },
+            {
+              id: "amount",
+              header: "Importe",
+              width: 150,
+              numeric: true,
+              value: importe,
+              cell: (r) => money(importe(r)),
+              subtotal: suma,
+            },
+          ]}
+        />
+        {catalog && (
+          <Dialog open title="Catálogo de productos" onClose={() => setCatalog(false)}>
+            <div className="flex flex-col items-start gap-1">
+              {LINE_PRODUCTS.slice(0, 6).map((product) => (
+                <Button
+                  key={product.sku}
+                  role="ghost"
+                  onClick={() => {
+                    const line = renglon(
+                      crypto.randomUUID(),
+                      product.name,
+                      1,
+                      product.price,
+                      product.description,
+                    );
+                    setLines((all) => [...all, line]);
+                    setCatalog(false);
+                  }}
+                >
+                  {product.name}
+                </Button>
+              ))}
+            </div>
+          </Dialog>
+        )}
+        <output className="text-meta text-muted">{detail}</output>
+      </Sheet>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    const subtotal = c.getByText(money(PRODUCTS[0]!.price + PRODUCTS[1]!.price));
+    await expect(getComputedStyle(subtotal).whiteSpace).toBe("nowrap");
+    await userEvent.click(c.getByRole("button", { name: /Stock · Impresora/ }));
+    await expect(c.getByText(/14 disponibles · 2 en este pedido/)).toBeVisible();
+    await expect(c.queryByLabelText("Descripción")).toBeNull();
+    await expect(c.queryByRole("button", { name: /Stock · Soporte/ })).toBeNull();
+    await userEvent.click(c.getByRole("button", { name: "Catálogo" }));
+    const dialog = await within(document.body).findByRole("dialog", {
+      name: "Catálogo de productos",
+    });
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: LINE_PRODUCTS[4]!.name }),
+    );
+    await c.findByText(LINE_PRODUCTS[4]!.name);
+    await expect(c.getByRole("button", { name: "Agregar una sección" })).toBeVisible();
+    await expect(c.getByRole("button", { name: "Agregar una nota" })).toBeVisible();
+    await userEvent.click(c.getByRole("button", { name: "Agregar producto" }));
+    const options = await within(document.body).findAllByRole("option");
+    await userEvent.click(options[2]!);
+    const description = await c.findByLabelText("Descripción");
+    await userEvent.clear(description);
+    await userEvent.type(description, "Entrega en recepción");
+    await userEvent.keyboard("{Enter}");
+    await expect(await c.findByText("Entrega en recepción")).toBeVisible();
   },
 };

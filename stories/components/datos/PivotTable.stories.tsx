@@ -9,6 +9,8 @@ import {
   PivotTable,
 } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
+import { expect, userEvent, within } from "storybook/test";
 
 /* Las ventas viven en `support/erp-lists.ts`: las miran esta pieza Y el
    arquetipo de lista con `present="pivot"`. */
@@ -299,4 +301,36 @@ export const EnUnPanel: Story = {
       </div>
     </div>
   ),
+};
+
+export const AbrirMedida: Story = {
+  tags: ["screen"],
+  render: function Render() {
+    const [detail, setDetail] = useState("");
+    return (
+      <>
+        <PivotTable
+          caption="Ventas por sucursal · Bolivianos"
+          pivot={pivotFrom(SALES, {
+            rows: [{ field: "branch" }],
+            columns: [{ field: "year" }],
+            of,
+            labelOf: (level) => ROTULO[level.field] ?? level.field,
+            measures: [IMPORTE, PROMEDIO],
+          })}
+          onCell={(row, column, measure) =>
+            setDetail([measure.header, ...row, ...column].join(" · "))
+          }
+        />
+        <output className="text-meta text-muted">{detail}</output>
+      </>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    await userEvent.click(c.getAllByRole("button", { name: /promedio/ })[0]!);
+    await expect(c.getByText(/^promedio · /)).toBeVisible();
+    await userEvent.click(c.getAllByRole("button", { name: /importe/ })[0]!);
+    await expect(c.getByText(/^importe · /)).toBeVisible();
+  },
 };

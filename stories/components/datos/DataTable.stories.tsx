@@ -1,3 +1,4 @@
+import { CellInline, CellStack, IconButton, NumberInput } from "@sincpro/web-ui";
 import {
   type DataColumn,
   DataTable,
@@ -12,7 +13,7 @@ import {
   useGroupingControl,
 } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Ban, Copy, FileDown, Pencil } from "lucide-react";
+import { Ban, Check, Copy, FileDown, Pencil, X } from "lucide-react";
 import { useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
@@ -24,6 +25,7 @@ import {
   STATE_TONE,
   subtotalOf,
 } from "../../support/erp";
+import { PRODUCTS } from "../../support/erp-catalog";
 
 type Item = Invoice;
 
@@ -414,5 +416,112 @@ export const MilesDeFilasEnCaja: Story = {
       expect(canvasElement.querySelector(`tr[aria-rowindex="${rows - 1}"]`)).not.toBeNull(),
     );
     await expect(dibujadas(canvasElement)).toBeLessThan(60);
+  },
+};
+
+export const Inventario: Story = {
+  tags: ["screen"],
+  render: function Render() {
+    const [rows, setRows] = useState(() =>
+      PRODUCTS.filter((p) => p.category === "Equipos" || p.category === "Insumos"),
+    );
+    const [editing, setEditing] = useState<{ id: string; stock: number | "" }>();
+    const [opened, setOpened] = useState("");
+    return (
+      <div className="flex flex-col gap-2 bg-surface p-4">
+        <DataTable
+          data={rows}
+          getRowId={(p) => p.id}
+          onRowClick={(p) => setOpened(p.name)}
+          columns={[
+            { id: "sku", header: "Código", value: (p) => p.sku },
+            {
+              id: "product",
+              header: "Producto",
+              value: (p) => p.name,
+              cell: (p) => <CellStack primary={p.name} secondary={p.description} wrap />,
+            },
+            {
+              id: "price",
+              header: "Precio unitario",
+              numeric: true,
+              value: (p) => p.price,
+              cell: (p) => money(p.price),
+            },
+            {
+              id: "stock",
+              header: "A la mano",
+              numeric: true,
+              value: (p) => p.stock,
+              cell: (p) => (
+                <CellInline
+                  after={
+                    editing?.id === p.id ? (
+                      <span className="inline-flex items-center gap-1">
+                        <NumberInput
+                          aria-label={"Cantidad · " + p.sku}
+                          value={editing.stock}
+                          onChange={(stock) => setEditing({ id: p.id, stock })}
+                        />
+                        <IconButton
+                          icon={Check}
+                          label="Aplicar ajuste"
+                          disabled={editing.stock === ""}
+                          onClick={() => {
+                            const stock = editing.stock;
+                            if (stock === "") return;
+                            setRows((all) =>
+                              all.map((r) => (r.id === p.id ? { ...r, stock } : r)),
+                            );
+                            setEditing(undefined);
+                          }}
+                        />
+                        <IconButton
+                          icon={X}
+                          label="Cancelar ajuste"
+                          onClick={() => setEditing(undefined)}
+                        />
+                      </span>
+                    ) : (
+                      <IconButton
+                        icon={Pencil}
+                        label={"Ajustar · " + p.sku}
+                        onClick={() => setEditing({ id: p.id, stock: p.stock })}
+                      />
+                    )
+                  }
+                >
+                  {editing?.id === p.id ? null : p.stock}
+                </CellInline>
+              ),
+            },
+            {
+              id: "value",
+              header: "Valor total",
+              numeric: true,
+              value: (p) => p.price * p.stock,
+              cell: (p) => money(p.price * p.stock),
+            },
+          ]}
+        />
+        <output data-testid="opened" className="text-meta text-muted">
+          {opened}
+        </output>
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    await userEvent.click(c.getByRole("button", { name: "Ajustar · HW-IMP-T80" }));
+    const field = c.getByRole("textbox", { name: "Cantidad · HW-IMP-T80" });
+    await userEvent.clear(field);
+    await userEvent.type(field, "7");
+    await userEvent.click(c.getByRole("button", { name: "Aplicar ajuste" }));
+    await expect(c.getByText("7")).toBeVisible();
+    await expect(c.getByTestId("opened")).toBeEmptyDOMElement();
+    await userEvent.click(c.getByText("Lector de código de barras inalámbrico"));
+    await expect(c.getByTestId("opened")).toHaveTextContent(
+      "Lector de código de barras inalámbrico",
+    );
   },
 };

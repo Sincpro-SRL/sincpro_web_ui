@@ -1545,7 +1545,7 @@ export function EditableTable<T>({
                               key={c.id}
                               className={`text-meta text-ink ${bandMark} ${cell} ${
                                 c.numeric === true
-                                  ? "text-right font-semibold tabular-nums"
+                                  ? "text-right font-semibold tabular-nums whitespace-nowrap"
                                   : ""
                               }`}
                             >

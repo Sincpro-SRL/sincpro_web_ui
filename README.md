@@ -378,7 +378,7 @@ The parts: `button`, `icon-button`, `control`, `popover`, `menu`, `menu.trigger`
 `search.rule` (with `data-kind` and `data-depth`), `search.rule.field`, `search.rule.operator`,
 `search.rule.value`, `field-path` (with `data-depth`), `field-path.option` (with `data-kind`),
 `search-entry`, `search-entry.keys`, `table`, `table.pile`, `list.pile`, `pile.pager`, `yes-no`,
-`table.head`, `table.grip`, `row.actions`, `row.ways`, `topbar`, `topbar.brand`, `topbar.menus`, `topbar.actions`, `topbar.user`,
+`cell-inline`, `cell-inline.after`, `table.head`, `table.grip`, `row.actions`, `row.ways`, `topbar`, `topbar.brand`, `topbar.menus`, `topbar.actions`, `topbar.user`,
 `frame`, `frame.banner`, `frame.bar`, `frame.sidebar`, `frame.main`, `banner`, `banner.action`,
 `inbox`, `inbox.item` (with `data-unread`), `kbd`, `plans`, `plan` (with `data-highlight`, `data-current`), `plan.highlight`, `plan.price`,
 `plan.features`, `plan.action`, `qr`, `price`, `price.before`, `range-slider`, `rating`, `gallery`,
@@ -840,3 +840,48 @@ from people who build business software for a living.
 ## License
 
 [MIT](https://github.com/Sincpro-SRL/sincpro_web_ui/blob/main/LICENSE) © SINCPRO S.R.L.
+
+### Composing cells and document lines
+
+Use `CellStack` for a product and its description. Its default is a single
+line of detail, `wrap` allows two and `wrap="full"` preserves line breaks in
+variable-height rows. Use `CellInline` to keep an action next to a figure.
+The accessory (`data-ui="cell-inline.after"`) owns its clicks and the value
+in `data-ui="cell-inline"` keeps the row interaction. Put actions in a
+display cell, outside any enclosing link or edit button.
+
+```tsx
+<CellInline
+  after={
+    <Button role="ghost" size="sm" onClick={() => history(item)}>
+      History
+    </Button>
+  }
+>
+  {item.available}
+</CellInline>
+```
+
+A `LineItems` column can draw a `CellStack` in `cell` and a picker plus a
+description input in `edit`. Both inputs update the same draft. Supply `text`
+for search. Set `addLabel` to name the main action, `structure` for sections
+and notes and `moreAdds` for a catalog. See the Pedido story.
+
+`SheetTable.renderCell` receives `{ row, column, columnIndex, value, content }`
+for visible data cells. Return `content` to keep the formatted number or tag,
+or decorate it with a short action. The grid virtualizes fixed-height rows.
+Editing reads the raw value. `List.Sheet` passes the record first and this
+context second. Group headings and totals retain their own presentation.
+
+### Monthly reports and pivots
+
+A `ReportTable` column can mark `projected: true`. A section can carry
+server totals that stay visible when collapsed. Supply `onCell` to inspect
+a figure by `{ row, column, value }` without also opening the row. A zero
+can be inspected and a missing figure cannot. The screen supplies balances
+and projections. See the Flujo de caja story.
+
+`PivotTable`, `PivotExplorer` and `List.Pivot` pass the selected measure as
+the third argument of `onCell(row, column, measure)`. Existing two-argument
+handlers can ignore it. A missing measure has no action. The pivot still
+uses the supplied marginal totals, including averages.

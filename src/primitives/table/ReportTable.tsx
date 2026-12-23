@@ -1,6 +1,6 @@
 "use client";
 
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { ENGLISH_COPY, fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { byDensity, useDensity } from "@sincpro/web-ui/foundations/density";
 import { stickyTop, useScrollBox } from "@sincpro/web-ui/foundations/sticky";
 import { HEADER_TEXT } from "@sincpro/web-ui/primitives/table/Table";
@@ -67,7 +67,10 @@ export interface ReportRow {
   onClick?: () => void;
 }
 
+export type ReportCell = { row: ReportRow; column: ReportColumn; value: number };
 export interface ReportColumn {
+  /** Mark a forecast period. Its values still come from the caller. */
+  projected?: boolean;
   id: string;
   header: string;
   /** For a percentage or a variation column, which is not formatted the same
@@ -136,12 +139,14 @@ function ReportLine({
   columns,
   open,
   onToggle,
+  onCell,
   compact,
 }: {
   row: ReportRow;
   columns: readonly ReportColumn[];
   open: ReadonlySet<string>;
   onToggle: (id: string) => void;
+  onCell?: (cell: ReportCell) => void;
   compact: boolean;
 }): ReactNode {
   const copy = useUiCopy();
@@ -202,31 +207,63 @@ function ReportLine({
                  verticals and the hierarchy would stop reading. */
               <span className="-ml-1 size-4 shrink-0" aria-hidden />
             )}
-            <span className="truncate">{row.label}</span>
+            {clickable ? (
+              <button
+                type="button"
+                className="truncate rounded-control text-left hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  row.onClick?.();
+                }}
+              >
+                {row.label}
+              </button>
+            ) : (
+              <span className="truncate">{row.label}</span>
+            )}
           </span>
         </th>
 
-        {columns.map((c, i) => (
-          <td
-            key={c.id}
-            className={`text-right text-meta whitespace-nowrap ${clickable ? "relative" : ""} ${skin.cell} ${compact ? "px-2 py-1" : "px-3 py-1.5"}`}
-          >
-            {clickable ? (
-              <span
-                aria-hidden
-                className="pointer-events-none absolute inset-0 group-hover/row:bg-primary/5"
-              />
-            ) : null}
-            {/* A section has no amounts: it is a label that covers what is
-                below. Drawing the «not applicable» `·` on it across three
-                columns is three marks that say nothing. */}
-            {kind === "section" ? null : (
-              <span className="relative">
-                <Amount value={row.values[i] ?? null} format={c.format} />
-              </span>
-            )}
-          </td>
-        ))}
+        {columns.map((c, i) => {
+          const value = row.values[i] ?? null;
+          const amount = <Amount value={value} format={c.format} />;
+          return (
+            <td
+              key={c.id}
+              className={`text-right text-meta whitespace-nowrap ${c.projected ? "border-l border-dashed border-line" : ""} ${clickable ? "relative" : ""} ${skin.cell} ${compact ? "px-2 py-1" : "px-3 py-1.5"}`}
+            >
+              {clickable ? (
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute inset-0 group-hover/row:bg-primary/5"
+                />
+              ) : null}
+              {kind === "section" && value === null ? null : (
+                <span
+                  className={`relative ${kind === "total" || kind === "section" ? "font-semibold" : ""}`}
+                >
+                  {onCell && value !== null ? (
+                    <button
+                      type="button"
+                      className="w-full rounded-control text-right hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onCell({ row, column: c, value });
+                      }}
+                    >
+                      <span className="sr-only">
+                        {row.label} · {c.header} ·{" "}
+                      </span>
+                      {amount}
+                    </button>
+                  ) : (
+                    amount
+                  )}
+                </span>
+              )}
+            </td>
+          );
+        })}
 
         <td
           className={`w-0 ${clickable ? "relative" : ""} ${skin.cell} ${compact ? "pr-2" : "pr-3"}`}
@@ -256,6 +293,7 @@ function ReportLine({
               row={child}
               columns={columns}
               open={open}
+              onCell={onCell}
               onToggle={onToggle}
               compact={compact}
             />
@@ -271,12 +309,15 @@ export function ReportTable({
    *  expanded is four hundred lines, and what gets looked at first are the
    *  totals. */
   defaultOpen,
+  onCell,
   caption,
   height,
 }: {
   columns: readonly ReportColumn[];
   rows: readonly ReportRow[];
   defaultOpen?: readonly string[];
+  /** Open the source of a figure. Missing figures have no action. */
+  onCell?: (cell: ReportCell) => void;
   /** What says what this report is about. It is read out loud and it is drawn. */
   caption?: string;
   height?: number;
@@ -285,6 +326,17 @@ export function ReportTable({
   const d = useDensity();
   const compact = d === "compact";
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set(defaultOpen ?? []));
+  // Avoid repeating the same forecast label under every month. Adjacent
+  // periods form a band, even when actual and forecast columns alternate.
+  const bands: { id: string; projected: boolean; span: number }[] = [];
+  if (columns.some((column) => column.projected)) {
+    for (const column of columns) {
+      const last = bands.at(-1);
+      const projected = column.projected === true;
+      if (last && last.projected === projected) last.span++;
+      else bands.push({ id: column.id, projected, span: 1 });
+    }
+  }
   const caja = useScrollBox<HTMLDivElement>(height === undefined ? {} : { height });
 
   function toggle(id: string) {
@@ -323,17 +375,35 @@ export function ReportTable({
           style={stickyTop}
           data-ui="table.head"
         >
+          {bands.length > 0 && (
+            <tr className="border-b border-line">
+              <td className="sticky left-0 bg-ground" />
+              {bands.map((band) => (
+                <th
+                  key={band.id}
+                  scope="colgroup"
+                  colSpan={band.span}
+                  className={`border-l border-line px-2 py-1 text-center text-micro font-medium ${band.projected ? "bg-info/8 text-info" : "text-muted"}`}
+                >
+                  {band.projected
+                    ? (copy.report.projected ?? ENGLISH_COPY.report.projected)
+                    : (copy.report.actual ?? ENGLISH_COPY.report.actual)}
+                </th>
+              ))}
+              <td />
+            </tr>
+          )}
           <tr className="border-b border-line-strong">
             <th
               className={`sticky left-0 z-10 bg-ground text-left ${compact ? "px-2 py-1.5" : "px-3 py-2"}`}
             >
-              <span className="sr-only">{copy.report.concept}</span>
+              <span className={HEADER_TEXT}>{copy.report.concept}</span>
             </th>
             {columns.map((c) => (
               <th
                 key={c.id}
                 scope="col"
-                className={`text-right ${HEADER_TEXT} ${compact ? "px-2 py-1.5" : "px-3 py-2"}`}
+                className={`text-right ${c.projected ? "bg-info/8" : ""} ${HEADER_TEXT} ${compact ? "px-2 py-1.5" : "px-3 py-2"}`}
               >
                 {c.header}
               </th>
@@ -348,6 +418,7 @@ export function ReportTable({
               row={r}
               columns={columns}
               open={open}
+              onCell={onCell}
               onToggle={toggle}
               compact={compact}
             />
