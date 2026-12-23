@@ -1,6 +1,7 @@
 import type { Tone } from "@sincpro/web-ui/foundations/types";
 import type { MenuGroup, MenuOption } from "@sincpro/web-ui/primitives/menu/Menu";
 import type { LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
 
 /* ==================================================================== *
  *  THE DOCK'S PLAN — which actions are seen, and which wait in «Más».
@@ -46,6 +47,13 @@ export interface DockMoment {
   busy?: boolean;
 }
 
+/** Whose some of the actions are: a record of the screen. */
+export interface DockGroup {
+  label: string;
+  /** How it stands — «Habilitada» —: what can be done to it depends on it. */
+  status?: { label: string; tone?: Tone };
+}
+
 /** One action of a dock. */
 export interface DockAction {
   id: string;
@@ -68,7 +76,7 @@ export interface DockAction {
   hint?: string;
   /** Whose it is, when the screen shows several records: «Cuenta de acceso». In «Más» its
    *  actions read together under that name. */
-  group?: string;
+  group?: string | DockGroup;
   disabled?: boolean;
 }
 
@@ -80,6 +88,31 @@ export interface DockPlan {
   more: DockAction[];
   danger: DockAction[];
 }
+
+/**
+ * How «Más» says whose each action is, when they have a `group`:
+ *
+ *      sections   the name, and its actions hanging from it          Cuenta
+ *                 — the default: read at a glance                     │ Restablecer
+ *      columns    the same, side by side: the whole screen's          Colegiado │ Cuenta
+ *                 actions in one look; one under the other on a phone
+ *      note       flat, the name in parentheses after each           Restablecer (Cuenta)
+ *                 — two or three actions, a heading each is too much
+ *      submenus   the name is a row that opens its actions           Cuenta ▸
+ *                 — many of each: only the names are in sight
+ */
+export type DockGrouping = "sections" | "columns" | "note" | "submenus";
+
+/** What an application's own «Más» is given: the sections, and how to run one of their actions —
+ *  the panel closes first. */
+export interface DockMenu {
+  sections: readonly DockSection[];
+  run: (action: DockAction) => void;
+  close: () => void;
+}
+
+/** «Más» in one of its forms, or drawn by the application in the same panel. */
+export type DockMore = DockGrouping | ((menu: DockMenu) => ReactNode);
 
 /**
  * What a dock shows for these actions, with room for `visible` secondary ones.
@@ -130,24 +163,73 @@ export function dockOption(
   };
 }
 
-/** Actions under the name of whose they are, in the order the names appear. */
-function byGroup(
-  actions: readonly DockAction[],
-): { label?: string; actions: DockAction[] }[] {
-  const groups = new Map<string | undefined, DockAction[]>();
-  for (const one of actions) groups.set(one.group, [...(groups.get(one.group) ?? []), one]);
-  return [...groups].map(([label, own]) => ({ label, actions: own }));
+/** What «Más» holds of one record — or of none in particular —, what undoes last. */
+export interface DockSection extends Partial<DockGroup> {
+  actions: DockAction[];
 }
 
-/** «Más» as menu groups: the rest — by whose they are —, then the destructive ones apart. */
-export function moreGroups(plan: DockPlan, label?: KeysLabel): MenuGroup[] {
-  const option = (one: DockAction) => dockOption(one, label);
+const labelOf = (group: DockAction["group"]): string | undefined =>
+  typeof group === "object" ? group.label : group;
+
+/**
+ * «Más» by whose the actions are, as data — what every form of it is drawn from, the
+ * application's own included.
+ *
+ * The groups go in the order the dock's `actions` were written, not the plan's: the screen's own
+ * record leads even when all that is left of it undoes something. What belongs to nobody goes
+ * first, and what of it undoes, last and apart.
+ */
+export function dockSections(
+  plan: DockPlan,
+  actions: readonly DockAction[] = [],
+): DockSection[] {
+  const inside = [...plan.more, ...plan.danger];
+  const groups = new Map<string, DockGroup>();
+  for (const { group } of [...actions, ...inside]) {
+    if (group === undefined) continue;
+    const one = typeof group === "object" ? group : { label: group };
+    if (groups.get(one.label)?.status === undefined) groups.set(one.label, one);
+  }
+  const of = (list: readonly DockAction[], label: string | undefined) =>
+    list.filter((one) => labelOf(one.group) === label);
   return [
-    ...[...byGroup(plan.more), ...byGroup(plan.danger)].map(({ label: whose, actions }) => ({
-      ...(whose === undefined ? {} : { label: whose }),
-      options: actions.map(option),
-    })),
-  ];
+    { actions: of(plan.more, undefined) },
+    ...[...groups.values()].map((group) => ({ ...group, actions: of(inside, group.label) })),
+    { actions: of(plan.danger, undefined) },
+  ].filter((one) => one.actions.length > 0);
+}
+
+/** What «Más» holds as a menu's groups, for a menu a screen draws itself. */
+export const moreGroups = (plan: DockPlan, keys?: KeysLabel): MenuGroup[] =>
+  menuGroupsOf(dockSections(plan), "sections", keys);
+
+/** The sections as the menu's groups, in one of the forms it comes with. */
+export function menuGroupsOf(
+  sections: readonly DockSection[],
+  grouping: DockGrouping = "sections",
+  keys?: KeysLabel,
+): MenuGroup[] {
+  const plain = ({ actions }: DockSection): MenuGroup => ({
+    options: actions.map((one) => dockOption(one, keys)),
+  });
+  if (grouping === "submenus") {
+    const rows = sections.map((section): MenuGroup => {
+      if (section.label === undefined) return plain(section);
+      const { label } = section;
+      return {
+        options: [{ id: `dock.group:${label}`, label, items: plain(section).options }],
+      };
+    });
+    return rows.length === 0 ? [] : [{ options: rows.flatMap((one) => one.options) }];
+  }
+  return sections.map((section): MenuGroup => {
+    const { label, status } = section;
+    const { options } = plain(section);
+    if (label === undefined) return { options };
+    if (grouping === "note")
+      return { options: options.map((one) => ({ ...one, note: label })) };
+    return { label, status, options, nested: grouping === "sections" };
+  });
 }
 
 /**

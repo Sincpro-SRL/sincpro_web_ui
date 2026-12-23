@@ -1,6 +1,7 @@
 "use client";
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import type { Tone } from "@sincpro/web-ui/foundations/types";
 import {
   buttonClasses,
   type ButtonRole,
@@ -9,6 +10,7 @@ import {
 import { menuTriggerClasses } from "@sincpro/web-ui/primitives/menu/classes";
 import { Popover } from "@sincpro/web-ui/primitives/overlay/Popover";
 import { Count } from "@sincpro/web-ui/primitives/tag/Count";
+import { Tag } from "@sincpro/web-ui/primitives/tag/Tag";
 import type { LucideIcon } from "lucide-react";
 import { Check, ChevronDown, ChevronRight } from "lucide-react";
 import { type ReactNode, useState } from "react";
@@ -86,6 +88,8 @@ import {
  *  pressed, with the menu still open. It starts folded unless something in it
  *  is ticked; under a search box every section shows open.
  *
+ *  A `nested` section is one whose rows BELONG to its label: they stand a step in, along a line.
+ *
  *  ── «Here»: `current` ───────────────────────────────────────────────
  *
  *  On an application bar the menu that holds the screen on view is marked with
@@ -101,6 +105,10 @@ export interface MenuOption {
    *  you to open each one to discover what it does. */
   hint?: string;
   icon?: LucideIcon;
+  /** Beside the label, in parentheses and quieter: whose it is — «Restablecer contraseña
+   *  (Cuenta de acceso)». For a flat menu about several things; in many rows of the same one,
+   *  a section says it once. */
+  note?: string;
   /** For the menus that CHOOSE (group by, favorites) instead of executing. */
   checked?: boolean;
   /** A hairline ABOVE this option. It separates the three rows of a date —months,
@@ -165,6 +173,15 @@ export interface MenuGroup {
    * would hide what the search finds.
    */
   collapsible?: boolean;
+  /**
+   * Its options hang from its label: the label at the start in ink, the rows a step in, along a
+   * line. For groups that ARE something — a record, whose actions these are. The plain label
+   * stands on the rows' own column and only names a stretch of them.
+   */
+  nested?: boolean;
+  /** How what the group is about stands — «Habilitada» —, at the end of its label: what can be
+   *  done depends on it. Read, not pressed. */
+  status?: { label: string; tone?: Tone };
   /**
    * The options in ONE row beside the label, as icon toggles: «Tema  ☀ ☾ 🖥». For a short
    * choice of three that reads faster as marks than as three rows — the theme in an account
@@ -245,6 +262,7 @@ export function Menu({
   header,
   trigger,
   placement,
+  offset,
 }: {
   label: string;
   groups: readonly MenuGroup[];
@@ -306,6 +324,8 @@ export function Menu({
   /** Where the panel opens. Below by default (`align` picks the side); a trigger at the
    *  bottom of the window — the account at the foot of a sidebar — opens it above. */
   placement?: "bottom start" | "bottom end" | "top start" | "top end";
+  /** The gap to the trigger, in pixels: a trigger inside a band clears the band's edge. */
+  offset?: number;
 }) {
   const copy = useUiCopy();
   const { contains } = useFilter({ sensitivity: "base" });
@@ -353,7 +373,11 @@ export function Menu({
                   focusVisible: isFocusVisible,
                   iconOnly,
                 })
-              : `${buttonClasses(role, size, surface)} gap-1.5`
+              : `${buttonClasses(role, size, surface)} gap-1.5 ${
+                  surface === "chrome"
+                    ? "aria-expanded:bg-chrome-ink/12"
+                    : "aria-expanded:bg-ink/6"
+                }`
         }
       >
         {trigger !== undefined ? (
@@ -382,6 +406,7 @@ export function Menu({
       </AriaButton>
       <Popover
         placement={placement ?? (align === "end" ? "bottom end" : "bottom start")}
+        offset={offset}
         className={layout === "columns" ? COLUMNS_WIDTH : WIDTH[width]}
       >
         {header === undefined ? null : (
@@ -480,7 +505,10 @@ export function MenuList({
   );
   const hasHints = groups.some((g) => g.options.some((o) => o.hint !== undefined));
 
-  const row = (o: MenuOption, nested = false) => {
+  /** Its label names a thing, not a stretch of rows: in ink, from the panel's start. */
+  const strong = (g: MenuGroup) => g.nested === true || g.status !== undefined;
+
+  const row = (o: MenuOption, indent: "none" | "fold" | "line" = "none") => {
     const Icon = o.icon;
     const opens = o.items !== undefined;
     const checked = !opens && o.checked === true;
@@ -488,7 +516,9 @@ export function MenuList({
       <MenuItem
         key={o.id}
         id={o.id}
-        textValue={o.hint === undefined ? o.label : `${o.label} ${o.hint}`}
+        textValue={[o.label, o.note === undefined ? undefined : `(${o.note})`, o.hint]
+          .filter(Boolean)
+          .join(" ")}
         isDisabled={o.disabled}
         {...(o.href === undefined || opens
           ? {}
@@ -497,9 +527,13 @@ export function MenuList({
               ...(o.target === undefined ? {} : { target: o.target, rel: "noreferrer" }),
             })}
         data-ui="menu.item"
-        className={`flex w-full cursor-default rounded-ui-option ${
+        className={`flex cursor-default rounded-ui-option ${
+          indent === "line"
+            ? "relative ml-4 before:absolute before:inset-y-0 before:-left-1.5 before:w-px before:bg-line-strong"
+            : "w-full"
+        } ${
           hasHints ? "items-start py-1.5" : "items-center py-1"
-        } gap-2 ${nested ? "pr-2 pl-(--spacing-indent)" : "px-2"} text-left outline-0 transition-colors duration-(--duration-instant) ${
+        } gap-2 ${indent === "fold" ? "pr-2 pl-(--spacing-indent)" : "px-2"} text-left outline-0 transition-colors duration-(--duration-instant) ${
           o.danger === true
             ? "data-focused:bg-danger/10"
             : "data-focused:bg-ui-option-active data-open:bg-ui-option-active"
@@ -539,6 +573,12 @@ export function MenuList({
               }`}
             >
               {o.label}
+              {o.note === undefined ? null : (
+                <>
+                  {" "}
+                  <span className="font-normal text-muted">({o.note})</span>
+                </>
+              )}
             </span>
             {o.badge === undefined ? null : typeof o.badge === "number" ? (
               <span className="ml-auto flex shrink-0">
@@ -648,7 +688,14 @@ export function MenuList({
           );
         }
         return (
-          <MenuSection key={key} data-ui="menu.section" className={SECTION[layout]}>
+          <MenuSection
+            key={key}
+            data-ui="menu.section"
+            className={`${SECTION[layout]} ${
+              /* A title with its state needs its width: the column takes its own. */
+              layout === "columns" && g.status !== undefined ? "sm:flex-auto" : ""
+            }`}
+          >
             {g.label === undefined ? null : folding ? (
               /* A folded section is a ROW you press — it is the door to the options, so it
                reads as one (ink, the row's size) and says how many wait behind it. The
@@ -686,26 +733,41 @@ export function MenuList({
               /* Same skeleton as the row: the label sits on the text column, its icon on the
                mark column. A step above the rows — semibold — and still quieter than them:
                it names the block, it is not one more thing to choose. */
-              <Header className="flex items-center gap-2 px-2 pt-1.5 pb-1 text-micro font-semibold text-muted">
+              <Header
+                className={`flex items-center gap-2 px-2 pt-1.5 pb-1 ${
+                  strong(g)
+                    ? "text-meta font-semibold text-ink"
+                    : "text-micro font-semibold text-muted"
+                }`}
+              >
                 {g.icon !== undefined ? (
                   <g.icon
                     className="size-(--size-icon-sm) shrink-0"
                     strokeWidth={2}
                     aria-hidden
                   />
-                ) : hasMarks ? (
+                ) : hasMarks && !strong(g) ? (
                   <span className="size-(--size-icon-sm) shrink-0" aria-hidden />
                 ) : null}
-                {g.label}
+                <span className="min-w-0 flex-1 truncate">{g.label}</span>
+                {g.status === undefined ? null : (
+                  <Tag tone={g.status.tone}>{g.status.label}</Tag>
+                )}
               </Header>
             )}
             {(open ? g.options : []).flatMap((o) => {
+              const indent =
+                g.nested === true && g.label !== undefined
+                  ? "line"
+                  : folding
+                    ? "fold"
+                    : "none";
               const item =
                 o.items === undefined ? (
-                  row(o, folding)
+                  row(o, indent)
                 ) : (
                   <SubmenuTrigger key={o.id}>
-                    {row(o, folding)}
+                    {row(o, indent)}
                     <Popover
                       offset={SUBMENU_OFFSET}
                       crossOffset={SUBMENU_CROSS_OFFSET}

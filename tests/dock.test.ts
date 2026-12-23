@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import {
   type DockAction,
   dockPlan,
+  dockSections,
+  menuGroupsOf,
   moreGroups,
 } from "@sincpro/web-ui/components/record/dock";
 import { test } from "vitest";
@@ -94,10 +96,51 @@ test("in «Más» each record's actions read under its name", () => {
     0,
   );
   assert.deepEqual(
-    moreGroups(plan).map((one) => [one.label, one.options.map((option) => option.id)]),
+    menuGroupsOf(dockSections(plan)).map((one) => [
+      one.label,
+      one.options.map((option) => option.id),
+    ]),
     [
       ["Colegiado", ["observe", "retire"]],
       ["Cuenta", ["reset"]],
+    ],
+  );
+  assert.deepEqual(
+    menuGroupsOf(dockSections(plan), "note").map((one) => [
+      one.label,
+      one.options.map((option) => option.note),
+    ]),
+    [
+      [undefined, ["Colegiado", "Colegiado"]],
+      [undefined, ["Cuenta"]],
+    ],
+  );
+  const [submenus] = menuGroupsOf(dockSections(plan), "submenus");
+  assert.deepEqual(
+    submenus!.options.map((one) => [one.label, one.items!.map((item) => item.id)]),
+    [
+      ["Colegiado", ["observe", "retire"]],
+      ["Cuenta", ["reset"]],
+    ],
+  );
+});
+
+test("the screen's own record leads «Más», with what undoes last in its group", () => {
+  const actions: DockAction[] = [
+    { id: "observe", label: "Observar", group: "Colegiado" },
+    { id: "retire", label: "Dar de baja", group: "Colegiado", danger: true },
+    { id: "reset", label: "Restablecer", group: "Cuenta", tucked: true },
+    { id: "delete", label: "Eliminar", danger: true },
+  ];
+  assert.deepEqual(
+    menuGroupsOf(dockSections(dockPlan(actions, 1), actions)).map((one) => [
+      one.label,
+      one.options.map((option) => option.id),
+    ]),
+    [
+      ["Colegiado", ["retire"]],
+      ["Cuenta", ["reset"]],
+      [undefined, ["delete"]],
     ],
   );
 });
