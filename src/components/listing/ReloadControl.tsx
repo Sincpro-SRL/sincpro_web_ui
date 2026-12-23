@@ -1,6 +1,7 @@
 "use client";
 
 import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useSurface } from "@sincpro/web-ui/foundations/surface";
 import { IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import { Menu } from "@sincpro/web-ui/primitives/menu/Menu";
 import { RefreshCw, Timer } from "lucide-react";
@@ -46,6 +47,7 @@ export function ReloadControl({
   paused,
 }: ReloadControlProps) {
   const copy = useUiCopy().reload;
+  const surface = useSurface();
   const labelOf = (count: number) =>
     count >= 60 && count % 60 === 0
       ? fillCopy(copy.minutes, { count: count / 60 })
@@ -57,7 +59,17 @@ export function ReloadControl({
       ? choices
       : [...choices, seconds].sort((a, b) => a - b);
   return (
-    <span className="inline-flex items-center" data-ui="reload">
+    <span className="inline-flex min-w-0 items-center" data-ui="reload">
+      {/* Drawn, not left to the tooltip: a button that is off shows none, so whoever looks would
+          see a dead button and no reason. The button's name already says it aloud. */}
+      {paused === undefined ? null : (
+        <span
+          aria-hidden
+          className={`truncate text-meta ${surface === "chrome" ? "text-chrome-muted" : "text-muted"}`}
+        >
+          {fillCopy(copy.paused, { reason: paused })}
+        </span>
+      )}
       <IconButton
         icon={RefreshCw}
         label={paused === undefined ? copy.now : fillCopy(copy.paused, { reason: paused })}
@@ -69,6 +81,7 @@ export function ReloadControl({
         <Menu
           label={seconds === null ? copy.menu : labelOf(seconds)}
           title={copy.menu}
+          surface={surface}
           icon={Timer}
           iconOnly={seconds === null}
           active={seconds !== null}

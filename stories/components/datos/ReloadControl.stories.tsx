@@ -63,6 +63,10 @@ export const EnPausa: Story = {
         name: "En pausa: hay cambios sin guardar",
       }),
     ).toBeDisabled();
+    // Who looks reads why, without a tooltip that a disabled button never shows.
+    await expect(
+      within(canvasElement).getByText("En pausa: hay cambios sin guardar"),
+    ).toBeVisible();
   },
 };
 
@@ -83,6 +87,34 @@ export const EnUnRegistro: Story = {
     await expect(canvas.getByRole("button", { name: /30 s/ })).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: "Recargar" }));
     await expect(reload).toHaveBeenCalledOnce();
+  },
+};
+
+/** Sobre una barra oscura el intervalo toma los colores de la barra. */
+export const SobreLaBarraOscura: Story = {
+  parameters: { layout: "fullscreen" },
+  render: () => (
+    <Record identity={{ title: "PV-0041" }}>
+      <Record.Rail surface="chrome">
+        <Record.Crumbs
+          crumbs={[{ label: "Ventas", onClick: () => {} }, { label: "PV-0041" }]}
+        />
+        <Record.Reload
+          onReload={reload}
+          seconds={30}
+          onSecondsChange={() => {}}
+          paused="hay cambios sin guardar"
+        />
+      </Record.Rail>
+      <Record.Paper>Pedido de venta</Record.Paper>
+    </Record>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const interval = canvas.getByRole("button", { name: /30 s/ });
+    const reason = canvas.getByText("En pausa: hay cambios sin guardar");
+    await expect(interval.className).toContain("text-chrome-ink");
+    await expect(reason.className).toContain("text-chrome-muted");
   },
 };
 
