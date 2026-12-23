@@ -1127,7 +1127,12 @@ export function SearchBar({
             title: copy.search.favorites,
             icon: Star,
             groups: favorites,
-            onSelect: onFavoriteSelect,
+            /* A favourite is a gesture, not a cut to tick beside others: the panel has done its
+               part, and left open it covers the window «Save this search…» opens. */
+            onSelect: (id: string) => {
+              closePanel();
+              onFavoriteSelect?.(id);
+            },
           },
         ]),
   ];

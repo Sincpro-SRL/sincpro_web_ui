@@ -1345,3 +1345,46 @@ export const FiltrosALaVista: Story = {
     ).toBeNull();
   },
 };
+
+/** Elegir un favorito cierra el panel: si no, tapa la ventana que abre «Guardar la búsqueda…». */
+export const UnFavoritoCierraElPanel: Story = {
+  args: { facets: FACETAS, criteria: [], onCriteriaChange: () => {} },
+  render: () => {
+    const [guardando, setGuardando] = useState(false);
+    return (
+      <Caja>
+        <SearchBar
+          facets={FACETAS}
+          criteria={[]}
+          onCriteriaChange={() => {}}
+          favorites={FAVORITOS}
+          onFavoriteSelect={(id) => setGuardando(id === "nuevo")}
+        />
+        {guardando ? (
+          <Dialog
+            open
+            width="sm"
+            title="Guardar la búsqueda"
+            onClose={() => setGuardando(false)}
+          >
+            <p className="text-meta text-muted">Acá va su nombre.</p>
+          </Dialog>
+        ) : null}
+      </Caja>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const page = within(canvasElement.ownerDocument.body);
+    const cortes = canvas.getByRole("button", { name: /filtrar, agrupar y favoritos/i });
+    await userEvent.click(cortes);
+    await userEvent.click(await page.findByText("Guardar la búsqueda actual…"));
+    await expect(
+      await page.findByRole("dialog", { name: "Guardar la búsqueda" }),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(page.queryByText("vencidas grandes")).toBeNull());
+    // Closed, the focus is back where it was opened from.
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(cortes).toHaveFocus());
+  },
+};
