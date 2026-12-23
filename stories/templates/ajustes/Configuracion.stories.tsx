@@ -2,8 +2,10 @@ import {
   AppFrame,
   Button,
   ChatThread,
+  Disclosure,
   Empty,
   Field,
+  FormGroup,
   FormSection,
   FormStyleProvider,
   NavigationTree,
@@ -357,5 +359,76 @@ export const UnaSeccionDeSeccionesConIndice: Story = {
     await expect(index.getByText("Contacto")).toBeVisible();
     await expect(index.getByText("Facturación")).toBeVisible();
     await expect(index.queryByText("Datos personales")).toBeNull();
+  },
+};
+
+/** What is folded in a form of cards is one more card: no hairlines of its own between them. */
+export const UnaSeccionPlegadaEsUnaTarjeta: Story = {
+  render: () => (
+    <FormStyleProvider value="sections">
+      <Page>
+        <FormSection title="Contacto">
+          <Field label="Teléfono">
+            <TextInput value="71234560" />
+          </Field>
+        </FormSection>
+        <Disclosure title="Formación" detail="Sin título">
+          <Field label="N.º de título">
+            <TextInput value="" />
+          </Field>
+        </Disclosure>
+        <Disclosure title="Cuotas anteriores">Ninguna</Disclosure>
+      </Page>
+    </FormStyleProvider>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const boxOf = (element: Element) => {
+      const { borderLeftWidth, borderTopLeftRadius } = getComputedStyle(element);
+      return [borderLeftWidth, borderTopLeftRadius];
+    };
+    const contacto = canvas.getByRole("heading", { name: "Contacto" }).closest("section")!;
+    const formacion = canvas
+      .getByRole("button", { name: /Formación/ })
+      .closest("[data-rac]:not(button)")!;
+    await expect(boxOf(formacion)).toEqual(boxOf(contacto));
+  },
+};
+
+/** Two things in one page: each group's name holds its sections, in the page and in the index. */
+export const GruposDeSecciones: Story = {
+  render: () => (
+    <FormStyleProvider value="sections">
+      <Sheet>
+        <FormGroup title="Socio" status={{ label: "Activo", tone: "good" }}>
+          <FormSection title="Datos personales">
+            <Field label="Nombre">
+              <TextInput value="María Fernanda" />
+            </Field>
+          </FormSection>
+          <FormSection title="Contacto">
+            <Field label="Teléfono">
+              <TextInput value="71234560" />
+            </Field>
+          </FormSection>
+        </FormGroup>
+        <FormGroup title="Cuotas y pagos" columns={2}>
+          <FormSection title="Cuotas">Dos pendientes</FormSection>
+          <FormSection title="Pagos">Uno en revisión</FormSection>
+        </FormGroup>
+      </Sheet>
+    </FormStyleProvider>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole("heading", { level: 2, name: "Socio" })).toBeVisible();
+    await expect(canvas.getByRole("heading", { level: 3, name: "Contacto" })).toBeVisible();
+    const index = within(await canvas.findByRole("navigation"));
+    const at = (name: string) => index.getByRole("link", { name });
+    const start = (element: Element) => parseFloat(getComputedStyle(element).paddingLeft);
+    await expect(start(at("Contacto"))).toBeGreaterThan(start(at("Socio")));
+    const boxOf = (name: string) =>
+      canvas.getByRole("heading", { name }).closest("section")!.getBoundingClientRect();
+    await expect(boxOf("Pagos").top).toBe(boxOf("Cuotas").top);
   },
 };

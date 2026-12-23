@@ -235,7 +235,7 @@ function Pill({
   const [limit, setLimit] = useState(maximum);
   const editing = dirty !== undefined;
   const signature = JSON.stringify(
-    actions.map((a) => [a.id, a.label, a.primary, a.tucked, a.danger]),
+    actions.map((a) => [a.id, a.label, a.primary, a.tucked, a.danger, a.group]),
   );
   useLayoutEffect(() => {
     const parent = ref.current?.parentElement;

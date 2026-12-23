@@ -66,6 +66,9 @@ export interface DockAction {
   shortcut?: string;
   /** The line under it, in the menu. */
   hint?: string;
+  /** Whose it is, when the screen shows several records: «Cuenta de acceso». In «Más» its
+   *  actions read together under that name. */
+  group?: string;
   disabled?: boolean;
 }
 
@@ -127,12 +130,23 @@ export function dockOption(
   };
 }
 
-/** «Más» as menu groups: the rest, then the destructive ones apart. */
+/** Actions under the name of whose they are, in the order the names appear. */
+function byGroup(
+  actions: readonly DockAction[],
+): { label?: string; actions: DockAction[] }[] {
+  const groups = new Map<string | undefined, DockAction[]>();
+  for (const one of actions) groups.set(one.group, [...(groups.get(one.group) ?? []), one]);
+  return [...groups].map(([label, own]) => ({ label, actions: own }));
+}
+
+/** «Más» as menu groups: the rest — by whose they are —, then the destructive ones apart. */
 export function moreGroups(plan: DockPlan, label?: KeysLabel): MenuGroup[] {
   const option = (one: DockAction) => dockOption(one, label);
   return [
-    ...(plan.more.length === 0 ? [] : [{ options: plan.more.map(option) }]),
-    ...(plan.danger.length === 0 ? [] : [{ options: plan.danger.map(option) }]),
+    ...[...byGroup(plan.more), ...byGroup(plan.danger)].map(({ label: whose, actions }) => ({
+      ...(whose === undefined ? {} : { label: whose }),
+      options: actions.map(option),
+    })),
   ];
 }
 

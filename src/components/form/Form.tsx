@@ -1,11 +1,12 @@
 "use client";
 
 import {
-  InCardScope,
+  FormGroupScope,
   useFormIndexEntry,
-  useInCard,
+  useInFormGroup,
 } from "@sincpro/web-ui/components/form/FormIndex";
 import { byDensity, useDensity } from "@sincpro/web-ui/foundations/density";
+import { InCardScope, useInCard } from "@sincpro/web-ui/foundations/form";
 import { useFormStyle } from "@sincpro/web-ui/foundations/form";
 import type { Tone } from "@sincpro/web-ui/foundations/types";
 import { Hint } from "@sincpro/web-ui/primitives/hint/Hint";
@@ -66,6 +67,9 @@ export function FormSection({
   // Inside a card it is a group of that card: no box of its own, and no line in the index.
   const inCard = useInCard();
   const sections = style === "sections" && !inCard;
+  // Under a group's name a card is one level down.
+  const grouped = useInFormGroup();
+  const CardTitle = grouped ? "h3" : "h2";
   const indexed = useFormIndexEntry(settings || sections ? title : undefined);
   const asGrid = columns > 1 && d === "comfortable";
   const grid = columns === 3 ? "grid-cols-3" : "grid-cols-2";
@@ -132,9 +136,11 @@ export function FormSection({
             {/* A title starts with a capital: a notebook page's label («pago») is written
                 lowercase for its tab, and as a card's heading it read like a typo. */}
             {title === undefined ? null : (
-              <h2 className="min-w-0 text-title font-semibold text-ink first-letter:uppercase">
+              <CardTitle
+                className={`min-w-0 font-semibold text-ink first-letter:uppercase ${grouped ? "text-lead" : "text-title"}`}
+              >
                 {title}
-              </h2>
+              </CardTitle>
             )}
             {hint === undefined ? null : <Hint>{hint}</Hint>}
             {status === undefined ? null : <Tag tone={status.tone}>{status.label}</Tag>}
@@ -229,5 +235,63 @@ export function FormActions({
         {primary}
       </span>
     </div>
+  );
+}
+
+/**
+ * Several sections under one name: a member's data, standing and contact; then their account's.
+ *
+ *     <FormGroup title="Member" status={{ label: "Active", tone: "good" }}>
+ *       <FormSection title="Personal data">…</FormSection>
+ *       <FormSection title="Contact">…</FormSection>
+ *     </FormGroup>
+ *     <FormGroup title="Payments" columns={2}>…two cards…</FormGroup>
+ *
+ * It is a heading over its sections, never a card around their cards, and in the index its name
+ * holds theirs: a page of eight cards about three things reads as three. `columns` puts its
+ * sections side by side where they fit.
+ */
+export function FormGroup({
+  title,
+  status,
+  hint,
+  actions,
+  columns = 1,
+  children,
+}: {
+  title: string;
+  status?: { label: string; tone?: Tone };
+  hint?: string;
+  /** What is done to the whole group. */
+  actions?: ReactNode;
+  columns?: 1 | 2;
+  children: ReactNode;
+}) {
+  const d = useDensity();
+  const indexed = useFormIndexEntry(title);
+  return (
+    <section
+      id={indexed}
+      data-ui="form.group"
+      className={`@container/group flex min-w-0 scroll-mt-3 flex-col ${byDensity(d, "gap-3", "gap-2")}`}
+    >
+      <header className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
+        <h2 className="min-w-0 text-title font-semibold text-ink first-letter:uppercase">
+          {title}
+        </h2>
+        {hint === undefined ? null : <Hint>{hint}</Hint>}
+        {status === undefined ? null : <Tag tone={status.tone}>{status.label}</Tag>}
+        {actions === undefined ? null : (
+          <span className="ml-auto flex shrink-0 items-center gap-1.5">{actions}</span>
+        )}
+      </header>
+      <FormGroupScope>
+        <div
+          className={`min-w-0 ${columns === 2 ? "grid items-start @2xl/group:grid-cols-2" : "flex flex-col"} ${byDensity(d, "gap-4", "gap-3")}`}
+        >
+          {children}
+        </div>
+      </FormGroupScope>
+    </section>
   );
 }

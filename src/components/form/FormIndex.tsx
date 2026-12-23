@@ -32,7 +32,23 @@ import {
  *  cards are the index, one under the other.
  * ==================================================================== */
 
-type Entry = { id: string; title: string };
+type Entry = {
+  id: string;
+  title: string;
+  /** It is one of a group's (`FormGroup`): listed under its name. */
+  grouped?: boolean;
+};
+
+/** Whether what is drawn is inside a `FormGroup`. */
+const Grouped = createContext(false);
+
+export function FormGroupScope({ children }: { children: ReactNode }) {
+  return <Grouped value={true}>{children}</Grouped>;
+}
+
+export function useInFormGroup(): boolean {
+  return useContext(Grouped);
+}
 
 type Registry = {
   register: (entry: Entry) => () => void;
@@ -71,18 +87,6 @@ const INDEX_TOP: CSSProperties = {
 };
 const IndexContext = createContext<Registry | null>(null);
 
-/** Whether what is drawn is already INSIDE a card — a section of the «sections» style: a
- *  group in it stays a group (titled, hairline columns), not a card inside a card. */
-const InCard = createContext(false);
-
-export function InCardScope({ children }: { children: ReactNode }) {
-  return <InCard value={true}>{children}</InCard>;
-}
-
-export function useInCard(): boolean {
-  return useContext(InCard);
-}
-
 /** Where a form's sections register: the sheet of a «settings» or «sections» form. */
 export function FormIndexScope({ children }: { children: ReactNode }) {
   const [registry] = useState(createRegistry);
@@ -90,14 +94,16 @@ export function FormIndexScope({ children }: { children: ReactNode }) {
 }
 
 /** A section's place in the index: the id to give its element, or `undefined` when it is not
- *  listed — no title, or no index around it. */
+ *  listed — no title, or no index around it. For a block an application draws itself; a
+ *  `FormSection` lists itself. */
 export function useFormIndexEntry(title: string | undefined): string | undefined {
   const registry = useContext(IndexContext);
   const id = useId();
+  const grouped = useInFormGroup();
   useEffect(() => {
     if (registry === null || title === undefined) return;
-    return registry.register({ id, title });
-  }, [registry, id, title]);
+    return registry.register({ id, title, grouped });
+  }, [registry, id, title, grouped]);
   return registry === null || title === undefined ? undefined : id;
 }
 
@@ -186,6 +192,7 @@ export function FormIndex() {
 
   if (ordered.length < 2) return null;
   const marked = current ?? ordered[0]?.id;
+  const groups = ordered.some((one) => one.grouped === true);
   return (
     <nav
       aria-label={copy.field.sections}
@@ -204,7 +211,7 @@ export function FormIndex() {
                 document.getElementById(entry.id)?.scrollIntoView({ block: "start" });
                 setCurrent(entry.id);
               }}
-              className="block truncate rounded-ui-nav px-2.5 py-1.5 text-meta first-letter:uppercase text-muted transition-colors duration-(--duration-instant) outline-0 hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-primary aria-[current]:bg-ui-nav-current aria-[current]:font-medium aria-[current]:text-ink"
+              className={`${entry.grouped === true ? "pl-5" : ""} ${groups && entry.grouped !== true ? "font-medium" : ""} block truncate rounded-ui-nav px-2.5 py-1.5 text-meta first-letter:uppercase text-muted transition-colors duration-(--duration-instant) outline-0 hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-primary aria-[current]:bg-ui-nav-current aria-[current]:font-medium aria-[current]:text-ink`}
             >
               {entry.title}
             </a>

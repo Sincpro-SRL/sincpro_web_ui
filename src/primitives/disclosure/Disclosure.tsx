@@ -1,5 +1,6 @@
 "use client";
 
+import { useFormStyle, useInCard } from "@sincpro/web-ui/foundations/form";
 import { cn, focusRing, tv } from "@sincpro/web-ui/foundations/variants";
 import { ChevronRight } from "lucide-react";
 import { type ReactNode, useContext } from "react";
@@ -22,6 +23,9 @@ import {
  * a box would say «this is another thing», and the advanced options of an invoice are still
  * the invoice. The title is set like a field label (`text-meta`, medium) because that is
  * what it is: the name of what is underneath.
+ *
+ * In a form of cards (`FormStyleProvider value="sections"`) it is one more of them: hairlines
+ * between boxes read as a section left unfinished, and two folded in a row drew two together.
  *
  * The chevron points right when closed and turns down when open — the one mark everybody
  * already reads as «there is more here». React Aria owns the rest: the row is a real button
@@ -97,6 +101,9 @@ export function Disclosure({
 }: DisclosureProps) {
   // Inside an accordion the group draws the line above; alone, it closes itself on both sides.
   const inGroup = useContext(DisclosureGroupStateContext) !== null;
+  const style = useFormStyle();
+  const inCard = useInCard();
+  const card = style === "sections" && !inCard && !inGroup;
   return (
     <AriaDisclosure
       id={id}
@@ -104,7 +111,11 @@ export function Disclosure({
       isExpanded={expanded}
       onExpandedChange={onExpandedChange}
       isDisabled={disabled}
-      className={cn("border-line py-1", inGroup ? "border-b" : "border-y")}
+      className={
+        card
+          ? "rounded-ui-card border border-ui-card-border bg-ui-card px-3 py-1.5"
+          : cn("border-line py-1", inGroup ? "border-b" : "border-y")
+      }
     >
       <Header title={title} detail={detail} level={level} />
       <DisclosurePanel className="h-(--disclosure-panel-height) overflow-clip motion-safe:transition-[height] motion-safe:duration-(--duration-panel) motion-safe:ease-(--ease-out)">

@@ -83,3 +83,21 @@ test("the last secondary action can stay in More when the pill runs out of room"
   assert.deepEqual(ids(plan.shown), []);
   assert.deepEqual(ids(plan.more), ["export"]);
 });
+
+test("in «Más» each record's actions read under its name", () => {
+  const plan = dockPlan(
+    [
+      { id: "observe", label: "Observar", group: "Colegiado" },
+      { id: "reset", label: "Restablecer", group: "Cuenta" },
+      { id: "retire", label: "Retirar", group: "Colegiado" },
+    ],
+    0,
+  );
+  assert.deepEqual(
+    moreGroups(plan).map((one) => [one.label, one.options.map((option) => option.id)]),
+    [
+      ["Colegiado", ["observe", "retire"]],
+      ["Cuenta", ["reset"]],
+    ],
+  );
+});
