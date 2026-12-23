@@ -429,6 +429,14 @@ export const SPANISH_COPY: UiCopyOverride = {
     reorder: "Mover la fila",
     reorderHint: "Arrastrala, o Alt + ↑ / ↓",
   },
+  reload: {
+    now: "Recargar",
+    menu: "Recargar automáticamente",
+    off: "No",
+    seconds: "{count} s",
+    minutes: "{count} min",
+    paused: "En pausa: {reason}",
+  },
   picker: {
     placeholder: "elegí uno…",
     empty: "Nada coincide.",

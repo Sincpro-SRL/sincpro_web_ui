@@ -916,6 +916,7 @@ export function Select({
   onChange?: (next: string) => void;
   placeholder?: string;
 }) {
+  const copy = useUiCopy();
   const { id, labelledBy, describedBy, invalid } = useFieldIds({
     id: ownId,
     describedBy: ownDescribedBy,
@@ -947,8 +948,8 @@ export function Select({
         >
           {/* The option's TEXT, not its row: the row carries the check mark of the list. */}
           <SelectValue className="min-w-0 flex-1 truncate data-placeholder:text-muted">
-            {({ isPlaceholder, selectedText, defaultChildren }) =>
-              isPlaceholder ? defaultChildren : selectedText
+            {({ isPlaceholder, selectedText }) =>
+              isPlaceholder ? (placeholder ?? copy.picker.placeholder) : selectedText
             }
           </SelectValue>
           <ChevronDown
