@@ -1,5 +1,7 @@
-import { DensityProvider, ReportTable } from "@sincpro/web-ui";
+import { DensityProvider, Metric, Metrics, ReportTable } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
+import { expect, userEvent, within } from "storybook/test";
 
 /* El balance vive en `support/erp-lists.ts`: lo miran esta pieza Y el arquetipo
    de lista con `present="report"`, y un fixture copiado es la primera manera de
@@ -122,4 +124,143 @@ export const Plano: Story = {
       </div>
     </div>
   ),
+};
+
+export const FlujoDeCaja: Story = {
+  render: function Render() {
+    const [detail, setDetail] = useState("");
+    const months = [
+      "Ene",
+      "Feb",
+      "Mar",
+      "Abr",
+      "May",
+      "Jun",
+      "Jul",
+      "Ago",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dic",
+    ];
+    const money = (n: number) => n.toLocaleString("es-BO");
+    return (
+      <div className="flex flex-col gap-4 bg-surface p-4">
+        <h2 className="text-title font-semibold text-ink">Flujo de caja · 2026</h2>
+        <Metrics>
+          <Metric label="Saldo inicial" value="Bs 18.000" detail="1 de enero" />
+          <Metric
+            label="Saldo a junio"
+            value="Bs 34.000"
+            detail="Cierre del primer semestre"
+          />
+          <Metric
+            label="Saldo proyectado"
+            value="Bs 46.000"
+            detail="31 de diciembre"
+            tone="info"
+          />
+        </Metrics>
+        <ReportTable
+          caption="Movimientos mensuales en bolivianos"
+          defaultOpen={["out"]}
+          columns={months.map((header, i) => ({
+            id: String(i + 1),
+            header,
+            format: money,
+            projected: i >= 6,
+          }))}
+          rows={[
+            {
+              id: "start",
+              kind: "total",
+              label: "Saldo inicial",
+              values: [
+                18000, 21000, 26000, 24000, 29000, 31000, 34000, 36000, 38000, 40000, 42000,
+                44000,
+              ],
+            },
+            {
+              id: "in",
+              kind: "group",
+              label: "Cobros",
+              values: [
+                8000, 10000, 4000, 11000, 8000, 9000, 8000, 8000, 8000, 8000, 8000, 8000,
+              ],
+            },
+            {
+              id: "out",
+              kind: "section",
+              label: "Gastos operativos",
+              values: [
+                -5000, -5000, -6000, -6000, -6000, -6000, -6000, -6000, -6000, -6000, -6000,
+                -6000,
+              ],
+              children: [
+                {
+                  id: "rent",
+                  level: 1,
+                  label: "Alquiler",
+                  values: [
+                    -5000, -5000, -5000, -5000, -5000, -5000, -5000, -5000, -5000, -5000,
+                    -5000, -5000,
+                  ],
+                  onClick: () => setDetail("Cuenta de alquiler"),
+                },
+                {
+                  id: "service",
+                  level: 1,
+                  label: "Servicios",
+                  values: [
+                    null,
+                    0,
+                    -1000,
+                    -1000,
+                    -1000,
+                    -1000,
+                    -1000,
+                    -1000,
+                    -1000,
+                    -1000,
+                    -1000,
+                    -1000,
+                  ],
+                },
+              ],
+            },
+            {
+              id: "end",
+              kind: "total",
+              label: "Saldo final",
+              values: [
+                21000, 26000, 24000, 29000, 31000, 34000, 36000, 38000, 40000, 42000, 44000,
+                46000,
+              ],
+            },
+          ]}
+          onCell={({ row, column, value }) =>
+            setDetail([row.label, column.header, value].join(" · "))
+          }
+        />
+        <output className="text-meta text-muted">{detail}</output>
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    await expect(c.getByText(/Proyectado|Projected/)).toHaveAttribute("colspan", "6");
+    await userEvent.click(c.getByRole("button", { name: /Alquiler.*Abr/ }));
+    await expect(c.getByText("Alquiler · Abr · -5000")).toBeVisible();
+    await expect(c.queryByRole("button", { name: /Servicios.*Ene/ })).toBeNull();
+    await userEvent.click(c.getByRole("button", { name: /Servicios.*Feb/ }));
+    await expect(c.getByText("Servicios · Feb · 0")).toBeVisible();
+    await userEvent.click(
+      c.getByRole("button", { name: /Gastos operativos/, expanded: true }),
+    );
+    await expect(c.queryByText("Alquiler")).toBeNull();
+    await expect(c.getByRole("button", { name: /Gastos operativos.*Mar/ })).toBeVisible();
+    await userEvent.click(
+      c.getByRole("button", { name: /Gastos operativos/, expanded: false }),
+    );
+  },
 };

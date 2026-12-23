@@ -63,6 +63,15 @@ import { type KeyboardEvent, type ReactNode, useEffect, useState } from "react";
  *  for it, so a backend that takes a moment does not lose the place.
  * ==================================================================== */
 
+export type SheetCell = {
+  row: number;
+  column: SheetColumn;
+  columnIndex: number;
+  value: string | number | null;
+  /** The default formatted value or tag. Editing always starts with the raw value. */
+  content: ReactNode;
+};
+
 export interface SheetColumn {
   id: string;
   /** The name of the column, just as it came from the file. */
@@ -105,6 +114,17 @@ const TONE: Record<Tone, string> = {
 const WIDTH = 168;
 const HEIGHT = 28;
 
+// Inline controls own their clicks. The editor itself must also survive a
+// click to place the caret instead of resetting the active cell.
+function ownsPress(target: EventTarget) {
+  return (
+    target instanceof Element &&
+    target.closest(
+      'button, a[href], input, textarea, select, [role="button"], [contenteditable="true"]',
+    ) !== null
+  );
+}
+
 export function SheetTable({
   columns,
   rows,
@@ -112,6 +132,7 @@ export function SheetTable({
    *  so that the consumer can read from wherever they want without copying a
    *  million rows into another structure. */
   value,
+  renderCell,
   /** Which cells are painted and with what. `undefined` is unpainted, which is
    *  the normal case — a spreadsheet with everything colored highlights
    *  nothing. */
@@ -130,6 +151,7 @@ export function SheetTable({
 }: {
   columns: readonly SheetColumn[];
   rows: number;
+  renderCell?: (cell: SheetCell) => ReactNode;
   value: (row: number, column: SheetColumn, columnIndex: number) => string | number | null;
   tone?: (row: number, column: SheetColumn, columnIndex: number) => Tone | undefined;
   note?: (row: number, column: SheetColumn, columnIndex: number) => string | undefined;
@@ -261,7 +283,7 @@ export function SheetTable({
   function onKey(e: KeyboardEvent<HTMLDivElement>) {
     /* A key on a button inside the grid — a band's toggle, a «Ver más» — is that button's:
        Enter, Space and Tab belong to it, not to the active cell. */
-    if (e.target instanceof HTMLButtonElement) return;
+    if (e.target instanceof Element && e.target.closest("[data-sheet-widget],button")) return;
     if (active === null) return;
     const { r, c } = active;
 
@@ -548,9 +570,19 @@ export function SheetTable({
                         role="gridcell"
                         title={n}
                         aria-selected={isActive}
-                        onClick={isEditable ? () => goTo(item.index, ci) : undefined}
+                        onClick={
+                          isEditable && !isEditingHere
+                            ? (event) => {
+                                if (!ownsPress(event.target)) goTo(item.index, ci);
+                              }
+                            : undefined
+                        }
                         onDoubleClick={
-                          isEditable ? () => openCell(item.index, ci) : undefined
+                          isEditable && !isEditingHere
+                            ? (event) => {
+                                if (!ownsPress(event.target)) openCell(item.index, ci);
+                              }
+                            : undefined
                         }
                         style={{ width: c.width ?? WIDTH }}
                         className={`relative flex shrink-0 items-center overflow-hidden border-r border-line px-2.5 text-meta tabular-nums whitespace-nowrap text-ink ${
@@ -569,6 +601,7 @@ export function SheetTable({
                       >
                         {isEditingHere ? (
                           <input
+                            aria-label={c.header}
                             autoFocus
                             value={draft}
                             onChange={(ev) => setDraft(ev.target.value)}
@@ -580,27 +613,38 @@ export function SheetTable({
                         ) : (
                           (() => {
                             const v = value(item.index, c, ci);
-                            if (
+                            const content =
                               c.look === "tag" &&
                               t !== undefined &&
                               v !== null &&
-                              v !== ""
-                            ) {
-                              return (
+                              v !== "" ? (
                                 <Tag tone={t} title={typeof v === "string" ? v : undefined}>
                                   <span className="max-w-full truncate">{String(v)}</span>
                                 </Tag>
-                              );
-                            }
-                            /* Cut by the column's WIDTH, with «…» and the whole text a hover
+                              ) : (
+                                /* Cut by the column's WIDTH, with «…» and the whole text a hover
                                away: «TRASPASO CTA PROPIA BN» fit the character limit and not
                                the column, and was clipped mid-letter. */
-                            return (
-                              <span
-                                className="min-w-0 truncate"
-                                title={typeof v === "string" && v !== "" ? v : undefined}
-                              >
-                                <Cell value={v} max={24} decimals={c.decimals} />
+                                <span
+                                  className="min-w-0 truncate"
+                                  title={typeof v === "string" && v !== "" ? v : undefined}
+                                >
+                                  <Cell value={v} max={24} decimals={c.decimals} />
+                                </span>
+                              );
+                            if (!renderCell) return content;
+                            const custom = renderCell({
+                              row: item.index,
+                              column: c,
+                              columnIndex: ci,
+                              value: v,
+                              content,
+                            });
+                            return custom === undefined || custom === content ? (
+                              content
+                            ) : (
+                              <span className="min-w-0 max-w-full" data-sheet-widget="">
+                                {custom}
                               </span>
                             );
                           })()

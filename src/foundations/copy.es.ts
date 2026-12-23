@@ -477,6 +477,8 @@ export const SPANISH_COPY: UiCopyOverride = {
     open: "Abrir {name}",
     close: "Cerrar {name}",
     concept: "Concepto",
+    actual: "Real",
+    projected: "Proyectado",
     total: "Total",
   },
   builder: {
