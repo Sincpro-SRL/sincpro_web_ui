@@ -155,3 +155,8 @@ export function applyLabel(copy: UiCopy, count: number): string {
 export function appliedMessage(copy: UiCopy, count: number): string {
   return count === 1 ? copy.assist.appliedOne : fillCopy(copy.assist.appliedMany, { count });
 }
+
+/** The same notice for changes the assistant did not propose. */
+export function savedMessage(copy: UiCopy, count: number): string {
+  return count === 1 ? copy.assist.savedOne : fillCopy(copy.assist.savedMany, { count });
+}

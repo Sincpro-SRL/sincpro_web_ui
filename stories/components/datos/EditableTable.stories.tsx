@@ -1034,3 +1034,63 @@ export const DosMilLineas: Story = {
     );
   },
 };
+
+type Priced = { id: string; code: string; price: string };
+
+/** Un RANGO pegado sobre la tabla llega entero a la aplicación, con la fila donde cayó; una
+ *  palabra suelta sigue siendo del control. Sin esto, la planilla entera caía en una celda. */
+export const PegarUnRango: Story = {
+  render: function Render() {
+    const [rows, setRows] = useState<Priced[]>([
+      { id: "a", code: "SRV-001", price: "350" },
+      { id: "b", code: "SRV-002", price: "420" },
+    ]);
+    return (
+      <EditableTable<Priced>
+        rows={rows}
+        getRowId={(row) => row.id}
+        onChange={(id, next) =>
+          setRows((all) => all.map((row) => (row.id === id ? next : row)))
+        }
+        onPasteGrid={(grid, { rowId }) =>
+          setRows((all) => {
+            const from = Math.max(
+              0,
+              all.findIndex((row) => row.id === rowId),
+            );
+            return all.map((row, i) => {
+              const cells = grid[i - from];
+              return cells === undefined
+                ? row
+                : { ...row, code: cells[0] ?? row.code, price: cells[1] ?? row.price };
+            });
+          })
+        }
+        columns={[
+          {
+            id: "code",
+            header: "Código",
+            render: (row) => row.code,
+            edit: (row, set) => (
+              <TextInput
+                aria-label="Código"
+                value={row.code}
+                onChange={(code) => set({ ...row, code })}
+              />
+            ),
+          },
+          { id: "price", header: "Precio", render: (row) => row.price },
+        ]}
+      />
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    await userEvent.click(c.getByText("SRV-002"));
+    await userEvent.click(await c.findByRole("textbox", { name: "Código" }));
+    await userEvent.paste("SRV-900\t990\n");
+    await expect(await c.findByText("990")).toBeVisible();
+    await expect(c.getByText("SRV-001")).toBeVisible();
+    await expect(c.getByRole("textbox", { name: "Código" })).toHaveValue("SRV-900");
+  },
+};

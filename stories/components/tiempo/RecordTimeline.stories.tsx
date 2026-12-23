@@ -119,3 +119,44 @@ export const Semana: Story = {
     />
   ),
 };
+
+/** Dos visitas a la misma hora son un error, y dos asistencias no: por eso los choques se piden
+ *  (`clashes`). Al mover la visita, el aviso se va solo. */
+export const Choques: Story = {
+  render: function Render() {
+    const [items, setItems] = useState<Asistencia[]>([
+      { id: "v1", empleado: "e3", entrada: h(9), salida: h(12) },
+      { id: "v2", empleado: "e3", entrada: h(11, 45), salida: h(14) },
+      { id: "v3", empleado: "e4", entrada: h(9), salida: h(17) },
+    ]);
+    return (
+      <RecordTimeline<Asistencia>
+        items={items}
+        keyOf={(a) => a.id}
+        rowOf={(a) => a.empleado}
+        rows={EMPLEADOS.slice(2, 4)}
+        rowHeader="Técnico"
+        startOf={(a) => a.entrada}
+        endOf={(a) => a.salida}
+        toneOf={() => "info"}
+        clashes
+        defaultScale="day"
+        defaultDate={h(0)}
+        onMove={(a, entrada, salida, empleado) =>
+          setItems((all) =>
+            all.map((one) => (one.id === a.id ? { ...one, entrada, salida, empleado } : one)),
+          )
+        }
+      />
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    await expect(c.getAllByRole("button", { name: /choca con otra/ })).toHaveLength(2);
+    c.getByRole("button", { name: /\(11:45/ }).focus();
+    await userEvent.keyboard("{Alt>}{ArrowRight}{/Alt}");
+    await waitFor(() =>
+      expect(c.queryAllByRole("button", { name: /choca con otra/ })).toHaveLength(0),
+    );
+  },
+};

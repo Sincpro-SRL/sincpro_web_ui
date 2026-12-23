@@ -13,6 +13,7 @@ export {
   type TimelineRow,
 } from "@sincpro/web-ui/components/timeline/RecordTimeline";
 export {
+  clashesOf,
   TIMELINE_SCALES,
   type TimelineScale,
 } from "@sincpro/web-ui/components/timeline/time";

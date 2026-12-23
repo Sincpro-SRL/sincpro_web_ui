@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  clashesOf,
   hoursMinutes,
   lanesOf,
   rangeOf,
@@ -15,6 +16,7 @@ import { TimelineToolbar } from "@sincpro/web-ui/components/timeline/TimelineToo
 import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import type { Tone } from "@sincpro/web-ui/foundations/types";
 import { Avatar } from "@sincpro/web-ui/primitives/value/Person";
+import { TriangleAlert } from "lucide-react";
 import {
   type KeyboardEvent,
   type PointerEvent,
@@ -50,6 +52,11 @@ export type RecordTimelineProps<T> = {
    *  and its hours — «03:48 (09:12–13:13)». */
   labelOf?: (item: T) => ReactNode;
   toneOf?: (item: T) => Tone;
+  /** Two bars at the same time in one row are a mistake — a technician in two places, a room
+   *  booked twice —: both are drawn in the alert tone, with a mark and in their name. Off by
+   *  default: two attendances of one morning overlap and nothing is wrong. While a bar is
+   *  dragged the answer follows it, so a clash is seen to go away before dropping. */
+  clashes?: boolean;
   /** The head of the names column: «Empleado». */
   rowHeader?: string;
   /** Controlled scale, or the one it starts on. */
@@ -111,6 +118,7 @@ export function RecordTimeline<T>({
   titleOf,
   labelOf,
   toneOf,
+  clashes = false,
   rowHeader,
   scale: outerScale,
   defaultScale = "week",
@@ -331,6 +339,13 @@ export function RecordTimeline<T>({
               (item) => placed(item).start,
               (item) => placed(item).end,
             );
+            const clashing = clashes
+              ? clashesOf(
+                  inRow,
+                  (item) => placed(item).start,
+                  (item) => placed(item).end,
+                )
+              : undefined;
             const height = count * (BAR + GAP) + GAP * 2;
             return (
               <div key={row.id} data-row={row.id} className="flex border-b border-line">
@@ -378,7 +393,8 @@ export function RecordTimeline<T>({
                     const { start, end } = placed(item);
                     const left = percent(+start);
                     const width = Math.max(percent(+end) - left, 0.6);
-                    const tone = toneOf?.(item) ?? "neutral";
+                    const clash = clashing?.has(item) === true;
+                    const tone = clash ? "bad" : (toneOf?.(item) ?? "neutral");
                     const title = titleOf?.(item);
                     const text =
                       labelOf?.(item) ??
@@ -397,7 +413,16 @@ export function RecordTimeline<T>({
                               : title
                             : words.moveHint
                         }
-                        aria-label={typeof text === "string" ? text : title}
+                        data-clash={clash ? "" : undefined}
+                        aria-label={
+                          clash
+                            ? [typeof text === "string" ? text : title, words.clash]
+                                .filter((part) => part !== undefined)
+                                .join(" · ")
+                            : typeof text === "string"
+                              ? text
+                              : title
+                        }
                         aria-keyshortcuts={
                           onMove === undefined
                             ? undefined
@@ -423,6 +448,12 @@ export function RecordTimeline<T>({
                           height: BAR,
                         }}
                       >
+                        {clash ? (
+                          <TriangleAlert
+                            className="mr-1 size-(--size-icon-sm) shrink-0"
+                            aria-hidden
+                          />
+                        ) : null}
                         <span className="min-w-0 truncate">{text}</span>
                         {onMove === undefined ? null : (
                           <span

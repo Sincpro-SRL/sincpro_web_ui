@@ -1086,6 +1086,8 @@ export type UiCopy = {
     scale: string;
     scales: { day: string; week: string; month: string; year: string };
     moveHint: string;
+    /** Added to the name of a bar that overlaps another one of its row. */
+    clash: string;
     moved: string;
     create: string;
   };
@@ -1397,6 +1399,52 @@ export type UiCopy = {
     /** What an empty tree says, unless the screen says something closer to its domain. */
     empty: string;
   };
+  /** Loading many records from a spreadsheet (`BulkLoad`). */
+  bulk: {
+    paste: string;
+    /** `{fields}`: the columns it reads. */
+    pasteHint: string;
+    sheet: string;
+    review: string;
+    again: string;
+    result: string;
+    /** The accessible name of a cell to correct: `{field}`, `{row}`. */
+    cell: string;
+    allRight: string;
+    wrong: string;
+    /** Why some rows are not in the review, one and several. */
+    waitingOne: string;
+    waiting: string;
+    required: string;
+    repeated: string;
+    kinds: { new: string; changed: string; same: string; wrong: string };
+    groups: { new: string; changed: string };
+  };
+  /** A record's way to its next stage: what it needs, who approves it, its documents. */
+  stage: {
+    /** The heading of the requirements. `{stage}` is the stage they lead to. */
+    toReach: string;
+    ready: string;
+    /** `{left}` of `{total}` still pending, one and several. */
+    leftOne: string;
+    left: string;
+    done: string;
+    pending: string;
+    optional: string;
+    signatures: string;
+    signature: { signed: string; refused: string; turn: string; waiting: string };
+    trail: string;
+    /** A step of the trail that has not happened. */
+    notYet: string;
+    /** The documents of a step not drawn. `{count}`. */
+    more: string;
+  };
+  matrix: {
+    /** Where a cell that opens is, read before its records: `{row}`, `{column}`. */
+    cell: string;
+    /** Records whose values are in neither axis. */
+    outside: string;
+  };
   /** The assistant acting inside a screen: what it suggests, what it proposes to change,
    *  what it set, and what it is still working on. */
   assist: {
@@ -1433,6 +1481,9 @@ export type UiCopy = {
     chosen: string;
     /** Why «Apply» is off. */
     noneChosen: string;
+    /** The notice after applying changes nobody's assistant proposed. */
+    savedOne: string;
+    savedMany: string;
     /** The notice after applying, singular and plural. */
     appliedOne: string;
     appliedMany: string;
@@ -2269,6 +2320,7 @@ export const ENGLISH_COPY: UiCopy = {
     exitFullscreen: "Exit full screen",
     scale: "Scale",
     scales: { day: "Day", week: "Week", month: "Month", year: "Year" },
+    clash: "overlaps another",
     moveHint:
       "Drag it to move it, its right edge to stretch it; Alt + arrows from the keyboard",
     moved: "{name}: {range}",
@@ -2501,6 +2553,46 @@ export const ENGLISH_COPY: UiCopy = {
   tree: {
     empty: "Nothing here yet.",
   },
+  bulk: {
+    paste: "Paste from a spreadsheet",
+    pasteHint: "Copy the cells in Excel and paste them here. Columns: {fields}",
+    sheet: "What you pasted",
+    review: "What will change",
+    again: "Start again",
+    result: "Result",
+    cell: "{field}, row {row}",
+    allRight: "all right",
+    wrong: "{count} to correct",
+    waitingOne: "1 row waits until it is corrected; the rest can go on.",
+    waiting: "{count} rows wait until they are corrected; the rest can go on.",
+    required: "It is required",
+    repeated: "Repeated in the sheet",
+    kinds: { new: "new", changed: "changes", same: "no change", wrong: "to correct" },
+    groups: { new: "New", changed: "Changes" },
+  },
+  stage: {
+    toReach: "To reach «{stage}»",
+    ready: "ready",
+    leftOne: "{left} of {total} missing",
+    left: "{left} of {total} missing",
+    done: "Done",
+    pending: "Pending",
+    optional: "optional",
+    signatures: "Signatures",
+    signature: {
+      signed: "signed",
+      refused: "refused",
+      turn: "their turn",
+      waiting: "waiting",
+    },
+    trail: "Document trail",
+    notYet: "Not yet",
+    more: "and {count} more",
+  },
+  matrix: {
+    cell: "{row}, {column}:",
+    outside: "{count} outside the matrix: their value is in neither axis.",
+  },
   assist: {
     assistant: "Assistant",
     suggests: "suggests",
@@ -2522,6 +2614,8 @@ export const ENGLISH_COPY: UiCopy = {
     all: "All the changes",
     chosen: "{count} of {total} chosen",
     noneChosen: "Choose at least one change.",
+    savedOne: "Applied 1 change.",
+    savedMany: "Applied {count} changes.",
     appliedOne: "Applied 1 change from the assistant.",
     appliedMany: "Applied {count} changes from the assistant.",
     added: "new",

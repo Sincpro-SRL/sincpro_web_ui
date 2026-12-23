@@ -12,6 +12,7 @@ import {
   pilesOf,
 } from "@sincpro/web-ui/foundations/grouping";
 import { HANDHELD_WIDTH } from "@sincpro/web-ui/foundations/layout";
+import { isGrid, pastedGrid } from "@sincpro/web-ui/foundations/pastedGrid";
 import { stickyTop, useScrollBox } from "@sincpro/web-ui/foundations/sticky";
 import { IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import {
@@ -32,6 +33,7 @@ import { useRowWindow, type WindowedRow } from "@sincpro/web-ui/primitives/table
 import { HEADER_TEXT } from "@sincpro/web-ui/primitives/table/Table";
 import { AlertCircle, Plus, Trash2 } from "lucide-react";
 import {
+  type ClipboardEvent,
   Fragment,
   type HTMLAttributes,
   type ReactNode,
@@ -587,6 +589,7 @@ export function EditableTable<T>({
   adds,
   flag,
   onReorder,
+  onPasteGrid,
   cellState,
   rowState,
 }: {
@@ -654,6 +657,14 @@ export function EditableTable<T>({
    *  is the row it lands in front of; `null`, the end. Off while grouped (the piles decide the
    *  order) and in the stacked layout. */
   onReorder?: (id: string, before: string | null) => void;
+  /**
+   * A RANGE was pasted over the table — copied from Excel, Sheets, LibreOffice — with the row it
+   * landed on. The consumer reads each cell (a price, a date, a product's code), and applies it
+   * or shows it first (`ChangeReview assisted={false}`): the table does not know what a column
+   * means, so it never writes text over a value. A single word goes to the control in hand, as
+   * always.
+   */
+  onPasteGrid?: (grid: readonly (readonly string[])[], at: { rowId: string | null }) => void;
 }) {
   const copy = useUiCopy();
   const bandOf = (row: T) => bands?.kind(row) ?? null;
@@ -1376,11 +1387,26 @@ export function EditableTable<T>({
     </>
   );
 
+  /* Captured, before the control in hand reads it: a range pasted into an input would land
+     whole in ONE cell, tabs and all. A single value is left to the control. */
+  const pasteGrid = (event: ClipboardEvent<HTMLDivElement>) => {
+    const grid = pastedGrid(event.clipboardData.getData("text/plain"));
+    if (!isGrid(grid)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const at = (event.target as Element).closest("[data-row-id]");
+    onPasteGrid?.(grid, { rowId: at?.getAttribute("data-row-id") ?? null });
+  };
+
   return (
     /* A collection is many controls, each named by its column: no enclosing `Field`
        reaches inside (see `FieldBoundary`). */
     <FieldBoundary>
-      <div ref={frame} className="min-w-0">
+      <div
+        ref={frame}
+        className="min-w-0"
+        onPasteCapture={onPasteGrid === undefined || !editable ? undefined : pasteGrid}
+      >
         {/* When this box is a scroll container and when it is not is decided by
           `useScrollBox`, exactly as in `Table`: the header sticks to the page while
           the table fits, and to the box when the box scrolls. */}

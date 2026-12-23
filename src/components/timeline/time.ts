@@ -156,6 +156,30 @@ export function lanesOf<T>(
   return { lane, count: Math.max(1, ends.length) };
 }
 
+/**
+ * The bars that overlap another one of the same row: the technician sent to two places at once.
+ * `lanesOf` only stacks them; two attendances of one morning are not a problem, two visits are,
+ * so it is the application that says whether an overlap is a clash.
+ */
+export function clashesOf<T>(
+  items: readonly T[],
+  startOf: (item: T) => Date,
+  endOf: (item: T) => Date,
+): ReadonlySet<T> {
+  const clashing = new Set<T>();
+  const sorted = [...items].sort((a, b) => +startOf(a) - +startOf(b));
+  /* The one that ends last so far: a short bar inside a long one does not hide the next. */
+  let last: T | undefined;
+  for (const item of sorted) {
+    if (last !== undefined && +startOf(item) < +endOf(last)) {
+      clashing.add(last);
+      clashing.add(item);
+    }
+    if (last === undefined || +endOf(item) > +endOf(last)) last = item;
+  }
+  return clashing;
+}
+
 /** «03:48»: a duration as hours and minutes. */
 export function hoursMinutes(ms: number): string {
   const minutes = Math.round(ms / MINUTE);

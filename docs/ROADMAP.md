@@ -292,6 +292,26 @@ One component or one measured refinement per iteration, all in one PR.
 | Items that pass in a loop without a jump or a hole, stoppable, read once                  | ✅ 12-02 | `Ribbon` (measured copies, `inert` copies, pause button)             |
 | Reduced motion stops all of it — the 1 ms global rule does not reach delays or the scroll | ✅ 12-02 | every utility behind `no-preference`; `tests/landingMotion.test.tsx` |
 
+## 4i. Work that takes several steps: stages, bulk load, matrix (round of 2026-12-23)
+
+Compared with Odoo, SAP Fiori, Dynamics 365 and Salesforce, and with what
+applications wrote by hand. How each one is used and why it is shaped that way: [`STAGES.md`](./STAGES.md).
+
+| Need                                                                    | Status | Piece / owner                                                                     |
+| ----------------------------------------------------------------------- | ------ | --------------------------------------------------------------------------------- |
+| What a record needs before its next stage, and how to answer each thing | ✅     | `Requirements`                                                                    |
+| Who has to approve, in order, and whose turn it is                      | ✅     | `Signatures`; the queue is `List.Review` — `5 · Plantillas/Procesos/Aprobaciones` |
+| Where a document comes from and what came out of it, N per step         | ✅     | `DocumentTrail`                                                                   |
+| Many records from a spreadsheet: paste, correct, review, apply, undo    | ✅     | `BulkLoad`, `planOf`                                                              |
+| A range pasted over an editable table                                   | ✅     | `EditableTable onPasteGrid`, `pastedGrid`                                         |
+| Records placed by two values: risks, permissions                        | ✅     | `Matrix`                                                                          |
+| Two bars at once in one row said as a mistake                           | ✅     | `RecordTimeline clashes`                                                          |
+| A review of changes nobody's assistant proposed                         | ✅     | `ChangeReview assisted={false}`                                                   |
+| A column's width, order and pinning, changed by the person              | ❌     | next in this round; the saved view keeps them (web-framework#184)                 |
+| How loaded each row of a timeline is («6 h de 8 h»)                     | ❌     | needs each resource's calendar from the server                                    |
+| Work that goes on after the screen is closed (a jobs tray)              | ❌     | needs the batch in the server (sincpro_framework#185)                             |
+| `LineItems` taking a pasted range                                       | ❌     | `EditableTable` already hands it over                                             |
+
 ## 5. Tests
 
 | Need                                                 | Status   | Owner                                                       |
