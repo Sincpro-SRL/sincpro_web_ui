@@ -87,6 +87,15 @@ export type UiCopy = {
     fill: string;
     move: string;
     photo: string;
+    /** In a field of a number: a sum typed there, «1250 * 1,13». */
+    number: string;
+    sum: string;
+    /** In a field of a date (`calendar.keys` are the letters). */
+    date: string;
+    nextDay: string;
+    previousDay: string;
+    monthStart: string;
+    monthEnd: string;
   };
   selection: {
     /** The word beside how many are chosen, and beside a single one: «12 elegidos», «1 elegido». */
@@ -662,6 +671,8 @@ export type UiCopy = {
     previousYear: string;
     nextYear: string;
     wholeYear: string;
+    /** The letter that writes each day in a date field, in lower case: «h» is «hoy». */
+    keys: { today: string; monthStart: string; monthEnd: string };
   };
   /**
    * WHAT AN OPERATOR IS CALLED for whoever reads it.
@@ -1786,6 +1797,13 @@ export const ENGLISH_COPY: UiCopy = {
     fill: "Fill with the value above",
     move: "Move the row",
     photo: "On a photo",
+    number: "In a number",
+    sum: "Work out a sum: 1250 * 1.13",
+    date: "In a date",
+    nextDay: "The next day",
+    previousDay: "The day before",
+    monthStart: "The first of the month",
+    monthEnd: "The last of the month",
   },
   selection: {
     chosen: "chosen",
@@ -2154,6 +2172,7 @@ export const ENGLISH_COPY: UiCopy = {
     previousYear: "Previous year",
     nextYear: "Next year",
     wholeYear: "All of {year}",
+    keys: { today: "t", monthStart: "m", monthEnd: "h" },
   },
   grouping: {
     label: "Group by",

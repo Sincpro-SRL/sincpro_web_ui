@@ -168,6 +168,78 @@ export const EntregaProgramada: Story = {
   },
 };
 
+/** **Una fecha en una tecla.** Casi todas son de hoy o de cerca, y un asiento de cierre es del
+ *  último del mes. `+` y `-` mueven el día; `h` es hoy, `i` el primero del mes y `f` el último
+ *  (en inglés `t`, `m` y `h`: son de la tabla de textos). Escribiendo `24-12-2026` el guion solo
+ *  separa. */
+export const UnaFechaEnUnaTecla: Story = {
+  render: function Render() {
+    const [fecha, setFecha] = useState<string | null>("2026-12-30");
+    const [entrega, setEntrega] = useState<string | null>("2026-11-04T14:00");
+    const [cierre, setCierre] = useState<string | null>(null);
+    return (
+      <Box>
+        <Field label="Fecha de la factura">
+          <DatePicker value={fecha} onChange={setFecha} today="2026-12-22" max="2027-01-31" />
+        </Field>
+        <Field label="Entrega">
+          <DateTimePicker value={entrega} onChange={setEntrega} hourCycle={24} />
+        </Field>
+        <Field label="Cierre">
+          <DateField value={cierre} onChange={setCierre} />
+        </Field>
+        <output data-testid="fechas" className="text-micro text-muted tabular-nums">
+          {JSON.stringify({ fecha, entrega, cierre })}
+        </output>
+      </Box>
+    );
+  },
+  play: async ({ canvasElement, step }) => {
+    const canvas = within(canvasElement);
+    const fechas = () => JSON.parse(canvas.getByTestId("fechas").textContent);
+    const enElDia = (campo: string) =>
+      within(canvas.getByRole("group", { name: campo }))
+        .getAllByRole("spinbutton")[0]!
+        .focus();
+    await step("más, menos, hoy y las puntas del mes", async () => {
+      await enElDia("Fecha de la factura");
+      await userEvent.keyboard("+++");
+      await expect(fechas().fecha).toBe("2027-01-02");
+      await userEvent.keyboard("-");
+      await expect(fechas().fecha).toBe("2027-01-01");
+      await userEvent.keyboard("f");
+      await expect(fechas().fecha).toBe("2027-01-31");
+      // Después del máximo no hay día.
+      await userEvent.keyboard("+");
+      await expect(fechas().fecha).toBe("2027-01-31");
+      await userEvent.keyboard("h");
+      await expect(fechas().fecha).toBe("2026-12-22");
+      await userEvent.keyboard("i");
+      await expect(fechas().fecha).toBe("2026-12-01");
+    });
+    await step("escrita con guiones, el guion separa", async () => {
+      await userEvent.keyboard("15-08-2026");
+      await expect(fechas().fecha).toBe("2026-08-15");
+    });
+    await step("al volver a entrar, el guion vuelve a mover el día", async () => {
+      await enElDia("Entrega");
+      await enElDia("Fecha de la factura");
+      await userEvent.keyboard("-");
+      await expect(fechas().fecha).toBe("2026-08-14");
+    });
+    await step("con hora, se mueve el día y la hora queda", async () => {
+      await enElDia("Entrega");
+      await userEvent.keyboard("f");
+      await expect(fechas().entrega).toBe("2026-11-30T14:00");
+    });
+    await step("vacía, empieza de hoy", async () => {
+      await enElDia("Cierre");
+      await userEvent.keyboard("f");
+      await expect(fechas().cierre).toMatch(/-(28|29|30|31)$/);
+    });
+  },
+};
+
 /** **En modo lectura.** En un registro que se está mirando, la fecha es un dato y no un
  *  control: se dibuja como texto, en el formato del idioma. */
 export const Lectura: Story = {

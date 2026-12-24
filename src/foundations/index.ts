@@ -219,6 +219,7 @@ export {
 export { useScanner } from "@sincpro/web-ui/foundations/scan";
 export { useScrollBox, useStickyLayer } from "@sincpro/web-ui/foundations/sticky";
 export { STICKY_TOP, stickyReset, stickyTop } from "@sincpro/web-ui/foundations/stickyStyle";
+export { readSum } from "@sincpro/web-ui/foundations/sum";
 export {
   columnName,
   writeXlsx,

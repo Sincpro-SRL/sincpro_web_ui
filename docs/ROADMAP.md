@@ -365,6 +365,8 @@ chart, micro charts— stays out: `Tree`, `TreePicker`, `Meter`, `BarList` and `
 | A key that is shown once                              | ✅     | `Copyable secret`                                                      |
 | An amount in words                                    | ✅     | `amountInWords` (es, en)                                               |
 | The keys that work on this screen, one press away     | ✅     | `KeyboardShortcuts` («?»), read from what is bound; `useShortcutGroup` |
+| A sum typed where the amount goes («1250 * 1,13»)     | ✅     | `NumberInput`, by itself; `readSum` is the plain function              |
+| Today, tomorrow, the end of the month in one key      | ✅     | `DatePicker`, `DateField`, `DateTimePicker`; `copy.calendar.keys`      |
 
 ## 5. Tests
 

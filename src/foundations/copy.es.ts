@@ -78,6 +78,13 @@ export const SPANISH_COPY: UiCopyOverride = {
     fill: "Repetir el valor de arriba",
     move: "Mover la fila",
     photo: "En una foto",
+    number: "En un número",
+    sum: "Hacer una cuenta: 1250 * 1,13",
+    date: "En una fecha",
+    nextDay: "El día siguiente",
+    previousDay: "El día anterior",
+    monthStart: "El primero del mes",
+    monthEnd: "El último del mes",
   },
   selection: {
     /* La palabra sola: el número lo dibuja el componente al lado, así que un
@@ -449,6 +456,7 @@ export const SPANISH_COPY: UiCopyOverride = {
     previousYear: "El año anterior",
     nextYear: "El año siguiente",
     wholeYear: "Todo {year}",
+    keys: { today: "h", monthStart: "i", monthEnd: "f" },
   },
   grouping: {
     label: "Agrupar por",

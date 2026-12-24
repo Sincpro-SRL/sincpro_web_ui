@@ -29,6 +29,7 @@ import {
   NoteCard,
   NoteFlag,
 } from "@sincpro/web-ui/primitives/field/note";
+import { NumberBox } from "@sincpro/web-ui/primitives/field/NumberBox";
 import { Hint } from "@sincpro/web-ui/primitives/hint/Hint";
 import { Popover } from "@sincpro/web-ui/primitives/overlay/Popover";
 import { CopyButton } from "@sincpro/web-ui/primitives/value/Copyable";
@@ -761,11 +762,7 @@ export function NumberInput({
         className="flex w-full min-w-0 items-center gap-2"
       >
         <FieldGroup>
-          <Input
-            aria-describedby={describedBy}
-            placeholder={placeholder}
-            className="h-full min-w-0 flex-1 bg-transparent px-2.5 text-meta text-ink tabular-nums outline-0 placeholder:text-muted disabled:cursor-not-allowed"
-          />
+          <NumberBox describedBy={describedBy} placeholder={placeholder} />
           <span className="flex h-full shrink-0 flex-col border-l border-line">
             <AriaButton slot="increment" className={stepper}>
               <ChevronUp aria-hidden className="size-(--size-icon-sm)" strokeWidth={2} />

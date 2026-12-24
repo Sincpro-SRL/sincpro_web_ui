@@ -1376,3 +1376,32 @@ export const RellenarHaciaAbajo: Story = {
     await expect(c.getByRole("textbox", { name: "Código" })).toHaveValue("SRV-003");
   },
 };
+
+/** **La cuenta, adentro de una línea.** Lo mismo que en cualquier campo de número: la fila no se
+ *  entera de la cuenta a medias. Tab y Intro la escriben con la fila; Escape la suelta sin soltar
+ *  lo demás de la fila. */
+export const HacerLaCuentaEnUnaLinea: Story = {
+  render: RellenarHaciaAbajo.render,
+  play: async ({ canvasElement, step }) => {
+    const c = within(canvasElement);
+    const fila = (id: string) =>
+      canvasElement.querySelector<HTMLElement>(`tr[data-row-id="${id}"]`)!;
+    const precio = () => c.findByRole("textbox", { name: "Precio" });
+    await step("Intro escribe la cuenta y termina la fila", async () => {
+      await userEvent.click(c.getByText("SRV-001"));
+      await userEvent.type(await precio(), "/4{Enter}");
+      await waitFor(() => expect(fila("a")).toHaveTextContent("87.5"));
+      await expect(c.queryByRole("textbox", { name: "Precio" })).toBeNull();
+    });
+    await step("Escape suelta la cuenta, no la fila", async () => {
+      await userEvent.click(c.getByText("SRV-003"));
+      await userEvent.type(await precio(), "*3{Escape}");
+      await expect(await precio()).toHaveValue("90");
+      await userEvent.keyboard("+10");
+    });
+    await step("tocar afuera la escribe con la fila", async () => {
+      await userEvent.click(document.body);
+      await waitFor(() => expect(fila("c")).toHaveTextContent("100"));
+    });
+  },
+};

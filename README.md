@@ -682,6 +682,13 @@ reach the page behind:
 />
 ```
 
+**Typed by hand, typed less.** A number field works out a sum: a sign after the number goes on from
+it (`1250 * 1,13`), «(» or «=» start one, what it comes to is read beside it, and Enter or leaving
+the field writes it with the field's own minimum, step and decimals. A date field takes one key: `+`
+and `-` move the day, and a letter of the copy table (`calendar.keys`: h, i, f in Spanish) is today,
+the first or the last of the month. Neither needs a prop, in a form or in a line; `readSum` is the
+plain function.
+
 A piece of yours that answers its own keys says so with `useShortcutGroup({ title, shortcuts })`; from
 a menu it is opened with `open` / `onClose`, and `keys={false}` leaves it to that. Its list is
 `keyboard-shortcuts`.
