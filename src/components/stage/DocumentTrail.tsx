@@ -1,5 +1,6 @@
 "use client";
 
+import { documentsShown } from "@sincpro/web-ui/components/stage/stage";
 import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import type { Tone } from "@sincpro/web-ui/foundations/types";
 import { Block } from "@sincpro/web-ui/primitives/block/Block";
@@ -33,7 +34,7 @@ export type DocumentTrailProps = {
   /** The document on screen: marked, and never a button to itself. */
   current?: string;
   title?: string;
-  /** How many documents of one step are drawn before «y N más». */
+  /** How many documents of one step are drawn before «y N más». `current` is always one. */
   max?: number;
   /** Shows the rest of a step — the filtered list. Without it the count is only said. */
   onMore?: (step: TrailStep) => void;
@@ -63,7 +64,8 @@ export function DocumentTrail({
       <ol data-ui="document-trail" className="flex min-w-0 flex-wrap items-stretch gap-2">
         {steps.map((step, i) => {
           const Icon = step.icon;
-          const rest = step.documents.length - max;
+          const shown = documentsShown(step.documents, current, max);
+          const rest = step.documents.length - shown.length;
           return (
             <li key={step.id} className="flex min-w-(--container-name) flex-1 gap-2">
               <div className="flex min-w-0 flex-1 flex-col gap-2 rounded-control bg-ground p-2">
@@ -76,11 +78,9 @@ export function DocumentTrail({
                 {step.documents.length === 0 ? (
                   <span className="text-meta text-muted">{copy.stage.notYet}</span>
                 ) : (
-                  step.documents
-                    .slice(0, max)
-                    .map((one) => (
-                      <TrailCard key={one.id} document={one} here={one.id === current} />
-                    ))
+                  shown.map((one) => (
+                    <TrailCard key={one.id} document={one} here={one.id === current} />
+                  ))
                 )}
                 {rest <= 0 ? null : onMore === undefined ? (
                   <span className="text-micro text-muted">

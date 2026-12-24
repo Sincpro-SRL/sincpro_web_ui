@@ -1,4 +1,4 @@
-import { BulkLoad, pastedGrid, ToastProvider } from "@sincpro/web-ui";
+import { type BulkApplied, BulkLoad, pastedGrid, ToastProvider } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
@@ -51,7 +51,7 @@ function Prices({ grid }: { grid?: readonly (readonly string[])[] }) {
                   : all.map((one) => (one.code === row.key ? next : one));
               }, now),
             );
-            return () => setServices(before);
+            return { undo: () => setServices(before) };
           }}
         />
         <output aria-label="Precios" className="text-meta text-muted">
@@ -101,3 +101,69 @@ export const DesdeUnArchivo: Story = {
   },
 };
 const FILE = pastedGrid(PASTED_PRICES);
+
+function Server({ answer }: { answer: () => Promise<BulkApplied> }) {
+  return (
+    <BulkLoad<Service>
+      fields={SERVICE_FIELDS}
+      keyField="code"
+      records={SERVICES}
+      nameOf={(one) => one.name}
+      grid={FILE}
+      onApply={answer}
+    />
+  );
+}
+
+const later = () => new Promise((done) => setTimeout(done, 150));
+
+/** El servidor tiene la última palabra: lo que rechaza no sale de la planilla. Si es por un campo,
+ *  la celda se corrige; si es por la fila entera, queda lista para volver a enviarla. */
+export const LoQueElServidorRechaza: Story = {
+  render: () => (
+    <Server
+      answer={async () => {
+        await later();
+        return {
+          refused: [
+            { index: 0, field: "price", message: "Supera el precio máximo" },
+            { index: 1, message: "La lista de precios está cerrada" },
+          ],
+        };
+      }}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    const apply = c.getByRole("button", { name: "Aplicar 3 cambios" });
+    await userEvent.click(apply);
+    /* On its way: nothing left the sheet, and it is not sent twice. */
+    await expect(apply).toHaveAttribute("aria-busy", "true");
+    await expect(c.getByRole("textbox", { name: "Precio, fila 3" })).toBeDisabled();
+    const refused = await c.findByRole("textbox", { name: "Precio, fila 1" });
+    await expect(refused).toHaveAccessibleDescription("Supera el precio máximo");
+    await expect(c.getByText("La lista de precios está cerrada")).toBeVisible();
+    await expect(c.getByRole("button", { name: "Aplicar 1 cambio" })).toBeEnabled();
+    await userEvent.clear(refused);
+    await userEvent.type(refused, "361{Enter}");
+    await expect(await c.findByRole("button", { name: "Aplicar 2 cambios" })).toBeEnabled();
+  },
+};
+
+/** Si no se pudo guardar, ninguna fila se pierde y se puede volver a intentar. */
+export const NoSePudoGuardar: Story = {
+  render: () => (
+    <Server
+      answer={async () => {
+        await later();
+        throw new Error("sin conexión");
+      }}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    await userEvent.click(c.getByRole("button", { name: "Aplicar 3 cambios" }));
+    await expect(await c.findByText(/No se pudo guardar/)).toBeVisible();
+    await expect(c.getByRole("button", { name: "Aplicar 3 cambios" })).toBeEnabled();
+  },
+};

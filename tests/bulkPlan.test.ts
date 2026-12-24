@@ -8,7 +8,7 @@ import {
   planOf,
   readSheet,
 } from "@sincpro/web-ui";
-import { withCell } from "@sincpro/web-ui/components/bulk/plan";
+import { withCell, withRefusals } from "@sincpro/web-ui/components/bulk/plan";
 import { test } from "vitest";
 
 /**
@@ -126,4 +126,20 @@ test("an amount is read as people write it, and never guessed", () => {
   assert.equal(parseAmount("350.5"), null);
   assert.equal(parseAmount("5OO"), null);
   assert.equal(parseAmount("1,2,3"), null);
+});
+
+test("what the server refused waits in its cell, or beside the row that can be sent again", () => {
+  const rows = plan("Código\tPrecio\nSRV-1\t360\nSRV-2\t430");
+  const [first, second] = withRefusals(
+    rows,
+    [
+      { index: 0, field: "price", message: "supera el máximo" },
+      { index: 1, message: "lista cerrada" },
+    ],
+    FIELDS,
+  );
+  assert.equal(first?.kind, "wrong");
+  assert.equal(first?.cells["price"]?.error, "supera el máximo");
+  assert.equal(second?.kind, "changed");
+  assert.equal(second?.refusal, "lista cerrada");
 });

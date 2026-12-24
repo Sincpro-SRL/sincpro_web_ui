@@ -43,8 +43,10 @@ const APPS = {
      and the words (145.2 → 151.6, most of it the price of the extra chunks the splits make).
      155 → 156 on 2026-12-23: the dock's «Más» says whose each action is, in four forms or the
      application's own (+0.7). It is the dock's and the menu's own code, which every record with
-     actions draws; the panel in a chunk of its own weighed more, not less. */
-  record: { code: `export { Record } from "@sincpro/web-ui";`, budget: 156 },
+     actions draws; the panel in a chunk of its own weighed more, not less.
+     156 → 157 on 2026-12-23 (stages, bulk load, matrix): only their words (+0.4, measured), which
+     live in the one copy table every screen loads. None of their components is in this load. */
+  record: { code: `export { Record } from "@sincpro/web-ui";`, budget: 157 },
   list: { code: `export { List } from "@sincpro/web-ui";`, budget: 330 },
 } as const;
 type App = keyof typeof APPS;

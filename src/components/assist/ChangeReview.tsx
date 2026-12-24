@@ -115,6 +115,8 @@ type ReviewProps = {
   /** Applies the chosen changes — their ids, in the listed order. Return the function that
    *  reverts them, and the screen gets «Deshacer». */
   onApply: AssistApply<[ids: string[]]>;
+  /** The chosen changes are on their way: neither button is pressed again until they land. */
+  busy?: boolean;
   /** Rejects the proposal. */
   onDiscard: () => void;
   /** The chosen ids, controlled. Uncontrolled from «all but the `unchosen` ones». */
@@ -281,11 +283,13 @@ function ReviewBody({ review }: { review: Review }) {
 function ReviewActions({
   review,
   emphasis,
+  busy = false,
   onDiscard,
   after,
 }: {
   review: Review;
   emphasis: "primary" | "secondary";
+  busy?: boolean;
   onDiscard: () => void;
   /** What happens after either button — the dialog closes. */
   after?: () => void;
@@ -302,6 +306,7 @@ function ReviewActions({
       <Button
         role="ghost"
         size="sm"
+        disabled={busy}
         onClick={() => {
           onDiscard();
           after?.();
@@ -312,6 +317,7 @@ function ReviewActions({
       <Button
         role={emphasis}
         size="sm"
+        busy={busy}
         disabled={count === 0}
         onClick={() => {
           review.apply();
@@ -332,7 +338,15 @@ export type ChangeReviewProps = ReviewProps & {
 
 /** The review inside the page: a dashed card in the record it would change. */
 export function ChangeReview(props: ChangeReviewProps) {
-  const { title, summary, source, onDiscard, emphasis = "primary", assisted = true } = props;
+  const {
+    title,
+    summary,
+    source,
+    busy,
+    onDiscard,
+    emphasis = "primary",
+    assisted = true,
+  } = props;
   const copy = useUiCopy();
   const review = useReview(props);
   const titleId = useId();
@@ -358,7 +372,12 @@ export function ChangeReview(props: ChangeReviewProps) {
       </header>
       <ReviewBody review={review} />
       <footer className="flex min-w-0 flex-wrap items-center justify-end gap-2 border-t border-line bg-ground px-4 py-2.5">
-        <ReviewActions review={review} emphasis={emphasis} onDiscard={onDiscard} />
+        <ReviewActions
+          review={review}
+          emphasis={emphasis}
+          busy={busy}
+          onDiscard={onDiscard}
+        />
       </footer>
     </section>
   );
@@ -389,6 +408,7 @@ export function ChangeReviewDialog(props: ChangeReviewDialogProps) {
     title,
     summary,
     source,
+    busy,
     onDiscard,
     assisted = true,
   } = props;
@@ -405,6 +425,7 @@ export function ChangeReviewDialog(props: ChangeReviewDialogProps) {
         <ReviewActions
           review={review}
           emphasis="primary"
+          busy={busy}
           onDiscard={onDiscard}
           after={onClose}
         />

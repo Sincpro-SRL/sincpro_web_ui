@@ -104,3 +104,13 @@ test("a review the assistant did not propose does not carry its name", () => {
   assert.ok(review().includes('data-assist="label"'));
   assert.ok(!review(false).includes('data-assist="label"'));
 });
+
+test("the document on screen is always in its trail, past the ones that fit", () => {
+  const documents = [1, 2, 3, 4, 5].map((n) => ({ id: String(n), name: `FAC-${n}` }));
+  const html = renderToStaticMarkup(
+    <DocumentTrail current="5" steps={[{ id: "f", label: "Facturas", documents }]} />,
+  );
+  assert.match(html, /aria-current="true"[^>]*>.*FAC-5/);
+  assert.ok(html.includes("FAC-2") && !html.includes("FAC-3"));
+  assert.match(html, /and 2 more|y 2 más/);
+});

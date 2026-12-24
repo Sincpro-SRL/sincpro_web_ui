@@ -24,6 +24,22 @@ export function requirementsLeft(items: readonly Requirement[]): {
   return { left: asked.filter((one) => !one.done).length, total: asked.length };
 }
 
+/**
+ * The documents of a step that fit in `max`, in their order. The one on screen is always among
+ * them: past `max` it takes the last place, because a trail that hides where the person stands
+ * does not say where they are.
+ */
+export function documentsShown<Document extends { id: string }>(
+  documents: readonly Document[],
+  current: string | undefined,
+  max: number,
+): readonly Document[] {
+  const first = documents.slice(0, max);
+  const here = documents.find((one) => one.id === current);
+  if (here === undefined || first.includes(here)) return first;
+  return [...first.slice(0, -1), here];
+}
+
 export type SignatureState = "signed" | "refused" | "turn" | "waiting";
 
 /** One signature of an approval. */

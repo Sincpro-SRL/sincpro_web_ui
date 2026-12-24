@@ -1424,6 +1424,8 @@ export type UiCopy = {
     cell: string;
     allRight: string;
     wrong: string;
+    /** Applying failed as a whole: every row is still here. */
+    notSaved: string;
     /** Why some rows are not in the review, one and several. */
     waitingOne: string;
     waiting: string;
@@ -2583,6 +2585,7 @@ export const ENGLISH_COPY: UiCopy = {
     cell: "{field}, row {row}",
     allRight: "all right",
     wrong: "{count} to correct",
+    notSaved: "It could not be saved. The rows are still here: try again.",
     waitingOne: "1 row waits until it is corrected; the rest can go on.",
     waiting: "{count} rows wait until they are corrected; the rest can go on.",
     required: "It is required",

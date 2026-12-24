@@ -99,9 +99,9 @@ The queue is `List.Review`: one request at a time, with keys, and what is answer
   ]}
   keyField="code"
   records={products}
-  onApply={(rows) => {
-    save(rows);
-    return () => restore();
+  onApply={async (rows) => {
+    const answer = await save(rows);
+    return { refused: answer.refused, undo: () => restore(answer) };
   }}
 />
 ```
@@ -118,6 +118,9 @@ What each row becomes (`planOf`):
 Decisions worth knowing before changing them:
 
 - **A wrong row waits, the others go on.** Never all or nothing.
+- **A row leaves the sheet when the server took it, not when it was sent.** One in `refused` stays:
+  with `field`, that cell is corrected; without it, the row can be sent again as it is. If
+  `onApply` rejects, every row stays.
 - **A column the sheet does not have is not touched.** Absent is not «empty it»; an empty cell is.
 - **`parseAmount` refuses to guess.** `350.5` read with a decimal comma is an error and not 3505.
 - **The columns are read by their heading**, accents and case apart; without a heading, by position.

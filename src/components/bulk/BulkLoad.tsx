@@ -1,19 +1,24 @@
 "use client";
 
+import { applyWithUndo, savedMessage } from "@sincpro/web-ui/components/assist/assist";
 import { ChangeReview } from "@sincpro/web-ui/components/assist/ChangeReview";
 import {
   type BulkField,
+  type BulkRefusal,
   type BulkRow,
   type BulkSheet,
   planOf,
   readSheet,
   withCell,
+  withRefusals,
 } from "@sincpro/web-ui/components/bulk/plan";
 import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { pastedGrid } from "@sincpro/web-ui/foundations/pastedGrid";
 import type { Tone } from "@sincpro/web-ui/foundations/types";
 import { Block } from "@sincpro/web-ui/primitives/block/Block";
 import { Button } from "@sincpro/web-ui/primitives/button/Button";
+import { Callout } from "@sincpro/web-ui/primitives/notice/Callout";
+import { useToastIfAny } from "@sincpro/web-ui/primitives/notice/Toast";
 import { Table, Td, Th, THead, Tr } from "@sincpro/web-ui/primitives/table/Table";
 import { Tag } from "@sincpro/web-ui/primitives/tag/Tag";
 import { type ClipboardEvent, useEffect, useMemo, useRef, useState } from "react";
@@ -25,6 +30,14 @@ const KIND_TONE: Readonly<Record<BulkRow<unknown>["kind"], Tone>> = {
   wrong: "bad",
 };
 
+/** What came of applying the rows. Nothing said: every one was taken. */
+export type BulkApplied = {
+  /** The rows the server did not take, each with its reason: they stay in the sheet. */
+  refused?: readonly BulkRefusal[];
+  /** Reverts the rows that were taken: the notice offers «Undo». */
+  undo?: () => void;
+};
+
 export type BulkLoadProps<T> = {
   fields: readonly BulkField<T>[];
   /** The field that says which record a row is: its code, its tax id. */
@@ -33,9 +46,10 @@ export type BulkLoadProps<T> = {
   records: readonly T[];
   /** What the review calls a record: «Hora de consultoría». Its key when absent. */
   nameOf?: (record: T) => string;
-  /** Applies the chosen rows, whole and valid. Return what reverts them and the notice offers
-   *  «Undo». The server still has the last word on each one. */
-  onApply: (rows: readonly BulkRow<T>[]) => void | (() => void);
+  /** Applies the chosen rows, whole and valid. A row leaves the sheet once this answers, and the
+   *  ones in `refused` stay with their reason. If it rejects, every row stays and the sheet says
+   *  it was not saved: report the error before, it is not shown. */
+  onApply: (rows: readonly BulkRow<T>[]) => void | BulkApplied | Promise<void | BulkApplied>;
   /** A sheet read elsewhere: an uploaded file, already as rows of cells. */
   grid?: readonly (readonly string[])[];
 };
@@ -51,6 +65,9 @@ export type BulkLoadProps<T> = {
  * Three steps on ONE surface, not a wizard: correcting a cell changes the review, and seeing it
  * change is how a person trusts it. The reading lives in `plan.ts`, without React.
  *
+ * The rows are held until the server answers: one it refuses never left, so nothing has to be
+ * pasted again. While it answers the sheet is not edited, or a correction would be lost.
+ *
  * A key field no record has makes a NEW one. A field the sheet does not bring is not touched.
  */
 export function BulkLoad<T>({
@@ -63,6 +80,7 @@ export function BulkLoad<T>({
 }: BulkLoadProps<T>) {
   const copy = useUiCopy();
   const words = copy.bulk;
+  const toasts = useToastIfAny();
   const [sheet, setSheet] = useState<BulkSheet | null>(() =>
     grid === undefined ? null : readSheet(grid, fields),
   );
@@ -72,23 +90,33 @@ export function BulkLoad<T>({
     if (given.current === grid) return;
     given.current = grid;
     setSheet(grid === undefined ? null : readSheet(grid, fields));
+    setLeft(new Set());
+    setRefused([]);
+    setFailed(false);
   }, [grid, fields]);
 
   /* The rows a person took out. By exclusion and not by choice: a row that becomes valid when
      its cell is corrected comes in on its own. */
   const [left, setLeft] = useState<ReadonlySet<string>>(() => new Set());
+  const [refused, setRefused] = useState<readonly BulkRefusal[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
   const plan = useMemo(
     () =>
       sheet === null
         ? []
-        : planOf({
-            sheet,
+        : withRefusals(
+            planOf({
+              sheet,
+              fields,
+              keyField,
+              records,
+              words: { required: words.required, repeated: words.repeated },
+            }),
+            refused,
             fields,
-            keyField,
-            records,
-            words: { required: words.required, repeated: words.repeated },
-          }),
-    [sheet, fields, keyField, records, words.required, words.repeated],
+          ),
+    [sheet, fields, keyField, records, refused, words.required, words.repeated],
   );
   const ready = plan.filter((row) => row.kind === "new" || row.kind === "changed");
   const wrong = plan.filter((row) => row.kind === "wrong").length;
@@ -99,6 +127,7 @@ export function BulkLoad<T>({
     if (next.length === 0) return;
     event.preventDefault();
     setLeft(new Set());
+    setRefused([]);
     setSheet(readSheet(next, fields));
   };
   /* `Enter` goes to the next cell to correct, and leaving this one saves it. The focus moves
@@ -116,6 +145,45 @@ export function BulkLoad<T>({
   const clear = () => {
     setSheet(null);
     setLeft(new Set());
+    setRefused([]);
+    setFailed(false);
+  };
+  /* A file given while the rows are on their way is another sheet: the answer is not about it. */
+  const onScreen = useRef(sheet);
+  useEffect(() => {
+    onScreen.current = sheet;
+  }, [sheet]);
+  const apply = async (rows: readonly BulkRow<T>[]) => {
+    if (sheet === null || saving) return;
+    const before = sheet;
+    setSaving(true);
+    setFailed(false);
+    try {
+      const { refused: kept = [], undo } = (await onApply(rows)) ?? {};
+      const taken = rows.filter((row) => !kept.some((one) => one.index === row.index));
+      const gone = new Set(taken.map((row) => row.index));
+      const rest = before.rows.map((one, index) => (gone.has(index) ? [] : one));
+      const isEmpty = rest.every((one) => one.every((cell) => cell.trim() === ""));
+      if (onScreen.current === before) {
+        setSheet(isEmpty ? null : { ...before, rows: rest });
+        setRefused(kept);
+      }
+      if (undo === undefined || taken.length === 0) return;
+      applyWithUndo(
+        () => () => {
+          undo();
+          setSheet(before);
+          setRefused([]);
+        },
+        toasts,
+        savedMessage(copy, taken.length),
+        copy.assist.undo,
+      );
+    } catch {
+      setFailed(onScreen.current === before);
+    } finally {
+      setSaving(false);
+    }
   };
 
   if (sheet === null || plan.length === 0) {
@@ -155,6 +223,11 @@ export function BulkLoad<T>({
       <span role="status" className="sr-only">
         {wrong === 0 ? words.allRight : fillCopy(words.wrong, { count: wrong })}
       </span>
+      {failed ? (
+        <div className="pb-4">
+          <Callout tone="bad">{words.notSaved}</Callout>
+        </div>
+      ) : null}
       <div className="grid min-w-0 items-start gap-4 @5xl:grid-cols-2">
         <Block
           title={words.sheet}
@@ -166,7 +239,7 @@ export function BulkLoad<T>({
               : { label: fillCopy(words.wrong, { count: wrong }), tone: "bad" }
           }
           actions={
-            <Button role="ghost" size="sm" onClick={clear}>
+            <Button role="ghost" size="sm" disabled={saving} onClick={clear}>
               {words.again}
             </Button>
           }
@@ -190,17 +263,22 @@ export function BulkLoad<T>({
                         })}
                         text={row.cells[field.id]?.text ?? ""}
                         error={row.cells[field.id]?.error}
+                        disabled={saving}
                         onNext={toNext}
-                        onWrite={(next) =>
+                        onWrite={(next) => {
                           setSheet((now) =>
                             now === null ? now : withCell(now, row.index, field.id, next),
-                          )
-                        }
+                          );
+                          setRefused((now) => now.filter((one) => one.index !== row.index));
+                        }}
                       />
                     </Td>
                   ))}
                   <Td>
                     <Tag tone={KIND_TONE[row.kind]}>{words.kinds[row.kind]}</Tag>
+                    {row.refusal === undefined ? null : (
+                      <span className="block text-micro text-bad">{row.refusal}</span>
+                    )}
                   </Td>
                 </Tr>
               ))}
@@ -210,6 +288,7 @@ export function BulkLoad<T>({
         {ready.length === 0 ? null : (
           <ChangeReview
             assisted={false}
+            busy={saving}
             title={words.review}
             summary={
               wrong === 0
@@ -224,23 +303,7 @@ export function BulkLoad<T>({
             }
             onDiscard={clear}
             onApply={(ids) => {
-              const applied = ready.filter((row) => ids.includes(idOf(row)));
-              const before = sheet;
-              const undo = onApply(applied);
-              /* What was applied leaves the sheet; what is wrong or was taken out stays. */
-              const gone = new Set(applied.map((row) => row.index));
-              const rest = before.rows.map((one, i) => (gone.has(i) ? [] : one));
-              setSheet(
-                rest.some((one) => one.some((cell) => cell.trim() !== ""))
-                  ? { ...before, rows: rest }
-                  : null,
-              );
-              return undo === undefined
-                ? undefined
-                : () => {
-                    undo();
-                    setSheet(before);
-                  };
+              void apply(ready.filter((row) => ids.includes(idOf(row))));
             }}
           >
             {(["changed", "new"] as const).map((kind) => {
@@ -292,12 +355,14 @@ function SheetCell({
   label,
   text,
   error,
+  disabled,
   onWrite,
   onNext,
 }: {
   label: string;
   text: string;
   error?: string;
+  disabled: boolean;
   onWrite: (next: string) => void;
   onNext: (from: HTMLElement) => void;
 }) {
@@ -313,6 +378,7 @@ function SheetCell({
         aria-label={label}
         aria-invalid
         aria-description={error}
+        disabled={disabled}
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
         onBlur={save}

@@ -52,6 +52,8 @@ export type BulkRow<T> = {
   record?: T;
   /** The fields that change. For a new one, every field written. */
   changes: readonly string[];
+  /** Why the server refused the row as a whole. */
+  refusal?: string;
 };
 
 /** Accents, case, spaces and signs do not make another heading: «Código » is «codigo». */
@@ -170,6 +172,36 @@ export function planOf<T>({
         changes,
       },
     ];
+  });
+}
+
+/** Why the server did not take a row it was sent. */
+export type BulkRefusal = {
+  /** The row's `index`. */
+  index: number;
+  /** The server's reason, as a person reads it. */
+  message: string;
+  /** The field it is about. Absent: the row as a whole, which can be sent again as it is. */
+  field?: string;
+};
+
+/**
+ * The plan with what the server refused. A refusal about a field is that cell's error, so the row
+ * waits until it is written again; one about the whole row is said beside it and the row stays
+ * ready — a closed period or a lost connection is not corrected in a cell.
+ */
+export function withRefusals<T>(
+  plan: readonly BulkRow<T>[],
+  refused: readonly BulkRefusal[],
+  fields: readonly BulkField<T>[],
+): BulkRow<T>[] {
+  return plan.map((row) => {
+    const refusal = refused.find((one) => one.index === row.index);
+    if (refusal === undefined) return row;
+    const field = fields.find((one) => one.id === refusal.field);
+    if (field === undefined) return { ...row, refusal: refusal.message };
+    const cell = { ...(row.cells[field.id] ?? { text: "" }), error: refusal.message };
+    return { ...row, kind: "wrong", cells: { ...row.cells, [field.id]: cell } };
   });
 }
 
