@@ -334,6 +334,7 @@ video of an inspection, the invoice photographed on its side, the photo taken at
 | One sound at a time in the page                                  | ✅     | `MediaPlayer` and `VoiceNote`: the one that starts stops the other              |
 | A photo or a video taken here                                    | ✅     | `DropZone camera`, `Attachments camera`; `CameraCapture` alone                  |
 | A photo read: turned, brought closer, dragged                    | ✅     | `FilePreview` of an image (`+`, `−`, `0`, `R`)                                  |
+| A file looked at without leaving the record or the list          | ✅     | `FilePreviewDialog`; `FileValue onOpen`                                         |
 | The files of a record as their pictures                          | ✅     | `Attachments look="grid"`; a video says it is one, a photo no browser draws too |
 | A video among a thing's images                                   | ✅     | `Gallery` / `Lightbox`: `GalleryImage.video`                                    |
 | A video's picture and its lighter copies                         | ❌     | the server's: `thumbnail` and `renditions` of a file, drawn when they come      |
@@ -359,7 +360,7 @@ chart, micro charts— stays out: `Tree`, `TreePicker`, `Meter`, `BarList` and `
 | Codes read: a counter's reader, a phone's camera      | ✅     | `useScanner`, `CodeScanner` (`reader` where the browser has none)     |
 | An amount over several things (payment, freight, lot) | ✅     | `Allocation`; `spreadInOrder`, `spreadByWeight`                       |
 | A form that repeats inside a form                     | ✅     | `FormList`                                                            |
-| What is wrong, together, each sentence to its field   | ✅     | `FormProblems`, `Field name`, `goToField`                             |
+| What is wrong, together, each sentence to its field   | ✅     | `FormProblems`, `Field name`, `goToField`, `revealField`              |
 | The same as the row above (Ctrl/⌘ + D)                | ✅     | `EditColumn.fill`, `LineItemColumn.fill`                              |
 | A key that is shown once                              | ✅     | `Copyable secret`                                                     |
 | An amount in words                                    | ✅     | `amountInWords` (es, en)                                              |

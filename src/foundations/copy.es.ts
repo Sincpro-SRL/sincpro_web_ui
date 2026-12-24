@@ -68,6 +68,7 @@ export const SPANISH_COPY: UiCopyOverride = {
     /* La palabra sola: el número lo dibuja el componente al lado, así que un
        `{count}` acá se imprimiría literal — «12 {count} elegidos». */
     chosen: "elegidos",
+    chosenOne: "elegido",
     clear: "Deshacer la selección",
     all: "Elegir todo",
     row: "Elegir la fila",

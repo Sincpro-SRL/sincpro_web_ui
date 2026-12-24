@@ -8,7 +8,9 @@ import {
 } from "@sincpro/web-ui/components/attachments/files";
 import { FileThumb } from "@sincpro/web-ui/components/attachments/FileThumb";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { type MouseEvent, useState } from "react";
+import { IconButton, IconLink } from "@sincpro/web-ui/primitives/button/Button";
+import { Download } from "lucide-react";
+import { type MouseEvent, useId, useState } from "react";
 
 /* ==================================================================== *
  *  FILE VALUE — ONE file as the value of something: the «Foto» column of a table, the
@@ -27,6 +29,11 @@ import { type MouseEvent, useState } from "react";
  *  and the name. `md` is a record's field: the thumbnail at a control's size, the name, and its
  *  type and size under it — what tells «the scan» from «the photo» before opening it.
  *
+ *  ── Looking at it, or taking it ─────────────────────────────────────
+ *
+ *  With `onOpen` the name looks at the file — a receipt, a call, a photo of the damage is seen
+ *  without a trip to the downloads folder —, and in `md` the download is the button beside it.
+ *
  *  ── Downloading, as everywhere ──────────────────────────────────────
  *
  *  With a `url` the name is a real `<a download>` — the browser streams it, «save as» works.
@@ -40,6 +47,9 @@ export type FileValueProps = {
   file: AttachmentFile | null | undefined;
   /** `sm` (default): a table's line. `md`: a record's field, with its type and size. */
   size?: "sm" | "md";
+  /** Looks at it: the name opens the file (`FilePreviewDialog`) and, in a record's field, the
+   *  download is the button beside it. */
+  onOpen?: (file: AttachmentFile) => void;
   /** Download by code. Present = the name is a button that calls it, busy while it runs. */
   onDownload?: (file: AttachmentFile) => void | Promise<unknown>;
 };
@@ -51,7 +61,8 @@ const stay = (event: MouseEvent) => event.stopPropagation();
 const NAME =
   "min-w-0 cursor-pointer truncate rounded-control text-left font-medium text-ink outline-primary outline-offset-2 hover:underline hover:underline-offset-4 focus-visible:outline-2 forced-colors:outline-[Highlight] aria-busy:cursor-progress aria-busy:opacity-70";
 
-export function FileValue({ file, size = "sm", onDownload }: FileValueProps) {
+export function FileValue({ file, size = "sm", onOpen, onDownload }: FileValueProps) {
+  const nameId = useId();
   const copy = useUiCopy();
   const [busy, setBusy] = useState(false);
 
@@ -71,7 +82,20 @@ export function FileValue({ file, size = "sm", onDownload }: FileValueProps) {
   };
 
   const name =
-    onDownload !== undefined ? (
+    onOpen !== undefined ? (
+      <button
+        type="button"
+        id={nameId}
+        title={file.name}
+        onClick={(event) => {
+          stay(event);
+          onOpen(file);
+        }}
+        className={NAME}
+      >
+        {file.name}
+      </button>
+    ) : onDownload !== undefined ? (
       <button
         type="button"
         title={file.name}
@@ -121,6 +145,24 @@ export function FileValue({ file, size = "sm", onDownload }: FileValueProps) {
             )}
           </span>
         </span>
+        {onOpen === undefined ? null : onDownload !== undefined ? (
+          <IconButton
+            icon={Download}
+            label={copy.attachments.download}
+            busy={busy}
+            aria-describedby={nameId}
+            onClick={() => void download()}
+          />
+        ) : file.url === undefined ? null : (
+          <IconLink
+            icon={Download}
+            label={copy.attachments.download}
+            href={file.url}
+            download={file.name}
+            tone="normal"
+            aria-describedby={nameId}
+          />
+        )}
       </span>
     );
   }

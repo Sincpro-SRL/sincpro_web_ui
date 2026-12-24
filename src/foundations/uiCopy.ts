@@ -69,7 +69,9 @@ export type UiCopy = {
     resetColumns: string;
   };
   selection: {
+    /** The word beside how many are chosen, and beside a single one: «12 elegidos», «1 elegido». */
     chosen: string;
+    chosenOne: string;
     clear: string;
     all: string;
     row: string;
@@ -1739,6 +1741,7 @@ export const ENGLISH_COPY: UiCopy = {
   },
   selection: {
     chosen: "chosen",
+    chosenOne: "chosen",
     clear: "Clear selection",
     all: "Select all",
     row: "Select row",

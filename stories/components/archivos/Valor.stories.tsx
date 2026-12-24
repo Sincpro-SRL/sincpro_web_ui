@@ -1,7 +1,15 @@
-import { type AttachmentFile, downloadFile, FileValue, List } from "@sincpro/web-ui";
+import {
+  type AttachmentFile,
+  downloadFile,
+  FilePreviewDialog,
+  FileValue,
+  List,
+} from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+
+import { voiceSample } from "../../support/audio";
 
 /**
  * Context: **un archivo como el valor de algo** — la columna «Foto» de una tabla, el campo
@@ -166,5 +174,90 @@ export const EnUnRegistro: Story = {
     /* Neither a url nor a way to download: read only. */
     await expect(canvas.getByText("Reglamento del Directorio.pdf").tagName).toBe("SPAN");
     await expect(canvas.queryAllByRole("link")).toHaveLength(1);
+  },
+};
+
+/**
+ * **Mirarlo, y no solo bajarlo.** Con `onOpen` el nombre abre el archivo sobre la página
+ * (`FilePreviewDialog`): el comprobante, la foto del daño, la llamada con el cliente. Se ve, se
+ * cierra y el registro sigue donde estaba; la descarga queda al lado del nombre y en la ventana.
+ */
+export const SeMiraSinSalirDelRegistro: Story = {
+  name: "Se mira sin salir del registro",
+  args: { file: null },
+  render: function Mirar() {
+    const [abierto, setAbierto] = useState<AttachmentFile | null>(null);
+    const llamada: AttachmentFile = {
+      id: "llamada",
+      name: "Llamada con el proveedor.wav",
+      type: "audio/wav",
+      size: 64_000,
+      url: voiceSample(),
+    };
+    const reglamento: AttachmentFile = {
+      id: "sin-direccion",
+      name: "Reglamento del Directorio.pdf",
+      size: 1_204_000,
+    };
+    return (
+      <>
+        <dl className="grid max-w-xl grid-cols-[auto_1fr] items-center gap-x-6 gap-y-4 text-body">
+          <dt className="text-muted">Foto general</dt>
+          <dd>
+            <FileValue file={ORGANOS[0]!.foto} size="md" onOpen={setAbierto} />
+          </dd>
+          <dt className="text-muted">Llamada</dt>
+          <dd>
+            <FileValue file={llamada} size="md" onOpen={setAbierto} />
+          </dd>
+          <dt className="text-muted">Reglamento</dt>
+          <dd>
+            <FileValue file={reglamento} size="md" onOpen={setAbierto} />
+          </dd>
+        </dl>
+        <FilePreviewDialog file={abierto} onClose={() => setAbierto(null)} />
+      </>
+    );
+  },
+  play: async ({ canvasElement, step }) => {
+    const canvas = within(canvasElement);
+    const pagina = within(canvasElement.ownerDocument.body);
+    const mirar = async (name: string) => {
+      await userEvent.click(await canvas.findByRole("button", { name }));
+      const ventana = await pagina.findByRole("dialog", { name });
+      await waitFor(() => expect(ventana).toBeVisible());
+      return within(ventana);
+    };
+    const cerrar = async () => {
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() => expect(pagina.queryByRole("dialog")).toBeNull());
+    };
+    await step("la foto, y dónde estaba al cerrar", async () => {
+      const ventana = await mirar("Directorio 2026–2028.jpg");
+      await expect(ventana.getByRole("img", { name: /Directorio 2026/ })).toBeVisible();
+      await expect(ventana.getByRole("link", { name: "Descargar" })).toHaveAttribute(
+        "download",
+        "Directorio 2026–2028.jpg",
+      );
+      await cerrar();
+      await expect(
+        canvas.getByRole("button", { name: "Directorio 2026–2028.jpg" }),
+      ).toHaveFocus();
+    });
+    await step("la llamada se escucha ahí", async () => {
+      const ventana = await mirar("Llamada con el proveedor.wav");
+      await expect(ventana.getByLabelText("Llamada con el proveedor.wav")).toHaveAttribute(
+        "controls",
+      );
+      await cerrar();
+    });
+    await step("uno sin dirección lo dice, y no ofrece bajarlo", async () => {
+      const ventana = await mirar("Reglamento del Directorio.pdf");
+      await expect(ventana.getByText(/No hay vista previa/)).toBeVisible();
+      await expect(ventana.queryByRole("link")).toBeNull();
+      await cerrar();
+    });
+    /* La descarga sigue al lado de cada uno que se puede bajar. */
+    await expect(canvas.getAllByRole("link", { name: "Descargar" })).toHaveLength(2);
   },
 };

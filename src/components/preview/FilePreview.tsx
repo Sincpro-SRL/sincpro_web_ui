@@ -11,6 +11,7 @@ import {
 } from "@sincpro/web-ui/components/preview/previewKind";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { ButtonLink } from "@sincpro/web-ui/primitives/button/Button";
+import { Dialog } from "@sincpro/web-ui/primitives/dialog/Dialog";
 import { Empty, Failed, Skeleton } from "@sincpro/web-ui/primitives/notice/Notice";
 import {
   Download,
@@ -103,64 +104,145 @@ export type FilePreviewProps = {
   onRemoveMoment?: MediaPlayerProps["onRemoveMoment"];
 };
 
-export function FilePreview({
-  file,
-  pdfWorkerUrl,
-  onAddMoment,
-  onRemoveMoment,
-}: FilePreviewProps) {
+/** What a file is, under its name: «PDF · 1,2 MB». */
+function useFileKind(file: PreviewFile): string {
   const copy = useUiCopy();
-  const kind = previewKind(file.name, file.type);
   const size = file.size === undefined ? "" : ` · ${formatFileSize(file.size, copy.locale)}`;
+  return `${copy.preview.kind[previewKind(file.name, file.type)]}${size}`;
+}
 
+function DownloadFile({ file }: { file: PreviewFile }) {
+  const copy = useUiCopy();
+  return (
+    <ButtonLink
+      href={file.url}
+      download={file.name}
+      role="secondary"
+      size="sm"
+      icon={Download}
+    >
+      {copy.preview.download}
+    </ButtonLink>
+  );
+}
+
+export function FilePreview(props: FilePreviewProps) {
+  const { file } = props;
+  const kind = useFileKind(file);
   return (
     <section aria-label={file.name} className="flex h-full min-h-0 flex-col gap-4">
       <header className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <div className="min-w-0 flex-1">
           <p className="truncate text-body font-medium text-ink">{file.name}</p>
-          <p className="text-meta text-muted">
-            {copy.preview.kind[kind]}
-            {size}
-          </p>
+          <p className="text-meta text-muted">{kind}</p>
         </div>
-        <ButtonLink
-          href={file.url}
-          download={file.name}
-          role="secondary"
-          size="sm"
-          icon={Download}
-        >
-          {copy.preview.download}
-        </ButtonLink>
+        <DownloadFile file={file} />
       </header>
-      <div
-        className={
-          kind === "pdf" || kind === "image"
-            ? "flex min-h-0 flex-1 flex-col overflow-hidden rounded-control bg-ground"
-            : "flex min-h-0 flex-1 justify-center overflow-auto rounded-control bg-ground p-5"
-        }
-      >
-        {(kind === "video" || kind === "audio") &&
-        (onAddMoment !== undefined || worked(file)) ? (
-          <Suspense fallback={<Skeleton rows={3} label={copy.preview.loading} />}>
-            <MediaPlayer
-              src={file.url}
-              name={file.name}
-              kind={kind}
-              poster={file.poster}
-              moments={file.moments}
-              transcript={file.transcript}
-              transcriptBy={file.transcriptBy}
-              captions={file.captions}
-              onAddMoment={onAddMoment}
-              onRemoveMoment={onRemoveMoment}
-            />
-          </Suspense>
-        ) : (
-          <Body kind={kind} file={file} pdfWorkerUrl={pdfWorkerUrl} />
-        )}
-      </div>
+      <Sheet {...props} />
     </section>
+  );
+}
+
+/**
+ * A file looked at over the page, and the page still there when it closes.
+ *
+ *     const [open, setOpen] = useState<AttachmentFile | null>(null);
+ *     <Attachments files={files} onOpen={setOpen} />
+ *     <FilePreviewDialog file={open} onClose={() => setOpen(null)} />
+ *
+ * Context: a list, a field and a cell say WHICH file was asked for (`onOpen`) and left the where
+ * to the application — and every application wrote the same window: the name on top, the file at
+ * a size that can be read, the download. A workspace with a panel to spare still opens it beside
+ * the record with `FilePreview`.
+ */
+export function FilePreviewDialog({
+  file,
+  onClose,
+  ...rest
+}: Omit<FilePreviewProps, "file"> & {
+  /** The one being looked at; `null`: none, and the window is closed. A record's attachment as
+   *  it comes: without a `url` there is nothing to draw, and the window says so. */
+  file: OpenedFile | null;
+  onClose: () => void;
+}) {
+  /* The one it was: the window leaves with its file in it, not empty. */
+  const [last, setLast] = useState(file);
+  if (file !== null && file !== last) setLast(file);
+  const shown = file ?? last;
+  if (shown === null) return null;
+  return <PreviewWindow {...rest} file={shown} open={file !== null} onClose={onClose} />;
+}
+
+/** A file asked for from a list, a field or a cell (`AttachmentFile`). */
+export type OpenedFile = Omit<PreviewFile, "url"> & { url?: string; thumbnail?: string };
+
+function PreviewWindow({
+  file: { url, thumbnail, ...about },
+  open,
+  onClose,
+  ...rest
+}: Omit<FilePreviewProps, "file"> & {
+  file: OpenedFile;
+  open: boolean;
+  onClose: () => void;
+}) {
+  const file = { poster: thumbnail, ...about, url: url ?? "" };
+  const kind = url === undefined ? "other" : previewKind(file.name, file.type);
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      width="lg"
+      title={file.name}
+      subtitle={useFileKind(file)}
+      footer={url === undefined ? undefined : <DownloadFile file={file} />}
+    >
+      {/* A recording and a file with no preview take what they need; a page is read at one size. */}
+      <div
+        className={`flex min-h-0 flex-col ${
+          kind === "audio" || kind === "office" || kind === "other"
+            ? ""
+            : "h-(--size-preview)"
+        }`}
+      >
+        {url === undefined ? <Unsupported /> : <Sheet {...rest} file={file} />}
+      </div>
+    </Dialog>
+  );
+}
+
+/** The file on its ground. */
+function Sheet({ file, pdfWorkerUrl, onAddMoment, onRemoveMoment }: FilePreviewProps) {
+  const copy = useUiCopy();
+  const kind = previewKind(file.name, file.type);
+  return (
+    <div
+      className={
+        kind === "pdf" || kind === "image"
+          ? "flex min-h-0 flex-1 flex-col overflow-hidden rounded-control bg-ground"
+          : "flex min-h-0 flex-1 justify-center overflow-auto rounded-control bg-ground p-5"
+      }
+    >
+      {(kind === "video" || kind === "audio") &&
+      (onAddMoment !== undefined || worked(file)) ? (
+        <Suspense fallback={<Skeleton rows={3} label={copy.preview.loading} />}>
+          <MediaPlayer
+            src={file.url}
+            name={file.name}
+            kind={kind}
+            poster={file.poster}
+            moments={file.moments}
+            transcript={file.transcript}
+            transcriptBy={file.transcriptBy}
+            captions={file.captions}
+            onAddMoment={onAddMoment}
+            onRemoveMoment={onRemoveMoment}
+          />
+        </Suspense>
+      ) : (
+        <Body kind={kind} file={file} pdfWorkerUrl={pdfWorkerUrl} />
+      )}
+    </div>
   );
 }
 

@@ -1186,7 +1186,7 @@ function DockCount({
         )}`}
       >
         <span className="tabular-nums">{count.toLocaleString(copy.locale)}</span>
-        {copy.selection.chosen}
+        {count === 1 ? copy.selection.chosenOne : copy.selection.chosen}
         <button
           type="button"
           onClick={onClear}

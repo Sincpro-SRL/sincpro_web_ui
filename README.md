@@ -446,7 +446,17 @@ For the photos, the videos and the recordings of a record:
   it is used. `camera="video"` records, `"both"` lets the person choose.
 - **Looked at** — `Attachments look="grid"` draws each file as its picture; a `Gallery` image with
   `video` plays at full size; `FilePreview` turns, enlarges and drags a photo, so the invoice
-  photographed on its side is read.
+  photographed on its side is read. **Without leaving the record**: `FilePreviewDialog` opens the
+  file over the page, with its download at the foot, and `FileValue onOpen` makes the name of a file
+  in a field or a list the button that opens it — in a field the download stays beside it.
+
+  ```tsx
+  const [file, setFile] = useState<OpenedFile | null>(null);
+
+  <FileValue {...invoice} onOpen={setFile} />
+  <FilePreviewDialog file={file} onClose={() => setFile(null)} pdfWorkerUrl={workerUrl} />
+  ```
+
 - **Worked on** — `MediaPlayer` puts beside a call or an inspection its moments («Anotar en
   0:42»), the transcript that follows it and the speed. `transcriptOf` reads the `.vtt` or `.srt` a
   transcription service gives. `FilePreview` draws it when the file has any of them.
@@ -1024,7 +1034,8 @@ a document —many, short, compared down a column— are `LineItems`.
 A refused save says everything at once with `FormProblems`, above the form, and each sentence goes to
 its field: `goToField(form.current, "contacts/1/email")` finds the `<Field name="contacts/1/email">`,
 unfolds what hides it and leaves the cursor in it. It answers `false` when that field is not on screen
-—another tab has it—, which is the application's to open.
+—another tab has it—, which is the application's to open. With the element already in hand —a row of
+lines, a block of the application's—, `revealField(element)` does the same from there.
 
 ### Codes: drawn, scanned, covered
 

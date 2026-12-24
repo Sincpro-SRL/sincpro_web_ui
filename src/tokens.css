@@ -726,6 +726,9 @@
      dismissable one. `dvh` and not `vh`: on a phone `vh` counts the browser bar that is
      covering the bottom of the screen, which is exactly where the sheet's actions are. */
   --size-sheet: 90dvh;
+  /* A file looked at in a window over the page: what a page of a document needs to be read,
+     with the window's title and its buttons still in view. */
+  --size-preview: 64dvh;
 
   /* How tall a floating list grows before it scrolls inside: about eight two-line rows,
      the height a capped `Picker` already has, so a list that loads page after page from the
