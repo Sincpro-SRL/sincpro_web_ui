@@ -136,3 +136,19 @@ export const Rastro: Story = {
     await expect(c.getByText("Todavía no")).toBeVisible();
   },
 };
+
+/** En un teléfono los pasos van uno debajo del otro, y la flecha señala el siguiente. */
+export const RastroEnElTelefono: Story = {
+  ...Rastro,
+  globals: { viewport: { value: "telefono", isRotated: false } },
+  play: async ({ canvasElement }) => {
+    const [order, invoices] = within(canvasElement)
+      .getAllByText(/^(Pedido|Facturas)$/)
+      .map((one) => one.closest("li")!);
+    const arrow = order!.querySelector(":scope > svg")!.getBoundingClientRect();
+    await expect(arrow.top).toBeGreaterThan(
+      order!.firstElementChild!.getBoundingClientRect().bottom - 1,
+    );
+    await expect(arrow.bottom).toBeLessThanOrEqual(invoices!.getBoundingClientRect().top + 1);
+  },
+};

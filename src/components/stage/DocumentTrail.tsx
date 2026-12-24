@@ -61,52 +61,62 @@ export function DocumentTrail({
   const copy = useUiCopy();
   return (
     <Block title={title ?? copy.stage.trail}>
-      <ol data-ui="document-trail" className="flex min-w-0 flex-wrap items-stretch gap-2">
-        {steps.map((step, i) => {
-          const Icon = step.icon;
-          const shown = documentsShown(step.documents, current, max);
-          const rest = step.documents.length - shown.length;
-          return (
-            <li key={step.id} className="flex min-w-(--container-name) flex-1 gap-2">
-              <div className="flex min-w-0 flex-1 flex-col gap-2 rounded-control bg-ground p-2">
-                <span className="flex items-center gap-1.5 text-micro font-medium text-muted">
-                  {Icon === undefined ? null : (
-                    <Icon className="size-(--size-icon-sm)" aria-hidden />
-                  )}
-                  {step.label}
-                </span>
-                {step.documents.length === 0 ? (
-                  <span className="text-meta text-muted">{copy.stage.notYet}</span>
-                ) : (
-                  shown.map((one) => (
-                    <TrailCard key={one.id} document={one} here={one.id === current} />
-                  ))
-                )}
-                {rest <= 0 ? null : onMore === undefined ? (
-                  <span className="text-micro text-muted">
-                    {fillCopy(copy.stage.more, { count: rest })}
+      {/* Side by side while the steps fit; on a phone, or in a panel, one under the other with
+          the arrow pointing to the next. */}
+      <div className="@container min-w-0">
+        <ol
+          data-ui="document-trail"
+          className="flex min-w-0 flex-col items-stretch gap-2 @2xl:flex-row @2xl:flex-wrap"
+        >
+          {steps.map((step, i) => {
+            const Icon = step.icon;
+            const shown = documentsShown(step.documents, current, max);
+            const rest = step.documents.length - shown.length;
+            return (
+              <li
+                key={step.id}
+                className="flex min-w-0 flex-col gap-2 @2xl:min-w-(--container-name) @2xl:flex-1 @2xl:flex-row"
+              >
+                <div className="flex min-w-0 flex-1 flex-col gap-2 rounded-control bg-ground p-2">
+                  <span className="flex items-center gap-1.5 text-micro font-medium text-muted">
+                    {Icon === undefined ? null : (
+                      <Icon className="size-(--size-icon-sm)" aria-hidden />
+                    )}
+                    {step.label}
                   </span>
-                ) : (
-                  <AriaButton
-                    onPress={() => onMore(step)}
-                    className={
-                      "rounded-control text-left text-micro text-info focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
-                    }
-                  >
-                    {fillCopy(copy.stage.more, { count: rest })}
-                  </AriaButton>
+                  {step.documents.length === 0 ? (
+                    <span className="text-meta text-muted">{copy.stage.notYet}</span>
+                  ) : (
+                    shown.map((one) => (
+                      <TrailCard key={one.id} document={one} here={one.id === current} />
+                    ))
+                  )}
+                  {rest <= 0 ? null : onMore === undefined ? (
+                    <span className="text-micro text-muted">
+                      {fillCopy(copy.stage.more, { count: rest })}
+                    </span>
+                  ) : (
+                    <AriaButton
+                      onPress={() => onMore(step)}
+                      className={
+                        "rounded-control px-2 py-0.5 text-left text-micro text-info focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
+                      }
+                    >
+                      {fillCopy(copy.stage.more, { count: rest })}
+                    </AriaButton>
+                  )}
+                </div>
+                {i === steps.length - 1 ? null : (
+                  <ArrowRight
+                    className="size-(--size-icon-sm) shrink-0 rotate-90 self-center text-muted @2xl:rotate-0"
+                    aria-hidden
+                  />
                 )}
-              </div>
-              {i === steps.length - 1 ? null : (
-                <ArrowRight
-                  className="size-(--size-icon-sm) shrink-0 self-center text-muted"
-                  aria-hidden
-                />
-              )}
-            </li>
-          );
-        })}
-      </ol>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
     </Block>
   );
 }

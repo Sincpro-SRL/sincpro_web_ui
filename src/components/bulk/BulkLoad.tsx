@@ -225,7 +225,10 @@ export function BulkLoad<T>({
       </span>
       {failed ? (
         <div className="pb-4">
-          <Callout tone="bad">{words.notSaved}</Callout>
+          {/* Nothing to copy: the detail is in the error the application reported. */}
+          <Callout tone="bad" report="">
+            {words.notSaved}
+          </Callout>
         </div>
       ) : null}
       <div className="grid min-w-0 items-start gap-4 @5xl:grid-cols-2">
@@ -275,7 +278,9 @@ export function BulkLoad<T>({
                     </Td>
                   ))}
                   <Td>
-                    <Tag tone={KIND_TONE[row.kind]}>{words.kinds[row.kind]}</Tag>
+                    <Tag tone={row.refusal === undefined ? KIND_TONE[row.kind] : "warn"}>
+                      {words.kinds[row.kind]}
+                    </Tag>
                     {row.refusal === undefined ? null : (
                       <span className="block text-micro text-bad">{row.refusal}</span>
                     )}
