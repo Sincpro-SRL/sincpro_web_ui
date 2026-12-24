@@ -86,6 +86,7 @@ export const UnPagoSobreFacturas: Story = {
     await expect(caja("FAC/2026/0104")).toHaveValue("2.300,00");
     await expect(caja("FAC/2026/0115")).toHaveValue("849,50");
     await expect(caja("FAC/2026/0120")).toHaveValue("");
+    await expect(caja("FAC/2026/0120")).toHaveAttribute("placeholder", "0,00");
     await expect(queda()).toContain("0,00");
     await expect(canvas.getAllByText("Cerrado")).toHaveLength(2);
 

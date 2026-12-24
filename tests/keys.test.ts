@@ -80,6 +80,8 @@ test("se dibuja como lo dice el teclado, y se anuncia para un lector de pantalla
   assert.equal(keysLabel("Alt+ArrowLeft", "other"), "Alt+←");
   // Sin saber el teclado (servidor, hidratación) se dibuja como se escribió.
   assert.equal(keysLabel("Alt+D", null), "Alt+D");
+  assert.equal(keysLabel("Tab", "other"), "Tab");
+  assert.equal(keysLabel("Mod+Shift+Backspace", "other"), "Ctrl+Shift+⌫");
   assert.equal(keysAria("Mod+S", "apple"), "Meta+S");
   assert.equal(keysAria("Mod+S", "other"), "Control+S");
   assert.equal(keysAria("Alt+D", "other"), "Alt+D");

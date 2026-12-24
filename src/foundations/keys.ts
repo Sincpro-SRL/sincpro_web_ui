@@ -119,7 +119,9 @@ const KEY_WORDS: Record<string, string> = {
 export function keysLabel(keys: Keys, platform: KeyboardPlatform | null): string {
   if (platform === null) return keys;
   const want = parseKeys(keys);
-  const key = KEY_WORDS[want.key] ?? want.key.toUpperCase();
+  // A letter as it is printed on the key; «Tab» and «F2» as they are written.
+  const key =
+    KEY_WORDS[want.key] ?? (want.key.length === 1 ? want.key.toUpperCase() : want.key);
   const names = platform === "apple" ? APPLE : OTHER;
   const mods = (["mod", "ctrl", "alt", "shift", "meta"] as const)
     .filter((one) => want[one] && !(one === "meta" && want.mod))

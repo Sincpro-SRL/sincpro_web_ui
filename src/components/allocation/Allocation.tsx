@@ -75,11 +75,10 @@ export function Allocation({
   const words = copy.allocation;
   const id = useId();
   const read = useFormMode(mode) === "read" || onChange === undefined;
-  const written = new Intl.NumberFormat(copy.locale, {
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
-    ...format,
-  });
+  const figures = { minimumFractionDigits: decimals, maximumFractionDigits: decimals };
+  const written = new Intl.NumberFormat(copy.locale, { ...figures, ...format });
+  // The column is a narrow one of figures: what they are is said beside it, empty or not.
+  const nothing = new Intl.NumberFormat(copy.locale, figures).format(0);
   const say = (figure: number) => written.format(figure);
   const left = allocationLeft(amount, value, decimals);
   const limited = items.some((item) => item.limit !== undefined);
@@ -242,11 +241,8 @@ export function Allocation({
                             min={0}
                             invalid={over}
                             describedBy={over ? overId : undefined}
-                            format={{
-                              minimumFractionDigits: decimals,
-                              maximumFractionDigits: decimals,
-                            }}
-                            placeholder={say(0)}
+                            format={figures}
+                            placeholder={nothing}
                             onChange={(next) => give(item.id, next === "" ? 0 : next)}
                           />
                         </span>
