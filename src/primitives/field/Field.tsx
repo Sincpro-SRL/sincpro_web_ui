@@ -15,8 +15,11 @@ import {
   useFormMode,
   useFormStyle,
 } from "@sincpro/web-ui/foundations/form";
-import { focusRing, tv } from "@sincpro/web-ui/foundations/variants";
-import { FieldGroup, listOptionStyles } from "@sincpro/web-ui/primitives/field/aria";
+import {
+  controlTriggerStyles,
+  FieldGroup,
+  listOptionStyles,
+} from "@sincpro/web-ui/primitives/field/aria";
 import { controlClasses } from "@sincpro/web-ui/primitives/field/classes";
 import { FieldCopy, useFieldCopy } from "@sincpro/web-ui/primitives/field/clipboard";
 import { useSheetLayout } from "@sincpro/web-ui/primitives/field/layout";
@@ -870,23 +873,6 @@ export interface SelectOption {
   disabled?: boolean;
 }
 
-const selectTrigger = tv({
-  extend: focusRing,
-  base: "flex h-(--size-control-md) w-full min-w-0 cursor-default items-center gap-2 rounded-ui-control border bg-ui-control pr-2 pl-2.5 text-start text-meta text-ink transition-colors duration-(--duration-instant) forced-colors:bg-[Field]",
-  variants: {
-    isFocusVisible: {
-      true: "border-primary",
-    },
-    isInvalid: {
-      false: "border-ui-control-border forced-colors:border-[ButtonBorder]",
-      true: "border-danger outline-danger forced-colors:border-[Mark]",
-    },
-    isDisabled: {
-      true: "cursor-not-allowed bg-ground text-muted forced-colors:text-[GrayText]",
-    },
-  },
-});
-
 /** The system's select, for SHORT and closed lists: the payment terms, the currency, the
  *  warehouse.
  *
@@ -945,7 +931,7 @@ export function Select({
       >
         <AriaButton
           data-ui="control"
-          className={(state) => selectTrigger({ ...state, isInvalid: invalid })}
+          className={(state) => controlTriggerStyles({ ...state, isInvalid: invalid })}
         >
           {/* The option's TEXT, not its row: the row carries the check mark of the list. */}
           <SelectValue className="min-w-0 flex-1 truncate data-placeholder:text-muted">

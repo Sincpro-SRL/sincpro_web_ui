@@ -74,6 +74,27 @@ export function FieldButton(props: AriaButtonProps) {
 }
 
 /**
+ * The button that IS the control: what is chosen, and the mark that says a list opens — a
+ * `Select`, a `MonthPicker`, a `TreePicker`. The box of every other control.
+ */
+export const controlTriggerStyles = tv({
+  extend: focusRing,
+  base: "flex h-(--size-control-md) w-full min-w-0 cursor-default items-center gap-2 rounded-ui-control border bg-ui-control pr-2 pl-2.5 text-start text-meta text-ink transition-colors duration-(--duration-instant) forced-colors:bg-[Field]",
+  variants: {
+    isFocusVisible: {
+      true: "border-primary",
+    },
+    isInvalid: {
+      false: "border-ui-control-border forced-colors:border-[ButtonBorder]",
+      true: "border-danger outline-danger forced-colors:border-[Mark]",
+    },
+    isDisabled: {
+      true: "cursor-not-allowed bg-ground text-muted forced-colors:text-[GrayText]",
+    },
+  },
+});
+
+/**
  * One row of a floating list — the options of a `Select`, the suggestions of a `Suggest`.
  *
  * Context: the same row `ComboBox` draws (control height, the `primary` tint on the row the

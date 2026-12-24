@@ -425,6 +425,10 @@ export const SPANISH_COPY: UiCopyOverride = {
     quarter: "T{n}",
     quarterOfYear: "T{n} de {year}",
     today: "Hoy",
+    chooseMonth: "Elegir el mes",
+    previousYear: "El año anterior",
+    nextYear: "El año siguiente",
+    wholeYear: "Todo {year}",
   },
   grouping: {
     label: "Agrupar por",

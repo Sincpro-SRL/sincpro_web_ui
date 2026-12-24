@@ -627,6 +627,12 @@ export type UiCopy = {
     quarterOfYear: string;
     /** The calendar's «go to today» button: its word and its name are the same. */
     today: string;
+    /** `MonthPicker` with nothing chosen, the two arrows of its year, and the year itself —
+     *  the button that takes the twelve months. */
+    chooseMonth: string;
+    previousYear: string;
+    nextYear: string;
+    wholeYear: string;
   };
   /**
    * WHAT AN OPERATOR IS CALLED for whoever reads it.
@@ -2036,6 +2042,10 @@ export const ENGLISH_COPY: UiCopy = {
     quarter: "Q{n}",
     quarterOfYear: "Q{n} {year}",
     today: "Today",
+    chooseMonth: "Choose a month",
+    previousYear: "Previous year",
+    nextYear: "Next year",
+    wholeYear: "All of {year}",
   },
   grouping: {
     label: "Group by",
