@@ -44,6 +44,7 @@ export function ViewSwitcher({
     <div
       role="group"
       aria-label={copy.present.group}
+      data-print="none"
       className={`flex shrink-0 items-center overflow-hidden rounded-control border ${rule}`}
     >
       {options.map((o, i) => {

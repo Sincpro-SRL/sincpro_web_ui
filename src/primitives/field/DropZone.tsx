@@ -223,6 +223,8 @@ export function DropZone(props: DropZoneProps) {
           ? { "aria-label": sentence }
           : { "aria-labelledby": labelledBy })}
         aria-describedby={describedBy}
+        /* On paper, the file it holds; an empty zone is only a place to drop one. */
+        data-print={holds ? undefined : "none"}
         isDisabled={busy}
         getDropOperation={() => (busy ? "cancel" : "copy")}
         onDrop={(event) => void onDrop(event.items)}

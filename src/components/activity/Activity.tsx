@@ -754,6 +754,7 @@ function StreamFilters({
     <div
       role="group"
       aria-label={copy.activity.filters}
+      data-print="none"
       className="flex flex-wrap gap-1.5 rounded-control bg-ink/6 p-1.5"
     >
       {options.map((option) => {

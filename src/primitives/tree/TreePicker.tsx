@@ -127,10 +127,12 @@ function TreePanel({
     setQuery(next);
     setFound(next.trim() === "" ? [] : searchTree(items, next, copy.locale).open);
   };
-  /* From the box, ↓ goes into the tree, as in every list with a search over it. */
+  /* From the box, ↓ goes into the tree: to the chosen one, else to the first row. */
   const goDown = (event: KeyboardEvent) => {
     if (event.key !== "ArrowDown") return;
-    const row = panel.current?.querySelector<HTMLElement>('[role="row"]');
+    const row =
+      panel.current?.querySelector<HTMLElement>('[role="row"][aria-selected="true"]') ??
+      panel.current?.querySelector<HTMLElement>('[role="row"]');
     if (row === null || row === undefined) return;
     event.preventDefault();
     row.focus();

@@ -1725,7 +1725,7 @@ export function EditableTable<T>({
            outside the scroll box, so a table with its own height keeps it in view.
            A section and a note sit beside it, quieter: the line is what is added
            most, so it keeps the lead and the whole free width. */
-          <div className="flex flex-wrap items-center gap-x-1 px-1 py-0.5">
+          <div data-print="none" className="flex flex-wrap items-center gap-x-1 px-1 py-0.5">
             {onAdd === undefined ? null : (
               <button
                 ref={addButton}

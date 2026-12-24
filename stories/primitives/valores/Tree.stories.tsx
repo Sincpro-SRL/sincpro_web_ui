@@ -342,9 +342,11 @@ export const ElegirEnUnFormulario: StoryObj = {
     const elegida = await body.findByRole("row", { name: /1\.2\.02/ });
     await expect(elegida).toHaveAttribute("aria-selected", "true");
     await userEvent.keyboard("{ArrowDown}");
-    await waitFor(() => expect(body.getAllByRole("row")).toContain(document.activeElement));
-    await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+    await waitFor(() => expect(elegida).toHaveFocus());
+    await userEvent.keyboard("{ArrowUp}");
+    await expect(body.getByRole("row", { name: /1\.2\.01/ })).toHaveFocus();
     await expect(body.getByRole("dialog")).toBeVisible();
+    await expect(elegida).toHaveAttribute("aria-selected", "true");
 
     /* Una cuenta de grupo no se elige: se abre. */
     await userEvent.click(body.getByText("2 Pasivo"));

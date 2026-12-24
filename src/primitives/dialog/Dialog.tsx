@@ -2,10 +2,11 @@
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { HANDHELD_WIDTH } from "@sincpro/web-ui/foundations/layout";
+import { usePrintTarget } from "@sincpro/web-ui/foundations/print";
 import { cn, tv } from "@sincpro/web-ui/foundations/variants";
 import { Button, IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import { Maximize2, X } from "lucide-react";
-import { type PointerEvent, type ReactNode, useEffect, useId, useState } from "react";
+import { type PointerEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { Dialog as AriaDialog, Heading, Modal, ModalOverlay } from "react-aria-components";
 
 /* ==================================================================== *
@@ -241,6 +242,9 @@ export function Dialog({
   ...surface
 }: DialogProps) {
   const [offset, setOffset] = useState({ x: 0, y: 0 });
+  /* Ctrl+P with a dialog open prints what it says, not the page dimmed behind it. */
+  const panel = useRef<HTMLDivElement>(null);
+  usePrintTarget(panel, open);
   /* Every opening starts centred: where it was dragged last time is not where it belongs. */
   useEffect(() => {
     if (open) setOffset({ x: 0, y: 0 });
@@ -282,6 +286,7 @@ export function Dialog({
       className={overlay}
     >
       <Modal
+        ref={panel}
         data-ui="dialog"
         data-width={width}
         className={(state) => modal({ ...state, width })}

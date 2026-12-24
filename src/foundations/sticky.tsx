@@ -104,7 +104,7 @@ export function useScrollBox<T extends HTMLElement>(options: {
   const suelta = crece && !desborda;
   return {
     ref,
-    className: suelta ? "overflow-clip" : "overflow-auto",
+    className: `${suelta ? "overflow-clip" : "overflow-auto"} print:h-auto!`,
     tabIndex: suelta ? undefined : 0,
     style: suelta
       ? {}

@@ -206,6 +206,12 @@ export {
   type PivotSheetOptions,
   pivotXlsx,
 } from "@sincpro/web-ui/foundations/pivotSheet";
+export {
+  printElement,
+  printOnly,
+  usePrinting,
+  usePrintTarget,
+} from "@sincpro/web-ui/foundations/print";
 export { useScrollBox, useStickyLayer } from "@sincpro/web-ui/foundations/sticky";
 export { STICKY_TOP, stickyReset, stickyTop } from "@sincpro/web-ui/foundations/stickyStyle";
 export {

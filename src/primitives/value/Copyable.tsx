@@ -117,6 +117,7 @@ export function CopyButton({
       }}
       aria-label={said}
       title={said}
+      data-print="none"
       className={`inline-flex shrink-0 items-center justify-center rounded-control p-0.5 transition-colors duration-(--duration-instant) ${
         state === "done"
           ? "text-good"

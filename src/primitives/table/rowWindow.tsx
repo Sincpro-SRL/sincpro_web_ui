@@ -1,5 +1,6 @@
 "use client";
 
+import { usePrinting } from "@sincpro/web-ui/foundations/print";
 import { useVirtualizer, useWindowVirtualizer } from "@tanstack/react-virtual";
 import { type ReactNode, type RefObject, useLayoutEffect, useRef, useState } from "react";
 
@@ -35,7 +36,8 @@ import { type ReactNode, type RefObject, useLayoutEffect, useRef, useState } fro
  *  Under `WINDOW_FROM` rows everything is drawn, as before: the browser's find,
  *  printing and a row that is always there are worth more than the few
  *  milliseconds saved on a page of eighty. Over it, the find of the browser only
- *  sees what is drawn — the search bar is how a set that large is searched.
+ *  sees what is drawn — the search bar is how a set that large is searched. PRINTING it
+ *  draws every row for as long as the paper takes (`usePrinting`).
  *
  *  ── What has focus stays drawn ──────────────────────────────────────
  *
@@ -116,7 +118,9 @@ export function useRowWindow({
    *  (`Home`, `End`, «take me to it»). Nothing when the window is off: every row is there. */
   reveal: (index: number) => void;
 } {
-  const on = count >= WINDOW_FROM;
+  /* Paper does not scroll: every row is drawn while the page is taken to it. */
+  const printing = usePrinting();
+  const on = count >= WINDOW_FROM && !printing;
   const body = useRef<HTMLTableSectionElement>(null);
   const [scroller, setScroller] = useState<Scroller | null>(null);
   const [margin, setMargin] = useState(0);

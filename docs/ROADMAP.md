@@ -343,6 +343,19 @@ video of an inspection, the invoice photographed on its side, the photo taken at
 `AttachmentKind` gained `"video"` and `"audio"`: an application with a `Record<AttachmentKind, …>`
 of its own is told so by the compiler.
 
+## 4k. What a form and a desk still lacked (round of 2026-12-24)
+
+Read from the control lists of SAP's OpenUI5, Ant Design, Element Plus and Kingdee's grids, against
+what is here. What they have and nobody asked for —a transfer list, a cascader, an organization
+chart, micro charts— stays out: `Tree`, `TreePicker`, `Meter`, `BarList` and `Sparkline` cover it.
+
+| Need                                                  | Status | Piece / owner                                                         |
+| ----------------------------------------------------- | ------ | --------------------------------------------------------------------- |
+| A month, a quarter, a year or a span of months        | ✅     | `MonthPicker`, `MonthRangePicker`; `daysOfMonths` for the question    |
+| A record chosen by its place (an account, a location) | ✅     | `TreePicker`; `treePath`, `searchTree` are the plain functions        |
+| Printing a list or a record as it reads               | ✅     | ON PAPER in `tokens.css`; `printElement`, `usePrinting`               |
+| Printing a view of a workspace with Ctrl+P            | 🟡     | `usePrintTarget` is here; web-framework names the view with the focus |
+
 ## 5. Tests
 
 | Need                                                 | Status   | Owner                                                       |

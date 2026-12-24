@@ -810,6 +810,26 @@ action in both (`on-accent` keeps the text on it dark); never write a colour out
 `tokens.css`; use `bg-scrim` — not `bg-ink/30` — for a veil. In Storybook the toolbar has a
 theme switch, or open a story with `&globals=theme:dark`.
 
+### On paper
+
+Ctrl+P works on any screen. The sheet at the end of `tokens.css` leaves out what is pressed, opens
+what scrolls, writes whole what the screen cut with «…», repeats a table's columns on every sheet
+and its total once, never cuts a row in two, and prints the light palette whatever the theme. A
+table that draws only the rows in view draws all of them while the page is taken to paper, and
+with a dialog or a `Peek` open what prints is that.
+
+```tsx
+<Button onClick={() => printElement(ticket.current, { title: "Ticket 0042" })}>
+  Imprimir
+</Button>
+```
+
+`printElement` prints ONE element, however deep it is; `title` is the sheet's header and the name
+of the PDF. `data-print="none"` keeps a node of your own off the paper and `data-print="keep"`
+brings back one the system leaves out. For a piece of your own: `usePrinting()` is `true` while the
+page is being taken, and `usePrintTarget(ref)` is for one that covers the rest. A document with a
+fixed form —an invoice for the tax office— is still the server's PDF.
+
 ## Developing it
 
 ```bash
@@ -927,7 +947,7 @@ work breakdown. Every row is a record with the same columns, its parent too:
 Sorting orders each level inside its parent, the footer sums the first level only (a parent already
 holds what is under it), and choosing all reaches the folded ones. `openToLevel` says how many
 levels start open, `treeRows` is every row in hand. To choose ONE record from a hierarchy with no
-columns there is `Tree`; to group rows by a value they share, `group`.
+columns there is `Tree`, and `TreePicker` in a form; to group rows by a value they share, `group`.
 
 **A range pasted from a spreadsheet.** `LineItems onPasteLines` receives each row of the range with
 the line it falls on —from the one in hand down, then new ones— and what each cell says, by column;

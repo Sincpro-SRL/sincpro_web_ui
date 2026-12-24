@@ -142,6 +142,7 @@ export function SortMenu({ fields, sort, onSortChange, surface }: SortMenuProps)
   return (
     <DialogTrigger>
       <AriaButton
+        data-print="none"
         className={({ isPressed, isFocusVisible }) =>
           menuTriggerClasses({
             ...(surface === undefined ? {} : { surface }),
