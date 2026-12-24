@@ -135,8 +135,12 @@ export function Field({
   changed = false,
   optional = false,
   copy: copyAs,
+  name: fieldName,
 }: {
   label: string;
+  /** The field's name in the record. It draws nothing: it is what `goToField` finds it by when
+   *  a refused save says which one is wrong. */
+  name?: string;
   /** What is expected. A `?` on the label that opens it on press — in the «settings» form
    *  style, written out under the label. */
   hint?: string;
@@ -287,7 +291,7 @@ export function Field({
   const content = (
     <FieldIdsContext.Provider value={ids}>
       {/* `contents`: a box for the copy button to read the value from, that lays out nothing. */}
-      <div ref={shown} className="contents">
+      <div ref={shown} data-field-control="" className="contents">
         {typeof children === "function" ? children(ids) : children}
       </div>
     </FieldIdsContext.Provider>
@@ -323,6 +327,7 @@ export function Field({
     return (
       <div
         data-ui="field"
+        data-field-name={fieldName}
         data-style="settings"
         className="grid-setting grid min-w-0 items-start gap-x-8 gap-y-2 group/field"
       >
@@ -342,6 +347,7 @@ export function Field({
     return (
       <div
         data-ui="field"
+        data-field-name={fieldName}
         data-style="settings"
         className="group/field flex min-w-0 flex-col gap-2"
       >
@@ -357,7 +363,10 @@ export function Field({
 
   if (inline) {
     return (
-      <div className="grid-label grid min-w-0 items-start gap-x-4 gap-y-1 group/field">
+      <div
+        data-field-name={fieldName}
+        className="grid-label grid min-w-0 items-start gap-x-4 gap-y-1 group/field"
+      >
         {labelNode}
         <div className="flex min-w-0 flex-col gap-1">{body}</div>
         {action === undefined ? null : (
@@ -371,7 +380,10 @@ export function Field({
   }
 
   return (
-    <div className={`group/field flex min-w-0 flex-col ${byDensity(d, "gap-1", "gap-0.5")}`}>
+    <div
+      data-field-name={fieldName}
+      className={`group/field flex min-w-0 flex-col ${byDensity(d, "gap-1", "gap-0.5")}`}
+    >
       <div className="flex min-w-0 items-center gap-2">
         {labelNode}
         {action === undefined ? null : <span className="ml-auto shrink-0">{action}</span>}

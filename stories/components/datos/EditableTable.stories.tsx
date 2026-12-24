@@ -1094,3 +1094,80 @@ export const PegarUnRango: Story = {
     await expect(c.getByRole("textbox", { name: "Código" })).toHaveValue("SRV-900");
   },
 };
+
+/** **Lo mismo que arriba**: Ctrl+D (o ⌘D) trae el valor de la fila anterior, como en cualquier
+ *  planilla. La columna dice qué se copia (`fill`); una que no lo dice —un código— no se repite.
+ *  Una sección en el medio no cuenta como fila. */
+export const RellenarHaciaAbajo: Story = {
+  render: function Render() {
+    const [rows, setRows] = useState<Priced[]>([
+      { id: "a", code: "SRV-001", price: "350" },
+      { id: "s", code: "Instalación", price: "" },
+      { id: "b", code: "SRV-002", price: "350" },
+      { id: "c", code: "SRV-003", price: "90" },
+    ]);
+    return (
+      <EditableTable<Priced>
+        rows={rows}
+        getRowId={(row) => row.id}
+        onChange={(id, next) =>
+          setRows((all) => all.map((row) => (row.id === id ? next : row)))
+        }
+        bands={{
+          kind: (row) => (row.id === "s" ? "section" : null),
+          render: (row) => row.code,
+        }}
+        columns={[
+          {
+            id: "code",
+            header: "Código",
+            render: (row) => row.code,
+            edit: (row, set) => (
+              <TextInput
+                aria-label="Código"
+                value={row.code}
+                onChange={(code) => set({ ...row, code })}
+              />
+            ),
+          },
+          {
+            id: "price",
+            header: "Precio",
+            numeric: true,
+            render: (row) => row.price,
+            fill: (row, above) => ({ ...row, price: above.price }),
+            edit: (row, set) => (
+              <NumberInput
+                aria-label="Precio"
+                value={row.price === "" ? "" : Number(row.price)}
+                onChange={(price) => set({ ...row, price: String(price) })}
+              />
+            ),
+          },
+        ]}
+      />
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    const fila = (id: string) =>
+      canvasElement.querySelector<HTMLElement>(`tr[data-row-id="${id}"]`)!;
+    await userEvent.click(c.getByText("SRV-002"));
+    const precio = await c.findByRole("textbox", { name: "Precio" });
+    /* A medio escribir, sobre un valor que ya era igual al de arriba: lo que se estaba
+       escribiendo no vuelve después de la copia. */
+    await userEvent.clear(precio);
+    await userEvent.type(precio, "77");
+    await userEvent.keyboard("{Control>}d{/Control}");
+    await waitFor(() => expect(precio).toHaveValue("350"));
+    await expect(precio).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(fila("b")).toHaveTextContent("350"));
+
+    /* Un código no se repite. */
+    await userEvent.click(c.getByText("SRV-003"));
+    await userEvent.click(await c.findByRole("textbox", { name: "Código" }));
+    await userEvent.keyboard("{Control>}d{/Control}");
+    await expect(c.getByRole("textbox", { name: "Código" })).toHaveValue("SRV-003");
+  },
+};

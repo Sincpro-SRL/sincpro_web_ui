@@ -521,6 +521,11 @@ export type UiCopy = {
     field: string;
     /** A field with nothing in it: said, not a silent success. */
     empty: string;
+    /** A key or a token: the button that shows it, the one that covers it again, and what a
+     *  screen reader hears while it is covered. */
+    uncover: string;
+    cover: string;
+    covered: string;
     /** On an error: copies the whole report (what it said, the detail, when, where). */
     report: string;
   };
@@ -908,6 +913,19 @@ export type UiCopy = {
     call: string;
     whatsapp: string;
   };
+  /** A form that repeats inside a form: the contacts of a customer. */
+  formList: {
+    add: string;
+    empty: string;
+    /** One with no name yet. `{number}` is its place. */
+    untitled: string;
+    /** `{name}` is the one. */
+    up: string;
+    down: string;
+    remove: string;
+  };
+  /** What has to be corrected, together. `{count}` is how many. */
+  formProblems: { one: string; many: string };
   /** One amount over several things: a payment over invoices, a freight over lines. */
   allocation: {
     /** `{amount}` is what is spread. */
@@ -1990,6 +2008,9 @@ export const ENGLISH_COPY: UiCopy = {
     failed: "Could not copy",
     field: "Copy «{label}»",
     empty: "Nothing to copy",
+    uncover: "Show",
+    cover: "Hide",
+    covered: "covered",
     report: "Copy the error",
   },
   richText: {
@@ -2278,6 +2299,15 @@ export const ENGLISH_COPY: UiCopy = {
     call: "Call",
     whatsapp: "WhatsApp",
   },
+  formList: {
+    add: "Add",
+    empty: "None yet.",
+    untitled: "Number {number}",
+    up: "Move {name} up",
+    down: "Move {name} down",
+    remove: "Remove {name}",
+  },
+  formProblems: { one: "One thing to correct", many: "{count} things to correct" },
   allocation: {
     label: "Spread {amount}",
     amount: "To spread",

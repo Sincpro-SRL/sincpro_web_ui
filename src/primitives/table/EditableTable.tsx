@@ -36,6 +36,7 @@ import {
   type ClipboardEvent,
   Fragment,
   type HTMLAttributes,
+  type KeyboardEvent,
   type ReactNode,
   useContext,
   useEffect,
@@ -187,6 +188,10 @@ export interface EditColumn<T> {
    *  (the column's name, or a longer one): a cell has no `Field` to name it, and
    *  `Tab` through the row reads each control by that name. */
   edit?: (row: T, set: (next: T) => void) => ReactNode;
+  /** The row with this column taken from the one above, which is what Ctrl/⌘+D does in its
+   *  cell: `(row, above) => ({ ...row, warehouse: above.warehouse })`. Without it the key does
+   *  nothing here — an identifier is not repeated. */
+  fill?: (row: T, above: T) => T;
   /** Where the column goes in the stacked card, below `--container-handheld`. By
    *  default the first column is the `title`, the last numeric one the `amount` and
    *  the rest `detail`. `hidden` for what another column's `brief` already says. */
@@ -1411,6 +1416,32 @@ export function EditableTable<T>({
     });
   };
 
+  /* «The same as above» — the key every spreadsheet answers to. The field writes what it was
+     holding first (it does on blur), so what is being typed never lands after the copy. */
+  const fillFromAbove = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key.toLowerCase() !== "d" || !(event.ctrlKey || event.metaKey)) return;
+    if (event.altKey || event.shiftKey) return;
+    const control = event.target as HTMLElement;
+    const cell = control.closest("td");
+    const node = cell?.closest<HTMLElement>("[data-row-id]");
+    if (cell == null || node == null || editing === null) return;
+    const lines = drawn.flatMap((entry) =>
+      entry.row === undefined || bandOf(entry.row) !== null ? [] : [entry.row],
+    );
+    const at = lines.findIndex((row) => getRowId(row) === editing);
+    const row = lines[at];
+    const above = lines[at - 1];
+    const fill = columns[cell.cellIndex - (reorderable ? 1 : 0)]?.fill;
+    if (row === undefined || fill === undefined) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (above === undefined) return;
+    node.focus();
+    setter(editing)(fill(row, above));
+    control.focus();
+  };
+  const fills = editable && columns.some((column) => column.fill !== undefined);
+
   return (
     /* A collection is many controls, each named by its column: no enclosing `Field`
        reaches inside (see `FieldBoundary`). */
@@ -1419,6 +1450,7 @@ export function EditableTable<T>({
         ref={frame}
         className="min-w-0"
         onPasteCapture={onPasteGrid === undefined || !editable ? undefined : pasteGrid}
+        onKeyDownCapture={fills ? fillFromAbove : undefined}
       >
         {/* When this box is a scroll container and when it is not is decided by
           `useScrollBox`, exactly as in `Table`: the header sticks to the page while

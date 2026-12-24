@@ -368,6 +368,9 @@ export const SPANISH_COPY: UiCopyOverride = {
     failed: "No se pudo copiar",
     field: "Copiar «{label}»",
     empty: "No hay nada que copiar",
+    uncover: "Mostrar",
+    cover: "Ocultar",
+    covered: "oculto",
     report: "Copiar el error",
   },
   richText: {
@@ -617,6 +620,15 @@ export const SPANISH_COPY: UiCopyOverride = {
     call: "Llamar",
     whatsapp: "WhatsApp",
   },
+  formList: {
+    add: "Agregar",
+    empty: "Todavía no hay ninguno.",
+    untitled: "Número {number}",
+    up: "Subir {name}",
+    down: "Bajar {name}",
+    remove: "Quitar {name}",
+  },
+  formProblems: { one: "Una cosa por corregir", many: "{count} cosas por corregir" },
   allocation: {
     label: "Repartir {amount}",
     amount: "A repartir",

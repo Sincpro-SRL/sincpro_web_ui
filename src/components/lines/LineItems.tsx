@@ -158,7 +158,7 @@ export type LineItemColumn<T> = Pick<
 > &
   /* Where the column goes on a phone, and how it reads in the card's detail line —
      `EditableTable`'s contract, passed through. */
-  Pick<EditColumn<T>, "stack" | "brief"> & {
+  Pick<EditColumn<T>, "stack" | "brief" | "fill"> & {
     /** The control while the row is edited in place. Without it the cell stays read
      *  only — a computed amount, a code. Only simple values belong here; the whole
      *  line is edited in the `editor`. */
@@ -585,6 +585,7 @@ export function LineItems<T>({
     ...(c.numeric === undefined ? {} : { numeric: c.numeric }),
     ...(c.stack === undefined ? {} : { stack: c.stack }),
     ...(c.brief === undefined ? {} : { brief: c.brief }),
+    fill: c.fill,
     render: (line: T) => {
       /* `cell` draws it; without one, `text` is how it READS — the raw `value` is what the
          search and the sort compare («3» is a unit id; «caja ×12» is what it says). The

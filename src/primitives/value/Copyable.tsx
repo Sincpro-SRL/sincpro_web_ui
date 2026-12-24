@@ -1,7 +1,7 @@
 "use client";
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { Check, Copy } from "lucide-react";
+import { Check, Copy, Eye, EyeOff } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 /**
@@ -39,7 +39,12 @@ export type CopyableProps = {
   /** Only the button, without the value beside it. For a cell or a header where
    *  the value is already drawn. */
   bare?: boolean;
+  /** A key, a token: covered until someone asks to see it, and copied whole either way. The
+   *  cover is always the same length — how long a secret is, is part of it. */
+  secret?: boolean;
 };
+
+const COVER = "••••••••••••";
 
 /** How long the tick lasts. Two seconds: enough to see it without the button
  *  staying in a state that is no longer true. */
@@ -135,9 +140,50 @@ export function CopyButton({
   );
 }
 
-export function Copyable({ value, children, mono = false, bare = false }: CopyableProps) {
+export function Copyable({
+  value,
+  children,
+  mono = false,
+  bare = false,
+  secret = false,
+}: CopyableProps) {
+  const copy = useUiCopy();
+  const [shown, setShown] = useState(false);
   const button = <CopyButton value={value} />;
   if (bare) return button;
+
+  if (secret) {
+    /* Its buttons stay lit: a key is on screen to be taken, and is often shown once. */
+    return (
+      <span data-ui="copyable.secret" className="inline-flex min-w-0 items-center gap-1">
+        <span className="min-w-0 font-mono break-all">
+          {shown ? (
+            (children ?? value)
+          ) : (
+            <>
+              <span aria-hidden>{COVER}</span>
+              <span className="sr-only">{copy.copyable.covered}</span>
+            </>
+          )}
+        </span>
+        <button
+          type="button"
+          aria-label={shown ? copy.copyable.cover : copy.copyable.uncover}
+          title={shown ? copy.copyable.cover : copy.copyable.uncover}
+          data-print="none"
+          onClick={() => setShown((now) => !now)}
+          className="inline-flex shrink-0 items-center justify-center rounded-control p-0.5 text-muted transition-colors duration-(--duration-instant) hover:bg-ink/6 hover:text-ink"
+        >
+          {shown ? (
+            <EyeOff aria-hidden className="size-(--size-icon-sm)" strokeWidth={2} />
+          ) : (
+            <Eye aria-hidden className="size-(--size-icon-sm)" strokeWidth={2} />
+          )}
+        </button>
+        {button}
+      </span>
+    );
+  }
 
   return (
     /* The button appears with the pointer and ALWAYS takes up space: if it appeared out of

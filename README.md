@@ -379,7 +379,8 @@ The parts: `button`, `icon-button`, `control`, `popover`, `menu`, `menu.trigger`
 `search.rule` (with `data-kind` and `data-depth`), `search.rule.field`, `search.rule.operator`,
 `search.rule.value`, `field-path` (with `data-depth`), `field-path.option` (with `data-kind`),
 `search-entry`, `search-entry.keys`, `table`, `table.pile`, `list.pile`, `pile.pager`, `reload`, `yes-no`,
-`cell-inline`, `cell-inline.after`, `table.head`, `table.grip`, `table.column-edge`, `table.branch`, `columns-panel`, `month-grid`, `tree-picker`, `barcode`, `code-scanner`, `allocation`, `allocation.left`, `allocation.row`, `row.actions`, `row.ways`, `topbar`, `topbar.brand`, `topbar.menus`, `topbar.actions`, `topbar.user`,
+`cell-inline`, `cell-inline.after`, `table.head`, `table.grip`, `table.column-edge`, `table.branch`, `columns-panel`, `month-grid`, `tree-picker`, `barcode`, `code-scanner`, `allocation`, `allocation.left`, `allocation.row`, `form-list`, `form-list.item`,
+`form-problems`, `copyable.secret`, `row.actions`, `row.ways`, `topbar`, `topbar.brand`, `topbar.menus`, `topbar.actions`, `topbar.user`,
 `frame`, `frame.banner`, `frame.bar`, `frame.sidebar`, `frame.main`, `banner`, `banner.action`,
 `inbox`, `inbox.item` (with `data-unread`), `kbd`, `plans`, `plan` (with `data-highlight`, `data-current`), `plan.highlight`, `plan.price`,
 `plan.features`, `plan.action`, `qr`, `price`, `price.before`, `range-slider`, `rating`, `gallery`,
@@ -971,6 +972,84 @@ is the application's, with `readNumber` and `readDate` for what a spreadsheet sh
 
 `readNumber("Bs. 1.450,50", "es-BO")` is `1450.5` and `readNumber("SRV-001", "es-BO")` is `null`: a
 code is not a price.
+
+**The same as above.** Ctrl/⌘ + D in a cell takes the value of the line over it, where the column
+says how: `fill: (row, above) => ({ ...row, warehouse: above.warehouse })`. A column without `fill`
+—a code— is never repeated, and a section in the middle is not a line.
+
+### An amount over several things
+
+`Allocation` spreads a payment over the invoices it closes, a freight over the lines that carry it,
+a lot over the orders that wait for it. What is left is always in sight, and giving more than there
+is turns red and is said, never cut in silence.
+
+```tsx
+<Allocation
+  amount={5000}
+  items={invoices} // { id, label, detail?, limit?, weight? }, the oldest first
+  value={parts} // { [id]: amount }
+  onChange={setParts}
+  format={{ style: "currency", currency: "BOB" }}
+  headers={{ item: "Factura", limit: "Saldo", given: "Se paga" }}
+/>
+```
+
+`spread={["weight"]}` offers the share by weight in place of filling in order. `spreadInOrder`,
+`spreadByWeight` and `allocationLeft` are plain functions, to the cent, for the server that receives
+the same payment by an API. Whether it can be saved with something left is the application's rule.
+
+`amountInWords(5120.5, { locale: "es-BO", unit: "bolivianos" })` is «cinco mil ciento veinte 50/100
+bolivianos», for a receipt or a cheque. Spanish and English.
+
+### A form inside a form, and what is wrong in it
+
+`FormList` repeats a group of fields: the contacts of a customer, the addresses of a delivery. Each
+one folds to its name, adding opens the new one with the cursor in it, and removing is undone and not
+asked. `min`, `max` and `sortable` say how many and whether their order means something. The lines of
+a document —many, short, compared down a column— are `LineItems`.
+
+```tsx
+<FormList
+  label="Contactos"
+  items={contacts}
+  keyOf={(contact) => contact.key}
+  onChange={setContacts}
+  newItem={() => ({ key: crypto.randomUUID(), name: "", email: "" })}
+  titleOf={(contact) => contact.name}
+>
+  {(contact, set) => <ContactFields contact={contact} onChange={set} />}
+</FormList>
+```
+
+A refused save says everything at once with `FormProblems`, above the form, and each sentence goes to
+its field: `goToField(form.current, "contacts/1/email")` finds the `<Field name="contacts/1/email">`,
+unfolds what hides it and leaves the cursor in it. It answers `false` when that field is not on screen
+—another tab has it—, which is the application's to open.
+
+### Codes: drawn, scanned, covered
+
+`Barcode` draws EAN-13, EAN-8, UPC-A and Code 128 from the text alone, on white whatever the theme;
+`QrCode` is beside it. `checkDigit` and `isEan` are the plain functions.
+
+A counter's reader types like a keyboard, only faster: `useScanner(onScan)` tells it from a person
+and keeps its Enter off the form. With no reader, `CodeScanner` reads with the camera:
+
+```tsx
+<CodeScanner
+  onScan={async (code) => {
+    const product = await find(code);
+    return product === null
+      ? { ok: false, text: "No está en este pedido" }
+      : { ok: true, text: product.name };
+  }}
+  onClose={close}
+/>
+```
+
+It reads with the browser's `BarcodeDetector`, which Safari and Firefox do not have: there, hand it a
+`reader` of your own (a WebAssembly one, loaded with `import()`) or it offers to type the code.
+
+`<Copyable secret value={token} />` covers a key that is shown once and copies it whole.
 
 ### Monthly reports and pivots
 
