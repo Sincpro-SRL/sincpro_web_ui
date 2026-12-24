@@ -46,6 +46,9 @@ export function Line({
   /** What the centre asks for. `auto` is «whatever it measures»; a search field asks for
    *  its maximum width, which is what keeps it from stretching to 700 px. */
   centerAsks = "auto",
+  /** The end is controls that do not shrink: it never gets narrower than them, and the start
+   *  gives the room up. Without it a half smaller than its buttons drew them OVER the centre. */
+  wholeEnd = false,
   gap = "gap-x-4 gap-y-2",
   align = "items-center",
 }: {
@@ -54,6 +57,7 @@ export function Line({
   end?: ReactNode;
   asks?: string;
   centerAsks?: string;
+  wholeEnd?: boolean;
   gap?: string;
   align?: string;
 }) {
@@ -78,7 +82,7 @@ export function Line({
         {center}
       </div>
       <div
-        className="flex min-w-0 flex-1 items-center justify-end"
+        className={`flex flex-1 items-center justify-end ${wholeEnd ? "min-w-fit" : "min-w-0"}`}
         style={{ flexBasis: asks }}
       >
         {end}

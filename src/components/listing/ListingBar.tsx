@@ -441,7 +441,10 @@ export function ListingBar({
         end={pagination}
       />
       <Line
-        asks="var(--container-crumb)"
+        /* The controls keep their width and the description gives its own up (it wraps, then is
+           cut): equal halves smaller than the controls drew «Order» under the search. */
+        wholeEnd
+        asks="var(--container-label)"
         centerAsks={center === null ? "auto" : "var(--container-search)"}
         gap={byDensity(d, "gap-x-4 gap-y-2", "gap-x-2 gap-y-1.5")}
         start={
