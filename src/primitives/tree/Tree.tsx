@@ -95,6 +95,10 @@ export type TreeProps = TreeName & {
   onExpandedChange?: (ids: string[]) => void;
   /** `none` reads; `single` chooses one record (a category, a location); `multiple` a set. */
   selectionMode?: "none" | "single" | "multiple";
+  /** Of ONE to choose: `replace` (the default) chooses the row the arrows are on, as a file
+   *  manager does; `toggle` waits for the click, the space bar or Enter — a panel that closes
+   *  with the choice. */
+  selectionBehavior?: "replace" | "toggle";
   /** The chosen ids — a list in both modes, like every other control, so a screen does not
    *  switch shapes when one becomes many. */
   selected?: readonly string[];
@@ -151,6 +155,7 @@ export function Tree({
   defaultExpanded,
   onExpandedChange,
   selectionMode = "none",
+  selectionBehavior = "replace",
   selected,
   defaultSelected,
   onSelectedChange,
@@ -257,7 +262,7 @@ export function Tree({
         selectionMode={selectionMode}
         /* One to choose: a click chooses and a double click opens. Many: the click opens and
            the check chooses. See the header. */
-        selectionBehavior={selectionMode === "single" ? "replace" : "toggle"}
+        selectionBehavior={selectionMode === "single" ? selectionBehavior : "toggle"}
         disabledBehavior="selection"
         escapeKeyBehavior="none"
         selectedKeys={selected}

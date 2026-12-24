@@ -1,7 +1,15 @@
-import { DensityProvider, Tree, type TreeItem } from "@sincpro/web-ui";
+import {
+  DensityProvider,
+  Field,
+  FormModeProvider,
+  Tree,
+  type TreeItem,
+  TreePicker,
+} from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Boxes, Hammer, Package, PaintBucket, Plug, Warehouse } from "lucide-react";
 import { useState } from "react";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 
 /* ==================================================================== *
  *  THE DATA — a chart of accounts with its balances, product categories, and
@@ -273,4 +281,76 @@ export const Vacio: Story = {
       </div>
     </div>
   ),
+};
+
+/**
+ * **Elegir por su lugar** (`TreePicker`): la cuenta de una línea, la categoría de un producto, el
+ * lugar del almacén. En una lista plana «Otros» aparece once veces; acá se elige por dónde está.
+ * Lo que la búsqueda encuentra se lee debajo de sus grupos y Enter toma el primero; una cuenta de
+ * grupo se abre pero no se elige. El campo dice el camino, salvo que el nombre ya lo diga
+ * (`path={false}`, un código contable).
+ */
+export const ElegirEnUnFormulario: StoryObj = {
+  render: function Render() {
+    const [cuenta, setCuenta] = useState<string | null>(null);
+    const [categoria, setCategoria] = useState<string | null>(
+      "construccion.fierros.perfiles",
+    );
+    return (
+      <div className="flex h-112 max-w-md flex-col gap-4 rounded-box border border-line bg-surface p-4">
+        <Field label="Cuenta" required>
+          <TreePicker items={PLAN} value={cuenta} onChange={setCuenta} path={false} />
+        </Field>
+        <Field label="Categoría">
+          <TreePicker
+            items={CATEGORIAS}
+            value={categoria}
+            onChange={setCategoria}
+            onClear={() => setCategoria(null)}
+          />
+        </Field>
+        <FormModeProvider value="read">
+          <Field label="Categoría, en lectura">
+            <TreePicker items={CATEGORIAS} value={categoria} />
+          </Field>
+        </FormModeProvider>
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const body = within(document.body);
+    const cerrado = () => waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
+
+    /* Buscar sin acentos: aparece bajo sus grupos, y Enter toma el primero que se puede elegir. */
+    await userEvent.click(canvas.getByRole("button", { name: /^Cuenta / }));
+    const buscar = await body.findByRole("searchbox", { name: "Buscar" });
+    await waitFor(() => expect(buscar).toHaveFocus());
+    await userEvent.type(buscar, "vehiculos");
+    await waitFor(() =>
+      expect(body.getAllByRole("row").map((fila) => fila.getAttribute("aria-level"))).toEqual(
+        ["1", "2", "3"],
+      ),
+    );
+    await userEvent.keyboard("{Enter}");
+    await cerrado();
+    const cuenta = canvas.getByRole("button", { name: /^Cuenta .*1\.2\.02 Vehículos/ });
+    await expect(cuenta).toHaveFocus();
+
+    /* Vuelve a abrir en su lugar. Las flechas recorren sin elegir; Enter elige. */
+    await userEvent.click(cuenta);
+    const elegida = await body.findByRole("row", { name: /1\.2\.02/ });
+    await expect(elegida).toHaveAttribute("aria-selected", "true");
+    await userEvent.keyboard("{ArrowDown}");
+    await waitFor(() => expect(body.getAllByRole("row")).toContain(document.activeElement));
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+    await expect(body.getByRole("dialog")).toBeVisible();
+
+    /* Una cuenta de grupo no se elige: se abre. */
+    await userEvent.click(body.getByText("2 Pasivo"));
+    await expect(body.getByRole("dialog")).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await cerrado();
+    await expect(cuenta).toHaveTextContent("1.2.02 Vehículos");
+  },
 };

@@ -1,9 +1,7 @@
 "use client";
 
 import { DateFormatter } from "@internationalized/date";
-import { AriaLocale } from "@sincpro/web-ui/foundations/aria";
 import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { type FormMode, useFieldIds, useFormMode } from "@sincpro/web-ui/foundations/form";
 import { focusRing, tv } from "@sincpro/web-ui/foundations/variants";
 import {
   monthOf,
@@ -13,19 +11,13 @@ import {
   quarterOf,
   withinMonths,
 } from "@sincpro/web-ui/primitives/date/months";
-import { controlTriggerStyles } from "@sincpro/web-ui/primitives/field/aria";
-import { ReadValue } from "@sincpro/web-ui/primitives/field/Field";
-import { Popover } from "@sincpro/web-ui/primitives/overlay/Popover";
-import { CalendarRange, ChevronLeft, ChevronRight } from "lucide-react";
-import { type KeyboardEvent, type ReactNode, useId, useState } from "react";
 import {
-  Button as AriaButton,
-  Dialog,
-  DialogTrigger,
-  ListBox,
-  ListBoxItem,
-  useLocale,
-} from "react-aria-components";
+  type PopoverControl,
+  PopoverField,
+} from "@sincpro/web-ui/primitives/field/PopoverField";
+import { CalendarRange, ChevronLeft, ChevronRight } from "lucide-react";
+import { type KeyboardEvent, useState } from "react";
+import { Button as AriaButton, ListBox, ListBoxItem, useLocale } from "react-aria-components";
 
 /* ==================================================================== *
  *  MONTH PICKER — a month, or a span of months, when the day says nothing.
@@ -57,22 +49,12 @@ import {
  *  and Av Pág change the year.
  * ==================================================================== */
 
-type Shared = {
-  id?: string;
-  describedBy?: string;
-  invalid?: boolean;
-  disabled?: boolean;
+type Shared = PopoverControl & {
   /** The first and the last month that can be chosen, `YYYY-MM`: a closed period stays out. */
   min?: string;
   max?: string;
   /** The month it is for the business, `YYYY-MM`: marked, and where an empty one opens. */
   today?: string;
-  /** What an empty one says. By default the copy table's «Elegir el mes». */
-  placeholder?: string;
-  /** The name when it is NOT inside a `Field` — a report's bar, a cell. */
-  "aria-label"?: string;
-  /** Forces the mode. By default it inherits the form's: in read mode it draws the value. */
-  mode?: FormMode;
 };
 
 const monthCell = tv({
@@ -165,7 +147,7 @@ function MonthGrid({
   };
 
   return (
-    <div data-ui="month-grid" className="w-72" onKeyDownCapture={turnYear}>
+    <div data-ui="month-grid" className="w-80 p-3" onKeyDownCapture={turnYear}>
       <div className="mb-2 flex items-center gap-1">
         <AriaButton
           aria-label={copy.calendar.previousYear}
@@ -286,72 +268,24 @@ function within(month: string, min: string | undefined, max: string | undefined)
   return max !== undefined && month > max ? max : month;
 }
 
-/** The control's box, the same for one month and for a span. */
-function MonthField({
-  shown,
-  control,
-  children,
-}: {
-  shown: string | null;
-  control: Shared;
-  children: (close: () => void) => ReactNode;
-}) {
-  const copy = useUiCopy();
-  const { id, labelledBy, describedBy, invalid } = useFieldIds(control);
-  const own = useId();
-  const [open, setOpen] = useState(false);
-  if (useFormMode(control.mode) === "read") return <ReadValue value={shown ?? ""} />;
-  const placeholder = control.placeholder ?? copy.calendar.chooseMonth;
-  return (
-    <AriaLocale>
-      <DialogTrigger isOpen={open} onOpenChange={setOpen}>
-        <AriaButton
-          id={id}
-          data-ui="control"
-          /* Its name is the field's and what is chosen: «Período, octubre de 2026». */
-          aria-labelledby={`${labelledBy ?? `${own}-name`} ${own}-value`}
-          aria-describedby={describedBy}
-          isDisabled={control.disabled}
-          className={(state) => controlTriggerStyles({ ...state, isInvalid: invalid })}
-        >
-          {labelledBy !== undefined ? null : (
-            <span id={`${own}-name`} className="sr-only">
-              {control["aria-label"]}
-            </span>
-          )}
-          <span
-            id={`${own}-value`}
-            className={`min-w-0 flex-1 truncate ${shown === null ? "text-muted" : ""}`}
-          >
-            {shown ?? placeholder}
-          </span>
-          <CalendarRange
-            aria-hidden
-            className="size-(--size-icon-md) shrink-0 text-muted"
-            strokeWidth={2}
-          />
-        </AriaButton>
-        <Popover placement="bottom start">
-          <Dialog aria-label={placeholder} className="p-3 outline-0">
-            {children(() => setOpen(false))}
-          </Dialog>
-        </Popover>
-      </DialogTrigger>
-    </AriaLocale>
-  );
-}
-
 /** One month: an accounting period, a payroll. The value is `YYYY-MM`. */
 export function MonthPicker({
   value,
   onChange,
   ...control
 }: Shared & { value: string | null; onChange?: (next: string) => void }) {
+  const copy = useUiCopy();
   const words = useMonthWords();
   const known = partsOfMonth(value);
   const month = known === null ? null : monthOf(known.year, known.month);
   return (
-    <MonthField control={control} shown={month === null ? null : words.long(month)}>
+    <PopoverField
+      control={control}
+      shown={month === null ? null : <span className="truncate">{words.long(month)}</span>}
+      text={month === null ? "" : words.long(month)}
+      placeholder={control.placeholder ?? copy.calendar.chooseMonth}
+      icon={CalendarRange}
+    >
       {(close) => (
         <MonthGrid
           value={month === null ? null : { start: month, end: month }}
@@ -364,7 +298,7 @@ export function MonthPicker({
           }}
         />
       )}
-    </MonthField>
+    </PopoverField>
   );
 }
 
@@ -378,13 +312,20 @@ export function MonthRangePicker({
   value: MonthRangeValue | null;
   onChange?: (next: MonthRangeValue) => void;
 }) {
+  const copy = useUiCopy();
   const words = useMonthWords();
   return (
-    <MonthField control={control} shown={value === null ? null : words.span(value)}>
+    <PopoverField
+      control={control}
+      shown={value === null ? null : <span className="truncate">{words.span(value)}</span>}
+      text={value === null ? "" : words.span(value)}
+      placeholder={control.placeholder ?? copy.calendar.chooseMonth}
+      icon={CalendarRange}
+    >
       {(close) => (
         <SpanGrid value={value} onChange={onChange} close={close} control={control} />
       )}
-    </MonthField>
+    </PopoverField>
   );
 }
 
