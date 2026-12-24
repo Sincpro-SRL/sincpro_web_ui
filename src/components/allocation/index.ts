@@ -1,0 +1,15 @@
+/* ONE AMOUNT OVER SEVERAL THINGS — a payment over the invoices it closes, a freight over the
+   lines that carry it. The functions are plain. */
+export {
+  Allocation,
+  type AllocationProps,
+  type AllocationRow,
+} from "@sincpro/web-ui/components/allocation/Allocation";
+export {
+  type Allocated,
+  allocatedTotal,
+  type AllocationItem,
+  allocationLeft,
+  spreadByWeight,
+  spreadInOrder,
+} from "@sincpro/web-ui/components/allocation/spread";

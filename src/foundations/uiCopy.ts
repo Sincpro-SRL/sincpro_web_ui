@@ -908,6 +908,27 @@ export type UiCopy = {
     call: string;
     whatsapp: string;
   };
+  /** One amount over several things: a payment over invoices, a freight over lines. */
+  allocation: {
+    /** `{amount}` is what is spread. */
+    label: string;
+    amount: string;
+    left: string;
+    /** More was given than there is. */
+    over: string;
+    inOrder: string;
+    byWeight: string;
+    clear: string;
+    item: string;
+    limit: string;
+    given: string;
+    after: string;
+    /** Nothing is left owed of this one. */
+    closed: string;
+    whole: string;
+    /** `{name}` is the thing. */
+    wholeOf: string;
+  };
   /** The sub-list of lines inside a record: the lines of an order, of an entry. */
   lines: {
     add: string;
@@ -2256,6 +2277,22 @@ export const ENGLISH_COPY: UiCopy = {
     email: "Write an email",
     call: "Call",
     whatsapp: "WhatsApp",
+  },
+  allocation: {
+    label: "Spread {amount}",
+    amount: "To spread",
+    left: "Left",
+    over: "Over by",
+    inOrder: "Fill in order",
+    byWeight: "Share by weight",
+    clear: "Clear",
+    item: "Item",
+    limit: "Pending",
+    given: "Amount",
+    after: "Left",
+    closed: "Closed",
+    whole: "All",
+    wholeOf: "All to {name}",
   },
   lines: {
     add: "Add a line",
