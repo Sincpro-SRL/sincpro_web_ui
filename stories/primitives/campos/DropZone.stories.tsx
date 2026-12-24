@@ -1,9 +1,9 @@
-import { Button, CameraCapture, DropZone, Field } from "@sincpro/web-ui";
+import { Button, CameraCapture, DropZone, Field, VoiceCapture } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
-import { camaraDePrueba } from "../../support/camara";
+import { camaraDePrueba, microfonoDePrueba } from "../../support/camara";
 
 const meta = {
   title: "2 · Primitivas/Campos/Archivos · soltar o elegir",
@@ -447,6 +447,148 @@ export const GrabarSinMicrofono: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Grabar" }));
     await expect(await canvas.findByText(/^0:0\d de 2:00$/)).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: "Detener" }));
+  },
+};
+
+let microfono: ReturnType<typeof microfonoDePrueba>;
+
+function Visita() {
+  const [archivo, setArchivo] = useState<File | null>(null);
+  return (
+    <div className="flex max-w-xl flex-col gap-3">
+      <DropZone
+        camera
+        microphone={{ maxSeconds: 90 }}
+        label="Cómo quedó la bomba: una foto, o contalo."
+        fileName={archivo?.name}
+        onCancel={() => setArchivo(null)}
+        onFile={setArchivo}
+      />
+      <output className="text-meta text-muted">{archivo?.type}</output>
+    </div>
+  );
+}
+
+/**
+ * **Contarlo en vez de escribirlo.** Quien cierra una visita con las manos ocupadas lo dice en un
+ * minuto y lo escribe en diez: por eso iba por chat y el registro no lo tenía. Tocar el botón ya
+ * graba; las barras se mueven con la voz, lo grabado se escucha antes de usarlo, y es un archivo
+ * más, con su fecha en el nombre.
+ */
+export const GrabarUnaNotaDeVoz: Story = {
+  args: { onFile: () => {} },
+  render: () => <Visita />,
+  beforeEach: () => {
+    microfono = microfonoDePrueba("suena");
+    return microfono.devolver;
+  },
+  play: async ({ canvasElement, step }) => {
+    const canvas = within(canvasElement);
+    const boton = (name: string) => canvas.findByRole("button", { name });
+    const apagado = () => microfono.pistas.every((pista) => pista.readyState === "ended");
+    await step("tocar graba, y el cursor queda en «Detener»", async () => {
+      await userEvent.click(await boton("Grabar una nota de voz"));
+      await expect(await canvas.findByText(/^0:0\d de 1:30$/)).toBeVisible();
+      await expect(await boton("Detener")).toHaveFocus();
+      const grupo = canvas.getByRole("group", { name: "Nota de voz" });
+      await waitFor(() =>
+        expect(grupo.querySelectorAll('[style*="height"]').length).toBeGreaterThan(3),
+      );
+    });
+    await step("se escucha antes de usarla, y se puede grabar de nuevo", async () => {
+      await userEvent.keyboard("{Enter}");
+      await waitFor(async () => expect(await boton("Usar la grabación")).toHaveFocus());
+      await expect(canvas.getByLabelText("Lo que se grabó")).toBeVisible();
+      await expect(apagado()).toBe(true);
+      await userEvent.click(await boton("Grabar de nuevo"));
+      await waitFor(() => expect(apagado()).toBe(false));
+      await waitFor(async () =>
+        expect(await boton("Detener")).not.toHaveAttribute("aria-disabled"),
+      );
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      await userEvent.click(await boton("Detener"));
+    });
+    await step("usada, es el archivo de la zona", async () => {
+      await userEvent.click(await boton("Usar la grabación"));
+      await expect(
+        await canvas.findByText(/^Nota de voz \d{4}-\d\d-\d\d \d\d\.\d\d\.\d\d\.(webm|m4a)$/),
+      ).toBeVisible();
+      await expect(canvas.getByText(/^audio\/(webm|mp4)$/)).toBeVisible();
+      await expect(apagado()).toBe(true);
+    });
+    await step("cerrarla sin usar no deja nada, y el foco vuelve", async () => {
+      await userEvent.click(await boton("Quitar"));
+      await userEvent.click(await boton("Grabar una nota de voz"));
+      await canvas.findByText(/^0:0\d de 1:30$/);
+      await userEvent.click(await boton("Cerrar el micrófono"));
+      await waitFor(async () => expect(await boton("Grabar una nota de voz")).toHaveFocus());
+      await expect(apagado()).toBe(true);
+      await expect(canvas.queryByText(/^Nota de voz/)).toBeNull();
+    });
+  },
+};
+
+/** **Sola**, sin zona: una pantalla que solo es para contar algo. A los `maxSeconds` se detiene y
+ *  guarda lo dicho. */
+export const NotaDeVozSola: Story = {
+  args: { onFile: () => {} },
+  render: () => (
+    <div className="max-w-xl">
+      <VoiceCapture onCapture={() => {}} onClose={() => {}} maxSeconds={1} />
+    </div>
+  ),
+  beforeEach: () => {
+    microfono = microfonoDePrueba("suena");
+    return microfono.devolver;
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      await canvas.findByRole("button", { name: "Usar la grabación" }),
+    ).toBeVisible();
+    await expect(microfono.pistas.every((pista) => pista.readyState === "ended")).toBe(true);
+  },
+};
+
+/** **No se oye nada**: un micrófono silenciado se dice a los tres segundos, no a los cinco
+ *  minutos. */
+export const MicrofonoCallado: Story = {
+  args: { onFile: () => {} },
+  render: () => <Visita />,
+  beforeEach: () => {
+    microfono = microfonoDePrueba("callado");
+    return microfono.devolver;
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "Grabar una nota de voz" }),
+    );
+    await expect(
+      await canvas.findByText(/^No se oye nada\./, undefined, { timeout: 8000 }),
+    ).toBeVisible();
+  },
+};
+
+/** **Sin permiso de micrófono**: qué pasó y qué hacer, y la zona sigue estando. */
+export const SinPermisoDeMicrofono: Story = {
+  args: { onFile: () => {} },
+  render: () => <Visita />,
+  beforeEach: () => {
+    microfono = microfonoDePrueba("niega");
+    return microfono.devolver;
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "Grabar una nota de voz" }),
+    );
+    await expect(await canvas.findByText("No se pudo abrir el micrófono")).toBeVisible();
+    await waitFor(() =>
+      expect(canvas.getByRole("button", { name: "Probar de nuevo" })).toHaveFocus(),
+    );
+    await userEvent.click(canvas.getByRole("button", { name: "Cerrar el micrófono" }));
+    await expect(await canvas.findByRole("button", { name: "Elegir archivo" })).toBeVisible();
   },
 };
 

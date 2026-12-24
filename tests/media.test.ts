@@ -124,5 +124,8 @@ test("a photo is named by its day and its time, in a name every system takes", (
   assert.equal(captureName("Foto", at, "image/jpeg"), "Foto 2026-12-04 09.05.07.jpg");
   assert.equal(captureName("Video", at, "video/webm"), "Video 2026-12-04 09.05.07.webm");
   assert.equal(captureName("Video", at, "video/mp4"), "Video 2026-12-04 09.05.07.mp4");
+  assert.equal(captureName("Voz", at, "audio/webm"), "Voz 2026-12-04 09.05.07.webm");
+  assert.equal(captureName("Voz", at, "audio/mp4"), "Voz 2026-12-04 09.05.07.m4a");
+  assert.equal(captureName("Voz", at, "audio/ogg"), "Voz 2026-12-04 09.05.07.ogg");
   assert.doesNotMatch(captureName("Foto", at, "image/png"), /[\\/:*?"<>|]/);
 });

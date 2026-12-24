@@ -85,7 +85,12 @@ export {
   type CameraOptions,
   DropZone,
   type DropZoneProps,
+  type MicrophoneOptions,
 } from "@sincpro/web-ui/primitives/field/DropZone";
+export {
+  VoiceCapture,
+  type VoiceCaptureProps,
+} from "@sincpro/web-ui/primitives/field/VoiceCapture";
 /* A duration in hours, read «8:30». */
 export { formatDuration, parseDuration } from "@sincpro/web-ui/primitives/field/duration";
 export { DurationInput } from "@sincpro/web-ui/primitives/field/DurationInput";

@@ -85,6 +85,8 @@ export type AttachmentsProps = {
   /** Offers the camera beside the file dialog (`DropZone camera`): a photo of what arrived, taken
    *  here. */
   camera?: DropZoneProps["camera"];
+  /** And the microphone (`DropZone microphone`): a voice note, listed as one more file. */
+  microphone?: DropZoneProps["microphone"];
   /** `read` for a record that can no longer change. By default, the form's mode. */
   mode?: FormMode;
   /** The accessible name of the list. «Adjuntos» by default. */
@@ -109,6 +111,7 @@ export function Attachments({
   max,
   layout = "list",
   camera,
+  microphone,
   mode,
   label,
   empty,
@@ -341,6 +344,7 @@ export function Attachments({
           }
           accept={accept}
           camera={camera}
+          microphone={microphone}
           {...(multiple
             ? {
                 multiple: true as const,

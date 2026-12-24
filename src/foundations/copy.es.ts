@@ -982,6 +982,26 @@ export const SPANISH_COPY: UiCopyOverride = {
     silent: "Sin micrófono: el video va a salir sin sonido.",
     again: "Probar de nuevo",
   },
+  microphone: {
+    open: "Grabar una nota de voz",
+    label: "Nota de voz",
+    starting: "Abriendo el micrófono… El navegador puede pedir permiso.",
+    recording: "{time} de {limit}",
+    quiet: "No se oye nada. Revisá que el micrófono no esté silenciado.",
+    stop: "Detener",
+    review: "Lo que se grabó",
+    use: "Usar la grabación",
+    retake: "Grabar de nuevo",
+    close: "Cerrar el micrófono",
+    voice: "Nota de voz",
+    unavailable: "No se pudo abrir el micrófono",
+    denied:
+      "El navegador no dio permiso. Permití el micrófono para este sitio y probá de nuevo.",
+    missing: "No se encontró un micrófono en este equipo.",
+    busy: "Otro programa lo está usando. Cerralo y probá de nuevo.",
+    insecure: "El navegador solo da el micrófono a una página segura (https).",
+    again: "Probar de nuevo",
+  },
   scan: {
     label: "Leer códigos",
     aim: "Poné el código dentro del recuadro.",
@@ -1288,6 +1308,12 @@ export const SPANISH_COPY_TU: UiCopyOverride = mergeCopyOver(SPANISH_COPY, {
     denied:
       "El navegador no dio permiso. Permite la cámara para este sitio y prueba de nuevo.",
     busy: "Otro programa la está usando. Ciérralo y prueba de nuevo.",
+  },
+  microphone: {
+    quiet: "No se oye nada. Revisa que el micrófono no esté silenciado.",
+    denied:
+      "El navegador no dio permiso. Permite el micrófono para este sitio y prueba de nuevo.",
+    busy: "Otro programa lo está usando. Ciérralo y prueba de nuevo.",
   },
   scan: {
     aim: "Pon el código dentro del recuadro.",

@@ -8,7 +8,7 @@ import {
   type CameraFacing,
   useCameraStream,
 } from "@sincpro/web-ui/primitives/field/cameraStream";
-import { captureName } from "@sincpro/web-ui/primitives/field/captureName";
+import { captureName, clockOf } from "@sincpro/web-ui/primitives/field/captureName";
 import { Failed } from "@sincpro/web-ui/primitives/notice/Notice";
 import { Camera, Circle, Square, SwitchCamera, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -311,10 +311,4 @@ export function CameraCapture({
       </div>
     </div>
   );
-}
-
-/** «0:07»: what is left is worked out by whoever looks at it. */
-function clockOf(seconds: number): string {
-  const whole = Math.floor(seconds);
-  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
 }

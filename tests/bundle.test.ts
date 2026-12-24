@@ -46,8 +46,10 @@ const APPS = {
      actions draws; the panel in a chunk of its own weighed more, not less.
      156 → 157 on 2026-12-24: main stood at 155.9, and the stage bar of a phone with the words of
      a held file and of a clash took it to 156.0 (+0.1). Every record draws the first; the words
-     live in the one copy table. */
-  record: { code: `export { Record } from "@sincpro/web-ui";`, budget: 157 },
+     live in the one copy table.
+     157 → 158 the same day: a number field works out a sum and a date field takes one key (+0.4).
+     They are the fields every form writes with; the camera and the microphone are chunks. */
+  record: { code: `export { Record } from "@sincpro/web-ui";`, budget: 158 },
   list: { code: `export { List } from "@sincpro/web-ui";`, budget: 330 },
 } as const;
 type App = keyof typeof APPS;

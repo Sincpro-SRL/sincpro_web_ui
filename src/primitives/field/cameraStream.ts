@@ -23,7 +23,8 @@ export type CameraState =
 /** Which camera: by where it looks, and never the one it is being changed from. */
 type Wanted = { facing: CameraFacing; from?: string | undefined };
 
-function whyOf(error: unknown): CameraFailure {
+/** Why the browser gave no camera, or no microphone. */
+export function whyOf(error: unknown): CameraFailure {
   const name = error instanceof Error ? error.name : "";
   if (name === "NotFoundError" || name === "OverconstrainedError") return "missing";
   if (name === "NotReadableError" || name === "AbortError") return "busy";

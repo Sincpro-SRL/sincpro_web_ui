@@ -50,7 +50,7 @@ test("grouped, the piles decide the order and there is no grip", () => {
 
 test("every cell keeps the row's hairline and hover wash", () => {
   const html = tabla();
-  const cell = /<td class="([^"]*)"[^>]*>Impresora/.exec(html)?.[1] ?? "";
+  const cell = /<td [^>]*class="([^"]*)"[^>]*>Impresora/.exec(html)?.[1] ?? "";
   assert.match(cell, /border-b border-line/);
   assert.doesNotMatch(cell, /\bnull\b/);
 });

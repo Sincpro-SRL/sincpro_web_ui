@@ -45,10 +45,8 @@ const SHOWN_THROUGH: Readonly<Record<string, string>> = {
   FieldBoundary:
     "draws nothing: EditableTable, DataTable and LineItems wrap themselves — 3 · Componentes/Datos/Tabla editable",
   ReadValue: "the read mode of every control — Fechas · Lectura, Elecciones · Lectura",
-  Popover: "DatePicker, ComboBox and PopoverTrigger",
   RangeCalendar: "DateRangePicker — 2 · Primitivas/Campos/Fechas",
   RecordSkeleton: "Record.Skeleton — 4 · Vistas/Compartido/Estados · Cargando",
-  DirtyActions: "Record's `dirty` — 5 · Plantillas · Factura (edit a field)",
   DockMessage: "the pill's sentence — 4 · Vistas/Compartido/Acciones · El momento",
   AssistLabel:
     "AssistSuggestion, AssistPending and ChangeReview — 3 · Componentes/Ayuda/Asistente",

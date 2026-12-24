@@ -333,6 +333,7 @@ video of an inspection, the invoice photographed on its side, the photo taken at
 | A transcript as a service gives it                               | ✅     | `transcriptOf` (`.vtt`, `.srt`); who made it is said (`transcriptBy`)             |
 | One sound at a time in the page                                  | ✅     | `MediaPlayer` and `VoiceNote`: the one that starts stops the other                |
 | A photo or a video taken here                                    | ✅     | `DropZone camera`, `Attachments camera`; `CameraCapture` alone                    |
+| What happened, said instead of typed                             | ✅     | `DropZone microphone`, `Attachments microphone`; `VoiceCapture` alone             |
 | A photo read: turned, brought closer, dragged                    | ✅     | `FilePreview` of an image (`+`, `−`, `0`, `R`)                                    |
 | A file looked at without leaving the record or the list          | ✅     | `FilePreviewDialog`; `FileValue onOpen`                                           |
 | The files of a record as their pictures                          | ✅     | `Attachments layout="grid"`; a video says it is one, a photo no browser draws too |

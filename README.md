@@ -443,7 +443,9 @@ For the photos, the videos and the recordings of a record:
 
 - **Taken here** — `DropZone camera` (and `Attachments camera`) offers «Tomar foto» beside the file
   dialog: a phone's own camera, or the webcam drawn in the zone (`CameraCapture`), looked at before
-  it is used. `camera="video"` records, `"both"` lets the person choose.
+  it is used. `camera="video"` records, `"both"` lets the person choose. `microphone` is the same for
+  a voice note (`VoiceCapture`): one press records, the bars move with the voice —and it says so when
+  it hears nothing—, and it is heard before it is used.
 - **Looked at** — `Attachments layout="grid"` draws each file as its picture; a `Gallery` image with
   `video` plays at full size; `FilePreview` turns, enlarges and drags a photo, so the invoice
   photographed on its side is read. **Without leaving the record**: `FilePreviewDialog` opens the

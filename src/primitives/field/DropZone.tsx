@@ -8,9 +8,11 @@ import { Button, buttonClasses } from "@sincpro/web-ui/primitives/button/Button"
 import { type CameraMode, useCameraWay } from "@sincpro/web-ui/primitives/field/camera";
 import type { CameraCaptureProps } from "@sincpro/web-ui/primitives/field/CameraCapture";
 import { ReadValue } from "@sincpro/web-ui/primitives/field/Field";
+import type { VoiceCaptureProps } from "@sincpro/web-ui/primitives/field/VoiceCapture";
+import { useCanRecord } from "@sincpro/web-ui/primitives/field/voiceRecording";
 import { Failed } from "@sincpro/web-ui/primitives/notice/Notice";
 import { ProgressBar } from "@sincpro/web-ui/primitives/value/ProgressBar";
-import { Camera, FileText } from "lucide-react";
+import { Camera, FileText, Mic } from "lucide-react";
 import { lazy, type ReactNode, Suspense, useEffect, useId, useRef, useState } from "react";
 import {
   Button as AriaButton,
@@ -60,7 +62,7 @@ import {
  * its focus, its flash, nothing this page could do better —; on a desk or a tablet on a stand,
  * whose file dialog offers none, it opens IN the zone (`CameraCapture`): not in a window, because
  * a form is often in one already. Each photo goes the way a chosen file goes. A browser that
- * gives no camera draws no button.
+ * gives no camera draws no button. `microphone` is the same for a voice note (`VoiceCapture`).
  */
 
 /** The camera is its own chunk: most zones never open one. */
@@ -69,8 +71,17 @@ const CameraCapture = lazy(() =>
     default: module.CameraCapture,
   })),
 );
+/** So is the microphone. */
+const VoiceCapture = lazy(() =>
+  import("@sincpro/web-ui/primitives/field/VoiceCapture").then((module) => ({
+    default: module.VoiceCapture,
+  })),
+);
+
 /** How the camera of a zone is used — `CameraCapture`'s own. */
 export type CameraOptions = Pick<CameraCaptureProps, "mode" | "facing" | "maxSeconds">;
+/** How its microphone is — `VoiceCapture`'s own. */
+export type MicrophoneOptions = Pick<VoiceCaptureProps, "maxSeconds">;
 
 type DropZoneCommon = {
   /** The browser's `accept` list: extensions and MIME types, comma-separated
@@ -94,6 +105,9 @@ type DropZoneCommon = {
   /** Offers the camera too: a `photo` (what `true` means), a `video`, or `both`; or how, with
    *  which one first and how long a video may be. */
   camera?: boolean | CameraMode | CameraOptions;
+  /** Offers the microphone too: a voice note recorded here, heard before it is used; or how
+   *  long it may be. */
+  microphone?: boolean | MicrophoneOptions;
   /** Takes the file back: «Cancelar» while it is on its way, «Quitar» once the zone holds it.
    *  With neither there is nothing to cancel, and no button. */
   onCancel?: () => void;
@@ -133,6 +147,7 @@ export function DropZone(props: DropZoneProps) {
     size = "md",
     error,
     camera = false,
+    microphone = false,
     onCancel,
     onRetry,
     onSendAgain,
@@ -151,21 +166,25 @@ export function DropZone(props: DropZoneProps) {
   });
   const wordId = useId();
   const cameraWay = useCameraWay(camera !== false);
-  const [filming, setFilming] = useState(false);
+  const hears = useCanRecord() && microphone !== false;
+  /** What is open in the zone's place. */
+  const [taking, setTaking] = useState<"camera" | "microphone" | null>(null);
   const cameraDoor = useRef<HTMLButtonElement>(null);
-  const wasFilming = useRef(false);
+  const microphoneDoor = useRef<HTMLButtonElement>(null);
+  const opened = useRef<"camera" | "microphone" | null>(null);
   /* Closed, the focus goes back to the button that opened it. */
   useEffect(() => {
-    const before = wasFilming.current;
-    wasFilming.current = filming;
-    if (!before || filming) return;
-    const frame = requestAnimationFrame(() => cameraDoor.current?.focus());
+    const before = opened.current;
+    opened.current = taking;
+    if (before === null || taking !== null) return;
+    const door = before === "camera" ? cameraDoor : microphoneDoor;
+    const frame = requestAnimationFrame(() => door.current?.focus());
     return () => cancelAnimationFrame(frame);
-  }, [filming]);
+  }, [taking]);
   const readMode = useFormMode(mode) === "read";
   /* Closed for good: the light must not come on again by itself when the form is edited later or
      the file finished going up. */
-  if (filming && (busy || readMode)) setFilming(false);
+  if (taking !== null && (busy || readMode)) setTaking(null);
   if (readMode) return <ReadValue value={value ?? fileName ?? null} />;
 
   const many = props.multiple === true;
@@ -214,15 +233,30 @@ export function DropZone(props: DropZoneProps) {
 
   return (
     <div className="flex min-w-0 flex-col gap-2">
-      {filming ? (
+      {taking === "camera" ? (
         <Suspense fallback={<p className="text-meta text-muted">{copy.camera.starting}</p>}>
           <CameraCapture
             {...options}
             autoFocus
-            onClose={() => setFilming(false)}
+            onClose={() => setTaking(null)}
             onCapture={(file) => {
               /* One file: the zone has it, and says so. Several: ready for the next one. */
-              if (!many) setFilming(false);
+              if (!many) setTaking(null);
+              take([file]);
+            }}
+          />
+        </Suspense>
+      ) : taking === "microphone" ? (
+        <Suspense
+          fallback={<p className="text-meta text-muted">{copy.microphone.starting}</p>}
+        >
+          <VoiceCapture
+            {...(typeof microphone === "object" ? microphone : {})}
+            autoFocus
+            onClose={() => setTaking(null)}
+            onCapture={(file) => {
+              /* Unlike a photo, one voice is not followed by another: ready would be recording. */
+              setTaking(null);
               take([file]);
             }}
           />
@@ -358,11 +392,22 @@ export function DropZone(props: DropZoneProps) {
                   role="secondary"
                   size={inLine ? "sm" : "md"}
                   icon={Camera}
-                  onClick={() => setFilming(true)}
+                  onClick={() => setTaking("camera")}
                 >
                   {cameraWord}
                 </Button>
               )}
+              {hears ? (
+                <Button
+                  ref={microphoneDoor}
+                  role="secondary"
+                  size={inLine ? "sm" : "md"}
+                  icon={Mic}
+                  onClick={() => setTaking("microphone")}
+                >
+                  {copy.microphone.open}
+                </Button>
+              ) : null}
               {!holds || onCancel === undefined ? null : (
                 <Button role="ghost" size="sm" onClick={onCancel}>
                   {copy.field.removeFile}

@@ -1422,6 +1422,30 @@ export type UiCopy = {
     silent: string;
     again: string;
   };
+  /** A voice note recorded in a field or among the files of a record (`VoiceCapture`). */
+  microphone: {
+    /** The button that opens it, and records. */
+    open: string;
+    label: string;
+    starting: string;
+    /** `{time}` of `{limit}`. */
+    recording: string;
+    /** Three seconds without hearing anybody. */
+    quiet: string;
+    stop: string;
+    review: string;
+    use: string;
+    retake: string;
+    close: string;
+    /** It also names the file: «Nota de voz 2026-12-24 15.32.07.webm». */
+    voice: string;
+    unavailable: string;
+    denied: string;
+    missing: string;
+    busy: string;
+    insecure: string;
+    again: string;
+  };
   /** Codes read with the camera, a scanner or the keyboard. */
   scan: {
     label: string;
@@ -2709,6 +2733,26 @@ export const ENGLISH_COPY: UiCopy = {
     busy: "Another program is using it. Close it and try again.",
     insecure: "The browser only gives the camera to a secure page (https).",
     silent: "Without a microphone: the video will have no sound.",
+    again: "Try again",
+  },
+  microphone: {
+    open: "Record a voice note",
+    label: "Voice note",
+    starting: "Opening the microphone… The browser may ask for permission.",
+    recording: "{time} of {limit}",
+    quiet: "Nothing is being heard. Check that the microphone is not muted.",
+    stop: "Stop",
+    review: "What was recorded",
+    use: "Use the recording",
+    retake: "Record again",
+    close: "Close the microphone",
+    voice: "Voice note",
+    unavailable: "The microphone could not be opened",
+    denied:
+      "The browser did not give permission. Allow the microphone for this site and try again.",
+    missing: "No microphone was found on this device.",
+    busy: "Another program is using it. Close it and try again.",
+    insecure: "The browser only gives the microphone to a secure page (https).",
     again: "Try again",
   },
   scan: {
