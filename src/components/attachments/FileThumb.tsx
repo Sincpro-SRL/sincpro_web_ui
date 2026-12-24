@@ -99,7 +99,7 @@ export function PlayMark({ size = "sm" }: { size?: "sm" | "lg" }) {
  *  colour that only some people see.
  *
  *  `sm` is the icon alone, for a line of text (a list of a release's assets): the name next
- *  to it already ends in its extension. `lg` fills the tile it is in (`Attachments look="grid"`). */
+ *  to it already ends in its extension. `lg` fills the tile it is in (`Attachments layout="grid"`). */
 export function FileThumb({
   file,
   kind,

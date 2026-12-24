@@ -6,6 +6,7 @@ import {
   Lightbox,
   wrapIndex,
 } from "@sincpro/web-ui/components/gallery/Lightbox";
+import { usePlaysAlone } from "@sincpro/web-ui/components/media/onePlaying";
 import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import { ChevronLeft, ChevronRight, ImageOff } from "lucide-react";
@@ -52,6 +53,7 @@ export function Gallery({
   zoom = true,
 }: GalleryProps) {
   const copy = useUiCopy();
+  const alone = usePlaysAlone<HTMLVideoElement>();
   const [own, setOwn] = useState(0);
   const [open, setOpen] = useState(false);
   const swipe = useRef<{ x: number; moved: boolean } | null>(null);
@@ -68,6 +70,8 @@ export function Gallery({
 
   const keys = (event: KeyboardEvent) => {
     if (total < 2) return;
+    /* On the player the arrows move the video, not the gallery. */
+    if ((event.target as HTMLElement).tagName === "VIDEO") return;
     if (event.key === "ArrowRight") show(index + 1);
     else if (event.key === "ArrowLeft") show(index - 1);
     else return;
@@ -102,6 +106,7 @@ export function Gallery({
     filmed && !zoom ? (
       /* Nowhere larger to open it: it plays here. */
       <video
+        {...alone}
         key={image.video}
         src={image.video}
         poster={image.src}

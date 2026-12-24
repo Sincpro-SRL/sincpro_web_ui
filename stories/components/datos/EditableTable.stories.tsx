@@ -1,22 +1,26 @@
 import {
+  Button,
   ComboBox,
   DatePicker,
   DateValue,
   EditableTable,
   type EditCellState,
   type EditColumn,
+  goToRow,
   NumberInput,
   Picker,
+  revealField,
   Select,
   StatusDot,
   Switch,
   Tag,
   Tags,
   TagsField,
+  TextArea,
   TextInput,
 } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { CUSTOMER_OPTIONS, PRODUCT_NAMES, SALESPERSON_OPTIONS } from "../../support/erp";
@@ -965,6 +969,71 @@ const MUCHAS: Renglon[] = Array.from({ length: 2000 }, (_, i) => ({
 }));
 
 /**
+ * **«Línea 1500: no hay tantas».** Lo que se rechazó de un documento largo está en una línea que
+ * la tabla no dibujó. `goToRow` la trae a la vista y deja el cursor en ella; contesta `false`
+ * cuando ninguna tabla de ahí la tiene.
+ */
+export const IrAUnaLineaLejana: Story = {
+  render: function Render() {
+    const [renglones, setRenglones] = useState(MUCHAS);
+    const [dice, setDice] = useState("");
+    const documento = useRef<HTMLDivElement>(null);
+    const ir = (id: string) => () =>
+      setDice(goToRow(documento.current, id) ? "" : `No hay línea ${id}`);
+    return (
+      <div className="flex flex-col gap-4 bg-ground p-8">
+        <div className="flex gap-2">
+          <Button onClick={ir("1500")}>Línea 1500: no hay tantas</Button>
+          <Button onClick={ir("9999")}>Línea 9999</Button>
+          <p role="status">{dice}</p>
+        </div>
+        <div
+          ref={documento}
+          className="max-w-[48rem] overflow-clip rounded-box border border-line bg-surface"
+        >
+          <EditableTable<Renglon>
+            rows={renglones}
+            getRowId={(r) => r.id}
+            layout="table"
+            height={480}
+            onChange={(id, next) =>
+              setRenglones((all) => all.map((r) => (r.id === id ? next : r)))
+            }
+            columns={[
+              { id: "producto", header: "producto", render: (r) => r.producto },
+              {
+                id: "cantidad",
+                header: "cantidad",
+                width: 150,
+                numeric: true,
+                render: (r) => (r.cantidad === "" ? vacio : r.cantidad),
+              },
+            ]}
+          />
+        </div>
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await waitFor(() =>
+      expect(canvasElement.querySelectorAll("tr[data-row-id]").length).toBeLessThan(100),
+    );
+    await expect(canvasElement.querySelector('tr[data-row-id="1500"]')).toBeNull();
+    await userEvent.click(canvas.getByRole("button", { name: /Línea 1500/ }));
+    await waitFor(() =>
+      expect(document.activeElement?.getAttribute("data-row-id")).toBe("1500"),
+    );
+    const caja = canvas.getByRole("table").closest<HTMLElement>("[style*='height']")!;
+    const linea = document.activeElement!.getBoundingClientRect();
+    await expect(linea.top).toBeGreaterThan(caja.getBoundingClientRect().top);
+    await expect(linea.bottom).toBeLessThan(caja.getBoundingClientRect().bottom);
+    await userEvent.click(canvas.getByRole("button", { name: /Línea 9999/ }));
+    await expect(await canvas.findByText("No hay línea 9999")).toBeVisible();
+  },
+};
+
+/**
  * **Dos mil líneas.** Pasadas las doscientas, la tabla dibuja sólo las que se ven (como
  * `DataTable`): medidas, escribir en una línea de dos mil costaba un cuarto de segundo por
  * tecla, porque cada letra volvía a dibujar todas. Las flechas, `Home` y `End` llegan a
@@ -1092,6 +1161,142 @@ export const PegarUnRango: Story = {
     await expect(await c.findByText("990")).toBeVisible();
     await expect(c.getByText("SRV-001")).toBeVisible();
     await expect(c.getByRole("textbox", { name: "Código" })).toHaveValue("SRV-900");
+  },
+};
+
+type Pedida = { id: string; producto: string; precio: string };
+const PEDIDAS: Pedida[] = [
+  { id: "a", producto: "Cemento", precio: "58" },
+  { id: "b", producto: "Fierro", precio: "72" },
+  { id: "n", producto: "Entregar por la mañana", precio: "" },
+  { id: "c", producto: "Arena", precio: "120" },
+];
+
+function Pedidas({ ancho }: { ancho: number }) {
+  const [rows, setRows] = useState<readonly Pedida[]>(PEDIDAS);
+  const [cayo, setCayo] = useState("");
+  const tabla = useRef<HTMLDivElement>(null);
+  const linea = (id: string) =>
+    tabla.current!.querySelector<HTMLElement>(`[data-row-id="${id}"]`)!;
+  return (
+    <div className="flex flex-col gap-2" style={{ maxWidth: ancho }} ref={tabla}>
+      <EditableTable<Pedida>
+        rows={rows}
+        getRowId={(row) => row.id}
+        onChange={(id, next) =>
+          setRows((all) => all.map((row) => (row.id === id ? next : row)))
+        }
+        onRemove={(id) => setRows((all) => all.filter((row) => row.id !== id))}
+        onPasteGrid={(grid, { rowId, columnIds }) =>
+          setCayo(
+            `${String(grid.length)} filas en ${String(rowId)} · ${columnIds.join(", ")}`,
+          )
+        }
+        bands={{
+          kind: (row) => (row.id === "n" ? "note" : null),
+          render: (row) => row.producto,
+          edit: (row, set) => (
+            <TextInput
+              aria-label="Nota"
+              value={row.producto}
+              onChange={(producto) => set({ ...row, producto })}
+            />
+          ),
+        }}
+        columns={[
+          {
+            id: "producto",
+            header: "Producto",
+            render: (row) => row.producto,
+            edit: (row, set) => (
+              <TextArea
+                aria-label="Producto"
+                value={row.producto}
+                onChange={(producto) => set({ ...row, producto })}
+              />
+            ),
+          },
+          {
+            id: "precio",
+            header: "Precio",
+            numeric: true,
+            render: (row) => row.precio,
+            edit: (row, set) => (
+              <TextInput
+                aria-label="Precio"
+                value={row.precio}
+                onChange={(precio) => set({ ...row, precio })}
+              />
+            ),
+            fill: (row, from) => ({ ...row, precio: from.precio }),
+          },
+        ]}
+      />
+      <output aria-label="Lo pegado">{cayo}</output>
+      <div>
+        <Button onClick={() => revealField(linea("c"))}>Ir a la última</Button>
+      </div>
+    </div>
+  );
+}
+
+/** **Dos líneas de texto no son dos productos**: pegadas en una nota, o en una caja de varias
+ *  líneas, son de esa caja. Una columna de precios pegada en un precio sí es un rango. */
+export const PegarTexto: Story = {
+  render: () => <Pedidas ancho={640} />,
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    const correo = "Entrega en obra\nPago a 30 días";
+    await userEvent.click(c.getByText("Entregar por la mañana"));
+    const nota = await c.findByRole("textbox", { name: "Nota" });
+    await userEvent.click(nota);
+    await userEvent.paste(correo);
+    await expect(c.getByLabelText("Lo pegado")).toBeEmptyDOMElement();
+    await expect(nota).toHaveValue("Entregar por la mañanaEntrega en obraPago a 30 días");
+
+    await userEvent.click(c.getByText("Fierro"));
+    const producto = await c.findByRole("textbox", { name: "Producto" });
+    await userEvent.click(producto);
+    await userEvent.paste(correo);
+    await expect(c.getByLabelText("Lo pegado")).toBeEmptyDOMElement();
+    await expect(producto).toHaveValue(`Fierro${correo}`);
+
+    await userEvent.click(c.getByRole("textbox", { name: "Precio" }));
+    await userEvent.paste("60\n75\n");
+    await expect(c.getByLabelText("Lo pegado")).toHaveTextContent("2 filas en b · precio");
+  },
+};
+
+/** **En una pantalla angosta es lo mismo**: el rango cae en la columna donde se pegó y Ctrl+D
+ *  trae el valor de arriba, aunque la fila se lea como una ficha. */
+export const PegarEnUnaFicha: Story = {
+  render: () => <Pedidas ancho={320} />,
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    await userEvent.click(await c.findByText("Fierro"));
+    const precio = await c.findByRole("textbox", { name: "Precio" });
+    await userEvent.click(precio);
+    await userEvent.paste("60\n75\n");
+    await expect(c.getByLabelText("Lo pegado")).toHaveTextContent("2 filas en b · precio");
+    await userEvent.keyboard("{Control>}d{/Control}");
+    await waitFor(() => expect(c.getByRole("textbox", { name: "Precio" })).toHaveValue("58"));
+  },
+};
+
+/** **Ir a una línea** desde un aviso (`revealField`): el foco queda en ella y Enter la abre. No
+ *  cae en el botón que la quita, que es lo primero que se puede apretar. */
+export const IrAUnaLinea: Story = {
+  render: () => <Pedidas ancho={640} />,
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    const ultima = canvasElement.querySelector('[data-row-id="c"]');
+    await userEvent.click(c.getByRole("button", { name: "Ir a la última" }));
+    await waitFor(() => expect(ultima).toHaveFocus());
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(c.getByRole("textbox", { name: "Producto" })).toHaveFocus());
+    await expect(c.getByRole("textbox", { name: "Producto" })).toHaveValue("Arena");
+    /* Ya abierta, va a su primera caja. */
+    await userEvent.click(c.getByRole("button", { name: "Ir a la última" }));
   },
 };
 

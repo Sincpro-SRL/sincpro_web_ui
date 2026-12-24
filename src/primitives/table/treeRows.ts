@@ -29,12 +29,16 @@ export type TableTree<T> = {
   hasChildren?: (row: T) => boolean;
   /** The rows that are open, by id. The table keeps them itself when it is omitted. */
   open?: ReadonlySet<string>;
+  /** The ones that start open while the table keeps them: `openToLevel(rows, …, 2)`. Read when
+   *  it is mounted — with rows that arrive later, `open` is the application's. */
+  defaultOpen?: ReadonlySet<string>;
   /** A row was opened or closed: the whole set, and which one — the one to read. */
   onOpenChange?: (open: ReadonlySet<string>, changed: { row: T; open: boolean }) => void;
   /** How many a row holds when `childrenOf` brings its first page, and the way to the next. */
   countOf?: (row: T) => number | undefined;
   onMore?: (row: T) => void;
-  /** The column that carries the arrow and the indentation. The first one by default. */
+  /** The column that carries the arrow and the indentation. By default the first one as
+   *  declared, wherever the person moved it. */
   column?: string;
 };
 

@@ -43,6 +43,19 @@ test("from the line in hand down, over the sections, and past the last one new l
   ]);
 });
 
+test("a gap in the copied column keeps its line: what follows falls where it was", () => {
+  const column = [["10"], [""], ["30"], ["40"], [""], [""]];
+  assert.deepEqual(
+    said(
+      pasteOverLines(column, { rowId: "1", columnIds: ["price"] }, shown, {
+        ...how(),
+        canChange: () => true,
+      }),
+    ),
+    ["change:1:10", "change:2:", "change:3:30", "add:new1:40"],
+  );
+});
+
 test("away from any line, every row is a new one", () => {
   assert.deepEqual(
     said(pasteOverLines([["a"], ["b"]], { rowId: null, columnIds }, shown, how())),
@@ -58,7 +71,7 @@ test("where none can be added, what does not fit is said and not lost", () => {
   );
 });
 
-test("the blank rows of a range make no lines, and the cells past the columns are left out", () => {
+test("the blank rows a range ends with make no lines, and the cells past the columns are left out", () => {
   const [only, ...rest] = pasteOverLines(
     [
       ["  a ", "1", "extra"],

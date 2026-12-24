@@ -112,6 +112,7 @@ const KEY_WORDS: Record<string, string> = {
   ArrowDown: "↓",
   Escape: "Esc",
   Enter: "↵",
+  Backspace: "⌫",
 };
 
 /** How the combination is drawn on this keyboard: «⌥D» on a Mac, «Alt+D» elsewhere. */

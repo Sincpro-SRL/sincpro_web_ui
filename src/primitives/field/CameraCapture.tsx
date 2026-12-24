@@ -51,6 +51,8 @@ export type CameraCaptureProps = {
   /** A video stops by itself after this many seconds. Two minutes by default: it is evidence to
    *  attach, and it has to go up. */
   maxSeconds?: number;
+  /** It was opened with a press: the cursor goes to «Tomar foto», as in any window. */
+  autoFocus?: boolean;
 };
 
 type Shot = { file: File; url: string; video: boolean };
@@ -63,15 +65,15 @@ export function CameraCapture({
   mode = "photo",
   onCapture,
   onClose,
-  facing: firstFacing = "environment",
+  facing = "environment",
   maxSeconds = 120,
+  autoFocus = false,
 }: CameraCaptureProps) {
   const copy = useUiCopy();
   const words = copy.camera;
   const video = useRef<HTMLVideoElement>(null);
   const recorder = useRef<MediaRecorder | null>(null);
   const [state, setState] = useState<State>({ is: "looking" });
-  const [facing, setFacing] = useState(firstFacing);
   const [taking, setTaking] = useState<"photo" | "video">(
     mode === "video" ? "video" : "photo",
   );
@@ -81,9 +83,22 @@ export function CameraCapture({
   const {
     state: camera,
     stream,
-    several,
+    turn,
     again,
   } = useCameraStream(video, { facing, audio: taking === "video" });
+
+  /* Each step takes the button of the one before with it: the cursor goes to the next one's, so
+     the keyboard takes, looks and uses without going back to look for it. */
+  const primary = useRef<HTMLButtonElement>(null);
+  const failed = camera.is === "failed";
+  const step = useRef<string | null>(autoFocus ? "" : null);
+  useEffect(() => {
+    const now = failed ? "failed" : state.is;
+    if (step.current !== null && step.current !== now) {
+      primary.current?.focus({ preventScroll: true });
+    }
+    step.current = now;
+  }, [state.is, failed]);
 
   /* Left in the middle of a recording: what was recorded goes to nobody. */
   useEffect(
@@ -178,7 +193,7 @@ export function CameraCapture({
           sentence={words[camera.why]}
           action={
             <>
-              <Button role="secondary" onClick={again}>
+              <Button ref={primary} role="secondary" onClick={again}>
                 {words.again}
               </Button>
               <Button role="ghost" onClick={onClose}>
@@ -207,7 +222,7 @@ export function CameraCapture({
           muted
           playsInline
           aria-label={words.live}
-          className={`aspect-video w-full object-contain ${facing === "user" ? "-scale-x-100" : ""} ${taken === null ? "" : "invisible"}`}
+          className={`aspect-video w-full object-contain ${camera.is === "live" && camera.mirrored ? "-scale-x-100" : ""} ${taken === null ? "" : "invisible"}`}
         />
         {taken === null ? null : taken.video ? (
           <video
@@ -245,10 +260,15 @@ export function CameraCapture({
           </p>
         ) : null}
       </div>
+      {camera.is === "live" && camera.silent ? (
+        <p role="status" className="text-meta text-warn">
+          {words.silent}
+        </p>
+      ) : null}
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         {taken !== null ? (
           <>
-            <Button role="primary" onClick={use}>
+            <Button ref={primary} role="primary" onClick={use}>
               {taken.video ? words.useVideo : words.usePhoto}
             </Button>
             <Button role="secondary" onClick={() => setState({ is: "looking" })}>
@@ -256,14 +276,16 @@ export function CameraCapture({
             </Button>
           </>
         ) : recording ? (
-          <Button role="primary" icon={Square} onClick={stop}>
+          <Button ref={primary} role="primary" icon={Square} onClick={stop}>
             {words.stop}
           </Button>
         ) : (
           <Button
+            ref={primary}
             role="primary"
             icon={taking === "photo" ? Camera : Circle}
-            disabled={camera.is !== "live"}
+            /* `held`: it is where the cursor waits while the camera opens. */
+            held={camera.is !== "live"}
             onClick={taking === "photo" ? take : record}
           >
             {taking === "photo" ? words.take : words.record}
@@ -280,12 +302,8 @@ export function CameraCapture({
             ]}
           />
         ) : null}
-        {several && taken === null && !recording ? (
-          <IconButton
-            icon={SwitchCamera}
-            label={words.switch}
-            onClick={() => setFacing((now) => (now === "user" ? "environment" : "user"))}
-          />
+        {turn !== undefined && taken === null && !recording ? (
+          <IconButton icon={SwitchCamera} label={words.switch} onClick={turn} />
         ) : null}
         <span className="ml-auto">
           <IconButton icon={X} label={words.close} onClick={onClose} />

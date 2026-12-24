@@ -445,6 +445,7 @@ export const SPANISH_COPY: UiCopyOverride = {
     quarterOfYear: "T{n} de {year}",
     today: "Hoy",
     chooseMonth: "Elegir el mes",
+    thisMonth: "el mes en curso",
     previousYear: "El año anterior",
     nextYear: "El año siguiente",
     wholeYear: "Todo {year}",
@@ -657,6 +658,7 @@ export const SPANISH_COPY: UiCopyOverride = {
     limit: "Pendiente",
     given: "Monto",
     after: "Queda",
+    overLimit: "Más que {limit}",
     closed: "Cerrado",
     whole: "Todo",
     wholeOf: "Todo a {name}",
@@ -941,6 +943,8 @@ export const SPANISH_COPY: UiCopyOverride = {
     cancelNote: "Cancelar",
     noteFailed: "La nota no se guardó. Lo que escribiste sigue acá.",
     removeMoment: "Quitar «{name}»",
+    removeFailed: "No se pudo quitar «{name}». Probá de nuevo.",
+    follow: "Volver a lo que suena",
   },
   camera: {
     open: "Tomar foto",
@@ -966,6 +970,8 @@ export const SPANISH_COPY: UiCopyOverride = {
       "El navegador no dio permiso. Permití la cámara para este sitio y probá de nuevo.",
     missing: "No se encontró una cámara en este equipo.",
     busy: "Otro programa la está usando. Cerralo y probá de nuevo.",
+    insecure: "El navegador solo da la cámara a una página segura (https).",
+    silent: "Sin micrófono: el video va a salir sin sonido.",
     again: "Probar de nuevo",
   },
   scan: {
@@ -976,6 +982,7 @@ export const SPANISH_COPY: UiCopyOverride = {
     typed: "Código",
     add: "Agregar",
     failed: "No se pudo buscar este código. Probá de nuevo.",
+    looking: "Buscando {code}…",
   },
   chat: {
     thread: "Conversación",
@@ -1268,6 +1275,7 @@ export const SPANISH_COPY_TU: UiCopyOverride = mergeCopyOver(SPANISH_COPY, {
     unsupported: "No hay vista previa para este tipo de archivo. Igual lo puedes descargar.",
     officeSentence: "Se ve mejor en su programa. Ábrelo o descárgalo.",
   },
+  player: { removeFailed: "No se pudo quitar «{name}». Prueba de nuevo." },
   camera: {
     denied:
       "El navegador no dio permiso. Permite la cámara para este sitio y prueba de nuevo.",

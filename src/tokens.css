@@ -2135,7 +2135,7 @@
     [data-ui="record-compare.toolbar"],
     [data-ui="record-review.actions"],
     [data-ui="floor-plan.toolbar"]
-  ):not([data-print="keep"]),
+  ):not([data-print="keep"], [data-print="path"], [data-print="only"]),
   [data-print="none"] {
     display: none !important;
   }

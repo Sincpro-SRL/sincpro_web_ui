@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /* ==================================================================== *
  *  A SCANNER — the one that types.
@@ -50,19 +50,27 @@ export function scanKeys(): {
   };
 }
 
+/* What takes text. The check of a row is an `input` too, and it keeps the focus after it is
+   ticked: the code scanned next is not for it. */
+const TEXT =
+  "textarea:not([readonly]), input:not([readonly], [type='checkbox'], [type='radio'], [type='button'], [type='submit'], [type='reset'], [type='range'], [type='color'], [type='file'], [type='image'])";
+
 function typing(target: EventTarget | null): boolean {
-  return (
-    target instanceof HTMLElement &&
-    (target.isContentEditable || target.matches("input, textarea, select"))
-  );
+  return target instanceof HTMLElement && (target.isContentEditable || target.matches(TEXT));
 }
+
+/* Who could hear, by the turn they were drawn in: the last one does — a dialog that scans over a
+   list that scans. By when it is drawn and not by when it starts to listen: of two that appear
+   together, the one inside listens first and is the one in front. */
+const hearing = new Set<number>();
+let turns = 0;
 
 /**
  * Hears a scanner while the piece is on screen, whatever has the focus — except a field being
  * typed in, which keeps what is typed.
  *
- * With two on screen —a list under a dialog— both hear it: turn the one behind off with
- * `enabled`.
+ * With two on screen —a list under a dialog— the one in front hears it, the last to appear, and
+ * the one behind hears again when it leaves.
  */
 export function useScanner(
   onScan: (code: string) => void,
@@ -72,11 +80,16 @@ export function useScanner(
   useEffect(() => {
     latest.current = onScan;
   });
+  const [turn] = useState(() => (turns += 1));
   useEffect(() => {
     if (!enabled) return;
     const keys = scanKeys();
+    hearing.add(turn);
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.isComposing || event.ctrlKey || event.metaKey || typing(event.target)) return;
+      if (turn !== Math.max(...hearing)) return;
+      /* A key held down repeats as fast as a scanner types. */
+      if (event.repeat || event.isComposing || event.ctrlKey || event.metaKey) return;
+      if (typing(event.target)) return;
       const { taken, code } = keys.feed(event.key, event.timeStamp);
       if (!taken) return;
       event.preventDefault();
@@ -85,6 +98,9 @@ export function useScanner(
     };
     /* On the way down: a list or a shortcut would have acted on the key by the time it came up. */
     window.addEventListener("keydown", onKeyDown, true);
-    return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [enabled]);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown, true);
+      hearing.delete(turn);
+    };
+  }, [enabled, turn]);
 }

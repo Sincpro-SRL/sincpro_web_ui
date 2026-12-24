@@ -4,6 +4,7 @@ import { DateFormatter } from "@internationalized/date";
 import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { focusRing, tv } from "@sincpro/web-ui/foundations/variants";
 import {
+  monthIn,
   monthOf,
   type MonthRangeValue,
   partsOfMonth,
@@ -35,7 +36,8 @@ import { Button as AriaButton, ListBox, ListBoxItem, useLocale } from "react-ari
  *  knows — the first, the last? — and each screen answered differently, so two reports of
  *  «October» did not add up to the same.
  *
- *  The value is `YYYY-MM`, never a date; `daysOfMonths` gives the first and the last day to
+ *  The value it gives is `YYYY-MM`, never a date —one it receives as a whole date is read as its
+ *  month—; `daysOfMonths` gives the first and the last day to
  *  whoever queries by date.
  *
  *  ── Four rows because a year has four quarters ──────────────────────
@@ -117,9 +119,11 @@ function MonthGrid({
   const copy = useUiCopy();
   const words = useMonthWords();
   const { direction } = useLocale();
-  const now = today ?? new Date().toISOString().slice(0, 7);
+  /* The month it is HERE: by the UTC clock, the last evening of a month is already the next. */
+  const [clock] = useState(() => new Date());
+  const now = today ?? monthOf(clock.getFullYear(), clock.getMonth() + 1);
   const [year, setYear] = useState(
-    () => partsOfMonth(value?.end ?? within(now, min, max))?.year ?? new Date().getFullYear(),
+    () => partsOfMonth(value?.end ?? within(now, min, max))?.year ?? clock.getFullYear(),
   );
   const [Previous, Next] =
     direction === "rtl" ? [ChevronRight, ChevronLeft] : [ChevronLeft, ChevronRight];
@@ -237,7 +241,6 @@ function MonthGrid({
             <ListBoxItem
               id={month.id}
               textValue={words.short(month.value)}
-              aria-current={month.value === now ? "date" : undefined}
               className={({ isDisabled, isFocusVisible }) =>
                 monthCell({
                   isDisabled,
@@ -253,8 +256,13 @@ function MonthGrid({
               }
             >
               {words.short(month.value)}
-              {/* Heard with its year: walking the grid, «ene» after «dic» could be either. */}
-              <span className="sr-only"> {year}</span>
+              {/* Heard with its year: walking the grid, «ene» after «dic» could be either. And
+                  the border of the current one, in words: an option takes no `aria-current`. */}
+              <span className="sr-only">
+                {" "}
+                {year}
+                {month.value === now ? `, ${copy.calendar.thisMonth}` : ""}
+              </span>
             </ListBoxItem>
           )}
         </ListBox>
@@ -268,6 +276,14 @@ function within(month: string, min: string | undefined, max: string | undefined)
   return max !== undefined && month > max ? max : month;
 }
 
+function limitsOf({ min, max, today }: Shared) {
+  return {
+    min: monthIn(min) ?? undefined,
+    max: monthIn(max) ?? undefined,
+    today: monthIn(today) ?? undefined,
+  };
+}
+
 /** One month: an accounting period, a payroll. The value is `YYYY-MM`. */
 export function MonthPicker({
   value,
@@ -276,8 +292,7 @@ export function MonthPicker({
 }: Shared & { value: string | null; onChange?: (next: string) => void }) {
   const copy = useUiCopy();
   const words = useMonthWords();
-  const known = partsOfMonth(value);
-  const month = known === null ? null : monthOf(known.year, known.month);
+  const month = monthIn(value);
   return (
     <PopoverField
       control={control}
@@ -289,9 +304,7 @@ export function MonthPicker({
       {(close) => (
         <MonthGrid
           value={month === null ? null : { start: month, end: month }}
-          min={control.min}
-          max={control.max}
-          today={control.today}
+          {...limitsOf(control)}
           onPress={(next) => {
             onChange?.(next);
             close();
@@ -305,7 +318,7 @@ export function MonthPicker({
 /** A span of months: a quarter, a year to date, the months a report compares. Both ends are
  *  included. */
 export function MonthRangePicker({
-  value,
+  value: given,
   onChange,
   ...control
 }: Shared & {
@@ -314,6 +327,8 @@ export function MonthRangePicker({
 }) {
   const copy = useUiCopy();
   const words = useMonthWords();
+  const [start, end] = [monthIn(given?.start), monthIn(given?.end)];
+  const value = start === null || end === null ? null : { start, end };
   return (
     <PopoverField
       control={control}
@@ -346,9 +361,7 @@ function SpanGrid({
   return (
     <MonthGrid
       value={value}
-      min={control.min}
-      max={control.max}
-      today={control.today}
+      {...limitsOf(control)}
       onPress={(month) => {
         const next = pressMonth(anchor, month);
         setAnchor(next.anchor);

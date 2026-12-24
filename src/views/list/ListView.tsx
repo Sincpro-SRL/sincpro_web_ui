@@ -293,7 +293,7 @@ export function ListView<T extends object>({
   const shownColumns =
     columns === undefined
       ? undefined
-      : arrangeColumns(visibleColumns(columns, tableIds), arrange?.layout);
+      : arrangeColumns(visibleColumns(columns, tableIds), columnControl.layout);
 
   const groupLevels = useMemo(() => groupLevelsOf(group, columns), [group, columns]);
 
@@ -872,8 +872,8 @@ export function ListView<T extends object>({
       <TablePresentation
         items={items}
         columns={shownColumns}
-        layout={arrange?.layout}
-        onLayoutChange={arrange?.onLayoutChange}
+        columnLayout={columnControl.layout}
+        onColumnLayoutChange={arrange?.onLayoutChange}
         keyOf={keyOf}
         levels={groupLevels}
         sort={sort}
@@ -884,7 +884,12 @@ export function ListView<T extends object>({
         rowActions={rowActions}
         onReorder={onReorder === undefined || choosing ? undefined : onReorder}
         detail={detail}
-        tree={tree}
+        /* The first column as DECLARED: `shownColumns` come in the person's order. */
+        tree={
+          tree === undefined
+            ? undefined
+            : { ...tree, column: tree.column ?? columns?.[0]?.id }
+        }
         create={create}
         onPeek={onPeek === undefined || choosing ? undefined : onPeek}
         onOpen={onOpen === undefined || choosing ? undefined : onOpen}

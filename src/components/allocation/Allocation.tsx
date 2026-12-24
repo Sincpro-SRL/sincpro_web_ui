@@ -12,7 +12,7 @@ import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { FieldBoundary, type FormMode, useFormMode } from "@sincpro/web-ui/foundations/form";
 import { Button } from "@sincpro/web-ui/primitives/button/Button";
 import { NumberInput } from "@sincpro/web-ui/primitives/field/Field";
-import type { ReactNode } from "react";
+import { type ReactNode, useId } from "react";
 
 /** One thing that takes a part: an invoice that is owed, a line that carries a cost. */
 export type AllocationRow = AllocationItem & {
@@ -54,7 +54,8 @@ export type AllocationProps = {
  *  with a calculator beside it, one cent short.
  *
  *  What is LEFT is always in sight, and more than there is turns red and is said, never cut in
- *  silence: which one to lower is the person's decision. The value is every part by its id,
+ *  silence — of the whole, and of one row over its own limit: which one to lower is the
+ *  person's decision, and a limit that went down since it was saved is seen. The value is every part by its id,
  *  counted in whole cents (`spread.ts`); whether it can be saved with something left is the
  *  application's rule — `allocationLeft` answers how much.
  * ==================================================================== */
@@ -72,6 +73,7 @@ export function Allocation({
 }: AllocationProps) {
   const copy = useUiCopy();
   const words = copy.allocation;
+  const id = useId();
   const read = useFormMode(mode) === "read" || onChange === undefined;
   const written = new Intl.NumberFormat(copy.locale, {
     minimumFractionDigits: decimals,
@@ -152,7 +154,9 @@ export function Allocation({
               <Button
                 size="sm"
                 role="ghost"
-                disabled={allocatedTotal(value, decimals) === 0}
+                /* `held` and not `disabled`: it goes off under the finger that pressed it, and
+                   a disabled button drops the focus out of the dialog. */
+                held={allocatedTotal(value, decimals) === 0}
                 onClick={() => onChange?.({})}
               >
                 {words.clear}
@@ -189,6 +193,8 @@ export function Allocation({
                   ? null
                   : allocationLeft(item.limit, { [item.id]: given }, decimals);
               const room = roomOf(item);
+              const over = after !== null && after < 0;
+              const overId = `${id}-${item.id}`;
               return (
                 <tr key={item.id} data-ui="allocation.row">
                   <th scope="row" className={`${CELL} font-normal`}>
@@ -223,7 +229,7 @@ export function Allocation({
                         <Button
                           size="sm"
                           role="ghost"
-                          disabled={given === room}
+                          held={given === room}
                           aria-label={fillCopy(words.wholeOf, { name: item.label })}
                           onClick={() => give(item.id, room)}
                         >
@@ -234,7 +240,8 @@ export function Allocation({
                             aria-label={`${headers.given ?? words.given}, ${item.label}`}
                             value={given === 0 ? "" : given}
                             min={0}
-                            {...(item.limit === undefined ? {} : { max: item.limit })}
+                            invalid={over}
+                            describedBy={over ? overId : undefined}
                             format={{
                               minimumFractionDigits: decimals,
                               maximumFractionDigits: decimals,
@@ -245,11 +252,16 @@ export function Allocation({
                         </span>
                       </span>
                     )}
+                    {over ? (
+                      <span id={overId} className="block pt-1 text-micro text-bad">
+                        {fillCopy(words.overLimit, { limit: say(item.limit ?? 0) })}
+                      </span>
+                    ) : null}
                   </td>
                   {limited ? (
                     <td
                       className={`${CELL} ${WIDE} text-right tabular-nums ${
-                        after === 0 ? "text-good" : "text-muted"
+                        after === 0 ? "text-good" : over ? "text-bad" : "text-muted"
                       }`}
                     >
                       {after === null ? "" : after === 0 ? words.closed : say(after)}

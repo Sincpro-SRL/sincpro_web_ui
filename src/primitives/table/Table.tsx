@@ -148,7 +148,7 @@ export function Th({
    *  system scale instead of pinning a size in pixels. */
   width?: number | string;
   /** Where the person left the column: its width, and whether it stays while the rest
-   *  scrolls (`DataTable layout`). */
+   *  scrolls (`DataTable columnLayout`). */
   place?: CellPlace;
   /** What hangs from the column's edge: the grip that changes its width. */
   handle?: ReactNode;
@@ -167,7 +167,8 @@ export function Th({
     <th
       scope="col"
       data-pinned={place?.pinned === true ? "" : undefined}
-      style={place?.style ?? (width === undefined ? undefined : { width })}
+      /* The width the column declares, unless the person gave it another. */
+      style={width === undefined ? place?.style : { width, ...place?.style }}
       /* ARIA asks for `aria-sort` on ONE header at a time: the primary. A tie-breaker says
          its place in its own name instead (below), and an unsorted sortable column says
          `none`. */

@@ -40,8 +40,8 @@ type TableProps<T extends object> = {
   items: readonly T[];
   columns: readonly DataColumn<T>[];
   /** How the person left the columns, when they may arrange them. */
-  layout?: ColumnLayout;
-  onLayoutChange?: (next: ColumnLayout) => void;
+  columnLayout?: ColumnLayout;
+  onColumnLayoutChange?: (next: ColumnLayout) => void;
   keyOf: (item: T) => string;
   levels: NonNullable<Parameters<typeof DataTable<T>>[0]["levels"]>;
   group?: ListGroup<T>;
@@ -68,8 +68,8 @@ type TableProps<T extends object> = {
 export function TablePresentation<T extends object>({
   items,
   columns,
-  layout,
-  onLayoutChange,
+  columnLayout,
+  onColumnLayoutChange,
   keyOf,
   levels,
   group,
@@ -156,8 +156,8 @@ export function TablePresentation<T extends object>({
     <DataTable
       data={items}
       columns={columns}
-      layout={layout}
-      onLayoutChange={onLayoutChange}
+      columnLayout={columnLayout}
+      onColumnLayoutChange={onColumnLayoutChange}
       getRowId={keyOf}
       sort={sort}
       onSortChange={onSortChange}

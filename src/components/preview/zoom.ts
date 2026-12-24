@@ -29,10 +29,14 @@ export function clampScale(scale: number): number {
   return Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale));
 }
 
-/** The next round stop above or below the scale on screen. */
+/** The next round stop above or below the scale on screen — which may be under the least of them:
+ *  a photo of 4000 px shown whole. Further is never closer. */
 export function stepScale(current: number, direction: 1 | -1): number {
   if (direction > 0) return ZOOM_STEPS.find((step) => step > current + 0.02) ?? MAX_SCALE;
-  return [...ZOOM_STEPS].reverse().find((step) => step < current - 0.02) ?? MIN_SCALE;
+  return (
+    [...ZOOM_STEPS].reverse().find((step) => step < current - 0.02) ??
+    Math.min(current, MIN_SCALE)
+  );
 }
 
 /**

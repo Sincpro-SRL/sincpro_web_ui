@@ -76,6 +76,9 @@ export const LoQueLleva: Story = {
       const dibujo = canvas.getByRole("img", { name: valor });
       const lectura = await leido(dibujo as unknown as SVGSVGElement);
       if (lectura !== null) await expect(lectura).toBe(valor);
+      /* Two whole pixels a bar: with one and a half, half of them come out narrower. */
+      const modulos = (dibujo as unknown as SVGSVGElement).viewBox.baseVal.width;
+      await expect(dibujo.getBoundingClientRect().width / modulos).toBe(2);
     }
     await expect(canvas.queryByRole("img", { name: "PAÑOL" })).toBeNull();
     await expect(canvas.getByText("PAÑOL")).toBeVisible();

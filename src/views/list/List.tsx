@@ -235,7 +235,7 @@ type TableProps<T extends object> = {
   /** The person makes the columns theirs: their order and which ones stay at the left, in the
    *  columns panel; their widths, dragging the edge of a header. The list remembers it while it
    *  is mounted; with `onColumnLayoutChange` the application keeps it — with the saved view —
-   *  and gives it back in `columnLayout`. */
+   *  and gives it back in `columnLayout`, which alone is an arrangement nobody changes. */
   arrangeable?: boolean;
   columnLayout?: ColumnLayout;
   onColumnLayoutChange?: (next: ColumnLayout) => void;

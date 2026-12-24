@@ -601,8 +601,8 @@ function entriesOfPiles<T extends object>(
 export function DataTable<T extends object>({
   data,
   columns: declared,
-  layout,
-  onLayoutChange,
+  columnLayout,
+  onColumnLayoutChange,
   getRowId,
   sort,
   onSortChange,
@@ -632,11 +632,11 @@ export function DataTable<T extends object>({
   columns: readonly DataColumn<T>[];
   /** How the person left the columns: their order, their widths and which ones stay at the
    *  left while the rest scrolls. A value the application keeps, with the saved view. */
-  layout?: ColumnLayout;
+  columnLayout?: ColumnLayout;
   /** The person changed a width, dragging the edge of a header (a double click gives it back
    *  to its content). With it the edges can be dragged; the order and the pins are changed in
    *  the columns panel (`ColumnsMenu`), which hands over the same value. */
-  onLayoutChange?: (next: ColumnLayout) => void;
+  onColumnLayoutChange?: (next: ColumnLayout) => void;
   getRowId: (row: T) => string;
   /** The order, outermost first: the second criterion decides only between rows the first
    *  leaves equal. Empty or absent is «as they came». */
@@ -723,7 +723,10 @@ export function DataTable<T extends object>({
   tree?: TableTree<T>;
 }) {
   const copy = useUiCopy();
-  const columns = useMemo(() => arrangeColumns(declared, layout), [declared, layout]);
+  const columns = useMemo(
+    () => arrangeColumns(declared, columnLayout),
+    [declared, columnLayout],
+  );
   const detailsId = useId();
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
   const toggleDetail = (id: string) =>
@@ -835,7 +838,9 @@ export function DataTable<T extends object>({
 
   const grouped = piles !== undefined || (levels ?? []).length > 0;
   const branches = grouped ? undefined : tree;
-  const [ownOpen, setOwnOpen] = useState<ReadonlySet<string>>(new Set());
+  const [ownOpen, setOwnOpen] = useState<ReadonlySet<string>>(
+    () => tree?.defaultOpen ?? new Set(),
+  );
   const openRows = branches?.open ?? ownOpen;
   const toggleBranch = (row: T) => {
     const id = getRowId(row);
@@ -845,7 +850,10 @@ export function DataTable<T extends object>({
     setOwnOpen(next);
     branches?.onOpenChange?.(next, { row, open: opening });
   };
-  const branchColumn = branches?.column ?? columns[0]?.id;
+  /* As DECLARED: a balance the person moved to the front does not carry the arrows — and with
+     that column hidden, the first one drawn does, or nothing could be opened. */
+  const wanted = branches?.column ?? declared[0]?.id;
+  const branchColumn = (columns.find((one) => one.id === wanted) ?? columns[0])?.id;
   /* The first level comes sorted by the table; the ones below, by the same criteria. */
   const inOrder =
     (sort ?? []).length === 0
@@ -1013,7 +1021,12 @@ export function DataTable<T extends object>({
   /* The cells before the first column: the grip, the check, the arrow of the detail. */
   const lead = (selecting ? 1 : 0) + (reorder.on ? 1 : 0) + (detail === undefined ? 0 : 1);
   const width = lead + columns.length + (rowActions === undefined ? 0 : 1);
-  const drawn = useColumnLayout({ columns, lead, layout, onLayoutChange });
+  const drawn = useColumnLayout({
+    columns,
+    lead,
+    layout: columnLayout,
+    onLayoutChange: onColumnLayoutChange,
+  });
   const gripPlace = drawn.lead(0);
   const checkPlace = drawn.lead(reorder.on ? 1 : 0);
   const arrowPlace = drawn.lead(lead - 1);
@@ -1465,7 +1478,7 @@ export function DataTable<T extends object>({
 
   /* The variables the columns are drawn with, on a box that takes no place of its own. */
   const grid =
-    layout === undefined && onLayoutChange === undefined ? (
+    columnLayout === undefined && onColumnLayoutChange === undefined ? (
       lines
     ) : (
       <div className="contents" {...drawn.box}>

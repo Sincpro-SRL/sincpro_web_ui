@@ -1,6 +1,6 @@
 "use client";
 
-import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { useScanner } from "@sincpro/web-ui/foundations/scan";
 import { Button, IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import { useCanCapture } from "@sincpro/web-ui/primitives/field/camera";
@@ -33,7 +33,8 @@ import { type RefObject, useCallback, useEffect, useRef, useState } from "react"
  *  ── The same code twice ─────────────────────────────────────────────
  *
  *  A code in front of the camera is read ten times a second. It counts once until it leaves the
- *  picture: two boxes of the same product are two passes of the hand.
+ *  picture: two boxes of the same product are two passes of the hand. Each code is remembered on
+ *  its own: a box shows the product's and the lot's, and they take turns.
  *
  *  ── It can always be typed ──────────────────────────────────────────
  *
@@ -49,7 +50,8 @@ export type CodeScannerProps = {
   onScan: (code: string) => ScanAnswer | void | Promise<ScanAnswer | void>;
   /** Without it there is no × — a screen that is only this. */
   onClose?: () => void;
-  /** A reader for the browsers that have none; the browser's own goes first. */
+  /** The application's own reader, in place of the browser's — which Safari and Firefox do not
+   *  have: without one, there the code is typed and the camera is not opened. */
   reader?: CodeReader;
   facing?: CameraFacing;
   /** The short sound of each code. */
@@ -72,7 +74,10 @@ export function CodeScanner({
   const words = copy.scan;
   const canCapture = useCanCapture();
   const [text, setText] = useState("");
+  /* `answer: null` is one that has not come yet: neither right nor wrong. */
   const [said, setSaid] = useState<{ code: string; answer: ScanAnswer | null } | null>(null);
+  const [aiming, setAiming] = useState(false);
+  const readable = useReader(reader);
   const turn = useRef(0);
 
   const latest = useRef(onScan);
@@ -85,20 +90,27 @@ export function CodeScanner({
       const say = (answer: ScanAnswer | void) => {
         if (sound) beep(answer?.ok !== false);
         /* The answer of the code before, arriving late, is not this one's. */
-        if (turn.current === mine) setSaid({ code, answer: answer ?? null });
+        if (turn.current === mine) setSaid({ code, answer: answer ?? { text: code } });
       };
-      setSaid({ code, answer: null });
-      const answer = latest.current(code);
-      if (answer instanceof Promise) {
-        answer.then(say, () => say({ text: copy.scan.failed, ok: false }));
-      } else say(answer);
+      const fail = () => say({ text: words.failed, ok: false });
+      try {
+        const answer = latest.current(code);
+        if (answer instanceof Promise) {
+          setSaid({ code, answer: null });
+          answer.then(say, fail);
+        } else say(answer);
+      } catch {
+        fail();
+      }
     },
-    [sound, copy],
+    [sound, words],
   );
   useScanner(take);
 
-  const wrong = said?.answer?.ok === false;
+  const answer = said?.answer ?? null;
+  const wrong = answer?.ok === false;
   const Mark = wrong ? CircleAlert : CircleCheck;
+  const films = canCapture && readable !== null && readable !== undefined;
   return (
     <div
       role="group"
@@ -106,13 +118,19 @@ export function CodeScanner({
       data-ui="code-scanner"
       className="flex w-full min-w-0 flex-col gap-2"
     >
-      {canCapture ? (
-        <CodeCamera onCode={take} reader={reader} facing={facing} onClose={onClose} />
+      {films ? (
+        <CodeCamera
+          onCode={take}
+          reader={readable}
+          facing={facing}
+          onClose={onClose}
+          onAiming={setAiming}
+        />
       ) : null}
       <p
         role="status"
         className={`flex min-h-(--size-control-md) min-w-0 items-center gap-2 rounded-control px-3 py-1.5 text-body ${
-          said === null
+          answer === null
             ? "text-muted"
             : wrong
               ? "bg-bad/10 font-medium text-bad"
@@ -120,16 +138,20 @@ export function CodeScanner({
         }`}
       >
         {said === null ? (
-          canCapture ? (
+          films && aiming ? (
             words.aim
+          ) : canCapture && readable === null ? (
+            words.unsupported
           ) : (
             words.type
           )
+        ) : answer === null ? (
+          fillCopy(words.looking, { code: said.code })
         ) : (
           <>
             <Mark aria-hidden className="size-(--size-icon-lg) shrink-0" strokeWidth={2} />
-            <span className="min-w-0 flex-1">{said.answer?.text ?? said.code}</span>
-            {said.answer === null ? null : (
+            <span className="min-w-0 flex-1">{answer.text}</span>
+            {answer.text === said.code ? null : (
               <span className="font-mono text-micro text-muted">{said.code}</span>
             )}
           </>
@@ -153,7 +175,7 @@ export function CodeScanner({
         <Button type="submit" disabled={text.trim() === ""}>
           {words.add}
         </Button>
-        {canCapture || onClose === undefined ? null : (
+        {films || onClose === undefined ? null : (
           <IconButton icon={X} label={copy.camera.close} onClick={onClose} />
         )}
       </form>
@@ -161,23 +183,48 @@ export function CodeScanner({
   );
 }
 
+/** Who reads the codes: the application's, else the browser's; `null` when nobody can and
+ *  `undefined` until the browser says. Asked before the camera is: it is not opened —nor
+ *  permission asked for— to say afterwards that it was for nothing. */
+function useReader(brought: CodeReader | undefined): CodeReader | null | undefined {
+  const [own, setOwn] = useState<CodeReader | null>();
+  const asks = brought === undefined;
+  useEffect(() => {
+    if (!asks) return;
+    let left = false;
+    void browserCodeReader().then((found) => {
+      if (!left) setOwn(() => found);
+    });
+    return () => {
+      left = true;
+    };
+  }, [asks]);
+  return brought ?? own;
+}
+
 function CodeCamera({
   onCode,
-  reader: brought,
-  facing: firstFacing,
+  reader,
+  facing,
   onClose,
+  onAiming,
 }: {
   onCode: (code: string) => void;
-  reader: CodeReader | undefined;
+  reader: CodeReader;
   facing: CameraFacing;
   onClose: (() => void) | undefined;
+  /** Whether there is a picture to put the code in. */
+  onAiming: (aiming: boolean) => void;
 }) {
-  const copy = useUiCopy();
-  const words = copy.camera;
+  const words = useUiCopy().camera;
   const video = useRef<HTMLVideoElement>(null);
-  const [facing, setFacing] = useState(firstFacing);
-  const { state, several, again } = useCameraStream(video, { facing });
-  const reads = useCodes(video, state.is === "live", brought, onCode);
+  const { state, turn, again } = useCameraStream(video, { facing });
+  const live = state.is === "live";
+  useCodes(video, live, reader, onCode);
+  useEffect(() => {
+    onAiming(live);
+    return () => onAiming(false);
+  }, [live, onAiming]);
 
   if (state.is === "failed") {
     return (
@@ -213,22 +260,18 @@ function CodeCamera({
         aria-hidden
         className="absolute inset-x-1/6 inset-y-1/4 rounded-box border-2 border-chrome-ink/80"
       />
-      {state.is === "starting" || !reads ? (
+      {live ? null : (
         <p
           role="status"
           className="absolute inset-0 flex items-center justify-center bg-scrim/70 px-4 text-center text-body text-chrome-ink"
         >
-          {state.is === "starting" ? words.starting : copy.scan.unsupported}
+          {words.starting}
         </p>
-      ) : null}
+      )}
       <span className="absolute top-2 right-2 flex gap-1 rounded-control bg-surface/90">
-        {several ? (
-          <IconButton
-            icon={SwitchCamera}
-            label={words.switch}
-            onClick={() => setFacing((now) => (now === "user" ? "environment" : "user"))}
-          />
-        ) : null}
+        {turn === undefined ? null : (
+          <IconButton icon={SwitchCamera} label={words.switch} onClick={turn} />
+        )}
         {onClose === undefined ? null : (
           <IconButton icon={X} label={words.close} onClick={onClose} />
         )}
@@ -237,51 +280,48 @@ function CodeCamera({
   );
 }
 
-/** Looks at the picture while the camera is on; `false` when nothing here can read a code. */
+/** Looks at the picture while the camera is on. */
 function useCodes(
   video: RefObject<HTMLVideoElement | null>,
   live: boolean,
-  brought: CodeReader | undefined,
+  reader: CodeReader,
   onCode: (code: string) => void,
-): boolean {
-  const [reads, setReads] = useState(true);
-  /* Written in line it is another function on every render, and looking again from the start
+): void {
+  /* Written in line they are other functions on every render, and looking again from the start
      would count the box that is in front one more time. */
-  const latest = useRef(brought);
+  const latest = useRef({ reader, onCode });
   useEffect(() => {
-    latest.current = brought;
+    latest.current = { reader, onCode };
   });
+  /** When each code was last in the picture. */
+  const seen = useRef(new Map<string, number>());
   useEffect(() => {
     if (!live) return;
     let left = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    let last = { code: "", at: 0 };
-    void (async () => {
-      const read = (await browserCodeReader()) ?? latest.current ?? null;
+    const look = async () => {
+      const frame = video.current;
+      /* A frame it could not read is not a failure: the next one comes in a moment. */
+      const code =
+        frame === null ? null : await latest.current.reader(frame).catch(() => null);
       if (left) return;
-      setReads(read !== null);
-      if (read === null) return;
-      const look = async () => {
-        const frame = video.current;
-        /* A frame it could not read is not a failure: the next one comes in a moment. */
-        const code = frame === null ? null : await read(frame).catch(() => null);
-        if (left) return;
-        const now = Date.now();
-        if (code !== null && code !== "") {
-          const another = code !== last.code || now - last.at > GONE_AFTER;
-          last = { code, at: now };
-          if (another) onCode(code);
-        }
-        timer = setTimeout(() => void look(), LOOK_EVERY);
-      };
-      await look();
-    })();
+      const now = Date.now();
+      for (const [one, at] of seen.current) {
+        if (now - at > GONE_AFTER) seen.current.delete(one);
+      }
+      if (code !== null && code !== "") {
+        const another = !seen.current.has(code);
+        seen.current.set(code, now);
+        if (another) latest.current.onCode(code);
+      }
+      timer = setTimeout(() => void look(), LOOK_EVERY);
+    };
+    void look();
     return () => {
       left = true;
       clearTimeout(timer);
     };
-  }, [video, live, onCode]);
-  return reads;
+  }, [video, live]);
 }
 
 /** High and short for right, low and long for wrong: told apart without looking. */

@@ -89,7 +89,7 @@ export function Peek({
 
   /* The browser's print takes what is being read, not the list it covers half of. */
   const drawer = useRef<HTMLElement>(null);
-  usePrintTarget(drawer, open);
+  usePrintTarget(drawer, { enabled: open });
 
   if (!open) return null;
   const hasActions = onPromote !== undefined || actions !== undefined;

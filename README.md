@@ -444,7 +444,7 @@ For the photos, the videos and the recordings of a record:
 - **Taken here** — `DropZone camera` (and `Attachments camera`) offers «Tomar foto» beside the file
   dialog: a phone's own camera, or the webcam drawn in the zone (`CameraCapture`), looked at before
   it is used. `camera="video"` records, `"both"` lets the person choose.
-- **Looked at** — `Attachments look="grid"` draws each file as its picture; a `Gallery` image with
+- **Looked at** — `Attachments layout="grid"` draws each file as its picture; a `Gallery` image with
   `video` plays at full size; `FilePreview` turns, enlarges and drags a photo, so the invoice
   photographed on its side is read. **Without leaving the record**: `FilePreviewDialog` opens the
   file over the page, with its download at the foot, and `FileValue onOpen` makes the name of a file
@@ -453,7 +453,7 @@ For the photos, the videos and the recordings of a record:
   ```tsx
   const [file, setFile] = useState<OpenedFile | null>(null);
 
-  <FileValue {...invoice} onOpen={setFile} />
+  <FileValue file={invoice} size="md" onOpen={setFile} />
   <FilePreviewDialog file={file} onClose={() => setFile(null)} pdfWorkerUrl={workerUrl} />
   ```
 
@@ -684,7 +684,7 @@ reach the page behind:
 
 A piece of yours that answers its own keys says so with `useShortcutGroup({ title, shortcuts })`; from
 a menu it is opened with `open` / `onClose`, and `keys={false}` leaves it to that. Its list is
-`data-ui="keyboard-shortcuts"`.
+`keyboard-shortcuts`.
 
 #### The record's actions floating (`Record.Dock`)
 
@@ -855,7 +855,7 @@ with a dialog or a `Peek` open what prints is that.
 `printElement` prints ONE element, however deep it is; `title` is the sheet's header and the name
 of the PDF. `data-print="none"` keeps a node of your own off the paper and `data-print="keep"`
 brings back one the system leaves out. For a piece of your own: `usePrinting()` is `true` while the
-page is being taken, and `usePrintTarget(ref)` is for one that covers the rest. A document with a
+page is being taken, and `usePrintTarget(ref, { enabled })` is for one that covers the rest. A document with a
 fixed form —an invoice for the tax office— is still the server's PDF.
 
 ## Developing it
@@ -938,7 +938,7 @@ context second. Group headings and totals retain their own presentation.
 
 ### Tables people work in all day
 
-**Columns each person arranges.** With `arrangeable` (or `columnLayout`), a list's «Columns» button
+**Columns each person arranges.** With `arrangeable` (or `onColumnLayoutChange`), a list's «Columns» button
 shows or hides them, puts them in order —dragged by the grip, or Alt + ↑ / ↓— and pins the ones that
 stay at the left while the rest scrolls. The width is dragged on the header's edge; a double click
 gives it back to its content, and from the keyboard it is Alt + ← / → on the same grip.
@@ -953,7 +953,7 @@ gives it back to its content, and from the keyboard it is Alt + ← / → on the
 
 The layout says only what the person changed, so it can be saved for months: a column the code adds
 later appears beside the one it was declared after, and one that is gone is ignored. `DataTable`
-takes the same value as `layout`, and `arrangeColumns`, `moveColumn`, `pinColumn` and `resizeColumn`
+takes the same two props, and `arrangeColumns`, `moveColumn`, `pinColumn` and `resizeColumn`
 are the plain functions behind it.
 
 **Rows that hang from one another** — a chart of accounts, the parts of an assembly, the tasks of a
@@ -966,16 +966,17 @@ work breakdown. Every row is a record with the same columns, its parent too:
     tree={{
       childrenOf: (account) => children[account.id], // undefined while they are read
       hasChildren: (account) => account.is_group,
-      onOpenChange: (open, { row }) => read(row),
+      onOpenChange: (open, { row }) => open && read(row),
     }}
   />
 </List>
 ```
 
 Sorting orders each level inside its parent, the footer sums the first level only (a parent already
-holds what is under it), and choosing all reaches the folded ones. `openToLevel` says how many
-levels start open, `treeRows` is every row in hand. To choose ONE record from a hierarchy with no
-columns there is `Tree`, and `TreePicker` in a form; to group rows by a value they share, `group`.
+holds what is under it), and choosing all reaches the folded ones. `defaultOpen` is the set
+of rows that starts open — `openToLevel(rows, keyOf, childrenOf, 2)`, the first two levels —, and
+`treeRows` is every row in hand. To choose ONE record from a hierarchy with no columns there is
+`Tree`, and `TreePicker` in a form; to group rows by a value they share, `group`.
 
 **A range pasted from a spreadsheet.** `LineItems onPasteLines` receives each row of the range with
 the line it falls on —from the one in hand down, then new ones—, what each cell says, by column, and
@@ -1053,7 +1054,9 @@ A refused save says everything at once with `FormProblems`, above the form, and 
 its field: `goToField(form.current, "contacts/1/email")` finds the `<Field name="contacts/1/email">`,
 unfolds what hides it and leaves the cursor in it. It answers `false` when that field is not on screen
 —another tab has it—, which is the application's to open. With the element already in hand —a row of
-lines, a block of the application's—, `revealField(element)` does the same from there.
+lines, a block of the application's—, `revealField(element)` does the same from there. A line goes by
+its id: `goToRow(form.current, "L-1500")` scrolls a table of two thousand to it, even though the
+table draws only the ones in view, and leaves the cursor in the line.
 
 ### Codes: drawn, scanned, covered
 

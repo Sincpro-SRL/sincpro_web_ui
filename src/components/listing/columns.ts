@@ -59,6 +59,8 @@ export type ColumnControl = {
   changed: boolean;
   /** Every column of the set as declared, for a panel that lists them. */
   columns?: readonly ColumnSpec[];
+  /** How they are drawn: the person's arrangement, or the fixed one the screen gave. */
+  layout?: ColumnLayout;
   /** Present when the person may arrange them (`useColumnControl`'s `arrangeable`). */
   arrange?: ColumnArrange;
 };
@@ -88,7 +90,8 @@ export function useColumnControl(
     onVisibleIdsChange?: (ids: readonly string[]) => void;
     /** The person may also order the columns, fix some at the left and change their widths. */
     arrangeable?: boolean;
-    /** How they left them, when the application keeps it (with a saved view). */
+    /** How they left them, when the application keeps it (with a saved view). Alone it is a
+     *  fixed arrangement; with `arrangeable` and no `onLayoutChange`, where each one starts. */
     layout?: ColumnLayout;
     onLayoutChange?: (next: ColumnLayout) => void;
   } = {},
@@ -115,6 +118,14 @@ export function useColumnControl(
   );
 
   const [ownLayout, setOwnLayout] = useState<ColumnLayout>(options.layout ?? AS_DECLARED);
+  /* Another arrangement handed over —another saved view— starts over; the same one written
+     again in the next render does not take away what the person moved. */
+  const handed = JSON.stringify(options.layout ?? AS_DECLARED);
+  const [taken, setTaken] = useState(handed);
+  if (handed !== taken) {
+    setTaken(handed);
+    setOwnLayout(options.layout ?? AS_DECLARED);
+  }
   const layout =
     options.onLayoutChange === undefined ? ownLayout : (options.layout ?? AS_DECLARED);
   const setLayout = options.onLayoutChange ?? setOwnLayout;
@@ -137,6 +148,7 @@ export function useColumnControl(
     changed:
       !sameSet(visibleIds, defaultVisibleIds(columns)) || (arrangeable && isArranged(layout)),
     columns,
+    layout: arrangeable ? layout : options.layout,
     ...(arrangeable
       ? {
           arrange: {

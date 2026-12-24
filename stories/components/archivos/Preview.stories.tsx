@@ -1,8 +1,16 @@
-import { FilePreview, type PreviewFile, ToastProvider } from "@sincpro/web-ui";
+import {
+  Button,
+  FilePreview,
+  type OpenedFile,
+  type PreviewFile,
+  ToastProvider,
+} from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { voiceSample } from "../../support/audio";
+import { onSlowPage } from "../../support/hydrate";
 
 /**
  * Context: **la vista previa del archivo**, el paso que sigue a `Attachments`: la lista dice
@@ -64,6 +72,8 @@ export const Imagen: Story = {
       "download",
       "recibo-0418.svg",
     );
+    /* A drawing can carry programs: it is looked at here, and never opened by itself. */
+    await expect(canvas.queryByRole("link", { name: /Abrir/ })).toBeNull();
   },
 };
 
@@ -277,5 +287,71 @@ export const GrabacionConMomentos: Story = {
       await canvas.findByRole("list", { name: "Momentos" }, { timeout: 10000 }),
     ).toHaveTextContent("0:02Confirma la entrega");
     await expect(canvas.getByRole("button", { name: "Anotar en 0:00" })).toBeVisible();
+  },
+};
+
+/** **De un archivo al siguiente sin cerrar**: lo que falló en uno —o lo que se le estaba
+ *  anotando— no pasa al otro. */
+export const PasarAlSiguiente: Story = {
+  args: { file: archivo({ name: "falta.txt", url: "data:invalid" }) },
+  render: function Render() {
+    const [cual, setCual] = useState(0);
+    const archivos: readonly OpenedFile[] = [
+      { name: "falta.txt", url: "/no-existe-en-ningun-lado.txt?x=1", type: "text/plain" },
+      { name: "nota.txt", url: "data:text/plain,Entregar%20el%20jueves", type: "text/plain" },
+      { name: "Reglamento.pdf" },
+    ];
+    return (
+      <div className="flex h-96 flex-col gap-3">
+        <div>
+          <Button onClick={() => setCual(cual + 1)}>Siguiente</Button>
+        </div>
+        <FilePreview file={archivos[cual]!} />
+      </div>
+    );
+  },
+  beforeEach: () => {
+    const pedir = window.fetch;
+    window.fetch = (input, init) =>
+      String(input).includes("no-existe")
+        ? Promise.resolve(new Response("", { status: 404 }))
+        : pedir(input, init);
+    return () => {
+      window.fetch = pedir;
+    };
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByText("HTTP 404")).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: "Siguiente" }));
+    await expect(await canvas.findByText("Entregar el jueves")).toBeVisible();
+    await expect(canvas.queryByText("HTTP 404")).toBeNull();
+    /* An attachment still going up: nothing to draw nor to download, and it is said. */
+    await userEvent.click(canvas.getByRole("button", { name: "Siguiente" }));
+    await expect(await canvas.findByText(/No hay vista previa/)).toBeVisible();
+    await expect(canvas.queryByRole("link", { name: "Descargar" })).toBeNull();
+  },
+};
+
+/** **Una foto que falló antes de que la página despertara**: la dibujó el servidor, y React llegó
+ *  después del aviso. Se dice igual. */
+export const FotoArmadaPorElServidor: Story = {
+  args: {
+    file: archivo({ name: "IMG_4083.heic", url: "data:image/heic;base64,AAAA" }),
+  },
+  render: () => <div data-hueco className="h-64" />,
+  play: async ({ canvasElement, args }) => {
+    const hueco = canvasElement.querySelector<HTMLElement>("[data-hueco]")!;
+    await onSlowPage(
+      hueco,
+      <FilePreview {...args} />,
+      () => hueco.querySelector("img")?.complete === true,
+      async () => {
+        await expect(
+          await within(canvasElement).findByText(/No hay vista previa/),
+        ).toBeInTheDocument();
+      },
+    );
+    hueco.textContent = "La vista previa lo dijo.";
   },
 };

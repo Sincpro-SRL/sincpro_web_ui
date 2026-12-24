@@ -1,12 +1,14 @@
 "use client";
 
 import { AriaLocale } from "@sincpro/web-ui/foundations/aria";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import {
   FieldBoundary,
   type FormMode,
   useFieldIds,
   useFormMode,
 } from "@sincpro/web-ui/foundations/form";
+import { Button } from "@sincpro/web-ui/primitives/button/Button";
 import { controlTriggerStyles } from "@sincpro/web-ui/primitives/field/aria";
 import { ReadValue } from "@sincpro/web-ui/primitives/field/Field";
 import { Popover } from "@sincpro/web-ui/primitives/overlay/Popover";
@@ -26,6 +28,8 @@ export type PopoverControl = {
   "aria-label"?: string;
   /** Forces the mode. By default it inherits the form's: in read mode it draws the value. */
   mode?: FormMode;
+  /** Leaves the field empty. Without it —an obligatory field— the choice changes, never goes. */
+  onClear?: () => void;
 };
 
 /**
@@ -42,6 +46,7 @@ export function PopoverField({
   text,
   placeholder,
   icon: Icon,
+  clearable = shown !== null,
   children,
 }: {
   control: PopoverControl;
@@ -51,13 +56,17 @@ export function PopoverField({
   text: string;
   placeholder: string;
   icon: LucideIcon;
+  /** Whether there is something to take away. By default, when something is shown. */
+  clearable?: boolean;
   children: (close: () => void) => ReactNode;
 }) {
   const { id, labelledBy, describedBy, invalid } = useFieldIds(control);
+  const copy = useUiCopy();
   const own = useId();
   const [open, setOpen] = useState(false);
   if (useFormMode(control.mode) === "read") return <ReadValue value={text} />;
   const empty = shown === null;
+  const { onClear } = control;
   return (
     <AriaLocale>
       <DialogTrigger isOpen={open} onOpenChange={setOpen}>
@@ -88,8 +97,27 @@ export function PopoverField({
           />
         </AriaButton>
         <Popover placement="bottom start">
-          <Dialog aria-label={placeholder} className="outline-0">
-            <FieldBoundary>{children(() => setOpen(false))}</FieldBoundary>
+          <Dialog
+            aria-label={placeholder}
+            className="flex max-h-[inherit] flex-col outline-0"
+          >
+            <FieldBoundary>
+              {children(() => setOpen(false))}
+              {onClear === undefined || !clearable ? null : (
+                <div className="border-t border-line p-2">
+                  <Button
+                    size="sm"
+                    role="ghost"
+                    onClick={() => {
+                      onClear();
+                      setOpen(false);
+                    }}
+                  >
+                    {copy.picker.clear}
+                  </Button>
+                </div>
+              )}
+            </FieldBoundary>
           </Dialog>
         </Popover>
       </DialogTrigger>

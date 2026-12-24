@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 
 import {
   daysOfMonths,
+  monthIn,
   monthOf,
   partsOfMonth,
   pressMonth,
@@ -14,8 +15,10 @@ test("a month is written and read back, from a whole date too", () => {
   assert.equal(monthOf(2026, 3), "2026-03");
   assert.deepEqual(partsOfMonth("2026-03"), { year: 2026, month: 3 });
   assert.deepEqual(partsOfMonth("2026-03-31"), { year: 2026, month: 3 });
+  assert.equal(monthIn("2026-03-01"), "2026-03");
   for (const wrong of [null, "", "2026", "2026-13", "marzo"]) {
     assert.equal(partsOfMonth(wrong), null);
+    assert.equal(monthIn(wrong), null);
   }
 });
 
@@ -26,6 +29,10 @@ test("the days of a span reach the last one of its last month, in a leap year to
   });
   assert.equal(daysOfMonths({ start: "2028-02", end: "2028-02" }).end, "2028-02-29");
   assert.equal(daysOfMonths(quarterOf(2026, 4)).end, "2026-12-31");
+  assert.deepEqual(daysOfMonths({ start: "2026-01-01", end: "2026-02-01" }), {
+    start: "2026-01-01",
+    end: "2026-02-28",
+  });
 });
 
 test("one press is that month, the next one closes the span in either order", () => {

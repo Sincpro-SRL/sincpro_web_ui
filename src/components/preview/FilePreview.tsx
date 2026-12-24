@@ -2,6 +2,7 @@
 
 import { formatFileSize } from "@sincpro/web-ui/components/attachments/files";
 import type { MediaPlayerProps } from "@sincpro/web-ui/components/media/MediaPlayer";
+import { usePlaysAlone } from "@sincpro/web-ui/components/media/onePlaying";
 import { ImageView } from "@sincpro/web-ui/components/preview/ImageView";
 import {
   type OfficeKind,
@@ -95,8 +96,13 @@ export type PreviewFile = {
   captions?: MediaPlayerProps["captions"];
 };
 
+/** A file asked for from a list, a field or a cell: a record's attachment (`AttachmentFile`) as
+ *  it comes, or one with its preview's own (`PreviewFile`). Without a `url` there is nothing to
+ *  draw nor to download, and the preview says so; its `thumbnail` is the still of a video. */
+export type OpenedFile = Omit<PreviewFile, "url"> & { url?: string; thumbnail?: string };
+
 export type FilePreviewProps = {
-  file: PreviewFile;
+  file: OpenedFile;
   /** The pdf.js worker, when the application serves it itself. */
   pdfWorkerUrl?: string;
   /** On a recording: «Anotar en 0:42» (`MediaPlayer onAddMoment`). */
@@ -105,14 +111,15 @@ export type FilePreviewProps = {
 };
 
 /** What a file is, under its name: «PDF · 1,2 MB». */
-function useFileKind(file: PreviewFile): string {
+function useFileKind(file: OpenedFile): string {
   const copy = useUiCopy();
   const size = file.size === undefined ? "" : ` · ${formatFileSize(file.size, copy.locale)}`;
   return `${copy.preview.kind[previewKind(file.name, file.type)]}${size}`;
 }
 
-function DownloadFile({ file }: { file: PreviewFile }) {
+function DownloadFile({ file }: { file: OpenedFile }) {
   const copy = useUiCopy();
+  if (file.url === undefined) return null;
   return (
     <ButtonLink
       href={file.url}
@@ -160,8 +167,7 @@ export function FilePreviewDialog({
   onClose,
   ...rest
 }: Omit<FilePreviewProps, "file"> & {
-  /** The one being looked at; `null`: none, and the window is closed. A record's attachment as
-   *  it comes: without a `url` there is nothing to draw, and the window says so. */
+  /** The one being looked at; `null`: none, and the window is closed. */
   file: OpenedFile | null;
   onClose: () => void;
 }) {
@@ -173,21 +179,13 @@ export function FilePreviewDialog({
   return <PreviewWindow {...rest} file={shown} open={file !== null} onClose={onClose} />;
 }
 
-/** A file asked for from a list, a field or a cell (`AttachmentFile`). */
-export type OpenedFile = Omit<PreviewFile, "url"> & { url?: string; thumbnail?: string };
-
 function PreviewWindow({
-  file: { url, thumbnail, ...about },
+  file,
   open,
   onClose,
   ...rest
-}: Omit<FilePreviewProps, "file"> & {
-  file: OpenedFile;
-  open: boolean;
-  onClose: () => void;
-}) {
-  const file = { poster: thumbnail, ...about, url: url ?? "" };
-  const kind = url === undefined ? "other" : previewKind(file.name, file.type);
+}: FilePreviewProps & { open: boolean; onClose: () => void }) {
+  const kind = file.url === undefined ? "other" : previewKind(file.name, file.type);
   return (
     <Dialog
       open={open}
@@ -195,7 +193,7 @@ function PreviewWindow({
       width="lg"
       title={file.name}
       subtitle={useFileKind(file)}
-      footer={url === undefined ? undefined : <DownloadFile file={file} />}
+      footer={file.url === undefined ? undefined : <DownloadFile file={file} />}
     >
       {/* A recording and a file with no preview take what they need; a page is read at one size. */}
       <div
@@ -205,14 +203,25 @@ function PreviewWindow({
             : "h-(--size-preview)"
         }`}
       >
-        {url === undefined ? <Unsupported /> : <Sheet {...rest} file={file} />}
+        <Sheet {...rest} file={file} />
       </div>
     </Dialog>
   );
 }
 
-/** The file on its ground. */
-function Sheet({ file, pdfWorkerUrl, onAddMoment, onRemoveMoment }: FilePreviewProps) {
+/** The file on its ground. Keyed by where it is: the failure, the text, the turn or the note half
+ *  written of one are not the next one's. */
+function Sheet({ file: { url, thumbnail, ...about }, ...rest }: FilePreviewProps) {
+  if (url === undefined) return <Unsupported />;
+  return <DrawnFile key={url} {...rest} file={{ poster: thumbnail, ...about, url }} />;
+}
+
+function DrawnFile({
+  file,
+  pdfWorkerUrl,
+  onAddMoment,
+  onRemoveMoment,
+}: Omit<FilePreviewProps, "file"> & { file: PreviewFile }) {
   const copy = useUiCopy();
   const kind = previewKind(file.name, file.type);
   return (
@@ -262,7 +271,7 @@ function Body({
   pdfWorkerUrl?: string;
 }) {
   const copy = useUiCopy();
-  if (kind === "image") return <ImageView src={file.url} name={file.name} />;
+  if (kind === "image") return <ImageView src={file.url} name={file.name} type={file.type} />;
   if (kind === "pdf") {
     return (
       <Suspense fallback={<Skeleton rows={3} label={copy.preview.loading} />}>
@@ -282,8 +291,10 @@ function Body({
    length and the first frame, not the whole file, until the person presses play. */
 function VideoPreview({ file }: { file: PreviewFile }) {
   const copy = useUiCopy();
+  const alone = usePlaysAlone<HTMLVideoElement>();
   return (
     <video
+      {...alone}
       data-ui="file-preview.video"
       src={file.url}
       poster={file.poster}
@@ -300,9 +311,11 @@ function VideoPreview({ file }: { file: PreviewFile }) {
 
 function AudioPreview({ file }: { file: PreviewFile }) {
   const copy = useUiCopy();
+  const alone = usePlaysAlone<HTMLAudioElement>();
   return (
     <div className="flex w-full max-w-(--container-prose) items-center self-center">
       <audio
+        {...alone}
         data-ui="file-preview.audio"
         src={file.url}
         controls

@@ -1,7 +1,6 @@
 "use client";
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { Button } from "@sincpro/web-ui/primitives/button/Button";
 import { SearchField } from "@sincpro/web-ui/primitives/choice/SearchField";
 import {
   type PopoverControl,
@@ -10,7 +9,7 @@ import {
 import { Tree, type TreeItem } from "@sincpro/web-ui/primitives/tree/Tree";
 import { searchTree, treePath } from "@sincpro/web-ui/primitives/tree/treeItems";
 import { ListTree } from "lucide-react";
-import { type KeyboardEvent, useRef, useState } from "react";
+import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 
 /**
  * One record chosen from its hierarchy, in a form: the account of a line, the category of a
@@ -28,8 +27,8 @@ import { type KeyboardEvent, useRef, useState } from "react";
 export function TreePicker({
   items,
   value,
+  valueLabel,
   onChange,
-  onClear,
   path = true,
   searchFrom = 8,
   ...control
@@ -37,9 +36,10 @@ export function TreePicker({
   items: readonly TreeItem[];
   /** The id of the chosen record. */
   value: string | null;
+  /** What it is called, for one that is no longer in `items`: a posted document keeps the
+   *  account that was archived since, and an empty box would say it had none. */
+  valueLabel?: string;
   onChange?: (id: string) => void;
-  /** Leaves the field empty. Without it —an obligatory field— the choice changes, never goes. */
-  onClear?: () => void;
   /** Whether the box says the groups it hangs from. `false` when the label already does, as a
    *  code does («1.1.02 Bancos»). */
   path?: boolean;
@@ -50,11 +50,12 @@ export function TreePicker({
   const trail = value === null ? [] : treePath(items, value);
   const chosen = trail.at(-1);
   const groups = path ? trail.slice(0, -1) : [];
+  const name = chosen?.label ?? (value === null ? undefined : valueLabel);
   return (
     <PopoverField
       control={control}
       shown={
-        chosen === undefined ? null : (
+        name === undefined ? null : (
           <>
             {/* The path gives way first: what must be read is what was chosen. */}
             {groups.length === 0 ? null : (
@@ -62,13 +63,14 @@ export function TreePicker({
                 {groups.map((group) => `${group.label} ›`).join(" ")}
               </span>
             )}
-            <span className="max-w-full shrink-0 truncate">{chosen.label}</span>
+            <span className="max-w-full shrink-0 truncate">{name}</span>
           </>
         )
       }
       text={
-        chosen === undefined ? "" : [...groups, chosen].map((one) => one.label).join(" › ")
+        name === undefined ? "" : [...groups.map((group) => group.label), name].join(" › ")
       }
+      clearable={value !== null}
       placeholder={control.placeholder ?? copy.picker.placeholder}
       icon={ListTree}
     >
@@ -82,14 +84,6 @@ export function TreePicker({
             if (id !== value) onChange?.(id);
             close();
           }}
-          onClear={
-            onClear === undefined || chosen === undefined
-              ? undefined
-              : () => {
-                  onClear();
-                  close();
-                }
-          }
         />
       )}
     </PopoverField>
@@ -106,17 +100,16 @@ function TreePanel({
   open,
   searches,
   onPick,
-  onClear,
 }: {
   items: readonly TreeItem[];
   value: string | null;
   open: readonly string[];
   searches: boolean;
   onPick: (id: string) => void;
-  onClear: (() => void) | undefined;
 }) {
   const copy = useUiCopy();
   const panel = useRef<HTMLDivElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState("");
   const [expanded, setExpanded] = useState<readonly string[]>(open);
   const [found, setFound] = useState<readonly string[]>([]);
@@ -127,23 +120,34 @@ function TreePanel({
     setQuery(next);
     setFound(next.trim() === "" ? [] : searchTree(items, next, copy.locale).open);
   };
-  /* From the box, ↓ goes into the tree: to the chosen one, else to the first row. */
+  /** The chosen one, else the first row. */
+  const rowToStart = () =>
+    panel.current?.querySelector<HTMLElement>('[role="row"][aria-selected="true"]') ??
+    panel.current?.querySelector<HTMLElement>('[role="row"]') ??
+    null;
+  /* It opens where the chosen one is, however far down; with no search to type in, on it. */
+  useEffect(() => {
+    /* The rows of the tree are drawn in the frame after the panel. */
+    const frame = requestAnimationFrame(() => {
+      const row = rowToStart();
+      const box = scroller.current;
+      if (row === null || box === null) return;
+      const under = row.getBoundingClientRect().bottom - box.getBoundingClientRect().bottom;
+      if (under > 0) box.scrollTop += under + box.clientHeight / 2;
+      if (!searches) row.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [searches]);
+  /* From the box, ↓ goes into the tree. */
   const goDown = (event: KeyboardEvent) => {
-    if (event.key !== "ArrowDown") return;
-    const row =
-      panel.current?.querySelector<HTMLElement>('[role="row"][aria-selected="true"]') ??
-      panel.current?.querySelector<HTMLElement>('[role="row"]');
-    if (row === null || row === undefined) return;
+    const row = event.key === "ArrowDown" ? rowToStart() : null;
+    if (row === null) return;
     event.preventDefault();
     row.focus();
   };
 
   return (
-    <div
-      ref={panel}
-      data-ui="tree-picker"
-      className="flex max-h-[inherit] w-80 max-w-full flex-col"
-    >
+    <div ref={panel} data-ui="tree-picker" className="flex min-h-0 w-80 max-w-full flex-col">
       {searches ? (
         <div className="border-b border-line p-2" onKeyDown={goDown}>
           <SearchField
@@ -157,7 +161,7 @@ function TreePanel({
           />
         </div>
       ) : null}
-      <div className="max-h-72 min-h-0 flex-1 overflow-auto p-1">
+      <div ref={scroller} className="max-h-72 min-h-0 flex-1 overflow-auto p-1">
         <Tree
           label={copy.picker.placeholder}
           items={result?.items ?? items}
@@ -174,13 +178,6 @@ function TreePanel({
           empty={searching ? copy.choice.noResults : undefined}
         />
       </div>
-      {onClear === undefined ? null : (
-        <div className="border-t border-line p-2">
-          <Button size="sm" role="ghost" onClick={onClear}>
-            {copy.picker.clear}
-          </Button>
-        </div>
-      )}
     </div>
   );
 }

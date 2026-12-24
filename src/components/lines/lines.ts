@@ -67,9 +67,11 @@ export type PastedLine<T> = {
 
 /**
  * Which line each row of a pasted range falls on: from the one it landed on down, as in a
- * spreadsheet, and past the last one a new line for each. A section or a note takes none, and a
- * row with nothing in it is skipped — the blank ones at the end of a copied range would be
- * blank lines.
+ * spreadsheet, and past the last one a new line for each. A section or a note takes none.
+ *
+ * A row with nothing in it takes its line and leaves it as it is, so what comes after a gap in
+ * the copied column still falls where it was. The ones at the end of the range would only be blank
+ * lines: they are not in the answer.
  */
 export function pasteOverLines<T>(
   grid: readonly (readonly string[])[],
@@ -87,19 +89,18 @@ export function pasteOverLines<T>(
   const landed =
     at.rowId === null ? -1 : shown.findIndex((line) => how.getId(line) === at.rowId);
   const under = landed < 0 ? [] : shown.slice(landed).filter(how.isLine);
-  return grid
-    .filter((row) => row.some((cell) => cell.trim() !== ""))
-    .map((row, index): PastedLine<T> => {
-      const texts = row.map((cell) => cell.trim());
-      const cells = Object.fromEntries(
-        at.columnIds.slice(0, row.length).map((id, column) => [id, texts[column] ?? ""]),
-      );
-      const line = under[index];
-      if (line !== undefined) {
-        return { kind: how.canChange(line) ? "change" : "refused", line, cells, texts };
-      }
-      return how.newLine === undefined
-        ? { kind: "refused", line: null, cells, texts }
-        : { kind: "add", line: how.newLine(), cells, texts };
-    });
+  const rows = grid.map((row) => row.map((cell) => cell.trim()));
+  const last = rows.findLastIndex((texts) => texts.some((text) => text !== ""));
+  return rows.slice(0, last + 1).map((texts, index): PastedLine<T> => {
+    const cells = Object.fromEntries(
+      at.columnIds.slice(0, texts.length).map((id, column) => [id, texts[column] ?? ""]),
+    );
+    const line = under[index];
+    if (line !== undefined) {
+      return { kind: how.canChange(line) ? "change" : "refused", line, cells, texts };
+    }
+    return how.newLine === undefined
+      ? { kind: "refused", line: null, cells, texts }
+      : { kind: "add", line: how.newLine(), cells, texts };
+  });
 }

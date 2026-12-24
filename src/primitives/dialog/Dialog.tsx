@@ -244,7 +244,7 @@ export function Dialog({
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   /* Ctrl+P with a dialog open prints what it says, not the page dimmed behind it. */
   const panel = useRef<HTMLDivElement>(null);
-  usePrintTarget(panel, open);
+  usePrintTarget(panel, { enabled: open });
   /* Every opening starts centred: where it was dragged last time is not where it belongs. */
   useEffect(() => {
     if (open) setOffset({ x: 0, y: 0 });

@@ -20,6 +20,13 @@ export function partsOfMonth(
   return month < 1 || month > 12 ? null : { year: Number(found[1]), month };
 }
 
+/** The month of a value, `YYYY-MM`: of a whole date too, as a backend keeps a period
+ *  («2026-10-01»). `null` when it is neither. */
+export function monthIn(value: string | null | undefined): string | null {
+  const parts = partsOfMonth(value);
+  return parts === null ? null : monthOf(parts.year, parts.month);
+}
+
 /** The first and the last DAY of a span of months, as a query over dates asks for them. */
 export function daysOfMonths({ start, end }: MonthRangeValue): {
   start: string;
@@ -27,7 +34,10 @@ export function daysOfMonths({ start, end }: MonthRangeValue): {
 } {
   const last = partsOfMonth(end);
   const days = last === null ? 28 : new Date(Date.UTC(last.year, last.month, 0)).getUTCDate();
-  return { start: `${start}-01`, end: `${end}-${pad(days)}` };
+  return {
+    start: `${monthIn(start) ?? start}-01`,
+    end: `${monthIn(end) ?? end}-${pad(days)}`,
+  };
 }
 
 /** The three months of a quarter, 1 to 4. */

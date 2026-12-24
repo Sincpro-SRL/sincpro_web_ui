@@ -657,6 +657,8 @@ export type UiCopy = {
     /** `MonthPicker` with nothing chosen, the two arrows of its year, and the year itself —
      *  the button that takes the twelve months. */
     chooseMonth: string;
+    /** Heard on the current month, which the eye tells by its border. */
+    thisMonth: string;
     previousYear: string;
     nextYear: string;
     wholeYear: string;
@@ -963,6 +965,8 @@ export type UiCopy = {
     limit: string;
     given: string;
     after: string;
+    /** One row over its own `{limit}`. */
+    overLimit: string;
     /** Nothing is left owed of this one. */
     closed: string;
     whole: string;
@@ -1368,6 +1372,9 @@ export type UiCopy = {
     noteFailed: string;
     /** `{name}` is what the moment says. */
     removeMoment: string;
+    removeFailed: string;
+    /** Takes the transcript back to what is being heard, after reading another part. */
+    follow: string;
   };
   /** The camera (`CameraCapture`, `DropZone camera`). */
   camera: {
@@ -1394,10 +1401,14 @@ export type UiCopy = {
     switch: string;
     close: string;
     unavailable: string;
-    /** Why there is no camera: refused, none, or in another program's hands. */
+    /** Why there is no camera: refused, none, in another program's hands, or a page without
+     *  `https`. */
     denied: string;
     missing: string;
     busy: string;
+    insecure: string;
+    /** A video on a device with no microphone, or with it refused. */
+    silent: string;
     again: string;
   };
   /** Codes read with the camera, a scanner or the keyboard. */
@@ -1413,6 +1424,8 @@ export type UiCopy = {
     add: string;
     /** What the application had to look up did not arrive. */
     failed: string;
+    /** `{code}` was read and what it is has not come yet. */
+    looking: string;
   };
   /** A conversation: the thread of messages and the composer under it. */
   chat: {
@@ -2137,6 +2150,7 @@ export const ENGLISH_COPY: UiCopy = {
     quarterOfYear: "Q{n} {year}",
     today: "Today",
     chooseMonth: "Choose a month",
+    thisMonth: "the current month",
     previousYear: "Previous year",
     nextYear: "Next year",
     wholeYear: "All of {year}",
@@ -2358,6 +2372,7 @@ export const ENGLISH_COPY: UiCopy = {
     limit: "Pending",
     given: "Amount",
     after: "Left",
+    overLimit: "More than {limit}",
     closed: "Closed",
     whole: "All",
     wholeOf: "All to {name}",
@@ -2646,6 +2661,8 @@ export const ENGLISH_COPY: UiCopy = {
     cancelNote: "Cancel",
     noteFailed: "The note was not saved. What you wrote is still here.",
     removeMoment: "Remove «{name}»",
+    removeFailed: "«{name}» could not be removed. Try again.",
+    follow: "Back to what is playing",
   },
   camera: {
     open: "Take a photo",
@@ -2671,6 +2688,8 @@ export const ENGLISH_COPY: UiCopy = {
       "The browser did not give permission. Allow the camera for this site and try again.",
     missing: "No camera was found on this device.",
     busy: "Another program is using it. Close it and try again.",
+    insecure: "The browser only gives the camera to a secure page (https).",
+    silent: "Without a microphone: the video will have no sound.",
     again: "Try again",
   },
   scan: {
@@ -2681,6 +2700,7 @@ export const ENGLISH_COPY: UiCopy = {
     typed: "Code",
     add: "Add",
     failed: "This code could not be looked up. Try again.",
+    looking: "Looking up {code}…",
   },
   chat: {
     thread: "Conversation",

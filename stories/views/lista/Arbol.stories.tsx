@@ -439,3 +439,37 @@ export const ListaDeMateriales: Story = {
     );
   },
 };
+
+/**
+ * **La flecha va con la cuenta, no con la primera columna.** Quien puso el saldo adelante sigue
+ * abriendo desde el nombre. Y con cuántos niveles arranca se dice una vez (`defaultOpen`): de ahí en
+ * más lo lleva la tabla.
+ */
+export const ConLasColumnasMovidas: Story = {
+  render: () => (
+    <div className="flex min-h-dvh flex-col bg-ground">
+      <List items={PLAN} keyOf={claveDe} present="table">
+        <List.Bar>
+          <List.Identity title="Plan de cuentas" />
+        </List.Bar>
+        <List.Table
+          columns={CON_CODIGO}
+          columnLayout={{ order: ["debe", "cuenta", "tipo", "haber"] }}
+          tree={{
+            childrenOf: loQueCuelga,
+            defaultOpen: openToLevel(PLAN, claveDe, loQueCuelga, 2),
+          }}
+        />
+      </List>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await waitFor(() => expect(filas(canvasElement)).toHaveLength(5));
+    const primera = canvasElement.querySelector("thead tr")!.children[0]!;
+    await expect(primera).toHaveTextContent("debe");
+    const flecha = abrir(canvasElement, "1.1");
+    await expect(flecha.closest("td")!.querySelector('[data-cuenta="1.1"]')).not.toBeNull();
+    await userEvent.click(flecha);
+    await waitFor(() => expect(filas(canvasElement)).toHaveLength(8));
+  },
+};

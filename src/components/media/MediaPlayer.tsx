@@ -11,6 +11,7 @@ import { SegmentedControl } from "@sincpro/web-ui/primitives/choice/SegmentedCon
 import { TextInput } from "@sincpro/web-ui/primitives/field/Field";
 import { BookmarkPlus, RotateCcw, RotateCw, Sparkles, Trash2 } from "lucide-react";
 import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useFocusVisible } from "react-aria";
 
 /* ==================================================================== *
  *  MEDIA PLAYER — a recording a team works on: the call with a customer, the video of an
@@ -88,8 +89,8 @@ export type MediaPlayerProps = {
   /** Present = «Anotar en 0:42». The application stores it; a rejected promise keeps what was
    *  written and says it was not saved. */
   onAddMoment?: (moment: { at: number; label: string }) => void | Promise<unknown>;
-  /** Present = each moment can be taken away. */
-  onRemoveMoment?: (moment: MediaMoment) => void;
+  /** Present = each moment can be taken away. A rejected promise leaves it and says so. */
+  onRemoveMoment?: (moment: MediaMoment) => void | Promise<unknown>;
   transcript?: readonly TranscriptLine[];
   /** An assistant's transcript is marked as such, with icon and word (PRINCIPLES §10). */
   transcriptBy?: "assistant" | "person";
@@ -150,6 +151,18 @@ export function MediaPlayer({
     void media.current?.play().catch(() => undefined);
   }
 
+  /* One that arrived before React was listening (a page drawn on the server) will not say again
+     that it knows its length. */
+  const begin = useRef(() => {});
+  useEffect(() => {
+    begin.current = () => {
+      if (startAt > 0) seek(startAt);
+    };
+  });
+  useEffect(() => {
+    if ((media.current?.readyState ?? 0) >= HTMLMediaElement.HAVE_METADATA) begin.current();
+  }, [src]);
+
   const shared = {
     src,
     controls: true,
@@ -166,7 +179,7 @@ export function MediaPlayer({
       const element = media.current;
       if (element === null) return;
       element.playbackRate = speed;
-      if (startAt > 0) seek(startAt);
+      begin.current();
     },
     onTimeUpdate: () => {
       const at = media.current?.currentTime ?? 0;
@@ -315,11 +328,25 @@ function Moments({
   moments: readonly MediaMoment[];
   current: number;
   onPick: (seconds: number) => void;
-  onRemove?: (moment: MediaMoment) => void;
+  onRemove?: (moment: MediaMoment) => void | Promise<unknown>;
 }) {
   const copy = useUiCopy();
   const titleId = useId();
   const at = indexAt(moments, current);
+  const [leaving, setLeaving] = useState<string | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+
+  async function remove(moment: MediaMoment) {
+    if (onRemove === undefined || leaving !== null) return;
+    setLeaving(moment.id);
+    setFailed(null);
+    try {
+      await onRemove(moment);
+    } catch {
+      setFailed(moment.label);
+    }
+    setLeaving(null);
+  }
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <h3 id={titleId} className={HEADING}>
@@ -348,12 +375,18 @@ function Moments({
                 icon={Trash2}
                 tone="danger"
                 label={fillCopy(copy.player.removeMoment, { name: moment.label })}
-                onClick={() => onRemove(moment)}
+                busy={leaving === moment.id}
+                onClick={() => void remove(moment)}
               />
             )}
           </li>
         ))}
       </ol>
+      {failed === null ? null : (
+        <p role="alert" className="text-meta text-bad">
+          {fillCopy(copy.player.removeFailed, { name: failed })}
+        </p>
+      )}
     </div>
   );
 }
@@ -372,21 +405,52 @@ function Transcript({
   const copy = useUiCopy();
   const titleId = useId();
   const box = useRef<HTMLOListElement>(null);
-  const reading = useRef(false);
+  /* The mouse is on it, about to press a minute: it does not move from under the hand. */
+  const pointed = useRef(false);
+  const ours = useRef(false);
+  /* The person went to read another part: it stops following until they come back. */
+  const [away, setAway] = useState(false);
+  const { isFocusVisible: byKeyboard } = useFocusVisible();
   const at = indexAt(lines, current);
 
-  /* The box scrolls and never the page: `scrollIntoView` would drag the record under it. */
-  useEffect(() => {
+  /** Where the line being heard is, from the top of the box, and whether it is seen. */
+  function heard() {
     const element = box.current;
     const line = element?.children[at] as HTMLElement | undefined;
-    if (element === null || line === undefined || reading.current) return;
-    if (element.contains(document.activeElement)) return;
+    if (element === null || line === undefined) return null;
     const top = line.offsetTop - element.offsetTop;
-    const bottom = top + line.offsetHeight;
-    if (top < element.scrollTop || bottom > element.scrollTop + element.clientHeight) {
-      element.scrollTop = top - element.clientHeight / 3;
-    }
-  }, [at]);
+    const seen =
+      top >= element.scrollTop &&
+      top + line.offsetHeight <= element.scrollTop + element.clientHeight;
+    return { element, top, seen };
+  }
+
+  /* The box scrolls and never the page: `scrollIntoView` would drag the record under it. */
+  function follow() {
+    /* With the keyboard inside, the minute with the focus would go out of sight. After a click
+       the button keeps the focus and nobody is reading there. */
+    if (byKeyboard && box.current?.contains(document.activeElement)) return;
+    const place = heard();
+    if (place === null || place.seen) return;
+    const before = place.element.scrollTop;
+    place.element.scrollTop = place.top - place.element.clientHeight / 3;
+    /* Its own scroll says so too, and is not the person's. */
+    ours.current = place.element.scrollTop !== before;
+  }
+
+  const latest = useRef(follow);
+  useEffect(() => {
+    latest.current = follow;
+  });
+  useEffect(() => {
+    if (away || pointed.current) return;
+    latest.current();
+  }, [at, away]);
+
+  function pick(seconds: number) {
+    setAway(false);
+    onPick(seconds);
+  }
 
   return (
     <div className="flex min-w-0 flex-col gap-1">
@@ -400,16 +464,27 @@ function Transcript({
             {copy.chat.transcriptAuto}
           </span>
         ) : null}
+        {away ? (
+          <span className="ml-auto">
+            <Button role="ghost" size="sm" onClick={() => setAway(false)}>
+              {copy.player.follow}
+            </Button>
+          </span>
+        ) : null}
       </div>
       <ol
         ref={box}
         aria-labelledby={titleId}
         data-ui="media-player.transcript"
-        onPointerEnter={() => {
-          reading.current = true;
+        onPointerEnter={(event) => {
+          pointed.current = event.pointerType === "mouse";
         }}
         onPointerLeave={() => {
-          reading.current = false;
+          pointed.current = false;
+        }}
+        onScroll={() => {
+          if (ours.current) ours.current = false;
+          else setAway(heard()?.seen === false);
         }}
         className="flex max-h-80 min-w-0 flex-col overflow-y-auto rounded-control border border-line bg-surface py-1"
       >
@@ -419,7 +494,7 @@ function Transcript({
             aria-current={index === at ? "true" : undefined}
             className="flex min-w-0 items-baseline gap-2 px-2 py-1 aria-current:bg-ink/5"
           >
-            <Time at={line.at} onPick={onPick} />
+            <Time at={line.at} onPick={pick} />
             <p className="min-w-0 flex-1 text-body text-ink select-text">
               {line.speaker === undefined ? null : (
                 <span className="font-medium">{line.speaker}: </span>

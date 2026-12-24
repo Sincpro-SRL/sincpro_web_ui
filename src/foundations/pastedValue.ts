@@ -10,11 +10,18 @@
  *  Plain and without `"use client"`: a server that receives the file reads it the same way.
  * ==================================================================== */
 
-/* A currency before or after, a sign on either side, the accountant's parentheses, a percent
-   sign. Letters need a dot, a space or the symbol between them and the figure: «SRV-001» and
-   «A12» are codes. */
+/* A currency before or after («Bs.», «US$», «$us»), a sign on either side, the accountant's
+   parentheses, a percent sign. Letters alone need a dot or a space between them and the figure:
+   «SRV-001» and «A12» are codes. */
 const FIGURE =
-  /^\(?\s*[-−+]?\s*(?:\p{L}{1,3}(?:\.|\s|(?=\p{Sc})))?\s*\p{Sc}?\s*[-−+]?\s*(\d[\d.,'’\s]*|[.,]\d+)\s*(?:%|\p{Sc}|(?<=\s)\p{L}{1,3}\.?)?\s*[-−]?\s*\)?$/u;
+  /^\(?\s*[-−+]?\s*(?:\p{Sc}\p{L}{1,3}\.?|\p{L}{1,3}(?:\.|\s|(?=\p{Sc})))?\s*\p{Sc}?\s*[-−+]?\s*(\d[\d.,'’\s]*|[.,]\d+)\s*(?:%|\p{Sc}|(?<=\s)\p{L}{1,3}\.?)?\s*[-−]?\s*\)?$/u;
+
+const SPACED = /^[1-9]\d{0,2}(['’\s])\d{3}(?:\1\d{3})*(?:[.,]\d*)?$/;
+
+/** Whether the parts between marks are thousands: three figures each, and never a zero first —
+ *  «0.125» is a weight, not one hundred and twenty-five. */
+const areGroups = (parts: readonly string[]) =>
+  parts.every((part, at) => (at === 0 ? /^[1-9]\d{0,2}$/ : /^\d{3}$/).test(part));
 
 /**
  * The number a text says, in the way `locale` writes them; `null` when it says none.
@@ -22,6 +29,7 @@ const FIGURE =
  *     readNumber("Bs. 1.450,50", "es-BO")  ->  1450.5
  *     readNumber("1,450.50", "es-BO")      ->  1450.5   (both marks: the last one is the decimal)
  *     readNumber("(320,5)", "es-BO")       ->  -320.5
+ *     readNumber("0.125", "es-BO")         ->  0.125    (a thousand never starts with a zero)
  *     readNumber("SRV-001", "es-BO")       ->  null
  *
  * One mark alone is read by the language: «1.450» is one thousand and four hundred fifty in
@@ -31,8 +39,10 @@ export function readNumber(text: string, locale: string): number | null {
   const said = text.trim();
   const found = FIGURE.exec(said);
   if (found === null) return null;
-  const figure = found[1]!.replace(/['’\s]/g, "");
-  const plain = withoutGroups(figure, decimalMark(locale));
+  const figure = found[1]!.trim();
+  /* A space or an apostrophe is only ever between thousands: «10 20» is two figures. */
+  if (/['’\s]/.test(figure) && !SPACED.test(figure)) return null;
+  const plain = withoutGroups(figure.replace(/['’\s]/g, ""), decimalMark(locale));
   if (plain === null) return null;
   const negative = /[-−]/.test(said) || (said.startsWith("(") && said.endsWith(")"));
   return negative ? -Number(plain) : Number(plain);
@@ -49,17 +59,16 @@ function withoutGroups(figure: string, decimal: string): string | null {
   if (marks === "") return figure;
   const last = marks.at(-1)!;
   const mixed = [...marks].some((mark) => mark !== last);
-  const isGroup =
-    !mixed &&
-    (marks.length > 1 || last !== decimal) &&
-    figure.split(last).every((part, i) => (i === 0 ? /^\d{1,3}$/ : /^\d{3}$/).test(part));
-  if (isGroup) return figure.replaceAll(last, "");
+  if (!mixed && (marks.length > 1 || last !== decimal) && areGroups(figure.split(last))) {
+    return figure.replaceAll(last, "");
+  }
   /* The mark that closes it is the decimal one, and there is one. */
   if (marks.indexOf(last) !== marks.length - 1) return null;
   const [whole, fraction] = [
     figure.slice(0, figure.lastIndexOf(last)),
     figure.slice(figure.lastIndexOf(last) + 1),
   ];
+  if (mixed && !areGroups(whole.split(/[.,]/))) return null;
   return `${whole.replace(/[.,]/g, "") || "0"}.${fraction || "0"}`;
 }
 

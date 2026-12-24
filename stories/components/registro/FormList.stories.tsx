@@ -1,4 +1,5 @@
 import {
+  Button,
   Field,
   FormList,
   FormProblems,
@@ -164,6 +165,68 @@ export const Contactos: Story = {
   },
 };
 
+const CUATRO: Contacto[] = ["Ana Rojas", "Luis Vaca", "Marta Soto", "Pedro Luna"].map(
+  (nombre, i) => ({ key: `d${String(i)}`, nombre, cargo: "compras", correo: "" }),
+);
+
+/**
+ * **Dentro de un registro que cambia.** «Deshacer» devuelve el contacto y no lo demás: la nota
+ * que se escribió mientras tanto queda. Y al pasar a otro registro, sus contactos empiezan como
+ * dice `defaultOpen` —plegados si son más de tres—, no como quedaron los del anterior.
+ */
+export const DentroDeUnRegistro: Story = {
+  render: function Render() {
+    const [cliente, setCliente] = useState<{ nota: string; contactos: readonly Contacto[] }>({
+      nota: "",
+      contactos: CONTACTOS,
+    });
+    return (
+      <ToastProvider>
+        <div className="flex max-w-2xl flex-col gap-4 rounded-box border border-line bg-surface p-4">
+          <Field label="Nota">
+            <TextInput
+              value={cliente.nota}
+              onChange={(nota) => setCliente({ ...cliente, nota })}
+            />
+          </Field>
+          <FormList
+            label="Contactos"
+            items={cliente.contactos}
+            keyOf={(contacto) => contacto.key}
+            onChange={(contactos) => setCliente({ ...cliente, contactos })}
+            titleOf={(contacto) => contacto.nombre}
+          >
+            {(contacto, set) => <Campos contacto={contacto} set={set} />}
+          </FormList>
+          <div>
+            <Button onClick={() => setCliente({ nota: "", contactos: CUATRO })}>
+              Cliente siguiente
+            </Button>
+          </div>
+        </div>
+      </ToastProvider>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "Quitar Rosa Quispe" }));
+    const nota = canvas.getByRole("textbox", { name: "Nota" });
+    await userEvent.type(nota, "Paga a 30 días");
+    await userEvent.click(
+      await within(document.body).findByRole("button", { name: "Deshacer" }),
+    );
+    await expect(await canvas.findByRole("button", { name: "Rosa Quispe" })).toBeVisible();
+    await expect(nota).toHaveValue("Paga a 30 días");
+
+    await userEvent.click(canvas.getByRole("button", { name: "Cliente siguiente" }));
+    const ana = await canvas.findByRole("button", { name: "Ana Rojas" });
+    await expect(ana).toHaveAttribute("aria-expanded", "false");
+    await expect(canvas.queryByRole("textbox", { name: "Nombre" })).toBeNull();
+    await userEvent.click(ana);
+    await expect(canvas.getAllByRole("textbox", { name: "Nombre" })).toHaveLength(1);
+  },
+};
+
 /** **Lo que hay que corregir, junto**: lo dice el servidor, y cada frase lleva a su campo —
  *  también al que está plegado. */
 export const LoQueHayQueCorregir: Story = {
@@ -283,5 +346,47 @@ export const SoloLectura: Story = {
     await expect(canvas.queryByRole("button", { name: /Quitar|Agregar/ })).toBeNull();
     await expect(canvas.getByText("rosa@ejemplo.bo")).toBeVisible();
     await expect(canvas.getByText("Se entrega en la dirección del cliente.")).toBeVisible();
+  },
+};
+
+/**
+ * **El cuarto no pliega a los otros.** Con tres o menos arrancan abiertos y con más, plegados: eso
+ * es cómo empiezan. Uno más —agregado, o que llegó del servidor— no cierra los que se estaban
+ * escribiendo.
+ */
+export const ElCuartoNoPliegaALosOtros: Story = {
+  render: function Render() {
+    const [contactos, setContactos] = useState<readonly Contacto[]>(CUATRO.slice(0, 3));
+    return (
+      <div className="max-w-2xl rounded-box border border-line bg-surface p-4">
+        <Button size="sm" onClick={() => setContactos([...contactos, CUATRO[3]!])}>
+          Traer otro
+        </Button>
+        <FormList
+          label="Contactos"
+          items={contactos}
+          keyOf={(contacto) => contacto.key}
+          onChange={setContactos}
+          newItem={() => ({ key: "nuevo", nombre: "", cargo: "", correo: "" })}
+          addLabel="Agregar un contacto"
+          titleOf={(contacto) => contacto.nombre}
+        >
+          {(contacto, set) => <Campos contacto={contacto} set={set} />}
+        </FormList>
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getAllByRole("textbox", { name: "Nombre" })).toHaveLength(3);
+    await userEvent.click(canvas.getByRole("button", { name: "Agregar un contacto" }));
+    await waitFor(() =>
+      expect(canvas.getAllByRole("textbox", { name: "Nombre" })[3]).toHaveFocus(),
+    );
+    await expect(canvas.getAllByRole("textbox", { name: "Nombre" })).toHaveLength(4);
+    await userEvent.click(canvas.getByRole("button", { name: "Traer otro" }));
+    const llegado = await canvas.findByRole("button", { name: /^Pedro Luna/ });
+    await expect(llegado).toHaveAttribute("aria-expanded", "false");
+    await expect(canvas.getAllByRole("textbox", { name: "Nombre" })).toHaveLength(4);
   },
 };

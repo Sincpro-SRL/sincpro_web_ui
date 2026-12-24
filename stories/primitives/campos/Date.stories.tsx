@@ -15,7 +15,7 @@ import {
 } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 /**
  * Context: **las fechas de un ERP.** El valor es un ISO —`"2026-10-30"`—, lo que manda
@@ -269,6 +269,9 @@ export const MesesYPeriodos: Story = {
         <output className="text-meta text-muted tabular-nums">
           {dias === null ? "" : `del ${dias.start} al ${dias.end}`}
         </output>
+        <Field label="Guardado como fecha">
+          <MonthPicker value="2026-08-01" onChange={() => {}} today="2026-10" />
+        </Field>
         <FormModeProvider value="read">
           <Field label="En lectura">
             <MonthRangePicker value={meses} />
@@ -282,11 +285,16 @@ export const MesesYPeriodos: Story = {
     const body = within(document.body);
     const cerrado = () => waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
 
+    /* Un período que el servidor guarda como fecha entera es su mes. */
+    await expect(
+      canvas.getByRole("button", { name: "Guardado como fecha agosto de 2026" }),
+    ).toBeVisible();
+
     /* Un mes: abre donde estamos, y el que todavía no se puede cerrar no se elige. */
     await userEvent.click(
       canvas.getByRole("button", { name: "Período a cerrar Elegir el mes" }),
     );
-    const octubre = await body.findByRole("option", { name: "oct 2026" });
+    const octubre = await body.findByRole("option", { name: "oct 2026, el mes en curso" });
     await expect(octubre).toHaveAttribute("aria-disabled", "true");
     await userEvent.click(body.getByRole("option", { name: "ago 2026" }));
     await cerrado();
@@ -328,14 +336,18 @@ export const MesesYPeriodos: Story = {
   },
 };
 
+const alVaciar = fn();
+
 /** **La grilla abierta**: el tramo elegido, el mes en curso y los que no se pueden elegir. */
 export const GrillaDeMeses: Story = {
   render: () => (
     <div className="h-96 max-w-xs">
       <MonthRangePicker
         aria-label="Meses"
-        value={{ start: "2026-04", end: "2026-08" }}
+        /* Como los guarda un servidor que no tiene meses: el primer día de cada uno. */
+        value={{ start: "2026-04-01", end: "2026-08-01" }}
         onChange={() => {}}
+        onClear={alVaciar}
         today="2026-10"
         max="2026-11"
       />
@@ -346,5 +358,9 @@ export const GrillaDeMeses: Story = {
     await expect(
       await within(document.body).findByRole("option", { name: "jun 2026" }),
     ).toHaveAttribute("aria-selected", "true");
+    /* Lo que el borde dice a la vista, dicho; y se puede dejar vacío. */
+    within(document.body).getByRole("option", { name: "oct 2026, el mes en curso" });
+    await userEvent.click(within(document.body).getByRole("button", { name: "Quitar" }));
+    await expect(alVaciar).toHaveBeenCalled();
   },
 };

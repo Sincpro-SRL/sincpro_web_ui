@@ -261,3 +261,14 @@ export const SeMiraSinSalirDelRegistro: Story = {
     await expect(canvas.getAllByRole("link", { name: "Descargar" })).toHaveLength(2);
   },
 };
+
+/** **Una foto que el navegador no dibuja** (la de un iPhone): en la fila queda el ícono de lo que
+ *  es, no el de una imagen rota. */
+export const FotoQueNoSeDibuja: Story = {
+  args: { file: { id: "heic", name: "IMG_4083.heic", url: "data:image/heic;base64,AAAA" } },
+  play: async ({ canvasElement }) => {
+    await waitFor(() => expect(canvasElement.querySelector("img")).toBeNull());
+    await expect(canvasElement.querySelector("[data-ui='file-value'] svg")).not.toBeNull();
+    await expect(within(canvasElement).getByText("IMG_4083.heic")).toBeVisible();
+  },
+};

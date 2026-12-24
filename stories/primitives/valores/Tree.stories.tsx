@@ -356,3 +356,87 @@ export const ElegirEnUnFormulario: StoryObj = {
     await expect(cuenta).toHaveTextContent("1.2.02 Vehículos");
   },
 };
+
+/**
+ * **Una cuenta que ya no está.** El asiento se registró en una que después se archivó: el campo
+ * dice cuál era (`valueLabel`) y se puede vaciar. Un árbol corto no trae buscador: abre con el
+ * foco en la fila elegida, y las flechas andan desde ahí.
+ */
+export const UnaQueYaNoEsta: StoryObj = {
+  render: function Render() {
+    const [cuenta, setCuenta] = useState<string | null>("9.9");
+    const [lugar, setLugar] = useState<string | null>("b");
+    return (
+      <div className="flex h-96 max-w-md flex-col gap-4 rounded-box border border-line bg-surface p-4">
+        <Field label="Cuenta">
+          <TreePicker
+            items={PLAN}
+            value={cuenta}
+            valueLabel="9.9 Gastos varios (archivada)"
+            onChange={setCuenta}
+            onClear={() => setCuenta(null)}
+            path={false}
+          />
+        </Field>
+        <Field label="Lugar">
+          <TreePicker
+            items={[
+              { id: "a", label: "Estante A" },
+              { id: "b", label: "Estante B" },
+              { id: "c", label: "Estante C" },
+            ]}
+            value={lugar}
+            onChange={setLugar}
+          />
+        </Field>
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const body = within(document.body);
+    const cerrado = () => waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Cuenta 9.9 Gastos varios (archivada)" }),
+    );
+    await userEvent.click(await body.findByRole("button", { name: "Quitar" }));
+    await cerrado();
+    await expect(canvas.getByRole("button", { name: "Cuenta elegí uno…" })).toBeVisible();
+
+    await userEvent.click(canvas.getByRole("button", { name: "Lugar Estante B" }));
+    await waitFor(() => expect(body.getByRole("row", { name: "Estante B" })).toHaveFocus());
+    await userEvent.keyboard("{ArrowDown}{Enter}");
+    await cerrado();
+    await expect(canvas.getByRole("button", { name: "Lugar Estante C" })).toBeVisible();
+  },
+};
+
+const ESTANTES: readonly TreeItem[] = Array.from({ length: 60 }, (_, at) => ({
+  id: String(at + 1),
+  label: `Estante ${String(at + 1).padStart(2, "0")}`,
+}));
+
+/** **Abre donde está la elegida.** La número 52 de sesenta no se busca otra vez desde arriba. */
+export const AbreEnLaElegida: StoryObj = {
+  render: function Render() {
+    const [lugar, setLugar] = useState<string | null>("52");
+    return (
+      <div className="flex h-96 max-w-md flex-col rounded-box border border-line bg-surface p-4">
+        <Field label="Lugar">
+          <TreePicker items={ESTANTES} value={lugar} onChange={setLugar} />
+        </Field>
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const body = within(document.body);
+    await userEvent.click(canvas.getByRole("button", { name: "Lugar Estante 52" }));
+    const elegida = await body.findByRole("row", { name: "Estante 52" });
+    const ventana = body.getByRole("dialog");
+    await waitFor(() => {
+      const [fila, caja] = [elegida.getBoundingClientRect(), ventana.getBoundingClientRect()];
+      return expect(fila.top > caja.top && fila.bottom < caja.bottom).toBe(true);
+    });
+  },
+};

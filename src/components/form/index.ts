@@ -4,7 +4,7 @@ export { FormActions, FormGroup, FormSection } from "@sincpro/web-ui/components/
 export { useFormIndexEntry } from "@sincpro/web-ui/components/form/FormIndex";
 export { FormList, type FormListProps } from "@sincpro/web-ui/components/form/FormList";
 export { type FormProblem, FormProblems } from "@sincpro/web-ui/components/form/FormProblems";
-export { goToField, revealField } from "@sincpro/web-ui/components/form/goToField";
+export { goToField, goToRow, revealField } from "@sincpro/web-ui/components/form/goToField";
 export {
   Sheet,
   type SheetField,

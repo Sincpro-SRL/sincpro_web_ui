@@ -31,6 +31,17 @@ const spanish: readonly (readonly [string, number | null])[] = [
   ["Bs. -10", -10],
   ["13%", 13],
   [",5", 0.5],
+  ["0.125", 0.125],
+  ["0.500", 0.5],
+  ["-0.250", -0.25],
+  ["0,125", 0.125],
+  ["$us 1.450,00", 1450],
+  ["$us. 1.450", 1450],
+  ["$us1.450", 1450],
+  ["1 450 300", 1450300],
+  ["10 20", null],
+  ["7 123 4567", null],
+  ["12.34,5", null],
   ["", null],
   ["SRV-001", null],
   ["A12", null],
@@ -49,6 +60,7 @@ test("one mark alone means what it means in the language", () => {
   assert.equal(readNumber("1.450", "en-US"), 1.45);
   assert.equal(readNumber("1.450,50", "en-US"), 1450.5);
   assert.equal(readNumber("1'450.50", "de-CH"), 1450.5);
+  assert.equal(readNumber("0,125", "en-US"), 0.125);
 });
 
 const today = new Date("2026-12-24T12:00:00Z");

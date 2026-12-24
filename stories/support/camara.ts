@@ -14,17 +14,30 @@ export function camaraDePrueba(
     ancho = 320,
     alto = 180,
     dibujar = cuadrado,
+    camaras = ["unica"],
+    microfono = true,
   }: {
     ancho?: number;
     alto?: number;
     dibujar?: (pincel: CanvasRenderingContext2D, paso: number) => void;
+    /** Las cámaras web del equipo, por su id: ninguna dice para dónde mira. */
+    camaras?: readonly string[];
+    /** `false`: pedir también el sonido se rechaza entero, como hace el navegador. */
+    microfono?: boolean;
   } = {},
 ) {
   const dispositivos = navigator.mediaDevices;
   const original = dispositivos.getUserMedia.bind(dispositivos);
+  const listar = dispositivos.enumerateDevices.bind(dispositivos);
   const pistas: MediaStreamTrack[] = [];
-  dispositivos.getUserMedia = async () => {
+  dispositivos.enumerateDevices = async () =>
+    camaras.map((deviceId) => ({ deviceId, kind: "videoinput" }) as MediaDeviceInfo);
+  dispositivos.getUserMedia = async (pedido) => {
     if (respuesta === "niega") throw new DOMException("no", "NotAllowedError");
+    if (!microfono && pedido?.audio === true) throw new DOMException("no", "NotFoundError");
+    const video = pedido?.video as MediaTrackConstraints | undefined;
+    const pedida = video?.deviceId as { exact: string } | undefined;
+    const cual = pedida?.exact ?? camaras[0]!;
     const lienzo = document.createElement("canvas");
     lienzo.width = ancho;
     lienzo.height = alto;
@@ -39,6 +52,7 @@ export function camaraDePrueba(
     const flujo = lienzo.captureStream(25);
     for (const pista of flujo.getTracks()) {
       pistas.push(pista);
+      pista.getSettings = () => ({ deviceId: cual, width: ancho, height: alto });
       const parar = pista.stop.bind(pista);
       pista.stop = () => {
         clearInterval(reloj);
@@ -51,6 +65,7 @@ export function camaraDePrueba(
     pistas,
     devolver: () => {
       dispositivos.getUserMedia = original;
+      dispositivos.enumerateDevices = listar;
     },
   };
 }

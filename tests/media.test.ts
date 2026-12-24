@@ -99,6 +99,8 @@ test("closer and further stop at round percentages; four turns are none", () => 
   assert.equal(stepScale(0.37, 1), 0.5);
   assert.equal(stepScale(0.37, -1), 0.25);
   assert.equal(stepScale(0.1, 1), 0.25);
+  /* A photo so large that whole is under the first stop: further does not bring it closer. */
+  assert.equal(stepScale(0.1, -1), 0.1);
   assert.equal(stepScale(4, 1), 4);
   assert.equal(quarter(450), 90);
   assert.equal(quarter(-90), 270);

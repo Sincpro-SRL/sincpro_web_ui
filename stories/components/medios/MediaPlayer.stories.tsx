@@ -1,14 +1,18 @@
 import {
+  FilePreview,
+  Gallery,
   type MediaMoment,
   MediaPlayer,
   type MediaPlayerProps,
   transcriptOf,
+  VideoClip,
 } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { voiceSample } from "../../support/audio";
+import { onSlowPage } from "../../support/hydrate";
 
 /**
  * Context: **una grabación sobre la que se trabaja** — la llamada con un cliente, el video de una
@@ -68,6 +72,12 @@ const MOMENTOS: readonly MediaMoment[] = [
   { id: "m1", at: 7, label: "Pide precio por volumen", by: "Luis" },
   { id: "m3", at: 17, label: "Acepta", by: "Carla" },
 ];
+
+/** An hour of a call, a line every ten seconds. */
+const LARGA = Array.from({ length: 60 }, (_, index) => ({
+  at: index * 0.4,
+  text: `Punto ${index + 1} de la reunión`,
+}));
 
 /** A little application around it: it stores what is written, or refuses it. */
 function ConGuardado({
@@ -268,5 +278,113 @@ export const UnaALaVez: Story = {
     await waitFor(() => expect(primera.paused).toBe(true));
     await expect(primera.currentTime).toBeGreaterThan(0);
     segunda.pause();
+  },
+};
+
+/** **Se lee otra parte mientras suena**: la transcripción acompaña hasta que alguien la corre para
+ *  leer más abajo. Ahí se queda, con el dedo igual que con el mouse, y un botón vuelve. */
+export const LeerOtraParte: Story = {
+  args: { src: LLAMADA, name: "Reunión de obra.wav", transcript: LARGA },
+  render: (args) => (
+    <div className="max-w-xl">
+      <MediaPlayer {...args} />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const caja = canvas.getByRole("list", { name: "Transcripción" });
+    const diciendo = () => caja.querySelector("[aria-current]")!;
+    const seVe = (linea: Element) => {
+      const { top, bottom } = linea.getBoundingClientRect();
+      const box = caja.getBoundingClientRect();
+      return top >= box.top - 1 && bottom <= box.bottom + 1;
+    };
+    /* A minute pressed with the mouse leaves the focus on its button: it follows all the same. */
+    elAudio(canvasElement).muted = true;
+    await userEvent.click(canvas.getAllByRole("button", { name: "Ir a 0:00" })[0]!);
+    elAudio(canvasElement).pause();
+    await userEvent.unhover(caja);
+    await mover(canvasElement, 12);
+    await waitFor(() => expect(diciendo()).toHaveTextContent("Punto 31 de la reunión"));
+    await waitFor(() => expect(seVe(diciendo())).toBe(true));
+    await expect(canvas.queryByRole("button", { name: "Volver a lo que suena" })).toBeNull();
+
+    caja.scrollTop = 0;
+    const volver = await canvas.findByRole("button", { name: "Volver a lo que suena" });
+    await mover(canvasElement, 16);
+    await waitFor(() => expect(diciendo()).toHaveTextContent("Punto 41 de la reunión"));
+    await expect(caja.scrollTop).toBe(0);
+    await userEvent.click(volver);
+    await waitFor(() => expect(seVe(diciendo())).toBe(true));
+    await waitFor(() =>
+      expect(canvas.queryByRole("button", { name: "Volver a lo que suena" })).toBeNull(),
+    );
+  },
+};
+
+/** **Un momento que no se pudo quitar** sigue en la lista, y se dice. */
+export const NoSePudoQuitar: Story = {
+  args: {
+    src: LLAMADA,
+    name: "Llamada con Ferretería Sur.wav",
+    moments: MOMENTOS,
+    onRemoveMoment: async () => {
+      throw new Error("sin conexión");
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "Quitar «Acepta»" }));
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+      "No se pudo quitar «Acepta».",
+    );
+    await expect(canvas.getByText("Acepta")).toBeVisible();
+  },
+};
+
+/** **Una a la vez, esté donde esté**: la vista previa de un archivo, el video de un mensaje y el de
+ *  una galería se detienen entre ellos. */
+export const UnaALaVezEnTodaLaPagina: Story = {
+  args: { src: LLAMADA, name: "Llamada.wav" },
+  render: () => (
+    <div className="grid max-w-3xl grid-cols-2 gap-6">
+      <FilePreview file={{ name: "Llamada.wav", url: LLAMADA }} />
+      <FilePreview
+        file={{ name: "Recorrido.mp4", url: `${LLAMADA}#2`, thumbnail: FACHADA }}
+      />
+      <VideoClip src={`${LLAMADA}#3`} title="Mirá esto" poster={FACHADA} />
+      <Gallery
+        zoom={false}
+        images={[{ src: FACHADA, alt: "La fachada", video: `${LLAMADA}#4` }]}
+      />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const todas = [...canvasElement.querySelectorAll<HTMLMediaElement>("audio, video")];
+    await expect(todas).toHaveLength(4);
+    await expect((todas[1] as HTMLVideoElement).poster).toBe(FACHADA);
+    for (const una of todas) {
+      una.muted = true;
+      await una.play();
+      await waitFor(() => expect(todas.filter((otra) => !otra.paused)).toEqual([una]));
+    }
+    todas.at(-1)?.pause();
+  },
+};
+
+/** **Una página que armó el servidor**: la grabación ya se conocía cuando React llegó, y empieza
+ *  igual en el minuto del enlace. */
+export const ArmadaPorElServidor: Story = {
+  args: { src: LLAMADA, name: "Llamada.wav", startAt: 12 },
+  render: () => <div data-hueco />,
+  play: async ({ canvasElement, args }) => {
+    const hueco = canvasElement.querySelector<HTMLElement>("[data-hueco]")!;
+    await onSlowPage(
+      hueco,
+      <MediaPlayer {...args} />,
+      () => elAudio(canvasElement).readyState > 0,
+      () => waitFor(() => expect(elAudio(canvasElement).currentTime).toBe(12)),
+    );
+    hueco.textContent = "La llamada empezó en el minuto pedido.";
   },
 };

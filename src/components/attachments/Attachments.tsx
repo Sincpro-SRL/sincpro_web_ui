@@ -49,7 +49,7 @@ import { useEffect, useId, useRef } from "react";
  *
  *  A list says who brought what and when: contracts, invoices. The photos of a reception or of a
  *  site are recognised by looking at them, and forty of them in a list are forty lines called
- *  «IMG_4081.jpg»: `look="grid"` draws each file as its picture, with the same gestures — open,
+ *  «IMG_4081.jpg»: `layout="grid"` draws each file as its picture, with the same gestures — open,
  *  download, take away, undo — and the same words when it uploads or fails.
  *
  *  ── Read mode ───────────────────────────────────────────────────────
@@ -81,7 +81,7 @@ export type AttachmentsProps = {
   max?: number;
   /** `list` (default): one line per file, who brought it and when. `grid`: its picture — photos
    *  and videos, recognised by looking. */
-  look?: "list" | "grid";
+  layout?: "list" | "grid";
   /** Offers the camera beside the file dialog (`DropZone camera`): a photo of what arrived, taken
    *  here. */
   camera?: DropZoneProps["camera"];
@@ -107,7 +107,7 @@ export function Attachments({
   accept,
   multiple = true,
   max,
-  look = "list",
+  layout = "list",
   camera,
   mode,
   label,
@@ -163,7 +163,7 @@ export function Attachments({
   };
 
   const adding = editable && onAdd !== undefined;
-  const grid = look === "grid";
+  const grid = layout === "grid";
 
   return (
     <div className="flex min-w-0 flex-col gap-3">
@@ -175,7 +175,7 @@ export function Attachments({
         <ul
           ref={listRef}
           aria-label={label ?? copy.attachments.label}
-          data-look={look}
+          data-layout={layout}
           className={
             grid
               ? "grid min-w-0 grid-cols-(--grid-tiles-sm) gap-3"

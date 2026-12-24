@@ -347,7 +347,7 @@ const RECEPCION: readonly AttachmentFile[] = [
 ];
 
 /**
- * **Las fotos de una recepción** (`look="grid"`): se reconocen mirándolas, no leyendo
+ * **Las fotos de una recepción** (`layout="grid"`): se reconocen mirándolas, no leyendo
  * «IMG_4081.jpg». Los gestos son los de la lista: abrir, bajar, quitar y deshacer. Un video lleva
  * su marca; una foto que el navegador no puede dibujar (HEIC) muestra su ícono, no una imagen rota.
  */
@@ -360,7 +360,7 @@ export const EnCuadricula: Story = {
       <ToastProvider>
         <div className="mx-auto max-w-4xl p-6">
           <Attachments
-            look="grid"
+            layout="grid"
             camera
             files={files}
             now={NOW}

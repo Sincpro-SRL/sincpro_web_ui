@@ -1,5 +1,6 @@
 "use client";
 
+import { usePlaysAlone } from "@sincpro/web-ui/components/media/onePlaying";
 import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { SurfaceProvider } from "@sincpro/web-ui/foundations/surface";
 import { tv } from "@sincpro/web-ui/foundations/variants";
@@ -56,6 +57,7 @@ export function wrapIndex(index: number, total: number): number {
  */
 export function Lightbox({ images, index, onIndexChange, open, onClose }: LightboxProps) {
   const copy = useUiCopy();
+  const alone = usePlaysAlone<HTMLVideoElement>();
   const total = images.length;
   const image = images[wrapIndex(index, total)];
   const go = (step: number) => onIndexChange(wrapIndex(index + step, total));
@@ -104,6 +106,7 @@ export function Lightbox({ images, index, onIndexChange, open, onClose }: Lightb
               {image === undefined ? null : image.video !== undefined ? (
                 /* Keyed by its file: stepping on stops it, and the next one starts at its start. */
                 <video
+                  {...alone}
                   key={image.video}
                   src={image.video}
                   poster={image.src}

@@ -27,7 +27,26 @@ const PRINT = "data-print";
 const listeners = new Set<() => void>();
 const targets: RefObject<Element | null>[] = [];
 let printing = false;
-let undoTarget: (() => void) | null = null;
+
+/* What the last print marked, and how to take it back: one at a time, because the marks of one
+   that never ended would leave the next with two things to print. */
+let undo: (() => void) | null = null;
+/* `afterprint` does not always come —a browser inside another application, a sheet that was
+   dismissed—. The person touching the page again says the same: with the print dialog open
+   nobody can. */
+const ENDS = ["afterprint", "pointerdown", "keydown"] as const;
+
+function begin(taken: () => void) {
+  release();
+  undo = taken;
+  for (const end of ENDS) window.addEventListener(end, release, true);
+}
+function release() {
+  for (const end of ENDS) window.removeEventListener(end, release, true);
+  const taken = undo;
+  undo = null;
+  taken?.();
+}
 
 /* Drawn before the listener returns: `window.print()` takes the page as it is right after
    `beforeprint`, and a state update left for later arrives with the paper already out. */
@@ -42,13 +61,12 @@ const before = () => {
   /* What the application asked for (`printElement`) goes before what is open. */
   const [target] = targets.flatMap((one) => one.current ?? []).reverse();
   if (target !== undefined && document.querySelector(`[${PRINT}="only"]`) === null) {
-    undoTarget = printOnly(target);
+    begin(printOnly(target));
   }
   say(true);
 };
 const after = () => {
-  undoTarget?.();
-  undoTarget = null;
+  release();
   say(false);
 };
 
@@ -80,18 +98,22 @@ export function usePrinting(): boolean {
 /**
  * While it is on screen, the browser's own print (Ctrl+P) takes only this: a dialog over a list
  * is what the person is reading, and the view with the focus is the one of a workspace. With
- * several, the last one to appear — the one on top.
+ * several, the last one to appear — the one on top. `enabled: false` leaves it out: a dialog
+ * that is closed, a view without the focus.
  */
-export function usePrintTarget(target: RefObject<Element | null>, on = true): void {
+export function usePrintTarget(
+  target: RefObject<Element | null>,
+  { enabled = true }: { enabled?: boolean } = {},
+): void {
   useEffect(() => {
-    if (!on) return;
+    if (!enabled) return;
     targets.push(target);
     const leave = subscribe(() => {});
     return () => {
       targets.splice(targets.indexOf(target), 1);
       leave();
     };
-  }, [target, on]);
+  }, [target, enabled]);
 }
 
 /**
@@ -133,17 +155,20 @@ export function printOnly(element: Element): () => void {
  * «FAC-2026-0012» and not the name of the application.
  */
 export function printElement(element: Element, options: { title?: string } = {}): void {
-  const undo = printOnly(element);
+  release();
+  const unmark = printOnly(element);
   const title = document.title;
   if (options.title !== undefined) document.title = options.title;
-  /* `afterprint` and not the next line: on a phone `print()` returns before the page is taken. */
-  window.addEventListener(
-    "afterprint",
-    () => {
-      undo();
-      document.title = title;
-    },
-    { once: true },
-  );
-  window.print();
+  /* Taken back when it ends and not in the next line: on a phone `print()` returns before the
+     page is taken. */
+  begin(() => {
+    unmark();
+    if (options.title !== undefined) document.title = title;
+  });
+  try {
+    window.print();
+  } catch (error) {
+    release();
+    throw error;
+  }
 }

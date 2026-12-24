@@ -1,7 +1,11 @@
 import { barcodeOf } from "@sincpro/web-ui/primitives/value/barcodes";
 
-/** The modules of white a scanner needs at each side to find where the code starts. */
-const QUIET = 10;
+/** The modules of white a scanner needs at each side to find where the code starts: an EAN-13 asks
+ *  for the most, eleven at its left. */
+const QUIET = 11;
+/** One bar's width: two whole pixels, so on a screen every bar is as wide as it says. With less,
+ *  some were rounded to one and others to two, and a phone did not read it. */
+const MODULE_REM = 0.125;
 
 const HEIGHT = {
   /* A row of a list that is printed to be scanned: a picking sheet. */
@@ -53,7 +57,7 @@ export function Barcode({ value, size = "md", text = true }: BarcodeProps) {
         viewBox={`0 0 ${width} 1`}
         preserveAspectRatio="none"
         shapeRendering="crispEdges"
-        style={{ width: `calc(${width} * 0.1rem)` }}
+        style={{ width: `${width * MODULE_REM}rem` }}
         className={`max-w-full ${HEIGHT[size]}`}
       >
         <path

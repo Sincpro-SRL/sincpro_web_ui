@@ -1,4 +1,4 @@
-import { CameraCapture, DropZone, Field } from "@sincpro/web-ui";
+import { Button, CameraCapture, DropZone, Field } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
@@ -368,9 +368,14 @@ export const TomarUnaFoto: Story = {
     try {
       await userEvent.click(await canvas.findByRole("button", { name: "Tomar foto" }));
       const tomar = await canvas.findByRole("button", { name: "Tomar foto" });
-      await waitFor(() => expect(tomar).toBeEnabled());
-      /* The first one is taken again: nothing leaves until it is accepted. */
-      await userEvent.click(tomar);
+      await waitFor(() => expect(tomar).not.toHaveAttribute("aria-disabled"));
+      /* The first one is taken again: nothing leaves until it is accepted. The cursor goes
+         with each step, so the keyboard does it without looking for the button. */
+      await expect(tomar).toHaveFocus();
+      await userEvent.keyboard("{Enter}");
+      await waitFor(() =>
+        expect(canvas.getByRole("button", { name: "Usar foto" })).toHaveFocus(),
+      );
       await userEvent.click(await canvas.findByRole("button", { name: "Repetir" }));
       await expect(
         within(canvas.queryByRole("list", { name: "Tomadas" }) ?? canvasElement).queryByText(
@@ -412,7 +417,7 @@ export const GrabarUnVideo: Story = {
       await userEvent.click(await canvas.findByRole("button", { name: "Tomar foto" }));
       await userEvent.click(await canvas.findByRole("radio", { name: "Video" }));
       const grabar = await canvas.findByRole("button", { name: "Grabar" });
-      await waitFor(() => expect(grabar).toBeEnabled());
+      await waitFor(() => expect(grabar).not.toHaveAttribute("aria-disabled"));
       await userEvent.click(grabar);
       await expect(await canvas.findByText(/^0:0\d de 2:00$/)).toBeVisible();
       await new Promise((resolve) => setTimeout(resolve, 600));
@@ -425,6 +430,88 @@ export const GrabarUnVideo: Story = {
     } finally {
       camara.devolver();
     }
+  },
+};
+
+/** **Un escritorio sin micrófono** graba igual lo que se ve, y se dice que sale sin sonido. */
+export const GrabarSinMicrofono: Story = {
+  args: { onFile: () => {} },
+  render: () => <Recepcion camera="video" />,
+  beforeEach: () => camaraDePrueba("da", { microfono: false }).devolver,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole("button", { name: "Grabar video" }));
+    await expect(
+      await canvas.findByText("Sin micrófono: el video va a salir sin sonido."),
+    ).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Grabar" }));
+    await expect(await canvas.findByText(/^0:0\d de 2:00$/)).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Detener" }));
+  },
+};
+
+let abierta: ReturnType<typeof camaraDePrueba>;
+
+/** **El formulario se guarda con la cámara abierta**: se apaga, y al volver a editar no se prende
+ *  sola. */
+export const GuardarConLaCamaraAbierta: Story = {
+  args: { onFile: () => {} },
+  render: function Render() {
+    const [lee, setLee] = useState(false);
+    return (
+      <div className="flex max-w-xl flex-col gap-3 rounded-box border border-line bg-surface p-4">
+        <DropZone
+          mode={lee ? "read" : "edit"}
+          camera={{ facing: "user" }}
+          label="Foto del documento"
+          onFile={() => {}}
+        />
+        <div>
+          <Button onClick={() => setLee(!lee)}>{lee ? "Editar" : "Guardar"}</Button>
+        </div>
+      </div>
+    );
+  },
+  beforeEach: () => {
+    abierta = camaraDePrueba("da");
+    return abierta.devolver;
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole("button", { name: "Tomar foto" }));
+    await waitFor(() => expect(abierta.pistas.at(-1)?.readyState).toBe("live"));
+    await userEvent.click(canvas.getByRole("button", { name: "Guardar" }));
+    await waitFor(() => expect(abierta.pistas.at(-1)?.readyState).toBe("ended"));
+    await userEvent.click(canvas.getByRole("button", { name: "Editar" }));
+    await expect(await canvas.findByRole("button", { name: "Elegir archivo" })).toBeVisible();
+    await expect(canvas.queryByLabelText("Lo que ve la cámara")).toBeNull();
+  },
+};
+
+/** **Dos cámaras web**: la del monitor y la que mira el documento. Ninguna dice para dónde mira;
+ *  «Cambiar de cámara» pasa de una a la otra igual. */
+export const DosCamaras: Story = {
+  args: { onFile: () => {} },
+  render: () => (
+    <div className="max-w-xl">
+      <CameraCapture onCapture={() => {}} onClose={() => {}} />
+    </div>
+  ),
+  beforeEach: () => {
+    abierta = camaraDePrueba("da", { camaras: ["monitor", "documento"] });
+    return abierta.devolver;
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const encendidas = () =>
+      abierta.pistas
+        .filter((pista) => pista.readyState === "live")
+        .map((pista) => pista.getSettings().deviceId);
+    const cambiar = () => canvas.findByRole("button", { name: "Cambiar de cámara" });
+    await userEvent.click(await cambiar());
+    await waitFor(() => expect(encendidas()).toEqual(["documento"]));
+    await userEvent.click(await cambiar());
+    await waitFor(() => expect(encendidas()).toEqual(["monitor"]));
   },
 };
 
@@ -473,7 +560,7 @@ export const SoloLaCamara: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const tomar = await canvas.findByRole("button", { name: "Tomar foto" });
-    await waitFor(() => expect(tomar).toBeEnabled());
+    await waitFor(() => expect(tomar).not.toHaveAttribute("aria-disabled"));
     await userEvent.click(tomar);
     await userEvent.click(await canvas.findByRole("button", { name: "Usar foto" }));
     await expect(await canvas.findByText("Tomada: image/jpeg")).toBeVisible();

@@ -1,6 +1,6 @@
 "use client";
 
-import { type RefObject, useEffect } from "react";
+import { type RefObject, type SyntheticEvent, useEffect, useRef } from "react";
 
 /* One at a time: whatever starts to play says so, and whatever else was playing stops, keeping
    its place — two voices at once is noise, never what anybody meant. An event on the document and
@@ -23,4 +23,14 @@ export function useOnePlaying(element: RefObject<HTMLMediaElement | null>): void
     document.addEventListener(PLAYING, onOther);
     return () => document.removeEventListener(PLAYING, onOther);
   }, [element]);
+}
+
+/** Both, for a player that is only the browser's: `<video {...usePlaysAlone()} controls>`. */
+export function usePlaysAlone<Player extends HTMLMediaElement>(): {
+  ref: RefObject<Player | null>;
+  onPlay: (event: SyntheticEvent<Player>) => void;
+} {
+  const ref = useRef<Player>(null);
+  useOnePlaying(ref);
+  return { ref, onPlay: (event) => announcePlaying(event.currentTarget) };
 }

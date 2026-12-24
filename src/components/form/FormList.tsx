@@ -79,20 +79,27 @@ export function FormList<T>({
   const read = useFormMode(mode) === "read" || onChange === undefined;
   const headingId = useId();
   const root = useRef<HTMLDivElement>(null);
-  const [folded, setFolded] = useState<ReadonlySet<string>>(
-    () =>
-      new Set(
-        defaultOpen === "none" || (defaultOpen === undefined && items.length > 3)
-          ? items.map(keyOf)
-          : [],
-      ),
-  );
+  /* Each one as it is NOW, told the first time it is seen: the list of another record, or one
+     that arrives after the screen, starts as `defaultOpen` says too — and one more item never
+     folds the ones in hand. */
+  const [open, setOpen] = useState<ReadonlyMap<string, boolean>>(new Map());
+  const unseen = items.map(keyOf).filter((key) => !open.has(key));
+  if (unseen.length > 0) {
+    const starts = defaultOpen === undefined ? items.length <= 3 : defaultOpen === "all";
+    setOpen(new Map([...open, ...unseen.map((key) => [key, starts] as const)]));
+  }
   /* Where the focus goes once the list is drawn again: a button that moved or left. */
   const next = useRef<{ key: string; part: "first" | "up" | "down" } | "add" | null>(null);
-  /* The undo runs seconds later: over the list there is then, not the one of this render. */
-  const latest = useRef(items);
+  /* The undo runs seconds later, and what a field asked the server for: over the list there is
+     then and through the `onChange` of then, not the ones of this render — or what was written
+     meanwhile would be put back. */
+  const latest = useRef({ items, onChange });
   useEffect(() => {
-    latest.current = items;
+    latest.current = { items, onChange };
+  });
+  const write = (change: (now: readonly T[]) => T[]) =>
+    latest.current.onChange?.(change(latest.current.items));
+  useEffect(() => {
     const to = next.current;
     if (to === null) return;
     next.current = null;
@@ -119,12 +126,8 @@ export function FormList<T>({
   const nameOf = (item: T, index: number) =>
     titleOf?.(item).trim() ||
     fillCopy(words.untitled, { number: (index + 1).toLocaleString(copy.locale) });
-  const toggle = (key: string) =>
-    setFolded((current) => {
-      const now = new Set(current);
-      if (!now.delete(key)) now.add(key);
-      return now;
-    });
+  const fold = (key: string, opens: boolean) =>
+    setOpen((current) => new Map(current).set(key, opens));
 
   const move = (index: number, by: -1 | 1) => {
     const moved = [...items];
@@ -141,7 +144,7 @@ export function FormList<T>({
       message: fillCopy(copy.lineItems.removed, { name: nameOf(item, index) }),
       action: {
         label: copy.lineItems.undo,
-        onSelect: () => onChange?.(latest.current.toSpliced(index, 0, item)),
+        onSelect: () => write((now) => now.toSpliced(index, 0, item)),
       },
     });
   };
@@ -149,6 +152,7 @@ export function FormList<T>({
     const item = newItem?.();
     if (item === undefined) return;
     next.current = { key: keyOf(item), part: "first" };
+    fold(keyOf(item), true);
     onChange?.([...items, item]);
   };
 
@@ -177,7 +181,7 @@ export function FormList<T>({
             <ol className="flex min-w-0 flex-col gap-2">
               {items.map((item, index) => {
                 const key = keyOf(item);
-                const open = !folded.has(key);
+                const isOpen = open.get(key) === true;
                 const name = nameOf(item, index);
                 const panelId = `${headingId}-${key}`;
                 return (
@@ -185,15 +189,15 @@ export function FormList<T>({
                     key={key}
                     data-key={key}
                     data-ui="form-list.item"
-                    data-open={open || undefined}
+                    data-open={isOpen || undefined}
                     className="min-w-0 rounded-box border border-line bg-surface"
                   >
                     <div className="flex min-w-0 items-center gap-1 p-1">
                       <button
                         type="button"
-                        aria-expanded={open}
+                        aria-expanded={isOpen}
                         aria-controls={panelId}
-                        onClick={() => toggle(key)}
+                        onClick={() => fold(key, !isOpen)}
                         className="flex min-w-0 flex-1 items-center gap-2 rounded-control px-2 py-1.5 text-left text-meta font-medium text-ink hover:bg-ink/6 focus-visible:outline-2 focus-visible:outline-primary"
                       >
                         <ChevronRight
@@ -201,7 +205,7 @@ export function FormList<T>({
                           strokeWidth={2}
                           className={cn(
                             "size-(--size-icon-md) shrink-0 text-muted transition-transform duration-(--duration-quick) ease-(--ease-out)",
-                            open && "rotate-90",
+                            isOpen && "rotate-90",
                           )}
                         />
                         <span className="min-w-0 truncate">{name}</span>
@@ -245,7 +249,7 @@ export function FormList<T>({
                     {/* Hidden, not unmounted: what a field was holding is not lost by folding. */}
                     <div
                       id={panelId}
-                      hidden={!open}
+                      hidden={!isOpen}
                       data-form-list-fields=""
                       className="border-t border-line p-3"
                     >
@@ -253,8 +257,8 @@ export function FormList<T>({
                         {children(
                           item,
                           (changed) =>
-                            onChange?.(
-                              items.map((one) => (keyOf(one) === key ? changed : one)),
+                            write((now) =>
+                              now.map((one) => (keyOf(one) === key ? changed : one)),
                             ),
                           index,
                         )}

@@ -4,6 +4,7 @@ import {
   DataTable,
   Dialog,
   Field,
+  Popover,
   printElement,
   Receipt,
   Select,
@@ -29,7 +30,7 @@ import { onPaper } from "../support/paper";
  * `printElement(nodo, { title })` imprime **una sola cosa** de la pantalla, y el título es el
  * nombre del archivo al guardarla en PDF. `data-print="none"` deja fuera lo propio de una
  * aplicación y `data-print="keep"` conserva lo que el sistema quitaría. `usePrinting()` es para
- * una pieza que dibuja solo lo que se ve, y `usePrintTarget(ref)` para una que tapa al resto: con
+ * una pieza que dibuja solo lo que se ve, y `usePrintTarget(ref, { enabled })` para una que tapa al resto: con
  * un diálogo abierto, Ctrl+P imprime el diálogo.
  */
 const meta = {
@@ -201,6 +202,71 @@ export const SoloElTicket: Story = {
         document.querySelector("[data-print='only'], [data-print='path']"),
       ).toBeNull();
       await expect(body.getByRole("button", { name: "Imprimir" })).toBeVisible();
+    } finally {
+      window.print = print;
+    }
+  },
+};
+
+/** **Desde un menú que flota**, y en un teléfono que no avisa que terminó: sale lo del menú, y al
+ *  volver a tocar la pantalla el título de la página es el de antes. */
+export const DesdeUnPopover: Story = {
+  render: function Render() {
+    const etiqueta = useRef<HTMLDivElement>(null);
+    const abre = useRef<HTMLButtonElement>(null);
+    const [abierto, setAbierto] = useState(false);
+    return (
+      <div className="flex flex-col items-start gap-3">
+        <h2 className="text-title font-semibold">Bultos de hoy</h2>
+        <Button ref={abre} onClick={() => setAbierto(true)}>
+          Bulto 7
+        </Button>
+        <Popover
+          aria-label="Etiqueta"
+          triggerRef={abre}
+          isOpen={abierto}
+          onOpenChange={setAbierto}
+        >
+          <div ref={etiqueta} className="p-3">
+            Bulto 7 de 12 · Pasillo C
+          </div>
+          <Button onClick={() => printElement(etiqueta.current!, { title: "Bulto 7" })}>
+            Imprimir etiqueta
+          </Button>
+        </Popover>
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const body = within(document.body);
+    const title = document.title;
+    const print = window.print;
+    window.print = () => {};
+    try {
+      await userEvent.click(canvas.getByRole("button", { name: "Bulto 7" }));
+      await userEvent.click(await body.findByRole("button", { name: "Imprimir etiqueta" }));
+      await expect(document.title).toBe("Bulto 7");
+      await onPaper(async (styled) => {
+        if (!styled) return;
+        await expect(body.getByText(/Bulto 7 de 12/)).toBeVisible();
+        await expect(body.getByText("Bultos de hoy")).not.toBeVisible();
+      });
+      await expect(document.title).toBe(title);
+
+      /* Nobody says it ended: the next touch does. */
+      await userEvent.click(body.getByRole("button", { name: "Imprimir etiqueta" }));
+      await expect(document.title).toBe("Bulto 7");
+      await userEvent.click(body.getByText(/Bulto 7 de 12/));
+      await expect(document.title).toBe(title);
+      await expect(document.querySelector("[data-print='only']")).toBeNull();
+
+      /* Nor does one that could not open leave the page marked. */
+      window.print = () => {
+        throw new Error("sin impresora");
+      };
+      expect(() => printElement(canvas.getByText("Bultos de hoy"))).toThrow("sin impresora");
+      await expect(document.querySelector("[data-print]")).toBeNull();
     } finally {
       window.print = print;
     }

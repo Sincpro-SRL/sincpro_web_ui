@@ -6,7 +6,11 @@ import {
   fileExtension,
   formatFileSize,
 } from "@sincpro/web-ui/components/attachments/files";
-import { FileThumb } from "@sincpro/web-ui/components/attachments/FileThumb";
+import {
+  FilePicture,
+  FileThumb,
+  pictureOf,
+} from "@sincpro/web-ui/components/attachments/FileThumb";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { IconButton, IconLink } from "@sincpro/web-ui/primitives/button/Button";
 import { Download } from "lucide-react";
@@ -69,7 +73,6 @@ export function FileValue({ file, size = "sm", onOpen, onDownload }: FileValuePr
   if (file === null || file === undefined) return null;
 
   const kind = attachmentKind(file.name, file.type);
-  const picture = kind === "image" ? (file.thumbnail ?? file.url) : undefined;
 
   const download = async () => {
     if (onDownload === undefined || busy) return;
@@ -173,17 +176,13 @@ export function FileValue({ file, size = "sm", onOpen, onDownload }: FileValuePr
       data-size="sm"
       className="inline-flex max-w-full min-w-0 items-center gap-2 align-middle"
     >
-      {picture === undefined ? (
+      {/* Decorative: the name beside it says which file it is. */}
+      <FilePicture
+        src={pictureOf(file, kind)}
+        className="size-(--size-control-sm) shrink-0 rounded-control border border-line object-cover"
+      >
         <FileThumb file={file} kind={kind} size="sm" />
-      ) : (
-        /* Decorative: the name beside it says which file it is. */
-        <img
-          src={picture}
-          alt=""
-          loading="lazy"
-          className="size-(--size-control-sm) shrink-0 rounded-control border border-line object-cover"
-        />
-      )}
+      </FilePicture>
       {name}
     </span>
   );

@@ -201,3 +201,26 @@ export const ConVideo: Story = {
     await waitFor(() => expect(within(document.body).queryByRole("dialog")).toBeNull());
   },
 };
+
+/** **Un video que se mira ahí mismo** (`zoom={false}`): en él las flechas del teclado adelantan y
+ *  atrasan; fuera, pasan las fotos. */
+export const VideoEnSuLugar: Story = {
+  render: () => (
+    <div className="max-w-md">
+      <Gallery images={INSPECCION} aspect="wide" zoom={false} />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "Imagen siguiente" }));
+    const video = canvasElement.querySelector("video")!;
+    video.focus();
+    await userEvent.keyboard("{ArrowRight}");
+    await expect(canvasElement.querySelector("video")).toBe(video);
+    canvas.getByRole("button", { name: "Imagen siguiente" }).focus();
+    await userEvent.keyboard("{ArrowRight}");
+    await expect(
+      canvas.getByRole("group").querySelector("[data-ui='gallery.main'] img"),
+    ).toHaveAttribute("alt", "El tablero eléctrico");
+  },
+};

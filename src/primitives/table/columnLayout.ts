@@ -78,7 +78,8 @@ export function arrangeColumns<T extends { readonly id: string }>(
 /**
  * Column `id` in front of `before` (`null` = at the end). A column that lands among the pinned
  * ones is pinned, and one that leaves them is not: the row it was dropped on says where it
- * goes, and a column that jumped back to the other side would read as a broken drag.
+ * goes, and a column that jumped back to the other side would read as a broken drag. A pinned
+ * one left right after the others is still among them: it only changed places.
  */
 export function moveColumn(
   columns: readonly { readonly id: string }[],
@@ -92,14 +93,16 @@ export function moveColumn(
   const at = before === null ? order.length : order.indexOf(before);
   order.splice(at < 0 ? order.length : at, 0, id);
   const pinned = (layout?.pinned ?? []).filter((one) => one !== id);
-  return {
-    ...layout,
-    order,
-    pinned: before !== null && pinned.includes(before) ? [...pinned, id] : pinned,
-  };
+  const [previous, next] = [order[order.indexOf(id) - 1], order[order.indexOf(id) + 1]];
+  const wasPinned = layout?.pinned?.includes(id) === true;
+  const among =
+    (next !== undefined && pinned.includes(next)) ||
+    (wasPinned && previous !== undefined && pinned.includes(previous));
+  return { ...layout, order, pinned: among ? [...pinned, id] : pinned };
 }
 
-/** Column `id` fixed at the left, after the ones already there — or let go. */
+/** Column `id` fixed at the left, among the ones already there in the order of the columns — or
+ *  let go. */
 export function pinColumn(
   layout: ColumnLayout | undefined,
   id: string,

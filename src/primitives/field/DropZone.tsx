@@ -6,6 +6,7 @@ import { type FormMode, useFormMode } from "@sincpro/web-ui/foundations/form";
 import { cn } from "@sincpro/web-ui/foundations/variants";
 import { Button, buttonClasses } from "@sincpro/web-ui/primitives/button/Button";
 import { type CameraMode, useCameraWay } from "@sincpro/web-ui/primitives/field/camera";
+import type { CameraCaptureProps } from "@sincpro/web-ui/primitives/field/CameraCapture";
 import { ReadValue } from "@sincpro/web-ui/primitives/field/Field";
 import { Failed } from "@sincpro/web-ui/primitives/notice/Notice";
 import { ProgressBar } from "@sincpro/web-ui/primitives/value/ProgressBar";
@@ -68,6 +69,9 @@ const CameraCapture = lazy(() =>
     default: module.CameraCapture,
   })),
 );
+/** How the camera of a zone is used — `CameraCapture`'s own. */
+export type CameraOptions = Pick<CameraCaptureProps, "mode" | "facing" | "maxSeconds">;
+
 type DropZoneCommon = {
   /** The browser's `accept` list: extensions and MIME types, comma-separated
    *  (`".pdf,application/pdf"`). */
@@ -87,8 +91,9 @@ type DropZoneCommon = {
   /** `sm` is one line, for a form with several files. `md` (the default) is the open box. */
   size?: "sm" | "md";
   error?: string | null;
-  /** Offers the camera too: a `photo` (what `true` means), a `video`, or `both`. */
-  camera?: boolean | CameraMode;
+  /** Offers the camera too: a `photo` (what `true` means), a `video`, or `both`; or how, with
+   *  which one first and how long a video may be. */
+  camera?: boolean | CameraMode | CameraOptions;
   /** Takes the file back: «Cancelar» while it is on its way, «Quitar» once the zone holds it.
    *  With neither there is nothing to cancel, and no button. */
   onCancel?: () => void;
@@ -158,6 +163,9 @@ export function DropZone(props: DropZoneProps) {
     return () => cancelAnimationFrame(frame);
   }, [filming]);
   const readMode = useFormMode(mode) === "read";
+  /* Closed for good: the light must not come on again by itself when the form is edited later or
+     the file finished going up. */
+  if (filming && (busy || readMode)) setFilming(false);
   if (readMode) return <ReadValue value={value ?? fileName ?? null} />;
 
   const many = props.multiple === true;
@@ -197,170 +205,173 @@ export function DropZone(props: DropZoneProps) {
     take(files);
   }
 
-  const takes: CameraMode = typeof camera === "string" ? camera : "photo";
-  if (filming && !busy) {
-    return (
-      <Suspense fallback={<p className="text-meta text-muted">{copy.camera.starting}</p>}>
-        <CameraCapture
-          mode={takes}
-          onClose={() => setFilming(false)}
-          onCapture={(file) => {
-            /* One file: the zone has it, and says so. Several: ready for the next one. */
-            if (!many) setFilming(false);
-            take([file]);
-          }}
-        />
-      </Suspense>
-    );
-  }
-
+  const options: CameraOptions =
+    typeof camera === "object"
+      ? camera
+      : { mode: camera === "video" || camera === "both" ? camera : "photo" };
+  const takes: CameraMode = options.mode ?? "photo";
   const cameraWord = takes === "video" ? copy.camera.openVideo : copy.camera.open;
 
   return (
     <div className="flex min-w-0 flex-col gap-2">
-      <AriaDropZone
-        {...(labelledBy === undefined
-          ? { "aria-label": sentence }
-          : { "aria-labelledby": labelledBy })}
-        aria-describedby={describedBy}
-        /* On paper, the file it holds; an empty zone is only a place to drop one. */
-        data-print={holds ? undefined : "none"}
-        isDisabled={busy}
-        getDropOperation={() => (busy ? "cancel" : "copy")}
-        onDrop={(event) => void onDrop(event.items)}
-        className={({ isDropTarget, isFocusVisible }) =>
-          cn(
-            "flex rounded-box border transition-colors duration-(--duration-instant) outline-primary outline-offset-2",
-            inLine
-              ? "min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3 py-2"
-              : cn(
-                  "flex-col items-center gap-3 px-4 text-center",
-                  size === "sm" ? "py-3" : "py-6",
-                ),
-            isDropTarget
-              ? "border-primary bg-primary/8 forced-colors:border-[Highlight]"
-              : invalid
-                ? "border-danger bg-surface"
-                : "border-line-strong bg-surface",
-            isFocusVisible ? "outline-2" : "outline-0",
-          )
-        }
-      >
-        {holds ? (
-          (value ?? (
-            <span className="flex min-w-0 flex-1 items-center gap-2.5">
-              <FileText
-                aria-hidden
-                className="size-(--size-icon-md) shrink-0 text-muted"
-                strokeWidth={2}
-              />
-              <span className="flex min-w-0 flex-col">
-                <span title={fileName} className="truncate text-body font-medium text-ink">
-                  {fileName}
+      {filming ? (
+        <Suspense fallback={<p className="text-meta text-muted">{copy.camera.starting}</p>}>
+          <CameraCapture
+            {...options}
+            autoFocus
+            onClose={() => setFilming(false)}
+            onCapture={(file) => {
+              /* One file: the zone has it, and says so. Several: ready for the next one. */
+              if (!many) setFilming(false);
+              take([file]);
+            }}
+          />
+        </Suspense>
+      ) : (
+        <AriaDropZone
+          {...(labelledBy === undefined
+            ? { "aria-label": sentence }
+            : { "aria-labelledby": labelledBy })}
+          aria-describedby={describedBy}
+          /* On paper, the file it holds; an empty zone is only a place to drop one. */
+          data-print={holds ? undefined : "none"}
+          isDisabled={busy}
+          getDropOperation={() => (busy ? "cancel" : "copy")}
+          onDrop={(event) => void onDrop(event.items)}
+          className={({ isDropTarget, isFocusVisible }) =>
+            cn(
+              "flex rounded-box border transition-colors duration-(--duration-instant) outline-primary outline-offset-2",
+              inLine
+                ? "min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3 py-2"
+                : cn(
+                    "flex-col items-center gap-3 px-4 text-center",
+                    size === "sm" ? "py-3" : "py-6",
+                  ),
+              isDropTarget
+                ? "border-primary bg-primary/8 forced-colors:border-[Highlight]"
+                : invalid
+                  ? "border-danger bg-surface"
+                  : "border-line-strong bg-surface",
+              isFocusVisible ? "outline-2" : "outline-0",
+            )
+          }
+        >
+          {holds ? (
+            (value ?? (
+              <span className="flex min-w-0 flex-1 items-center gap-2.5">
+                <FileText
+                  aria-hidden
+                  className="size-(--size-icon-md) shrink-0 text-muted"
+                  strokeWidth={2}
+                />
+                <span className="flex min-w-0 flex-col">
+                  <span title={fileName} className="truncate text-body font-medium text-ink">
+                    {fileName}
+                  </span>
+                  {fileDetail === undefined ? null : (
+                    <span className="text-meta text-muted">{fileDetail}</span>
+                  )}
                 </span>
-                {fileDetail === undefined ? null : (
-                  <span className="text-meta text-muted">{fileDetail}</span>
-                )}
               </span>
-            </span>
-          ))
-        ) : (
-          <p className={`text-body text-muted ${inLine ? "min-w-0 flex-1" : ""}`}>
-            {sentence}
-          </p>
-        )}
-        {busy ? (
-          <div className="flex w-full max-w-sm flex-col items-center gap-2">
-            {fileName === undefined ? null : (
-              <p className="max-w-full truncate text-body text-ink">{fileName}</p>
-            )}
-            {/* The bar is as wide as its box; on its own it shrinks to its figure. */}
-            <div className="w-full">
-              <ProgressBar
-                value={progress ?? 0}
-                label={copy.field.uploadProgress}
-                width="w-full"
-              />
+            ))
+          ) : (
+            <p className={`text-body text-muted ${inLine ? "min-w-0 flex-1" : ""}`}>
+              {sentence}
+            </p>
+          )}
+          {busy ? (
+            <div className="flex w-full max-w-sm flex-col items-center gap-2">
+              {fileName === undefined ? null : (
+                <p className="max-w-full truncate text-body text-ink">{fileName}</p>
+              )}
+              {/* The bar is as wide as its box; on its own it shrinks to its figure. */}
+              <div className="w-full">
+                <ProgressBar
+                  value={progress ?? 0}
+                  label={copy.field.uploadProgress}
+                  width="w-full"
+                />
+              </div>
+              {fileDetail === undefined ? null : (
+                <p className="text-meta text-muted">{fileDetail}</p>
+              )}
+              {onCancel === undefined ? null : (
+                <Button role="ghost" size="sm" onClick={onCancel}>
+                  {copy.field.cancel}
+                </Button>
+              )}
             </div>
-            {fileDetail === undefined ? null : (
-              <p className="text-meta text-muted">{fileDetail}</p>
-            )}
-            {onCancel === undefined ? null : (
-              <Button role="ghost" size="sm" onClick={onCancel}>
-                {copy.field.cancel}
-              </Button>
-            )}
-          </div>
-        ) : (
-          <div
-            className={`flex items-center ${inLine ? "shrink-0 gap-1.5" : "flex-wrap justify-center gap-3"}`}
-          >
-            <FileTrigger
-              acceptedFileTypes={types}
-              allowsMultiple={many}
-              onSelect={(files) => take(files === null ? [] : Array.from(files))}
+          ) : (
+            <div
+              className={`flex items-center ${inLine ? "shrink-0 gap-1.5" : "flex-wrap justify-center gap-3"}`}
             >
-              {/* React Aria's button, because the trigger presses it through React Aria's
-                  press events; dressed as the system's secondary — the main action of the
-                  screen is whatever the file is FOR, not the act of choosing it. */}
-              {/* The field's id lands on the button: the label of a `Field` then points at
-                  the one thing in here that takes the focus. And it is named by both, «Factura
-                  Cambiar»: the label alone hid what the button says it does. */}
-              <AriaButton
-                id={id}
-                aria-labelledby={
-                  labelledBy === undefined ? undefined : `${labelledBy} ${wordId}`
-                }
-                data-emphasis="secondary"
-                className={buttonClasses("secondary", inLine ? "sm" : "md")}
-              >
-                <span id={wordId}>
-                  {holds
-                    ? copy.field.changeFile
-                    : many
-                      ? copy.field.chooseFiles
-                      : copy.field.chooseFile}
-                </span>
-              </AriaButton>
-            </FileTrigger>
-            {cameraWay === null ? null : cameraWay === "device" ? (
-              /* A phone's own camera, through its file dialog. */
               <FileTrigger
-                acceptedFileTypes={
-                  takes === "both"
-                    ? ["image/*", "video/*"]
-                    : [takes === "video" ? "video/*" : "image/*"]
-                }
-                defaultCamera="environment"
+                acceptedFileTypes={types}
+                allowsMultiple={many}
                 onSelect={(files) => take(files === null ? [] : Array.from(files))}
               >
+                {/* React Aria's button, because the trigger presses it through React Aria's
+                  press events; dressed as the system's secondary — the main action of the
+                  screen is whatever the file is FOR, not the act of choosing it. */}
+                {/* The field's id lands on the button: the label of a `Field` then points at
+                  the one thing in here that takes the focus. And it is named by both, «Factura
+                  Cambiar»: the label alone hid what the button says it does. */}
                 <AriaButton
+                  id={id}
+                  aria-labelledby={
+                    labelledBy === undefined ? undefined : `${labelledBy} ${wordId}`
+                  }
                   data-emphasis="secondary"
                   className={buttonClasses("secondary", inLine ? "sm" : "md")}
                 >
-                  <Camera aria-hidden className="size-(--size-icon-sm)" strokeWidth={2} />
-                  <span>{cameraWord}</span>
+                  <span id={wordId}>
+                    {holds
+                      ? copy.field.changeFile
+                      : many
+                        ? copy.field.chooseFiles
+                        : copy.field.chooseFile}
+                  </span>
                 </AriaButton>
               </FileTrigger>
-            ) : (
-              <Button
-                ref={cameraDoor}
-                role="secondary"
-                size={inLine ? "sm" : "md"}
-                icon={Camera}
-                onClick={() => setFilming(true)}
-              >
-                {cameraWord}
-              </Button>
-            )}
-            {!holds || onCancel === undefined ? null : (
-              <Button role="ghost" size="sm" onClick={onCancel}>
-                {copy.field.removeFile}
-              </Button>
-            )}
-          </div>
-        )}
-      </AriaDropZone>
+              {cameraWay === null ? null : cameraWay === "device" ? (
+                /* A phone's own camera, through its file dialog. */
+                <FileTrigger
+                  acceptedFileTypes={
+                    takes === "both"
+                      ? ["image/*", "video/*"]
+                      : [takes === "video" ? "video/*" : "image/*"]
+                  }
+                  defaultCamera={options.facing ?? "environment"}
+                  onSelect={(files) => take(files === null ? [] : Array.from(files))}
+                >
+                  <AriaButton
+                    data-emphasis="secondary"
+                    className={buttonClasses("secondary", inLine ? "sm" : "md")}
+                  >
+                    <Camera aria-hidden className="size-(--size-icon-sm)" strokeWidth={2} />
+                    <span>{cameraWord}</span>
+                  </AriaButton>
+                </FileTrigger>
+              ) : (
+                <Button
+                  ref={cameraDoor}
+                  role="secondary"
+                  size={inLine ? "sm" : "md"}
+                  icon={Camera}
+                  onClick={() => setFilming(true)}
+                >
+                  {cameraWord}
+                </Button>
+              )}
+              {!holds || onCancel === undefined ? null : (
+                <Button role="ghost" size="sm" onClick={onCancel}>
+                  {copy.field.removeFile}
+                </Button>
+              )}
+            </div>
+          )}
+        </AriaDropZone>
+      )}
       {/* A status, not an error: what was taken is on its way; this says what was not. */}
       <p role="status" className={leftOut === null ? "sr-only" : "text-meta text-warn"}>
         {leftOut === null

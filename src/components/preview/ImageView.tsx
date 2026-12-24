@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  clampScale,
   fitScale,
   MAX_SCALE,
   MIN_SCALE,
@@ -61,7 +60,14 @@ const ActualSize = createLucideIcon("actual-size", [
   ["path", { d: "M16 8.5 18.5 7v10", key: "other-one" }],
 ]);
 
-export function ImageView({ src, name }: { src: string; name: string }) {
+/* A drawing carries programs, and opened by itself it runs them with the application's address:
+   what somebody attached would act as the person who looks at it. In an `<img>` it runs nothing. */
+const isDrawing = (src: string, name: string, type?: string) =>
+  type?.startsWith("image/svg") === true ||
+  /\.svgz?$/i.test(name) ||
+  /\.svgz?($|[?#])|^data:image\/svg/i.test(src);
+
+export function ImageView({ src, name, type }: { src: string; name: string; type?: string }) {
   const copy = useUiCopy();
   const frame = useRef<HTMLDivElement>(null);
   const picture = useRef<HTMLImageElement>(null);
@@ -72,6 +78,7 @@ export function ImageView({ src, name }: { src: string; name: string }) {
   const [custom, setCustom] = useState<number | null>(null);
   const [turn, setTurn] = useState<Quarter>(0);
   const [broken, setBroken] = useState(false);
+  const drawing = isDrawing(src, name, type);
 
   useEffect(() => {
     const element = frame.current;
@@ -91,15 +98,16 @@ export function ImageView({ src, name }: { src: string; name: string }) {
     });
 
   /* Another photo starts whole and straight: the turn belonged to the one before. One that
-     arrived before React was listening (a page drawn on the server) is measured here. */
+     arrived —or failed— before React was listening (a page drawn on the server) is known here. */
   useEffect(() => {
     setCustom(null);
     setTurn(0);
-    setBroken(false);
     const image = picture.current;
-    if (image !== null && image.complete && image.naturalWidth > 0) measure(image);
+    const arrived = image !== null && image.complete;
+    setBroken(arrived && image.naturalWidth === 0 && !drawing);
+    if (arrived && image.naturalWidth > 0) measure(image);
     else setBox(null);
-  }, [src]);
+  }, [src, drawing]);
 
   const whole = box === null ? 1 : fitScale(turned(box, turn), pane);
   const scale = custom ?? whole;
@@ -108,7 +116,7 @@ export function ImageView({ src, name }: { src: string; name: string }) {
     room !== null &&
     (room.width * scale > pane.width + 1 || room.height * scale > pane.height + 1);
 
-  const zoom = (direction: 1 | -1) => setCustom(clampScale(stepScale(scale, direction)));
+  const zoom = (direction: 1 | -1) => setCustom(stepScale(scale, direction));
   const rotate = () => setTurn((current) => quarter(current + 90));
 
   useShortcutGroup({
@@ -207,13 +215,15 @@ export function ImageView({ src, name }: { src: string; name: string }) {
           />
           <ToolbarSeparator />
           <IconButton icon={RotateCw} label={copy.preview.rotate} onClick={rotate} />
-          <IconLink
-            icon={ExternalLink}
-            label={copy.preview.open}
-            href={src}
-            target="_blank"
-            rel="noopener noreferrer"
-          />
+          {drawing ? null : (
+            <IconLink
+              icon={ExternalLink}
+              label={copy.preview.open}
+              href={src}
+              target="_blank"
+              rel="noopener noreferrer"
+            />
+          )}
         </Toolbar>
       </div>
       {/* A scrollable region is reachable by keyboard (axe): the arrows move the photo. */}

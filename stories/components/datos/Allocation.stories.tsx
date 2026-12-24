@@ -101,11 +101,60 @@ export const UnPagoSobreFacturas: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Todo a FAC/2026/0115" }));
     await expect(caja("FAC/2026/0115")).toHaveValue("");
     await expect(queda()).toContain("110,50");
-    await userEvent.click(canvas.getByRole("button", { name: "Quitar todo" }));
+    /* Se apaga al usarlo, y el foco no se pierde: adentro de un diálogo, Escape sigue andando. */
+    const quitar = canvas.getByRole("button", { name: "Quitar todo" });
+    await userEvent.click(quitar);
     await expect(queda()).toContain("5.000,00");
+    await expect(quitar).toHaveAttribute("aria-disabled", "true");
+    await expect(quitar).toHaveFocus();
     await userEvent.click(canvas.getByRole("button", { name: "Todo a FAC/2026/0120" }));
     await expect(caja("FAC/2026/0120")).toHaveValue("960,00");
     await expect(canvas.getByText("a favor del cliente")).toBeVisible();
+  },
+};
+
+/**
+ * **Más que el saldo de una factura.** Un pago guardado daba 500 a una que hoy debe 300: la caja
+ * dice los 500 que tiene, y dice que son de más. Bajarlo es una decisión de la persona: el
+ * número que se ve es siempre el que se guarda.
+ */
+export const MasQueSuSaldo: Story = {
+  args: { amount: 5000, items: FACTURAS, value: {} },
+  render: function Render() {
+    const [partes, setPartes] = useState<Allocated>({ "120": 500 });
+    return (
+      <div className="flex max-w-3xl flex-col gap-4 rounded-box border border-line bg-surface p-4">
+        <Allocation
+          amount={5000}
+          items={FACTURAS.map((una) => (una.id === "120" ? { ...una, limit: 300 } : una))}
+          value={partes}
+          onChange={setPartes}
+          format={BOLIVIANOS}
+          headers={EN_UN_PAGO}
+        />
+        <output aria-label="Se guarda">{JSON.stringify(partes)}</output>
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const caja = canvas.getByRole("textbox", { name: "Se paga, FAC/2026/0120" });
+    await expect(caja).toHaveValue("500,00");
+    await expect(caja).toBeInvalid();
+    await expect(caja).toHaveAccessibleDescription(/^Más que Bs?\s?300,00$/);
+
+    /* Escribir de más tampoco se corta al salir. */
+    await userEvent.clear(caja);
+    await userEvent.type(caja, "1500");
+    await userEvent.tab();
+    await expect(caja).toHaveValue("1.500,00");
+    await expect(canvas.getByLabelText("Se guarda")).toHaveTextContent('{"120":1500}');
+
+    await userEvent.click(canvas.getByRole("button", { name: "Todo a FAC/2026/0120" }));
+    await expect(caja).toHaveValue("300,00");
+    await expect(caja).toBeValid();
+    /* Ya tiene lo que puede: el botón se apaga sin soltar el foco. */
+    await expect(canvas.getByRole("button", { name: "Todo a FAC/2026/0120" })).toHaveFocus();
   },
 };
 

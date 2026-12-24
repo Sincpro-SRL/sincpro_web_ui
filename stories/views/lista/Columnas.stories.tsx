@@ -1,4 +1,10 @@
-import { type ColumnLayout, type DataColumn, List, useSelection } from "@sincpro/web-ui";
+import {
+  Button,
+  type ColumnLayout,
+  type DataColumn,
+  List,
+  useSelection,
+} from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, fireEvent, userEvent, waitFor, within } from "storybook/test";
@@ -191,7 +197,6 @@ export const ConColumnasFijas: Story = {
               pinned: [COLUMNAS[0]!.id, COLUMNAS[1]!.id],
               widths: { [COLUMNAS[1]!.id]: 150 },
             }}
-            onColumnLayoutChange={() => {}}
           />
         </List>
       </div>
@@ -220,5 +225,61 @@ export const ConColumnasFijas: Story = {
     const encima = document.elementFromPoint(left + 20, top + height / 2);
     await expect(celda(0, 2).contains(encima)).toBe(true);
     await expect(getComputedStyle(celda(0, 2)).backgroundColor).not.toMatch(/, 0\)|\/ 0/);
+  },
+};
+
+const VISTAS: Readonly<Record<string, ColumnLayout>> = {
+  "La mía": { order: ["customer", "name", "salesperson"] },
+  "Cierre del mes": { order: ["salesperson", "name", "customer"] },
+};
+
+/**
+ * **Otra vista guardada empieza como se guardó.** Sin quien guarde lo que se mueve, la tabla lo
+ * recuerda mientras está en pantalla; elegir otra vista trae las columnas de esa, y volver a
+ * dibujar la misma no deshace lo que la persona acomodó.
+ */
+export const OtraVistaGuardada: Story = {
+  render: function Render() {
+    const [vista, setVista] = useState("La mía");
+    const [veces, setVeces] = useState(0);
+    return (
+      <div className="flex min-h-dvh flex-col bg-ground">
+        <List items={ITEMS} keyOf={(item) => item.id} present="table" onOpen={() => {}}>
+          <List.Bar>
+            <List.Identity title="Pedidos" />
+            <List.Actions>
+              <Button size="sm" onClick={() => setVista("Cierre del mes")}>
+                Cierre del mes
+              </Button>
+              <Button size="sm" onClick={() => setVeces(veces + 1)}>
+                Actualizar ({veces})
+              </Button>
+            </List.Actions>
+          </List.Bar>
+          <List.Rows row={filaDe} />
+          <List.Table columns={COLUMNAS} arrangeable columnLayout={{ ...VISTAS[vista] }} />
+        </List>
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const body = within(document.body);
+    const primeras = () => encabezados(canvasElement).slice(0, 2);
+    await waitFor(() => expect(primeras()).toEqual(["cliente", "pedido"]));
+    await userEvent.click(canvas.getByRole("button", { name: /columnas/ }));
+    const panel = within(await body.findByRole("dialog", { name: "columnas" }));
+    panel.getByRole("button", { name: "Mover pedido" }).focus();
+    await userEvent.keyboard("{Alt>}{ArrowUp}{/Alt}");
+    await waitFor(() => expect(primeras()).toEqual(["pedido", "cliente"]));
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
+
+    await userEvent.click(canvas.getByRole("button", { name: "Actualizar (0)" }));
+    await canvas.findByRole("button", { name: "Actualizar (1)" });
+    await expect(primeras()).toEqual(["pedido", "cliente"]);
+
+    await userEvent.click(canvas.getByRole("button", { name: "Cierre del mes" }));
+    await waitFor(() => expect(primeras()[0]).toBe("vendedor"));
   },
 };

@@ -82,6 +82,14 @@ test("a column dropped among the pinned ones is pinned, and one that leaves them
   assert.deepEqual(outside.pinned, ["number"]);
 });
 
+test("a pinned column that only changes places with another pinned one stays pinned", () => {
+  const layout = pinColumn(pinColumn(undefined, "number", true), "customer", true);
+  const after = arrangeColumns(columns, layout)[2]!.id;
+  const last = moveColumn(columns, layout, "number", after);
+  assert.deepEqual(ids(last).slice(0, 2), ["customer", "number"]);
+  assert.deepEqual([...last.pinned!].sort(), ["customer", "number"]);
+});
+
 test("a width is whole pixels within what can be read, and null gives it back", () => {
   const wide = resizeColumn({ pinned: ["number"] }, "total", 5000);
   assert.deepEqual(wide, { pinned: ["number"], widths: { total: 960 } });

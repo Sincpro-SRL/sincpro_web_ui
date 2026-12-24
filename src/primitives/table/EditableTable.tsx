@@ -1272,6 +1272,7 @@ export function EditableTable<T>({
               <div
                 key={c.id}
                 data-edit=""
+                data-column-id={c.id}
                 className={`flex min-w-0 flex-col gap-1 ${c.numeric === true ? "" : "col-span-2"}`}
               >
                 <span aria-hidden="true" className="text-micro text-muted">
@@ -1401,19 +1402,25 @@ export function EditableTable<T>({
     </>
   );
 
+  /** The column a control stands in — in the table and in a phone's card alike. */
+  const columnAt = (cell: Element | null) =>
+    columns.findIndex((column) => column.id === cell?.getAttribute("data-column-id"));
   /* Captured, before the control in hand reads it: a range pasted into an input would land
-     whole in ONE cell, tabs and all. A single value is left to the control. */
+     whole in ONE cell, tabs and all. A single value is left to the control — and so is TEXT:
+     two lines of an e-mail in a note, or in a box of several lines, are not two products. */
   const pasteGrid = (event: ClipboardEvent<HTMLDivElement>) => {
     const grid = pastedGrid(event.clipboardData.getData("text/plain"));
     if (!isGrid(grid)) return;
+    const target = event.target as Element;
+    const cell = target.closest("[data-column-id]");
+    const onBand = cell === null && target.closest("[data-edit]") !== null;
+    const inTextBox = target.closest("textarea, [contenteditable='true']") !== null;
+    if (onBand || (inTextBox && grid.every((row) => row.length === 1))) return;
     event.preventDefault();
     event.stopPropagation();
-    const target = event.target as Element;
-    const cell = target.closest("td");
-    const from = Math.max(0, (cell?.cellIndex ?? 0) - (reorderable ? 1 : 0));
     onPasteGrid?.(grid, {
       rowId: target.closest("[data-row-id]")?.getAttribute("data-row-id") ?? null,
-      columnIds: columns.slice(from).map((column) => column.id),
+      columnIds: columns.slice(Math.max(0, columnAt(cell))).map((column) => column.id),
     });
   };
 
@@ -1423,16 +1430,16 @@ export function EditableTable<T>({
     if (event.key.toLowerCase() !== "d" || !(event.ctrlKey || event.metaKey)) return;
     if (event.altKey || event.shiftKey) return;
     const control = event.target as HTMLElement;
-    const cell = control.closest("td");
+    const cell = control.closest("[data-column-id]");
     const node = cell?.closest<HTMLElement>("[data-row-id]");
-    if (cell == null || node == null || editing === null) return;
+    if (cell === null || node == null || editing === null) return;
     const lines = drawn.flatMap((entry) =>
       entry.row === undefined || bandOf(entry.row) !== null ? [] : [entry.row],
     );
     const at = lines.findIndex((row) => getRowId(row) === editing);
     const row = lines[at];
     const above = lines[at - 1];
-    const fill = columns[cell.cellIndex - (reorderable ? 1 : 0)]?.fill;
+    const fill = columns[columnAt(cell)]?.fill;
     if (row === undefined || fill === undefined) return;
     event.preventDefault();
     event.stopPropagation();
@@ -1695,6 +1702,7 @@ export function EditableTable<T>({
                           return (
                             <td
                               key={c.id}
+                              data-column-id={c.id}
                               data-edit={control ? "" : undefined}
                               className={`text-meta text-ink ${mark} ${lineOver(id)} ${cell} ${
                                 c.numeric === true ? "text-right tabular-nums" : ""

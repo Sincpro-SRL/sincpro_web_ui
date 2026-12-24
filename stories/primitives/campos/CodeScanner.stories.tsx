@@ -1,7 +1,9 @@
 import {
   Button,
+  Checkbox,
   CodeScanner,
   DataTable,
+  Dialog,
   type ScanAnswer,
   Tag,
   useScanner,
@@ -24,7 +26,8 @@ import { camaraDePrueba } from "../../support/camara";
  *   vibración: quien lee códigos mira la caja y no la pantalla.
  *
  * El navegador lee códigos en Android y en Mac. Para los demás, `reader` recibe el lector que la
- * aplicación traiga (`zxing-wasm`, por ejemplo); y siempre se puede escribir.
+ * aplicación traiga (`zxing-wasm`, por ejemplo). Sin ninguno la cámara no se abre, y el código se
+ * escribe: eso se puede siempre.
  */
 const meta = {
   title: "2 · Primitivas/Campos/Leer códigos",
@@ -210,7 +213,10 @@ export const SinCamara: Story = {
   args: { onScan: () => {} },
   render: () => (
     <div className="max-w-xl">
-      <CodeScanner onScan={async (codigo) => ({ text: `Encontrado: ${codigo}` })} />
+      <CodeScanner
+        reader={async () => null}
+        onScan={async (codigo) => ({ text: `Encontrado: ${codigo}` })}
+      />
     </div>
   ),
   beforeEach: () => camaraDePrueba("niega").devolver,
@@ -220,5 +226,155 @@ export const SinCamara: Story = {
     await userEvent.type(canvas.getByRole("textbox", { name: "Código" }), "A-01");
     await userEvent.click(canvas.getByRole("button", { name: "Agregar" }));
     await expect(await canvas.findByText("Encontrado: A-01")).toBeVisible();
+  },
+};
+
+/** **Una caja con dos etiquetas**, la del producto y la del lote: la cámara ve una y otra por
+ *  turnos. Cada una cuenta una sola vez mientras la caja está delante. */
+export const DosEtiquetasEnUnaCaja: Story = {
+  args: { onScan: () => {} },
+  render: function Render() {
+    const [leidos, setLeidos] = useState<readonly string[]>([]);
+    const vuelta = useRef(0);
+    return (
+      <div className="flex max-w-xl flex-col gap-3">
+        <CodeScanner
+          onScan={(codigo) => setLeidos((antes) => [...antes, codigo])}
+          reader={async () => ["7791234567898", "LOTE-26-01"][(vuelta.current += 1) % 2]!}
+        />
+        <output aria-label="Leídos">{leidos.join(" ")}</output>
+      </div>
+    );
+  },
+  beforeEach: () => camaraDePrueba("da").devolver,
+  play: async ({ canvasElement }) => {
+    const leidos = within(canvasElement).getByLabelText("Leídos");
+    await waitFor(() => expect(leidos).toHaveTextContent("LOTE-26-01 7791234567898"));
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    await expect(leidos).toHaveTextContent(/^LOTE-26-01 7791234567898$/);
+  },
+};
+
+/** **Mientras se busca qué es**, el código no está ni bien ni mal; y si la búsqueda falla se dice,
+ *  y se puede leer el siguiente. */
+export const MientrasSeBusca: Story = {
+  args: { onScan: () => {} },
+  render: function Render() {
+    const [contestar, setContestar] = useState<(() => void) | null>(null);
+    return (
+      <div className="flex max-w-xl flex-col gap-3">
+        <CodeScanner
+          onScan={(codigo) => {
+            if (codigo === "ROTO") throw new Error("sin conexión");
+            return new Promise((resolve) =>
+              setContestar(
+                () => () => resolve({ text: "No está en este pedido", ok: false }),
+              ),
+            );
+          }}
+        />
+        <div>
+          <Button onClick={() => contestar?.()}>Que conteste el servidor</Button>
+        </div>
+      </div>
+    );
+  },
+  beforeEach: () => camaraDePrueba("niega").devolver,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    lector("7791234567898");
+    const buscando = await canvas.findByText("Buscando 7791234567898…");
+    await expect(buscando).toHaveClass("text-muted");
+    await userEvent.click(canvas.getByRole("button", { name: "Que conteste el servidor" }));
+    await expect(await canvas.findByText("No está en este pedido")).toBeVisible();
+    lector("ROTO");
+    await expect(await canvas.findByText(/^No se pudo buscar este código/)).toBeVisible();
+  },
+};
+
+/** **Un navegador que no lee códigos** —Safari, Firefox—, y la aplicación no trajo quien los lea:
+ *  la cámara no se prende para nada. Se dice, y se escribe. */
+export const SinQuienLosLea: Story = {
+  args: { onScan: () => {} },
+  render: () => (
+    <div className="max-w-xl">
+      <CodeScanner onScan={(codigo) => ({ text: `Encontrado: ${codigo}` })} />
+    </div>
+  ),
+  beforeEach: () => {
+    const lugar = globalThis as { BarcodeDetector?: unknown };
+    const propio = lugar.BarcodeDetector;
+    lugar.BarcodeDetector = undefined;
+    const camara = camaraDePrueba("da");
+    pedidas = camara.pistas;
+    return () => {
+      camara.devolver();
+      lugar.BarcodeDetector = propio;
+    };
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      await canvas.findByText(/^Este navegador no lee códigos con la cámara/),
+    ).toBeVisible();
+    await expect(canvas.queryByLabelText("Lo que ve la cámara")).toBeNull();
+    await expect(pedidas).toHaveLength(0);
+    await userEvent.type(canvas.getByRole("textbox", { name: "Código" }), "A-01{Enter}");
+    await expect(await canvas.findByText("Encontrado: A-01")).toBeVisible();
+  },
+};
+let pedidas: readonly MediaStreamTrack[] = [];
+
+/** **Una lista que lee, y encima una ventana que también**: el código es de la de adelante. Al
+ *  cerrarla vuelve a oír la lista, y marcar una fila no le quita el lector. */
+export const UnaVentanaEncima: Story = {
+  args: { onScan: () => {} },
+  render: function Render() {
+    const [enLaLista, setEnLaLista] = useState<readonly string[]>([]);
+    const [enLaVentana, setEnLaVentana] = useState<readonly string[]>([]);
+    const [abierta, setAbierta] = useState(false);
+    useScanner((codigo) => setEnLaLista((antes) => [...antes, codigo]));
+    return (
+      <div className="flex max-w-xl flex-col gap-3">
+        <Checkbox label="Cemento gris 50 kg" checked={false} onChange={() => {}} />
+        <output aria-label="En la lista">{enLaLista.join(" ")}</output>
+        <output aria-label="En la ventana">{enLaVentana.join(" ")}</output>
+        <div>
+          <Button onClick={() => setAbierta(true)}>Recibir</Button>
+        </div>
+        <Dialog open={abierta} onClose={() => setAbierta(false)} title="Recibir">
+          <CodeScanner
+            onScan={(codigo) => setEnLaVentana((antes) => [...antes, codigo])}
+            reader={async () => null}
+          />
+        </Dialog>
+      </div>
+    );
+  },
+  beforeEach: () => camaraDePrueba("niega").devolver,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Cemento gris 50 kg" }));
+    lector("AAAA-1");
+    await waitFor(() =>
+      expect(canvas.getByLabelText("En la lista")).toHaveTextContent("AAAA-1"),
+    );
+    await userEvent.click(canvas.getByRole("button", { name: "Recibir" }));
+    const ventana = await within(document.body).findByRole("dialog");
+    lector("BBBB-2");
+    await waitFor(() =>
+      expect(canvasElement.querySelector("[aria-label='En la ventana']")).toHaveTextContent(
+        "BBBB-2",
+      ),
+    );
+    await expect(canvasElement.querySelector("[aria-label='En la lista']")).toHaveTextContent(
+      /^AAAA-1$/,
+    );
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(ventana).not.toBeInTheDocument());
+    lector("CCCC-3");
+    await waitFor(() =>
+      expect(canvas.getByLabelText("En la lista")).toHaveTextContent("AAAA-1 CCCC-3"),
+    );
   },
 };
