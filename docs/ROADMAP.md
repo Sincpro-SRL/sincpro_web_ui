@@ -355,7 +355,7 @@ chart, micro charts— stays out: `Tree`, `TreePicker`, `Meter`, `BarList` and `
 | A month, a quarter, a year or a span of months        | ✅     | `MonthPicker`, `MonthRangePicker`; `daysOfMonths` for the question    |
 | A record chosen by its place (an account, a location) | ✅     | `TreePicker`; `treePath`, `searchTree` are the plain functions        |
 | Printing a list or a record as it reads               | ✅     | ON PAPER in `tokens.css`; `printElement`, `usePrinting`               |
-| Printing a view of a workspace with Ctrl+P            | 🟡     | `usePrintTarget` is here; web-framework names the view with the focus |
+| Printing a view of a workspace with Ctrl+P            | ✅     | `usePrintTarget` is here; web-framework names the view with the focus |
 | Codes drawn: labels, shelves, tickets                 | ✅     | `Barcode`, beside `QrCode`                                            |
 | Codes read: a counter's reader, a phone's camera      | ✅     | `useScanner`, `CodeScanner` (`reader` where the browser has none)     |
 | An amount over several things (payment, freight, lot) | ✅     | `Allocation`; `spreadInOrder`, `spreadByWeight`                       |

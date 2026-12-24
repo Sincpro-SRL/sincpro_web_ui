@@ -274,7 +274,8 @@ export type LineItemsProps<T> = {
   /**
    * A range copied from a spreadsheet was pasted over the lines — the order the customer sent
    * in Excel —: each of its rows with the line it falls on (from the one in hand down, then new
-   * ones from `newLine`) and what each cell says, by column, as they are on screen.
+   * ones from `newLine`) and what each cell says, by column, as they are on screen — and `texts`,
+   * the row as it was copied, for an owner that reads the titles that came with it.
    *
    * The owner reads the text — a price, a product's code — and writes the lines, in one change:
    * this block does not know what a column means, so it never writes text over a value. Without

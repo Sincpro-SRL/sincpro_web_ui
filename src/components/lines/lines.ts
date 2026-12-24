@@ -48,6 +48,9 @@ export function commitDraft<T>(
 export type PastedLine<T> = {
   /** What each cell says, by the id of the column it falls under, as text. */
   cells: Readonly<Record<string, string>>;
+  /** The row as it was copied, every cell in its order: also the ones that fall past the last
+   *  column, and what the owner reads when the first row says the columns' names. */
+  texts: readonly string[];
 } & (
   | {
       /** It writes over a line of the document (`change`) or makes a new one (`add`, blank). */
@@ -87,17 +90,16 @@ export function pasteOverLines<T>(
   return grid
     .filter((row) => row.some((cell) => cell.trim() !== ""))
     .map((row, index): PastedLine<T> => {
+      const texts = row.map((cell) => cell.trim());
       const cells = Object.fromEntries(
-        at.columnIds
-          .slice(0, row.length)
-          .map((id, column) => [id, (row[column] ?? "").trim()]),
+        at.columnIds.slice(0, row.length).map((id, column) => [id, texts[column] ?? ""]),
       );
       const line = under[index];
       if (line !== undefined) {
-        return { kind: how.canChange(line) ? "change" : "refused", line, cells };
+        return { kind: how.canChange(line) ? "change" : "refused", line, cells, texts };
       }
       return how.newLine === undefined
-        ? { kind: "refused", line: null, cells }
-        : { kind: "add", line: how.newLine(), cells };
+        ? { kind: "refused", line: null, cells, texts }
+        : { kind: "add", line: how.newLine(), cells, texts };
     });
 }

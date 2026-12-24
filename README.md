@@ -961,7 +961,8 @@ levels start open, `treeRows` is every row in hand. To choose ONE record from a 
 columns there is `Tree`, and `TreePicker` in a form; to group rows by a value they share, `group`.
 
 **A range pasted from a spreadsheet.** `LineItems onPasteLines` receives each row of the range with
-the line it falls on —from the one in hand down, then new ones— and what each cell says, by column;
+the line it falls on —from the one in hand down, then new ones—, what each cell says, by column, and
+`texts`, the row as it was copied, for whoever reads the titles that came with it;
 `EditableTable onPasteGrid` hands the range as it came. Neither writes text over a value: reading it
 is the application's, with `readNumber` and `readDate` for what a spreadsheet shows:
 
