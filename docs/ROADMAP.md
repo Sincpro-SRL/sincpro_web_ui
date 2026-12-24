@@ -76,6 +76,7 @@ are drawn — it keeps being applied to the rest of the system and refined.
 | Thousands of rows in the table: draws only the ones in view (from 200)                | ✅ 11-03 | `DataTable` (`primitives/table/rowWindow`)                                                                   |
 | A row opens what it holds under it, mounted when it opens                             | ✅ 12-23 | `List.Table detail`, `DataTable detail`                                                                      |
 | A list that could not be read offers to ask again                                     | ✅ 12-23 | `List state.onRetry`                                                                                         |
+| Read again what is on screen, by hand or every so often                               | ✅ 12-23 | `ReloadControl`, `Record.Reload`                                                                             |
 | The table draws the piles the server counted, with «Ver N más»                        | ✅ 11-03 | `DataTable piles`, `Grouping.onMore` (rows, board, table, `ListSet.more`)                                    |
 | A pile's «Ver más» says what it brings («Ver 50 más de 49.950») and stops at the cap  | ✅ 11-03 | `Pile.more`, `pileFoot`, `PileFootLine` (rows, board, table, custom)                                         |
 | A card of your own on the board opens like the system's                               | ✅ 11-03 | `List.Board card(item, ways)` (`CardWays`, like `ListSet`)                                                   |

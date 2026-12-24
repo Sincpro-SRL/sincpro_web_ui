@@ -7,6 +7,10 @@ import {
   type SheetField,
   type SheetLayout,
 } from "@sincpro/web-ui/components/form/Sheet";
+import {
+  ReloadControl,
+  type ReloadControlProps,
+} from "@sincpro/web-ui/components/listing/ReloadControl";
 import type { RecordDockProps } from "@sincpro/web-ui/components/record/ActionDock";
 import type { Crumb } from "@sincpro/web-ui/components/record/Breadcrumb";
 import type { DirtyState } from "@sincpro/web-ui/components/record/DirtyActions";
@@ -105,6 +109,7 @@ type SlotName =
   | "rail"
   | "crumbs"
   | "pager"
+  | "reload"
   | "smart"
   | "actions"
   | "dock"
@@ -199,6 +204,8 @@ const Crumbs = slot("crumbs", (_props: CrumbsProps): ReactNode => null);
 
 const PagerSlot = slot("pager", (_props: RecordPager): ReactNode => null);
 
+/** Reading the record again, by hand or every so often: beside the position. */
+const Reload = slot("reload", (_props: ReloadControlProps): ReactNode => null);
 const Smart = slot("smart", (_props: SmartProps): ReactNode => null);
 
 /** The action buttons. At most three visible + a `Menu` with `iconOnly`, and
@@ -390,6 +397,7 @@ export function Record({
   const rail = flatten(propsOf<RailProps>(railNode)?.children);
   const crumbs = propsOf<CrumbsProps>(pick(rail, "crumbs"))?.crumbs;
   const pager = propsOf<RecordPager>(pick(rail, "pager"));
+  const reload = propsOf<ReloadControlProps>(pick(rail, "reload"));
   const smart = propsOf<SmartProps>(pick(rail, "smart"))?.links;
   const actions = propsOf<ActionsProps>(pick(rail, "actions"))?.children;
   const dock = propsOf<DockProps>(pick(rail, "dock"));
@@ -403,6 +411,7 @@ export function Record({
   const onTheRail =
     crumbs !== undefined ||
     pager !== undefined ||
+    reload !== undefined ||
     actions !== undefined ||
     status !== undefined ||
     dirty !== undefined;
@@ -545,17 +554,22 @@ export function Record({
             dirty={dirty}
             crumbs={crumbs}
             pager={
-              pager === undefined ? undefined : (
-                <PagerControl
-                  index={pager.index}
-                  total={pager.total}
-                  surface={surface}
-                  onPrev={pager.onPrev}
-                  onNext={pager.onNext}
-                  keys={pager.keys}
-                  /* The modern style's position stands out: a translucent pill. */
-                  look={look === "modern" ? "pill" : "plain"}
-                />
+              pager === undefined && reload === undefined ? undefined : (
+                <span className="flex items-center gap-3">
+                  {reload === undefined ? null : <ReloadControl {...reload} />}
+                  {pager === undefined ? null : (
+                    <PagerControl
+                      index={pager.index}
+                      total={pager.total}
+                      surface={surface}
+                      onPrev={pager.onPrev}
+                      onNext={pager.onNext}
+                      keys={pager.keys}
+                      /* The modern style's position stands out: a translucent pill. */
+                      look={look === "modern" ? "pill" : "plain"}
+                    />
+                  )}
+                </span>
               )
             }
             actions={actions ?? undefined}
@@ -692,6 +706,7 @@ Record.Skeleton = RecordSkeleton;
 Record.Rail = Rail;
 Record.Crumbs = Crumbs;
 Record.Pager = PagerSlot;
+Record.Reload = Reload;
 Record.Smart = Smart;
 Record.Actions = Actions;
 Record.Dock = Dock;
