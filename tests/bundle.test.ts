@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
@@ -236,6 +236,20 @@ test("leaflet es un peer opcional, no una dependencia del paquete", () => {
   assert.equal(pkg.dependencies?.leaflet, undefined);
   assert.equal(pkg.peerDependencies?.leaflet, "^1.9.4");
   assert.equal(pkg.peerDependenciesMeta?.leaflet?.optional, true);
+});
+
+test("una aplicación sin mapa se construye sin leaflet: sólo se nombra al cargarlo", () => {
+  // A static import, or an `@import` in a stylesheet, is resolved for every application that
+  // imports the package: without leaflet installed, its build failed even with no map.
+  const files = readdirSync(SRC, { recursive: true, encoding: "utf8" });
+  const naming = files
+    .filter((path) => /\.(css|tsx?)$/.test(path) && !path.endsWith(".d.ts"))
+    .filter((path) =>
+      /^\s*(@import|import(?! type\b)[^(;]*?)\s*["']leaflet/m.test(
+        readFileSync(join(SRC, path), "utf8"),
+      ),
+    );
+  assert.deepEqual(naming, []);
 });
 
 test("tokens.css importa sólo las fuentes y Tailwind: el CSS de una librería lo importa su componente", () => {
