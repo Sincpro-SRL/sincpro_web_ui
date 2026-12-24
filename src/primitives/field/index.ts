@@ -67,7 +67,30 @@ export {
   shownText,
   useFieldCopy,
 } from "@sincpro/web-ui/primitives/field/clipboard";
-export { DropZone, type DropZoneProps } from "@sincpro/web-ui/primitives/field/DropZone";
+/* Codes read with the camera; `useScanner` (foundations) hears a scanner that types. */
+export type { CameraFacing } from "@sincpro/web-ui/primitives/field/cameraStream";
+export type { CodeReader } from "@sincpro/web-ui/primitives/field/codeReader";
+export {
+  CodeScanner,
+  type CodeScannerProps,
+  type ScanAnswer,
+} from "@sincpro/web-ui/primitives/field/CodeScanner";
+/* The camera: offered by `DropZone camera`, or on its own where a screen is only a photo. */
+export { type CameraMode, useCanCapture } from "@sincpro/web-ui/primitives/field/camera";
+export {
+  CameraCapture,
+  type CameraCaptureProps,
+} from "@sincpro/web-ui/primitives/field/CameraCapture";
+export {
+  type CameraOptions,
+  DropZone,
+  type DropZoneProps,
+  type MicrophoneOptions,
+} from "@sincpro/web-ui/primitives/field/DropZone";
+export {
+  VoiceCapture,
+  type VoiceCaptureProps,
+} from "@sincpro/web-ui/primitives/field/VoiceCapture";
 /* A duration in hours, read «8:30». */
 export { formatDuration, parseDuration } from "@sincpro/web-ui/primitives/field/duration";
 export { DurationInput } from "@sincpro/web-ui/primitives/field/DurationInput";

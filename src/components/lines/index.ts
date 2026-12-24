@@ -6,3 +6,4 @@ export {
   LineItems,
   type LineItemsProps,
 } from "@sincpro/web-ui/components/lines/LineItems";
+export type { PastedLine } from "@sincpro/web-ui/components/lines/lines";

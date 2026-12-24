@@ -726,6 +726,9 @@
      dismissable one. `dvh` and not `vh`: on a phone `vh` counts the browser bar that is
      covering the bottom of the screen, which is exactly where the sheet's actions are. */
   --size-sheet: 90dvh;
+  /* A file looked at in a window over the page: what a page of a document needs to be read,
+     with the window's title and its buttons still in view. */
+  --size-preview: 64dvh;
 
   /* How tall a floating list grows before it scrolls inside: about eight two-line rows,
      the height a capped `Picker` already has, so a list that loads page after page from the
@@ -947,6 +950,8 @@
 
   /* A table's header band. */
   --color-ui-table-head: var(--ui-table-head-bg, var(--color-ground));
+  /* The ground of a pinned cell: opaque, the paper the table lies on. */
+  --color-ui-table-row: var(--ui-table-row-bg, var(--color-surface));
 
   /* A guided tour: its card, and the veil around what a step points at. */
   --radius-ui-guide: var(--ui-guide-radius, var(--radius-panel));
@@ -1089,6 +1094,9 @@
  *  two copies drift apart, and measures every number below against the DARK
  *  ground, surface and chrome — same thresholds as the light theme.
  *
+ *  Both are for a SCREEN: paper is white, so a person who works in dark prints the light
+ *  palette (see ON PAPER, at the end).
+ *
  *  What changes beyond colour: elevation. On dark a lighter surface is what
  *  lifts, and a shadow is a deeper black rather than a warm tint. The chrome
  *  gets a hairline (`chrome-edge`) because it and the canvas are both near
@@ -1129,7 +1137,7 @@
   color-scheme: light dark;
 }
 
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
     --color-ground: var(
@@ -1206,75 +1214,81 @@
   }
 }
 
-[data-theme="dark"] {
-  color-scheme: dark;
-  --color-ground: var(
-    --brand-dark-ground,
-    #181614
-  ); /* the canvas: warm near-black, not #000 */
-  --color-surface: var(
-    --brand-dark-surface,
-    #221f1c
-  ); /* 1.10:1 above the ground — in the dark, raised is LIGHTER */
-  --color-line: var(--brand-dark-line, #302c28); /* 1.30:1 — common separator */
-  --color-line-strong: var(
-    --brand-dark-line-strong,
-    #443f38
-  ); /* 1.73:1 — border of a box, table header */
-  --color-ink: var(--brand-dark-ink, #ece8e1); /* 14.78:1 */
-  --color-muted: var(--brand-dark-muted, #a39b90); /* 6.57:1 */
-  --color-accent: var(
-    --brand-dark-accent,
-    #c89b3c
-  ); /* 7.05:1 — on dark the gold CAN be read, but it stays the primary action */
-  --color-accent-hover: var(
-    --brand-dark-accent-hover,
-    #dbb055
-  ); /* on dark the hover LIGHTENS: on-accent on top gives 8.80:1 */
-  --color-on-accent: var(--brand-dark-on-accent, #1a1714); /* 6.98:1 on the gold */
-  --color-data: #8ea6d9; /* 7.40:1 */
-  --color-primary: var(--brand-dark-primary, #8fa9e8); /* 7.74:1 · surface on top 7.03:1 */
-  --color-primary-hover: var(
-    --brand-dark-primary-hover,
-    #b0c3f1
-  ); /* 10.25:1 · surface on top 9.31:1 */
-  --color-danger: #f08d7f; /* 7.58:1 · surface on top 6.89:1 */
-  --color-danger-hover: #f6ab9f; /* 9.66:1 · surface on top 8.78:1 */
-  --color-info: #5cc4d8; /* 8.89:1 */
-  --color-data-soft: #6f88bd; /* 5.10:1 */
-  --color-series-1: #3987e5; /* 4.96:1 */
-  --color-series-2: #d95926; /* 4.65:1 */
-  --color-series-3: #199e70; /* 5.30:1 */
-  --color-series-4: #c98500; /* 5.88:1 */
-  --color-series-5: #d55181; /* 4.57:1 */
-  --color-series-6: #008300; /* 3.65:1 */
-  --color-series-7: #9085e9; /* 5.77:1 */
-  --color-series-8: #e66767; /* 5.59:1 */
-  --color-good: #6fcf8b; /* 9.43:1 */
-  --color-warn: #e3b341; /* 9.27:1 */
-  --color-bad: #f08d7f; /* 7.58:1 */
-  --color-chrome: var(--brand-dark-chrome, #0b101e); /* the base: deeper than the canvas */
-  --color-chrome-raised: var(--brand-dark-chrome-raised, #18223a); /* active tab, open menu */
-  --color-chrome-edge: var(
-    --brand-dark-chrome-edge,
-    #2b3656
-  ); /* 1.59:1 on the chrome — the hairline that separates the bar from the canvas */
-  --color-chrome-ink: #e8e4de; /* 14.98:1 — text */
-  --color-chrome-muted: #a39b90; /* 6.91:1 — faint text */
-  --color-chrome-accent: var(
-    --brand-dark-chrome-accent,
-    #c89b3c
-  ); /* 7.42:1 — the gold, here it IS text */
-  --color-chrome-link: var(--brand-dark-chrome-link, #a9c1f2); /* 10.48:1 */
-  --color-chrome-good: #6fcf8b; /* 9.91:1 */
-  --color-chrome-warn: #e3b341; /* 9.75:1 */
-  --color-chrome-bad: #ff8a7a; /* 8.28:1 */
-  --color-scrim: #000000; /* 1.16:1 on the ground — a veil, never text */
-  --color-qr-ink: #000000; /* a QR's modules · white on top 21.00:1 */
-  --color-qr-paper: #ffffff; /* a QR's paper and its quiet zone */
-  --shadow-raised: 0 1px 2px -1px rgba(0, 0, 0, 0.5);
-  --shadow-float: 0 8px 24px -12px rgba(0, 0, 0, 0.75);
-  --shadow-window: 0 2px 6px -2px rgba(0, 0, 0, 0.55), 0 18px 40px -20px rgba(0, 0, 0, 0.85);
+@media screen {
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --color-ground: var(
+      --brand-dark-ground,
+      #181614
+    ); /* the canvas: warm near-black, not #000 */
+    --color-surface: var(
+      --brand-dark-surface,
+      #221f1c
+    ); /* 1.10:1 above the ground — in the dark, raised is LIGHTER */
+    --color-line: var(--brand-dark-line, #302c28); /* 1.30:1 — common separator */
+    --color-line-strong: var(
+      --brand-dark-line-strong,
+      #443f38
+    ); /* 1.73:1 — border of a box, table header */
+    --color-ink: var(--brand-dark-ink, #ece8e1); /* 14.78:1 */
+    --color-muted: var(--brand-dark-muted, #a39b90); /* 6.57:1 */
+    --color-accent: var(
+      --brand-dark-accent,
+      #c89b3c
+    ); /* 7.05:1 — on dark the gold CAN be read, but it stays the primary action */
+    --color-accent-hover: var(
+      --brand-dark-accent-hover,
+      #dbb055
+    ); /* on dark the hover LIGHTENS: on-accent on top gives 8.80:1 */
+    --color-on-accent: var(--brand-dark-on-accent, #1a1714); /* 6.98:1 on the gold */
+    --color-data: #8ea6d9; /* 7.40:1 */
+    --color-primary: var(--brand-dark-primary, #8fa9e8); /* 7.74:1 · surface on top 7.03:1 */
+    --color-primary-hover: var(
+      --brand-dark-primary-hover,
+      #b0c3f1
+    ); /* 10.25:1 · surface on top 9.31:1 */
+    --color-danger: #f08d7f; /* 7.58:1 · surface on top 6.89:1 */
+    --color-danger-hover: #f6ab9f; /* 9.66:1 · surface on top 8.78:1 */
+    --color-info: #5cc4d8; /* 8.89:1 */
+    --color-data-soft: #6f88bd; /* 5.10:1 */
+    --color-series-1: #3987e5; /* 4.96:1 */
+    --color-series-2: #d95926; /* 4.65:1 */
+    --color-series-3: #199e70; /* 5.30:1 */
+    --color-series-4: #c98500; /* 5.88:1 */
+    --color-series-5: #d55181; /* 4.57:1 */
+    --color-series-6: #008300; /* 3.65:1 */
+    --color-series-7: #9085e9; /* 5.77:1 */
+    --color-series-8: #e66767; /* 5.59:1 */
+    --color-good: #6fcf8b; /* 9.43:1 */
+    --color-warn: #e3b341; /* 9.27:1 */
+    --color-bad: #f08d7f; /* 7.58:1 */
+    --color-chrome: var(--brand-dark-chrome, #0b101e); /* the base: deeper than the canvas */
+    --color-chrome-raised: var(
+      --brand-dark-chrome-raised,
+      #18223a
+    ); /* active tab, open menu */
+    --color-chrome-edge: var(
+      --brand-dark-chrome-edge,
+      #2b3656
+    ); /* 1.59:1 on the chrome — the hairline that separates the bar from the canvas */
+    --color-chrome-ink: #e8e4de; /* 14.98:1 — text */
+    --color-chrome-muted: #a39b90; /* 6.91:1 — faint text */
+    --color-chrome-accent: var(
+      --brand-dark-chrome-accent,
+      #c89b3c
+    ); /* 7.42:1 — the gold, here it IS text */
+    --color-chrome-link: var(--brand-dark-chrome-link, #a9c1f2); /* 10.48:1 */
+    --color-chrome-good: #6fcf8b; /* 9.91:1 */
+    --color-chrome-warn: #e3b341; /* 9.75:1 */
+    --color-chrome-bad: #ff8a7a; /* 8.28:1 */
+    --color-scrim: #000000; /* 1.16:1 on the ground — a veil, never text */
+    --color-qr-ink: #000000; /* a QR's modules · white on top 21.00:1 */
+    --color-qr-paper: #ffffff; /* a QR's paper and its quiet zone */
+    --shadow-raised: 0 1px 2px -1px rgba(0, 0, 0, 0.5);
+    --shadow-float: 0 8px 24px -12px rgba(0, 0, 0, 0.75);
+    --shadow-window:
+      0 2px 6px -2px rgba(0, 0, 0, 0.55), 0 18px 40px -20px rgba(0, 0, 0, 0.85);
+  }
 }
 
 /* The light palette again, for a SUBTREE forced to light inside a dark page — a printed
@@ -1701,6 +1715,16 @@
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }
 
+/* Figures in order (`Metrics ordered`): the mark of the first of each row sits outside the box
+   and is clipped there; the other sides keep room for a focus ring. On a phone three figures
+   share the width. */
+@utility metric-way {
+  clip-path: inset(-0.5rem -0.5rem -0.5rem -0.25rem);
+  @media (width < 40rem) {
+    --container-metric: 0rem;
+  }
+}
+
 /* A field with its label beside it: the label column is `--container-label`. When the
    container it sits in is too narrow to give the control at least as much room as the
    label, the label goes on top — a 10rem label next to a zero-width input is what a
@@ -2055,5 +2079,165 @@
   }
   & .selectedCell {
     background: color-mix(in oklab, var(--color-primary) 10%, transparent);
+  }
+}
+
+/* ==================================================================== *
+ *  ON PAPER — what a printed screen looks like (`foundations/print.ts` has the why).
+ *
+ *  `data-print` is how a node says something else, an application's own included:
+ *
+ *      none   never reaches the paper (an application's own bar, a help button)
+ *      keep   does, although its part would not (a button whose text matters)
+ *      only   the element `printElement` prints · `path` what leads to it
+ * ==================================================================== */
+@media print {
+  :root,
+  [data-theme] {
+    color-scheme: light;
+    --color-ground: #ffffff;
+    --color-surface: #ffffff;
+    --shadow-raised: none;
+    --shadow-float: none;
+    --shadow-window: none;
+  }
+  /* The fills carry meaning — a state's tone, how full a bar is — and browsers leave them
+     out unless told: with the ground white, only those are left to print. */
+  :root {
+    print-color-adjust: exact;
+    background: #ffffff;
+  }
+
+  /* Nothing on a sheet can be pressed. */
+  :is(
+    [data-ui="button"],
+    [data-ui="icon-button"],
+    [data-ui="menu.trigger"],
+    [data-ui="search"]:not(:has([data-ui="search.chip"])),
+    [data-ui="search.keys"],
+    [data-ui="search.quick"],
+    [data-ui="tabs.tab"]:not([aria-selected="true"]),
+    [data-ui="pagination"],
+    [data-ui="pager"],
+    [data-ui="pile.pager"],
+    [data-ui="row.actions"],
+    [data-ui="row.ways"],
+    [data-ui="table.grip"],
+    [data-ui="table.column-edge"],
+    [data-ui="dirty.bar"],
+    [data-ui="dock"],
+    [data-ui="banner"],
+    [data-ui="popover"],
+    [data-ui="activity.composer"],
+    [data-ui="chat.composer"],
+    [data-ui="chat.actions"],
+    [data-ui="carousel.dots"],
+    [data-ui="record-compare.toolbar"],
+    [data-ui="record-review.actions"],
+    [data-ui="floor-plan.toolbar"]
+  ):not([data-print="keep"], [data-print="path"], [data-print="only"]),
+  [data-print="none"] {
+    display: none !important;
+  }
+
+  /* What scrolls opens, and what sticks stays in its place: on paper a header that sticks
+     lands over the rows of every sheet. */
+  :is(.overflow-auto, .overflow-x-auto, .overflow-y-auto, .overflow-clip) {
+    overflow: visible !important;
+    max-height: none !important;
+  }
+  .sticky {
+    position: relative !important;
+    inset: auto !important;
+  }
+  /* «Implementación — módulo de…» is read whole by pointing at it, and paper has no pointer. */
+  .truncate {
+    overflow: visible !important;
+    white-space: normal !important;
+  }
+  [class*="line-clamp"] {
+    display: block !important;
+    -webkit-line-clamp: none !important;
+    word-break: normal !important;
+  }
+  :focus-visible {
+    outline: none !important;
+  }
+  textarea {
+    field-sizing: content;
+  }
+
+  /* A table says its columns on every sheet and its total once, and no row is cut in two. */
+  thead {
+    display: table-header-group;
+    break-inside: avoid;
+  }
+  thead.sticky {
+    position: static !important;
+  }
+  /* Chrome does not repeat a header that holds a control — a column that sorts is one. */
+  thead button {
+    display: contents !important;
+  }
+  thead svg {
+    display: none;
+  }
+  tfoot {
+    display: table-row-group;
+  }
+  tr,
+  li,
+  figure,
+  img,
+  [data-ui="metric"],
+  [data-ui="record-card"],
+  [data-ui="receipt"] {
+    break-inside: avoid;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    break-after: avoid;
+  }
+
+  /* The way to the one element that prints gives up its own box: a panel that places, a
+     dialog that centers and a view that scrolls all leave a blank sheet. */
+  [data-print="path"] {
+    position: static !important;
+    display: block !important;
+    width: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-width: none !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    overflow: visible !important;
+    transition: none !important;
+    transform: none !important;
+    translate: none !important;
+    scale: none !important;
+    opacity: 1 !important;
+    contain: none !important;
+    background: none !important;
+    box-shadow: none !important;
+  }
+  [data-print="only"] {
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    max-width: none !important;
+    max-height: none !important;
+    overflow: visible !important;
+    transition: none !important;
+    transform: none !important;
+    translate: none !important;
+    scale: none !important;
+    opacity: 1 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
   }
 }

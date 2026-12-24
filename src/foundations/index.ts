@@ -57,14 +57,19 @@ export {
   needsModifier,
   type ParsedKeys,
   parseKeys,
+  writesText,
 } from "@sincpro/web-ui/foundations/keys";
 export {
   type KeyboardPlatform,
   type Shortcut,
+  type ShortcutGroup,
+  type ShortcutHint,
   useKeyboardPlatform,
   useKeysHint,
+  useShortcutGroup,
   useShortcuts,
 } from "@sincpro/web-ui/foundations/shortcut";
+export { ShortcutScope } from "@sincpro/web-ui/foundations/ShortcutScope";
 /* THE POINTER — a finger or a mouse, when the application knows better than the device (a till
    is a touch monitor with a mouse plugged in). `tokens.css` reads `data-pointer`. */
 export {
@@ -198,14 +203,25 @@ export {
 } from "@sincpro/web-ui/foundations/chart";
 /* THE SHEET: the same grid, in a file. The writer is generic and knows
    nothing of pivots; `pivotSheet` is what translates one. */
+export { amountInWords } from "@sincpro/web-ui/foundations/numberWords";
+export { isGrid, pastedGrid } from "@sincpro/web-ui/foundations/pastedGrid";
+export { readDate, readNumber } from "@sincpro/web-ui/foundations/pastedValue";
 export {
   downloadPivot,
   pivotSheet,
   type PivotSheetOptions,
   pivotXlsx,
 } from "@sincpro/web-ui/foundations/pivotSheet";
+export {
+  printElement,
+  printOnly,
+  usePrinting,
+  usePrintTarget,
+} from "@sincpro/web-ui/foundations/print";
+export { useScanner } from "@sincpro/web-ui/foundations/scan";
 export { useScrollBox, useStickyLayer } from "@sincpro/web-ui/foundations/sticky";
 export { STICKY_TOP, stickyReset, stickyTop } from "@sincpro/web-ui/foundations/stickyStyle";
+export { readSum } from "@sincpro/web-ui/foundations/sum";
 export {
   columnName,
   writeXlsx,

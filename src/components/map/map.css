@@ -1,9 +1,7 @@
-/* Leaflet's stylesheet travels with `RecordMap`, not with `tokens.css`. `List` never
-   imports `RecordMap`, so an application that does not draw a map never downloads it.
-   `tests/bundle.test.ts` keeps it that way. */
-@import "leaflet/dist/leaflet.css";
-
-.record-map-pin {
+/* Leaflet's own stylesheet is loaded beside Leaflet, by `RecordMap`: it is an optional peer, and
+   a stylesheet that named it here kept an application without a map from building at all
+   (`tests/bundle.test.ts`). It lands after this one, so what this one says is said over it. */
+.leaflet-container .record-map-pin {
   background: transparent;
   border: 0;
 }

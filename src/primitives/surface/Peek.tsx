@@ -2,11 +2,12 @@
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { DensityProvider } from "@sincpro/web-ui/foundations/density";
+import { usePrintTarget } from "@sincpro/web-ui/foundations/print";
 import { cn } from "@sincpro/web-ui/foundations/variants";
 import { Button, IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import { Tag } from "@sincpro/web-ui/primitives/tag/Tag";
 import { SquareArrowOutUpRight, X } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
 import { FocusScope, useKeyboard } from "react-aria";
 import { Dialog, Heading } from "react-aria-components";
 
@@ -86,6 +87,10 @@ export function Peek({
     },
   });
 
+  /* The browser's print takes what is being read, not the list it covers half of. */
+  const drawer = useRef<HTMLElement>(null);
+  usePrintTarget(drawer, { enabled: open });
+
   if (!open) return null;
   const hasActions = onPromote !== undefined || actions !== undefined;
 
@@ -93,6 +98,7 @@ export function Peek({
     <FocusScope restoreFocus>
       <aside
         {...keyboardProps}
+        ref={drawer}
         aria-label={copy.shell.preview}
         className="peek-width absolute top-0 right-0 bottom-0 z-30 overflow-hidden rounded-l-panel border-l border-line-strong bg-surface shadow-window transition-[opacity,translate] duration-(--duration-panel) ease-(--ease-out) starting:translate-x-4 starting:opacity-0 max-sm:fixed max-sm:top-auto max-sm:left-0 max-sm:max-h-(--size-sheet) max-sm:w-full max-sm:rounded-tr-panel max-sm:rounded-bl-none max-sm:border-t max-sm:border-l-0 max-sm:starting:translate-x-0 max-sm:starting:translate-y-4"
       >

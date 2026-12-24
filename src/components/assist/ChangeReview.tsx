@@ -10,6 +10,7 @@ import {
   chosenState,
   initiallyChosen,
   type ProposedChange,
+  savedMessage,
   toggleChosen,
 } from "@sincpro/web-ui/components/assist/assist";
 import { AssistLabel, AssistSourceLink } from "@sincpro/web-ui/components/assist/AssistMark";
@@ -105,11 +106,17 @@ type ReviewProps = {
   title?: string;
   /** One sentence under the title: what the assistant read and what it would do. */
   summary?: string;
+  /** Whether the assistant proposed it (the default). `false` for changes a person or a file
+   *  brought — a pasted sheet, an import, a mass edit —: the same review, without the
+   *  assistant's name on what it did not do. */
+  assisted?: boolean;
   /** Where the whole proposal comes from. A change may carry its own. */
   source?: AssistSource;
   /** Applies the chosen changes — their ids, in the listed order. Return the function that
    *  reverts them, and the screen gets «Deshacer». */
   onApply: AssistApply<[ids: string[]]>;
+  /** The chosen changes are on their way: neither button is pressed again until they land. */
+  busy?: boolean;
   /** Rejects the proposal. */
   onDiscard: () => void;
   /** The chosen ids, controlled. Uncontrolled from «all but the `unchosen` ones». */
@@ -120,7 +127,13 @@ type ReviewProps = {
 };
 
 /** What both faces share: the tree read once, the chosen ids, and «apply». */
-function useReview({ children, chosen, onChosenChange, onApply }: ReviewProps) {
+function useReview({
+  children,
+  chosen,
+  onChosenChange,
+  onApply,
+  assisted = true,
+}: ReviewProps) {
   const copy = useUiCopy();
   const toasts = useToastIfAny();
   const groups = readTree(children);
@@ -137,7 +150,7 @@ function useReview({ children, chosen, onChosenChange, onApply }: ReviewProps) {
     applyWithUndo(
       () => onApply(ids),
       toasts,
-      appliedMessage(copy, ids.length),
+      assisted ? appliedMessage(copy, ids.length) : savedMessage(copy, ids.length),
       copy.assist.undo,
     );
   };
@@ -270,11 +283,13 @@ function ReviewBody({ review }: { review: Review }) {
 function ReviewActions({
   review,
   emphasis,
+  busy = false,
   onDiscard,
   after,
 }: {
   review: Review;
   emphasis: "primary" | "secondary";
+  busy?: boolean;
   onDiscard: () => void;
   /** What happens after either button — the dialog closes. */
   after?: () => void;
@@ -291,6 +306,7 @@ function ReviewActions({
       <Button
         role="ghost"
         size="sm"
+        disabled={busy}
         onClick={() => {
           onDiscard();
           after?.();
@@ -301,6 +317,7 @@ function ReviewActions({
       <Button
         role={emphasis}
         size="sm"
+        busy={busy}
         disabled={count === 0}
         onClick={() => {
           review.apply();
@@ -321,7 +338,15 @@ export type ChangeReviewProps = ReviewProps & {
 
 /** The review inside the page: a dashed card in the record it would change. */
 export function ChangeReview(props: ChangeReviewProps) {
-  const { title, summary, source, onDiscard, emphasis = "primary" } = props;
+  const {
+    title,
+    summary,
+    source,
+    busy,
+    onDiscard,
+    emphasis = "primary",
+    assisted = true,
+  } = props;
   const copy = useUiCopy();
   const review = useReview(props);
   const titleId = useId();
@@ -332,10 +357,12 @@ export function ChangeReview(props: ChangeReviewProps) {
       className="flex min-w-0 flex-col overflow-clip rounded-box border border-dashed border-info/40 bg-surface"
     >
       <header className="flex min-w-0 flex-col gap-1 border-b border-line px-4 py-3">
-        <span className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
-          <AssistLabel />
-          {source === undefined ? null : <AssistSourceLink source={source} />}
-        </span>
+        {!assisted && source === undefined ? null : (
+          <span className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
+            {assisted ? <AssistLabel /> : null}
+            {source === undefined ? null : <AssistSourceLink source={source} />}
+          </span>
+        )}
         <h2 id={titleId} className="text-lead font-semibold text-ink">
           {title ?? copy.assist.review}
         </h2>
@@ -345,7 +372,12 @@ export function ChangeReview(props: ChangeReviewProps) {
       </header>
       <ReviewBody review={review} />
       <footer className="flex min-w-0 flex-wrap items-center justify-end gap-2 border-t border-line bg-ground px-4 py-2.5">
-        <ReviewActions review={review} emphasis={emphasis} onDiscard={onDiscard} />
+        <ReviewActions
+          review={review}
+          emphasis={emphasis}
+          busy={busy}
+          onDiscard={onDiscard}
+        />
       </footer>
     </section>
   );
@@ -369,7 +401,17 @@ export type ChangeReviewDialogProps = ReviewProps & {
  * primary; closing without choosing keeps the proposal for later.
  */
 export function ChangeReviewDialog(props: ChangeReviewDialogProps) {
-  const { open, onClose, context, title, summary, source, onDiscard } = props;
+  const {
+    open,
+    onClose,
+    context,
+    title,
+    summary,
+    source,
+    busy,
+    onDiscard,
+    assisted = true,
+  } = props;
   const copy = useUiCopy();
   const review = useReview(props);
   return (
@@ -383,6 +425,7 @@ export function ChangeReviewDialog(props: ChangeReviewDialogProps) {
         <ReviewActions
           review={review}
           emphasis="primary"
+          busy={busy}
           onDiscard={onDiscard}
           after={onClose}
         />
@@ -391,10 +434,12 @@ export function ChangeReviewDialog(props: ChangeReviewDialogProps) {
       {/* The body's padding is the dialog's; the review's rows run edge to edge like a
           table, so they take it back. */}
       <div className="-mx-4 -my-4 flex min-w-0 flex-col">
-        <span className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-line px-4 py-2.5">
-          <AssistLabel />
-          {source === undefined ? null : <AssistSourceLink source={source} />}
-        </span>
+        {!assisted && source === undefined ? null : (
+          <span className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-line px-4 py-2.5">
+            {assisted ? <AssistLabel /> : null}
+            {source === undefined ? null : <AssistSourceLink source={source} />}
+          </span>
+        )}
         <ReviewBody review={review} />
       </div>
     </Dialog>

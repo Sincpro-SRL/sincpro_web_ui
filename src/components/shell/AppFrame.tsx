@@ -5,6 +5,7 @@ import { SidebarDrawerContext } from "@sincpro/web-ui/components/shell/sidebarDr
 import { TopBar } from "@sincpro/web-ui/components/shell/TopBar";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { HANDHELD_WIDTH } from "@sincpro/web-ui/foundations/layout";
+import { ShortcutScope } from "@sincpro/web-ui/foundations/ShortcutScope";
 import { stickyReset, stickyTop, useStickyLayer } from "@sincpro/web-ui/foundations/sticky";
 import { bySurface, SurfaceProvider } from "@sincpro/web-ui/foundations/surface";
 import type { Surface } from "@sincpro/web-ui/foundations/types";
@@ -165,23 +166,25 @@ function SidebarDrawerPanel({
           )} ${isEntering || isExiting ? "-translate-x-full rtl:translate-x-full" : ""}`
         }
       >
-        <AriaDialog
-          id={id}
-          aria-label={copy.shell.navigation}
-          className="flex min-h-0 flex-1 flex-col outline-0"
-        >
-          <SurfaceProvider value={surface}>
-            <div className="flex shrink-0 justify-end px-2 pt-2">
-              <IconButton icon={X} label={copy.shell.close} onClick={onClose} />
-            </div>
-            <div
-              className="flex min-h-0 flex-1 flex-col overflow-y-auto"
-              onClickCapture={closeOnLink(onClose)}
-            >
-              {children}
-            </div>
-          </SurfaceProvider>
-        </AriaDialog>
+        <ShortcutScope alone>
+          <AriaDialog
+            id={id}
+            aria-label={copy.shell.navigation}
+            className="flex min-h-0 flex-1 flex-col outline-0"
+          >
+            <SurfaceProvider value={surface}>
+              <div className="flex shrink-0 justify-end px-2 pt-2">
+                <IconButton icon={X} label={copy.shell.close} onClick={onClose} />
+              </div>
+              <div
+                className="flex min-h-0 flex-1 flex-col overflow-y-auto"
+                onClickCapture={closeOnLink(onClose)}
+              >
+                {children}
+              </div>
+            </SurfaceProvider>
+          </AriaDialog>
+        </ShortcutScope>
       </Modal>
     </ModalOverlay>
   );

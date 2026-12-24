@@ -115,7 +115,7 @@ export {
 export { VideoClip, type VideoClipProps } from "@sincpro/web-ui/components/chat/VideoClip";
 export { VoiceNote, type VoiceNoteProps } from "@sincpro/web-ui/components/chat/VoiceNote";
 export {
-  useCanRecord,
   type VoiceDraft,
   VoiceRecorder,
 } from "@sincpro/web-ui/components/chat/VoiceRecorder";
+export { useCanRecord } from "@sincpro/web-ui/primitives/field/voiceRecording";

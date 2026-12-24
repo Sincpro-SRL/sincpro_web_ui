@@ -7,7 +7,12 @@ import { controlName, useFieldIds } from "@sincpro/web-ui/foundations/form";
 import { type FormMode, useFormMode } from "@sincpro/web-ui/foundations/form";
 import { tv } from "@sincpro/web-ui/foundations/variants";
 import { Calendar, RangeCalendar } from "@sincpro/web-ui/primitives/date/Calendar";
-import { FieldButton, FieldGroup } from "@sincpro/web-ui/primitives/field/aria";
+import { useDateKeys } from "@sincpro/web-ui/primitives/date/dateKeys";
+import {
+  FieldButton,
+  FieldGroup,
+  fieldGroupStyles,
+} from "@sincpro/web-ui/primitives/field/aria";
 import { ReadValue } from "@sincpro/web-ui/primitives/field/Field";
 import { Popover } from "@sincpro/web-ui/primitives/overlay/Popover";
 import { CalendarDays } from "lucide-react";
@@ -18,6 +23,7 @@ import {
   DateRangePicker as AriaDateRangePicker,
   DateSegment,
   Dialog,
+  type GroupProps,
 } from "react-aria-components";
 
 /**
@@ -50,6 +56,23 @@ const segment = tv({
 export function Segments({ slot }: { slot?: "start" | "end" }) {
   return (
     <DateInput slot={slot} className="flex min-w-0 items-center px-2.5 whitespace-nowrap">
+      {(part) => <DateSegment segment={part} className={segment} />}
+    </DateInput>
+  );
+}
+
+/** The box of a date or a time typed without a calendar (internal, as `Segments`). The segments
+ *  ARE the box: a `FieldGroup` around them read the field's wiring too, and both elements carried
+ *  the same id and the same name. */
+export function SegmentsBox(keys: Partial<Pick<GroupProps, "onFocus" | "onKeyDownCapture">>) {
+  return (
+    <DateInput
+      data-ui="control"
+      {...keys}
+      className={(state) =>
+        fieldGroupStyles({ ...state, className: "px-2.5 whitespace-nowrap" })
+      }
+    >
       {(part) => <DateSegment segment={part} className={segment} />}
     </DateInput>
   );
@@ -110,7 +133,15 @@ export function DateField({
     invalid: ownInvalid,
   });
   const read = useReadDate();
-  if (useFormMode(mode) === "read") return <ReadValue value={read(value)} />;
+  const isRead = useFormMode(mode) === "read";
+  const keys = useDateKeys({
+    date: parse(value),
+    onChange: (next) => onChange?.(next.toString()),
+    min: parse(min),
+    max: parse(max),
+    enabled: !isRead && !disabled,
+  });
+  if (isRead) return <ReadValue value={read(value)} />;
   return (
     <AriaLocale>
       <AriaDateField
@@ -126,9 +157,7 @@ export function DateField({
         isDisabled={disabled}
         className="w-full"
       >
-        <FieldGroup>
-          <Segments />
-        </FieldGroup>
+        <SegmentsBox {...keys} />
       </AriaDateField>
     </AriaLocale>
   );
@@ -160,7 +189,16 @@ export function DatePicker({
     invalid: ownInvalid,
   });
   const read = useReadDate();
-  if (useFormMode(mode) === "read") return <ReadValue value={read(value)} />;
+  const isRead = useFormMode(mode) === "read";
+  const keys = useDateKeys({
+    date: parse(value),
+    onChange: (next) => onChange?.(next.toString()),
+    min: parse(min),
+    max: parse(max),
+    today: parse(today),
+    enabled: !isRead && !disabled,
+  });
+  if (isRead) return <ReadValue value={read(value)} />;
   return (
     <AriaLocale>
       <AriaDatePicker
@@ -178,7 +216,7 @@ export function DatePicker({
         isDisabled={disabled}
         className="w-full"
       >
-        <FieldGroup>
+        <FieldGroup {...keys}>
           <Segments />
           <FieldButton className="mr-1 ml-auto">
             <CalendarDays aria-hidden className="size-(--size-icon-md)" strokeWidth={2} />

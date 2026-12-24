@@ -3,6 +3,7 @@
 import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { stickyTop, useScrollBox } from "@sincpro/web-ui/foundations/sticky";
 import type { Tone } from "@sincpro/web-ui/foundations/types";
+import { cn } from "@sincpro/web-ui/foundations/variants";
 import { CELL_TONE } from "@sincpro/web-ui/primitives/table/cellTone";
 import type { WindowedRow } from "@sincpro/web-ui/primitives/table/rowWindow";
 import {
@@ -10,6 +11,7 @@ import {
   sortPosition,
   type SortState,
 } from "@sincpro/web-ui/primitives/table/sorting";
+import type { CellPlace } from "@sincpro/web-ui/primitives/table/useColumnLayout";
 import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react";
 import { createContext, type ReactNode, useContext } from "react";
 
@@ -126,6 +128,8 @@ export function Th({
   numeric = false,
   align,
   width,
+  place,
+  handle,
 }: {
   children: ReactNode;
   sortKey?: string;
@@ -143,6 +147,11 @@ export function Th({
   /** A number means pixels; a string goes through as is, so `6rem` follows the
    *  system scale instead of pinning a size in pixels. */
   width?: number | string;
+  /** Where the person left the column: its width, and whether it stays while the rest
+   *  scrolls (`DataTable columnLayout`). */
+  place?: CellPlace;
+  /** What hangs from the column's edge: the grip that changes its width. */
+  handle?: ReactNode;
 }) {
   const copy = useUiCopy();
   const at = sortKey === undefined ? null : sortPosition(sort, sortKey);
@@ -157,7 +166,9 @@ export function Th({
   return (
     <th
       scope="col"
-      style={width === undefined ? undefined : { width }}
+      data-pinned={place?.pinned === true ? "" : undefined}
+      /* The width the column declares, unless the person gave it another. */
+      style={width === undefined ? place?.style : { width, ...place?.style }}
       /* ARIA asks for `aria-sort` on ONE header at a time: the primary. A tie-breaker says
          its place in its own name instead (below), and an unsorted sortable column says
          `none`. */
@@ -172,9 +183,15 @@ export function Th({
                 ? "ascending"
                 : "descending"
       }
-      className={`border-b border-line-strong px-3 py-2 ${HEADER_TEXT} ${
-        right ? "text-right" : "text-left"
-      }`}
+      className={cn(
+        "border-b border-line-strong px-3 py-2",
+        HEADER_TEXT,
+        right ? "text-right" : "text-left",
+        handle !== undefined && handle !== null && "relative",
+        place?.sized === true && "overflow-hidden text-ellipsis",
+        place?.pinned === true && "sticky z-2 bg-ui-table-head",
+        place?.edge === true && "border-r",
+      )}
     >
       {sortKey === undefined ? (
         children
@@ -214,6 +231,7 @@ export function Th({
           ) : null}
         </button>
       )}
+      {handle}
     </th>
   );
 }
@@ -282,6 +300,22 @@ export function Tr({
    reads it; re-exported so every path that read it here keeps reading it. */
 export { CELL_TONE };
 
+/* A pinned cell passes over the ones that scroll, so it has a ground of its own and what the
+   row or the cell is painted with goes on top of it — `before:`, since a background has only one
+   colour and both washes are see-through. */
+const PINNED =
+  "sticky z-1 bg-ui-table-row before:pointer-events-none before:absolute before:inset-0 before:-z-1";
+const PINNED_WASH = "group-hover/row:before:bg-ink/4";
+const PINNED_ON = "before:bg-primary/8";
+const PINNED_TONE: Record<Tone, string> = {
+  neutral: "before:bg-ink/6",
+  info: "before:bg-info/12",
+  good: "before:bg-good/12",
+  warn: "before:bg-warn/15",
+  bad: "before:bg-bad/12",
+  accent: "before:bg-accent/20",
+};
+
 /** The wash of the row a cell sits in: for cells drawn outside `Td`, like the row's actions. */
 export function useRowWash(): string {
   return rowWash(useContext(RowMark));
@@ -305,6 +339,7 @@ export function Td({
   tone,
   title,
   fit = false,
+  place,
 }: {
   children: ReactNode;
   /** As narrow as what it holds, without the side padding: a cell for a control — the grip
@@ -317,18 +352,35 @@ export function Td({
   tone?: Tone;
   /** Why it is painted. A colored cell with no explanation is a question. */
   title?: string;
+  /** Where the person left its column — see `Th`. */
+  place?: CellPlace;
 }) {
   const mark = useContext(RowMark);
+  const pinned = place?.pinned === true;
+  const ground = !pinned
+    ? tone === undefined
+      ? rowWash(mark)
+      : CELL_TONE[tone]
+    : cn(
+        PINNED,
+        tone !== undefined
+          ? PINNED_TONE[tone]
+          : mark.selected
+            ? PINNED_ON
+            : mark.interactive && PINNED_WASH,
+        place?.edge === true && "border-r",
+      );
   return (
     <td
       title={title}
+      style={place?.style}
       className={`border-b border-line py-1.5 text-meta text-ink ${
         fit ? "w-0 pr-0 pl-1 align-middle" : "px-3"
       } ${
         (align ?? (numeric ? "right" : "left")) === "right" ? "text-right" : "text-left"
       } ${mono ? "font-mono tabular-nums" : numeric ? "tabular-nums whitespace-nowrap" : ""} ${
-        tone === undefined ? rowWash(mark) : CELL_TONE[tone]
-      } ${mark.line ?? ""}`}
+        place?.sized === true ? "overflow-hidden text-ellipsis" : ""
+      } ${ground} ${mark.line ?? ""}`}
     >
       {children}
     </td>
@@ -343,10 +395,13 @@ export function Td({
 export function SelectBox({
   checked,
   indeterminate = false,
+  disabled = false,
   onChange,
   label,
 }: {
   checked: boolean;
+  /** Seen and not changed: a column that cannot leave the table. */
+  disabled?: boolean;
   indeterminate?: boolean;
   onChange?: (next: boolean) => void;
   label: string;
@@ -362,13 +417,14 @@ export function SelectBox({
       <input
         type="checkbox"
         checked={checked}
+        disabled={disabled}
         aria-label={label}
         ref={(el) => {
           if (el !== null) el.indeterminate = indeterminate && !checked;
         }}
         onChange={(e) => onChange?.(e.target.checked)}
         onClick={(e) => e.stopPropagation()}
-        className="size-3.5 shrink-0 cursor-pointer accent-primary touch:size-5"
+        className="size-3.5 shrink-0 cursor-pointer accent-primary disabled:cursor-default touch:size-5"
       />
     </label>
   );

@@ -2,9 +2,11 @@
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import type { OpenTarget } from "@sincpro/web-ui/foundations/types";
+import type { ColumnLayout } from "@sincpro/web-ui/primitives/table/columnLayout";
 import { type DataColumn, DataTable } from "@sincpro/web-ui/primitives/table/DataTable";
 import type { RowAction } from "@sincpro/web-ui/primitives/table/RowActions";
 import { type SheetColumn, SheetTable } from "@sincpro/web-ui/primitives/table/SheetTable";
+import { treeRows } from "@sincpro/web-ui/primitives/table/treeRows";
 import type { SheetEntry } from "@sincpro/web-ui/views/list/derive";
 import type { ListGroup, ListSheet, ListViewProps } from "@sincpro/web-ui/views/list/types";
 import {
@@ -37,6 +39,9 @@ const OPEN_ICON: Record<OpenTarget, LucideIcon> = {
 type TableProps<T extends object> = {
   items: readonly T[];
   columns: readonly DataColumn<T>[];
+  /** How the person left the columns, when they may arrange them. */
+  columnLayout?: ColumnLayout;
+  onColumnLayoutChange?: (next: ColumnLayout) => void;
   keyOf: (item: T) => string;
   levels: NonNullable<Parameters<typeof DataTable<T>>[0]["levels"]>;
   group?: ListGroup<T>;
@@ -49,6 +54,7 @@ type TableProps<T extends object> = {
   | "rowActions"
   | "create"
   | "onReorder"
+  | "tree"
   | "detail"
   | "onPeek"
   | "onOpen"
@@ -62,6 +68,8 @@ type TableProps<T extends object> = {
 export function TablePresentation<T extends object>({
   items,
   columns,
+  columnLayout,
+  onColumnLayoutChange,
   keyOf,
   levels,
   group,
@@ -73,6 +81,7 @@ export function TablePresentation<T extends object>({
   create,
   onReorder,
   detail,
+  tree,
   onPeek,
   onOpen,
   openTargets,
@@ -138,12 +147,17 @@ export function TablePresentation<T extends object>({
               ]),
           ...(rowActions?.(item) ?? []),
         ];
+  /* What can be chosen: what hangs from the records too, folded or not. */
+  const inHand =
+    tree === undefined || levels.length > 0 ? items : treeRows(items, tree.childrenOf);
   /* Piles counted by whoever keeps the data go through as they are: the table draws those,
      not the ones it would build from the page. */
   return (
     <DataTable
       data={items}
       columns={columns}
+      columnLayout={columnLayout}
+      onColumnLayoutChange={onColumnLayoutChange}
       getRowId={keyOf}
       sort={sort}
       onSortChange={onSortChange}
@@ -160,7 +174,7 @@ export function TablePresentation<T extends object>({
       selected={
         selection === undefined
           ? undefined
-          : new Set(items.filter((i) => selection.has(keyOf(i))).map(keyOf))
+          : new Set(inHand.filter((i) => selection.has(keyOf(i))).map(keyOf))
       }
       onSelectedChange={
         selection === undefined
@@ -170,7 +184,7 @@ export function TablePresentation<T extends object>({
                  one at a time. It is translated here and not there because the
                  one who knows what changed is the one holding the before and
                  the after. */
-              for (const item of items) {
+              for (const item of inHand) {
                 const id = keyOf(item);
                 if (next.has(id) !== selection.has(id)) selection.toggle(id);
               }
@@ -181,6 +195,7 @@ export function TablePresentation<T extends object>({
       create={create}
       onReorder={onReorder}
       detail={detail}
+      tree={tree}
       /* `onPeek` with `onOpen` as a fallback — see the same comment in
          `Listing.tsx`: without peek turned on, a click on the row
          has to open when it is the only thing they declared. */

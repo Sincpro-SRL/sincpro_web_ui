@@ -15,6 +15,9 @@ const src = fileURLToPath(new URL("./src", import.meta.url));
  */
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  /* Only the stories that draw a page on a server ask for it: found in the middle of a run, Vite
+     prepares it then and reloads the page under the stories that were running. */
+  optimizeDeps: { include: ["react-dom/server"] },
   resolve: {
     alias: [
       {

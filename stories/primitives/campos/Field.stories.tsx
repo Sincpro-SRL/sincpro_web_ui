@@ -362,6 +362,119 @@ export const Numeros: Story = {
   },
 };
 
+/** **Hacer la cuenta en el campo.** Quien carga importes tiene la calculadora al lado y copia el
+ *  resultado a mano, que es donde está el error. Un signo después del número sigue desde él
+ *  —`1250 * 1,13`—, `(` o `=` empiezan una cuenta nueva. Al lado se lee cuánto va dando, donde
+ *  entra. Intro o salir del campo lo escriben, con el mínimo, el paso y los decimales del campo;
+ *  Escape deja el número como estaba. */
+export const HacerLaCuenta: Story = {
+  render: function Render() {
+    const [precio, setPrecio] = useState<number | "">(1250);
+    const [descuento, setDescuento] = useState<number | "">(0.1);
+    const [cantidad, setCantidad] = useState<number | "">("");
+    return (
+      <Card>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Precio con impuesto">
+            <NumberInput
+              value={precio}
+              onChange={setPrecio}
+              min={0}
+              format={{ style: "currency", currency: "BOB" }}
+            />
+          </Field>
+          <Field label="Descuento">
+            <NumberInput
+              value={descuento}
+              onChange={setDescuento}
+              max={0.5}
+              format={{ style: "percent" }}
+            />
+          </Field>
+          <Field label="Unidades">
+            <NumberInput value={cantidad} onChange={setCantidad} min={0} step={1} unit="u." />
+          </Field>
+        </div>
+        <p className="mt-4 text-micro text-muted">
+          <code data-testid="valores" className="font-mono text-ink">
+            {JSON.stringify({ precio, descuento, cantidad })}
+          </code>
+        </p>
+      </Card>
+    );
+  },
+  play: async ({ canvasElement, step }) => {
+    const canvas = within(canvasElement);
+    const campo = (name: string) => canvas.getByRole("textbox", { name });
+    const valores = () => JSON.parse(canvas.getByTestId("valores").textContent);
+    await step("un signo sigue desde el número, y se lee cuánto va dando", async () => {
+      await userEvent.click(campo("Precio con impuesto"));
+      await userEvent.keyboard("*1,13");
+      await expect(campo("Precio con impuesto")).toHaveValue("1250*1,13");
+      await expect(canvas.getByRole("status")).toHaveTextContent("= 1412,5");
+      await expect(valores().precio).toBe(1250);
+      await userEvent.keyboard("{Enter}");
+      await expect(valores().precio).toBe(1412.5);
+      await expect(campo("Precio con impuesto")).toHaveValue("Bs\u00a01.412,50");
+      await expect(campo("Precio con impuesto")).toHaveFocus();
+    });
+    await step("Escape deja el número como estaba", async () => {
+      await userEvent.keyboard("/3{Escape}");
+      await expect(campo("Precio con impuesto")).toHaveValue("Bs\u00a01.412,50");
+      await expect(valores().precio).toBe(1412.5);
+    });
+    await step("lo que no se puede leer no se adivina", async () => {
+      await userEvent.keyboard("/0{Enter}");
+      await expect(campo("Precio con impuesto")).toHaveAttribute("aria-invalid", "true");
+      await userEvent.tab();
+      await expect(campo("Precio con impuesto")).toHaveValue("Bs\u00a01.412,50");
+      await expect(valores().precio).toBe(1412.5);
+    });
+    await step("un porcentaje se escribe como se lee, y el máximo vale igual", async () => {
+      await userEvent.click(campo("Descuento"));
+      await userEvent.keyboard("+5{Enter}");
+      await expect(valores().descuento).toBe(0.15);
+      await userEvent.keyboard("*10{Enter}");
+      await expect(valores().descuento).toBe(0.5);
+    });
+    await step("vacío, con el igual; y salir del campo la escribe", async () => {
+      await userEvent.click(campo("Unidades"));
+      await userEvent.keyboard("=12*24");
+      await userEvent.tab();
+      await expect(valores().cantidad).toBe(288);
+      await expect(campo("Unidades")).toHaveValue("288");
+    });
+    await step(
+      "con una cuenta abierta las flechas son del texto, no del número",
+      async () => {
+        await userEvent.click(campo("Unidades"));
+        await userEvent.keyboard("+12{ArrowUp}{Home}{End}");
+        await expect(campo("Unidades")).toHaveValue("288+12");
+        await expect(valores().cantidad).toBe(288);
+      },
+    );
+    await step("cambiado por otro lado, la cuenta era sobre otro número", async () => {
+      const caja = campo("Unidades").closest<HTMLElement>('[data-ui="control"]')!;
+      await userEvent.click(within(caja).getAllByRole("button")[0]!);
+      await expect(campo("Unidades")).toHaveValue("289");
+    });
+    await step("borrar todo es dejarlo vacío", async () => {
+      await userEvent.type(campo("Unidades"), "+");
+      await userEvent.clear(campo("Unidades"));
+      await userEvent.tab();
+      await expect(valores().cantidad).toBe("");
+      await userEvent.type(campo("Unidades"), "288");
+    });
+    await step("un menos con todo seleccionado sigue siendo un negativo", async () => {
+      const unidades = campo("Unidades");
+      await userEvent.tripleClick(unidades);
+      await userEvent.keyboard("-");
+      await expect(unidades).toBeInTheDocument();
+      await expect(canvas.queryByRole("status")).toBeNull();
+    });
+  },
+};
+
 /** El mismo formulario en las dos densidades. En compacta la ayuda pasa al `title` del
  *  rótulo — pero el error se sigue dibujando siempre. */
 export const LasDosDensidades: Story = {
@@ -1349,5 +1462,28 @@ export const Colores: Story = {
         </p>
       </Card>
     );
+  },
+};
+
+/** **Un nombre largo se lee entero.** Al lado del control la columna es angosta, y el nombre se
+ *  cortaba: «Conocimiento de emba…» es un campo que nadie puede nombrar. Baja de línea. */
+export const NombreLargo: Story = {
+  render: () => (
+    <div className="flex max-w-xl flex-col gap-3">
+      <Field label="Conocimiento de embarque marítimo" layout="inline" required>
+        <TextInput value="" onChange={() => {}} />
+      </Field>
+      <DataField
+        label="Conocimiento de embarque marítimo"
+        layout="inline"
+        value="MAEU-5521"
+      />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const names = within(canvasElement).getAllByText(/Conocimiento de embarque marítimo/);
+    await expect(names).toHaveLength(2);
+    for (const name of names)
+      await expect(name.scrollWidth).toBeLessThanOrEqual(name.clientWidth + 1);
   },
 };

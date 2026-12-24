@@ -1,4 +1,13 @@
 import { afterEach, beforeEach } from "vitest";
+import { cdp } from "vitest/browser";
+
+import { paper } from "../stories/support/paper";
+
+/* A stylesheet for paper is only true on paper, and only the runner can put the page there. */
+paper.emulate = async (media) => {
+  const session = cdp() as { send: (method: string, options: object) => Promise<unknown> };
+  await session.send("Emulation.setEmulatedMedia", { media });
+};
 
 /**
  * Context: a story that renders and logs an error is a broken story — React's key warnings, a

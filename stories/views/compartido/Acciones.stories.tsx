@@ -341,8 +341,9 @@ export const EnUnaLista: Story = {
 
     const boxes = canvas.getAllByRole("checkbox", { name: /^Elegir S/ });
     await userEvent.click(boxes[0]!);
-    await userEvent.click(boxes[1]!);
     const chosen = await canvas.findByRole("toolbar", { name: "Acciones de los elegidos" });
+    await expect(within(chosen).getByText("elegido")).toBeVisible();
+    await userEvent.click(boxes[1]!);
     await expect(within(chosen).getByText("elegidos")).toBeVisible();
     // ONE pill at the bottom: the chosen rows' takes the list's place.
     await expect(chosen.closest('[data-ui="dock"]')?.getAttribute("data-placement")).toBe(

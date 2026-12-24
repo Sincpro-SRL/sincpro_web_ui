@@ -22,7 +22,7 @@ const FULL_CSS = readFileSync(join(import.meta.dirname, "..", "src", "tokens.css
 const DARK_BANNER = FULL_CSS.indexOf("*  DARK THEME");
 assert.ok(DARK_BANNER > 0, "tokens.css has no DARK THEME section");
 const LIGHT_CSS = FULL_CSS.slice(0, DARK_BANNER);
-const DARK_ATTRIBUTE = /\n\[data-theme="dark"\] \{([^}]*)\}/.exec(FULL_CSS)?.[1];
+const DARK_ATTRIBUTE = /\n {2}\[data-theme="dark"\] \{([^}]*)\}/.exec(FULL_CSS)?.[1];
 const DARK_MEDIA = /:root:not\(\[data-theme="light"\]\) \{([^}]*)\}/.exec(FULL_CSS)?.[1];
 assert.ok(DARK_ATTRIBUTE, 'no [data-theme="dark"] block');
 assert.ok(DARK_MEDIA, "no prefers-color-scheme: dark block");

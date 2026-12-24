@@ -3,6 +3,14 @@
 import "react-pdf/src/Page/AnnotationLayer.css";
 import "react-pdf/src/Page/TextLayer.css";
 
+import {
+  clampScale,
+  MAX_SCALE,
+  MIN_SCALE,
+  quarter,
+  stepScale,
+  turned,
+} from "@sincpro/web-ui/components/preview/zoom";
 import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { IconButton, IconLink } from "@sincpro/web-ui/primitives/button/Button";
 import { Failed } from "@sincpro/web-ui/primitives/notice/Notice";
@@ -51,17 +59,11 @@ const DEFAULT_WORKER = new URL(
   import.meta.url,
 ).toString();
 
-/** 100% is the PDF's own point size. Below a quarter the glyphs stop being letters. */
-const MIN_SCALE = 0.25;
-const MAX_SCALE = 4;
+/* 100% is the PDF's own point size. Below a quarter (`MIN_SCALE`) the glyphs stop being letters. */
 /** The sheet's border is drawn outside the canvas, so a fit that ignores it overflows by 2px
  *  and grows a scrollbar. */
 const SHEET_EDGE = 2;
-/** Stops a reader actually uses, so a click lands on a round percentage. */
-const ZOOM_STEPS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4];
-
 type FitMode = "width" | "page" | "custom";
-type Quarter = 0 | 90 | 180 | 270;
 
 /** The page's media box, unrotated, plus the rotation stored in the file. */
 type PageBox = { width: number; height: number; rotate: number };
@@ -75,12 +77,6 @@ export type PdfPreviewProps = {
   workerUrl?: string;
 };
 
-const quarter = (degrees: number): Quarter => {
-  const turn = ((degrees % 360) + 360) % 360;
-  if (turn === 90 || turn === 180 || turn === 270) return turn;
-  return 0;
-};
-
 const readBox = (page: LoadedPage): PageBox => {
   const x1 = page.view[0] ?? 0;
   const y1 = page.view[1] ?? 0;
@@ -92,20 +88,7 @@ const readBox = (page: LoadedPage): PageBox => {
 /** How the page sits once the file's rotation and the reader's turn are both applied. */
 const oriented = (box: PageBox, extra: number) => {
   const rotation = quarter(box.rotate + extra);
-  const swap = rotation === 90 || rotation === 270;
-  return {
-    rotation,
-    width: swap ? box.height : box.width,
-    height: swap ? box.width : box.height,
-  };
-};
-
-const clampScale = (scale: number) => Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale));
-
-/** The next round stop above or below the scale on screen. */
-const stepScale = (current: number, direction: 1 | -1) => {
-  if (direction > 0) return ZOOM_STEPS.find((step) => step > current + 0.02) ?? MAX_SCALE;
-  return [...ZOOM_STEPS].reverse().find((step) => step < current - 0.02) ?? MIN_SCALE;
+  return { rotation, ...turned({ width: box.width, height: box.height }, rotation) };
 };
 
 export default function PdfPreview({ url, workerUrl }: PdfPreviewProps) {

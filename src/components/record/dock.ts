@@ -240,13 +240,20 @@ export function menuGroupsOf(
 export function dockShortcuts(
   actions: readonly DockAction[],
   dirty = false,
-): { keys: string; run: () => void; enabled: boolean }[] {
+): { keys: string; label: string; run: () => void; enabled: boolean }[] {
   if (dirty) return [];
   const all = (list: readonly DockAction[]): DockAction[] =>
     list.flatMap((one) => [one, ...(one.items === undefined ? [] : all(one.items))]);
   return all(actions).flatMap((one) =>
     one.shortcut === undefined || one.onSelect === undefined
       ? []
-      : [{ keys: one.shortcut, run: one.onSelect, enabled: one.disabled !== true }],
+      : [
+          {
+            keys: one.shortcut,
+            label: one.label,
+            run: one.onSelect,
+            enabled: one.disabled !== true,
+          },
+        ],
   );
 }

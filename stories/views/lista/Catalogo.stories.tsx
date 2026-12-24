@@ -20,7 +20,7 @@ import {
 } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo, useState } from "react";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { orderName, type SalesOrder, STAGE_TONE } from "../../support/erp-lists";
 import { ITEMS } from "./shared";
@@ -476,6 +476,18 @@ export const MapAlone: Story = {
         </div>
       </UiCopyProvider>
     );
+  },
+  play: async ({ canvasElement }) => {
+    // Leaflet's stylesheet arrives with Leaflet: the layers are over each other, and a pin is its
+    // mark with nothing behind it.
+    const pin = await waitFor(() => {
+      const found = canvasElement.querySelector<HTMLElement>(".record-map-pin");
+      if (found === null) throw new Error("no pin yet");
+      return found;
+    });
+    await expect(getComputedStyle(pin).position).toBe("absolute");
+    await expect(getComputedStyle(pin).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+    await expect(getComputedStyle(pin).borderTopWidth).toBe("0px");
   },
 };
 

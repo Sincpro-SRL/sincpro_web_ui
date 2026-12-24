@@ -22,7 +22,12 @@ export {
   meterLevel,
   type MeterThresholds,
 } from "@sincpro/web-ui/primitives/value/meterLevel";
-export { Metric, type MetricProps, Metrics } from "@sincpro/web-ui/primitives/value/Metric";
+export {
+  Metric,
+  type MetricProps,
+  Metrics,
+  type MetricsProps,
+} from "@sincpro/web-ui/primitives/value/Metric";
 export {
   Avatar,
   type AvatarSize,
@@ -36,6 +41,8 @@ export { Price, type PriceProps } from "@sincpro/web-ui/primitives/value/Price";
 export { discountPercent, formatPrice } from "@sincpro/web-ui/primitives/value/priceFormat";
 /* A QR — a payment, an invoice's link — black on white in both themes; the encoder loads
    when one is drawn. */
+export { Barcode, type BarcodeProps } from "@sincpro/web-ui/primitives/value/Barcode";
+export { checkDigit, isEan } from "@sincpro/web-ui/primitives/value/barcodes";
 export {
   ProgressBar,
   type ProgressBarProps,

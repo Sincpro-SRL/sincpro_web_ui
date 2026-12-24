@@ -15,8 +15,11 @@ import {
   useFormMode,
   useFormStyle,
 } from "@sincpro/web-ui/foundations/form";
-import { focusRing, tv } from "@sincpro/web-ui/foundations/variants";
-import { FieldGroup, listOptionStyles } from "@sincpro/web-ui/primitives/field/aria";
+import {
+  controlTriggerStyles,
+  FieldGroup,
+  listOptionStyles,
+} from "@sincpro/web-ui/primitives/field/aria";
 import { controlClasses } from "@sincpro/web-ui/primitives/field/classes";
 import { FieldCopy, useFieldCopy } from "@sincpro/web-ui/primitives/field/clipboard";
 import { useSheetLayout } from "@sincpro/web-ui/primitives/field/layout";
@@ -26,6 +29,7 @@ import {
   NoteCard,
   NoteFlag,
 } from "@sincpro/web-ui/primitives/field/note";
+import { NumberBox } from "@sincpro/web-ui/primitives/field/NumberBox";
 import { Hint } from "@sincpro/web-ui/primitives/hint/Hint";
 import { Popover } from "@sincpro/web-ui/primitives/overlay/Popover";
 import { CopyButton } from "@sincpro/web-ui/primitives/value/Copyable";
@@ -132,8 +136,12 @@ export function Field({
   changed = false,
   optional = false,
   copy: copyAs,
+  name: fieldName,
 }: {
   label: string;
+  /** The field's name in the record. It draws nothing: it is what `goToField` finds it by when
+   *  a refused save says which one is wrong. */
+  name?: string;
   /** What is expected. A `?` on the label that opens it on press — in the «settings» form
    *  style, written out under the label. */
   hint?: string;
@@ -202,7 +210,8 @@ export function Field({
     <label
       id={`${id}-label`}
       htmlFor={id}
-      className={inline && !settings ? "min-w-0 truncate" : ""}
+      /* It wraps, never cuts: «Conocimiento de emba…» is a field nobody can name. */
+      className={inline && !settings ? "min-w-0 wrap-break-word" : ""}
     >
       {label}
       {required ? (
@@ -283,7 +292,7 @@ export function Field({
   const content = (
     <FieldIdsContext.Provider value={ids}>
       {/* `contents`: a box for the copy button to read the value from, that lays out nothing. */}
-      <div ref={shown} className="contents">
+      <div ref={shown} data-field-control="" className="contents">
         {typeof children === "function" ? children(ids) : children}
       </div>
     </FieldIdsContext.Provider>
@@ -319,6 +328,7 @@ export function Field({
     return (
       <div
         data-ui="field"
+        data-field-name={fieldName}
         data-style="settings"
         className="grid-setting grid min-w-0 items-start gap-x-8 gap-y-2 group/field"
       >
@@ -338,6 +348,7 @@ export function Field({
     return (
       <div
         data-ui="field"
+        data-field-name={fieldName}
         data-style="settings"
         className="group/field flex min-w-0 flex-col gap-2"
       >
@@ -353,7 +364,10 @@ export function Field({
 
   if (inline) {
     return (
-      <div className="grid-label grid min-w-0 items-start gap-x-4 gap-y-1 group/field">
+      <div
+        data-field-name={fieldName}
+        className="grid-label grid min-w-0 items-start gap-x-4 gap-y-1 group/field"
+      >
         {labelNode}
         <div className="flex min-w-0 flex-col gap-1">{body}</div>
         {action === undefined ? null : (
@@ -367,7 +381,10 @@ export function Field({
   }
 
   return (
-    <div className={`group/field flex min-w-0 flex-col ${byDensity(d, "gap-1", "gap-0.5")}`}>
+    <div
+      data-field-name={fieldName}
+      className={`group/field flex min-w-0 flex-col ${byDensity(d, "gap-1", "gap-0.5")}`}
+    >
       <div className="flex min-w-0 items-center gap-2">
         {labelNode}
         {action === undefined ? null : <span className="ml-auto shrink-0">{action}</span>}
@@ -452,7 +469,7 @@ export function DataField({
     <span
       className={`flex min-w-0 items-center gap-1 text-micro font-medium text-muted ${inline ? "pt-0.5" : ""}`}
     >
-      <span className={inline ? "min-w-0 truncate" : ""}>{label}</span>
+      <span className={inline ? "min-w-0 wrap-break-word" : ""}>{label}</span>
       {hint === undefined ? null : <Hint>{hint}</Hint>}
       {marks}
     </span>
@@ -745,11 +762,7 @@ export function NumberInput({
         className="flex w-full min-w-0 items-center gap-2"
       >
         <FieldGroup>
-          <Input
-            aria-describedby={describedBy}
-            placeholder={placeholder}
-            className="h-full min-w-0 flex-1 bg-transparent px-2.5 text-meta text-ink tabular-nums outline-0 placeholder:text-muted disabled:cursor-not-allowed"
-          />
+          <NumberBox describedBy={describedBy} placeholder={placeholder} />
           <span className="flex h-full shrink-0 flex-col border-l border-line">
             <AriaButton slot="increment" className={stepper}>
               <ChevronUp aria-hidden className="size-(--size-icon-sm)" strokeWidth={2} />
@@ -869,23 +882,6 @@ export interface SelectOption {
   disabled?: boolean;
 }
 
-const selectTrigger = tv({
-  extend: focusRing,
-  base: "flex h-(--size-control-md) w-full min-w-0 cursor-default items-center gap-2 rounded-ui-control border bg-ui-control pr-2 pl-2.5 text-start text-meta text-ink transition-colors duration-(--duration-instant) forced-colors:bg-[Field]",
-  variants: {
-    isFocusVisible: {
-      true: "border-primary",
-    },
-    isInvalid: {
-      false: "border-ui-control-border forced-colors:border-[ButtonBorder]",
-      true: "border-danger outline-danger forced-colors:border-[Mark]",
-    },
-    isDisabled: {
-      true: "cursor-not-allowed bg-ground text-muted forced-colors:text-[GrayText]",
-    },
-  },
-});
-
 /** The system's select, for SHORT and closed lists: the payment terms, the currency, the
  *  warehouse.
  *
@@ -944,7 +940,7 @@ export function Select({
       >
         <AriaButton
           data-ui="control"
-          className={(state) => selectTrigger({ ...state, isInvalid: invalid })}
+          className={(state) => controlTriggerStyles({ ...state, isInvalid: invalid })}
         >
           {/* The option's TEXT, not its row: the row carries the check mark of the list. */}
           <SelectValue className="min-w-0 flex-1 truncate data-placeholder:text-muted">

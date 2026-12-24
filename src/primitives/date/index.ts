@@ -14,3 +14,6 @@ export {
   type DateRangeValue,
 } from "@sincpro/web-ui/primitives/date/DatePicker";
 export { DateTimePicker, TimeField } from "@sincpro/web-ui/primitives/date/DateTime";
+/* A month, or a span of them, when the day says nothing: an accounting period, a payroll. */
+export { MonthPicker, MonthRangePicker } from "@sincpro/web-ui/primitives/date/MonthPicker";
+export { daysOfMonths, type MonthRangeValue } from "@sincpro/web-ui/primitives/date/months";

@@ -9,6 +9,7 @@ import {
 } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useRef, useState } from "react";
+import { expect, userEvent, within } from "storybook/test";
 
 import { money } from "../../support/erp";
 
@@ -264,5 +265,25 @@ export const Sugerir: Story = {
         </p>
       </div>
     );
+  },
+};
+
+/** **Una clave que se ve una sola vez.** `Copyable secret` la tapa —siempre con el mismo largo:
+ *  cuánto mide también es parte del secreto—, y se copia entera sin destaparla. Que no se vuelve
+ *  a mostrar lo dice la frase, y lo cumple el servidor. */
+export const UnaClaveUnaSolaVez: Story = {
+  render: () => (
+    <Callout tone="warn" title="Guarda esta clave ahora: no se vuelve a mostrar">
+      <Copyable secret value="llave_de_prueba_7f3a9c21e8b04d55" />
+    </Callout>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvasElement).not.toHaveTextContent("llave_de_prueba");
+    await expect(canvas.getByRole("button", { name: "Copiar" })).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Mostrar" }));
+    await expect(canvas.getByText("llave_de_prueba_7f3a9c21e8b04d55")).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Ocultar" }));
+    await expect(canvasElement).not.toHaveTextContent("llave_de_prueba");
   },
 };

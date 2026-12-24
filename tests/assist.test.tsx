@@ -318,3 +318,14 @@ test("applying hands the chosen ids to the screen, and its undo to the notice", 
   assert.equal(applyLabel(COPY, 1), "Aplicar 1 cambio");
   assert.equal(appliedMessage(COPY, 1), "Se aplicó 1 cambio del asistente.");
 });
+
+test("a review the assistant did not propose does not carry its name", () => {
+  const review = (assisted?: boolean) =>
+    renderToStaticMarkup(
+      <ChangeReview assisted={assisted} onApply={() => {}} onDiscard={() => {}}>
+        <ChangeReview.Change id="a" label="Precio" before="1" after="2" />
+      </ChangeReview>,
+    );
+  assert.ok(review().includes('data-assist="label"'));
+  assert.ok(!review(false).includes('data-assist="label"'));
+});

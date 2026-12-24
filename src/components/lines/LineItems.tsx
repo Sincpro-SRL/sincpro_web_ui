@@ -3,6 +3,8 @@
 import {
   commitDraft,
   filterLines,
+  type PastedLine,
+  pasteOverLines,
   planRemoval,
 } from "@sincpro/web-ui/components/lines/lines";
 import {
@@ -29,6 +31,8 @@ import {
   type EditColumn,
   type EditLayout,
   type EditRowState,
+  type PastedAt,
+  type PastedRange,
 } from "@sincpro/web-ui/primitives/table/EditableTable";
 import {
   Totals,
@@ -154,7 +158,7 @@ export type LineItemColumn<T> = Pick<
 > &
   /* Where the column goes on a phone, and how it reads in the card's detail line —
      `EditableTable`'s contract, passed through. */
-  Pick<EditColumn<T>, "stack" | "brief"> & {
+  Pick<EditColumn<T>, "stack" | "brief" | "fill"> & {
     /** The control while the row is edited in place. Without it the cell stays read
      *  only — a computed amount, a code. Only simple values belong here; the whole
      *  line is edited in the `editor`. */
@@ -267,6 +271,18 @@ export type LineItemsProps<T> = {
   /** The lines' order is the document's (Odoo's `sequence`): a grip at the start of each line
    *  drags it, Alt + ↑ / ↓ moves it. `EditableTable`'s `onReorder`, passed through. */
   onReorder?: (id: string, before: string | null) => void;
+  /**
+   * A range copied from a spreadsheet was pasted over the lines — the order the customer sent
+   * in Excel —: each of its rows with the line it falls on (from the one in hand down, then new
+   * ones from `newLine`) and what each cell says, by column, as they are on screen — and `texts`,
+   * the row as it was copied, for an owner that reads the titles that came with it. A blank row
+   * between two others comes with its cells empty: a gap in a copied column keeps its line.
+   *
+   * The owner reads the text — a price, a product's code — and writes the lines, in one change:
+   * this block does not know what a column means, so it never writes text over a value. Without
+   * it a paste goes to the control in hand. Off in `read`.
+   */
+  onPasteLines?: (pasted: readonly PastedLine<T>[]) => void;
   /** Which columns are on screen, when the owner remembers it (a preference). */
   visibleColumnIds?: readonly string[];
   onVisibleColumnIdsChange?: (ids: readonly string[]) => void;
@@ -324,6 +340,7 @@ export function LineItems<T>({
   rowState,
   structure,
   onReorder,
+  onPasteLines,
   visibleColumnIds,
   onVisibleColumnIdsChange,
 }: LineItemsProps<T>) {
@@ -471,6 +488,17 @@ export function LineItems<T>({
     return getLineId(blank);
   };
 
+  const pasteLines = (grid: PastedRange, at: PastedAt) => {
+    const pasted = pasteOverLines(grid, at, shown, {
+      getId: getLineId,
+      isLine: (line) => kindOf(line) === "line",
+      canChange: (line) => canChange && rowState?.(line)?.readonly !== true,
+      newLine: onAdd === undefined ? undefined : newLine,
+    });
+    if (pasted.some((one) => one.kind === "add")) setQuery("");
+    onPasteLines?.(pasted);
+  };
+
   /* A section and a note are always written in place, editor or not. */
   const bandAdds: EditAdd[] =
     read || onAdd === undefined || structure === undefined
@@ -559,6 +587,7 @@ export function LineItems<T>({
     ...(c.numeric === undefined ? {} : { numeric: c.numeric }),
     ...(c.stack === undefined ? {} : { stack: c.stack }),
     ...(c.brief === undefined ? {} : { brief: c.brief }),
+    fill: c.fill,
     render: (line: T) => {
       /* `cell` draws it; without one, `text` is how it READS — the raw `value` is what the
          search and the sort compare («3» is a unit id; «caja ×12» is what it says). The
@@ -731,6 +760,7 @@ export function LineItems<T>({
               cellState={cellState}
               rowState={rowState}
               onReorder={onReorder === undefined || read ? undefined : onReorder}
+              onPasteGrid={read || onPasteLines === undefined ? undefined : pasteLines}
               onDiscard={inPlace && onRemove !== undefined ? onRemove : undefined}
               onOpen={
                 canEdit

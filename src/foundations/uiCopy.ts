@@ -59,9 +59,48 @@ export type UiCopy = {
     noSeries: string;
     required: string;
     optional: string;
+    /** The columns panel, where the person arranges them: each control says its column. */
+    showColumn: string;
+    moveColumn: string;
+    moveColumnHint: string;
+    pinColumn: string;
+    /** Said after widening from the keyboard: «Cliente: 240 píxeles». */
+    columnWidth: string;
+    resetColumns: string;
+  };
+  /** The keys that work on the screen (`KeyboardShortcuts`): its window, and what the ones each
+   *  piece answers by itself do. */
+  shortcuts: {
+    title: string;
+    /** Over the ones of the screen: save, next record, its actions. */
+    here: string;
+    none: string;
+    /** Between two combinations that do the same: «Enter o F2». */
+    or: string;
+    /** This window itself. */
+    show: string;
+    editing: string;
+    edit: string;
+    nextCell: string;
+    finish: string;
+    undo: string;
+    fill: string;
+    move: string;
+    photo: string;
+    /** In a field of a number: a sum typed there, «1250 * 1,13». */
+    number: string;
+    sum: string;
+    /** In a field of a date (`calendar.keys` are the letters). */
+    date: string;
+    nextDay: string;
+    previousDay: string;
+    monthStart: string;
+    monthEnd: string;
   };
   selection: {
+    /** The word beside how many are chosen, and beside a single one: «12 elegidos», «1 elegido». */
     chosen: string;
+    chosenOne: string;
     clear: string;
     all: string;
     row: string;
@@ -104,6 +143,8 @@ export type UiCopy = {
     saving: string;
     /** Said, briefly, once what was saved is saved. */
     saved: string;
+    /** Saves this one and opens the next in its place (`dirty.onSaveAndNew`). */
+    saveAndNew: string;
     discard: string;
     /** Read aloud next to a stage that failed: the red fill alone says nothing to a
      *  screen reader. */
@@ -158,12 +199,19 @@ export type UiCopy = {
     dropMany: string;
     chooseFile: string;
     chooseFiles: string;
+    /** The buttons beside the file a drop zone already holds. */
+    changeFile: string;
+    removeFile: string;
     /** A batch over the zone's `max`: `{max}` were taken out of `{count}`. */
     tooManyFiles: string;
     cancel: string;
     uploadProgress: string;
     fileUnreadable: string;
     tryAnother: string;
+    /** The heading when what failed was not the file: it did not arrive. */
+    fileNotSent: string;
+    /** The same file once more, after a failure that was not the file's. */
+    sendAgain: string;
     /** The word next to a required label. The asterisk is the mark; this is
      *  what a screen reader says, because a star is not a word. */
     required: string;
@@ -370,6 +418,12 @@ export type UiCopy = {
     pilesMoreOf: string;
     /** After a short level with no next page: what it shows of the piles it counts. */
     pilesShown: string;
+    /** The edge of a column's header, dragged. */
+    widen: string;
+    /** The arrow of a row that others hang from (`tree`), and how deep a row is — for whoever
+     *  does not see the indentation. */
+    branch: string;
+    level: string;
   };
   menu: {
     empty: string;
@@ -500,6 +554,11 @@ export type UiCopy = {
     field: string;
     /** A field with nothing in it: said, not a silent success. */
     empty: string;
+    /** A key or a token: the button that shows it, the one that covers it again, and what a
+     *  screen reader hears while it is covered. */
+    uncover: string;
+    cover: string;
+    covered: string;
     /** On an error: copies the whole report (what it said, the detail, when, where). */
     report: string;
   };
@@ -606,6 +665,16 @@ export type UiCopy = {
     quarterOfYear: string;
     /** The calendar's «go to today» button: its word and its name are the same. */
     today: string;
+    /** `MonthPicker` with nothing chosen, the two arrows of its year, and the year itself —
+     *  the button that takes the twelve months. */
+    chooseMonth: string;
+    /** Heard on the current month, which the eye tells by its border. */
+    thisMonth: string;
+    previousYear: string;
+    nextYear: string;
+    wholeYear: string;
+    /** The letter that writes each day in a date field, in lower case: «h» is «hoy». */
+    keys: { today: string; monthStart: string; monthEnd: string };
   };
   /**
    * WHAT AN OPERATOR IS CALLED for whoever reads it.
@@ -881,6 +950,42 @@ export type UiCopy = {
     call: string;
     whatsapp: string;
   };
+  /** A form that repeats inside a form: the contacts of a customer. */
+  formList: {
+    add: string;
+    empty: string;
+    /** One with no name yet. `{number}` is its place. */
+    untitled: string;
+    /** `{name}` is the one. */
+    up: string;
+    down: string;
+    remove: string;
+  };
+  /** What has to be corrected, together. `{count}` is how many. */
+  formProblems: { one: string; many: string };
+  /** One amount over several things: a payment over invoices, a freight over lines. */
+  allocation: {
+    /** `{amount}` is what is spread. */
+    label: string;
+    amount: string;
+    left: string;
+    /** More was given than there is. */
+    over: string;
+    inOrder: string;
+    byWeight: string;
+    clear: string;
+    item: string;
+    limit: string;
+    given: string;
+    after: string;
+    /** One row over its own `{limit}`. */
+    overLimit: string;
+    /** Nothing is left owed of this one. */
+    closed: string;
+    whole: string;
+    /** `{name}` is the thing. */
+    wholeOf: string;
+  };
   /** The sub-list of lines inside a record: the lines of an order, of an entry. */
   lines: {
     add: string;
@@ -1004,6 +1109,8 @@ export type UiCopy = {
     /** `{index}` of `{total}`. */
     position: string;
     open: string;
+    /** The same button over a video. */
+    play: string;
     close: string;
     empty: string;
   };
@@ -1098,6 +1205,8 @@ export type UiCopy = {
     scale: string;
     scales: { day: string; week: string; month: string; year: string };
     moveHint: string;
+    /** Added to the name of a bar that overlaps another one of its row. */
+    clash: string;
     moved: string;
     create: string;
   };
@@ -1226,8 +1335,13 @@ export type UiCopy = {
     page: string;
     previousPage: string;
     nextPage: string;
+    /** From one of a record's files to the next, in the window that shows them. */
+    previousFile: string;
+    nextFile: string;
     /** The bar over a PDF: pages, zoom, fit, rotate. */
     tools: string;
+    /** The bar over a photo: zoom, whole, actual size, rotate. */
+    imageTools: string;
     zoomIn: string;
     zoomOut: string;
     /** `{percent}` is the zoom, already a whole number. */
@@ -1254,6 +1368,104 @@ export type UiCopy = {
     officeSentence: string;
     /** Opens the file in a tab of its own. */
     open: string;
+  };
+  /** A recording a team works on (`MediaPlayer`): its moments and its transcript. */
+  player: {
+    /** `{seconds}` is how many. */
+    back: string;
+    forward: string;
+    speed: string;
+    moments: string;
+    transcript: string;
+    /** The button of a minute. `{time}` is it, as a clock. */
+    goTo: string;
+    /** Names the minute being heard. `{time}` is it. */
+    noteAt: string;
+    notePlaceholder: string;
+    saveNote: string;
+    cancelNote: string;
+    /** What was written stays: the application did not store it. */
+    noteFailed: string;
+    /** `{name}` is what the moment says. */
+    removeMoment: string;
+    removeFailed: string;
+    /** Takes the transcript back to what is being heard, after reading another part. */
+    follow: string;
+  };
+  /** The camera (`CameraCapture`, `DropZone camera`). */
+  camera: {
+    /** The buttons that open it. */
+    open: string;
+    openVideo: string;
+    label: string;
+    /** What the camera sees, and what was taken. */
+    live: string;
+    review: string;
+    starting: string;
+    /** Photo or video. The words also name the file: «Foto 2026-12-24 15.32.07.jpg». */
+    mode: string;
+    photo: string;
+    video: string;
+    take: string;
+    record: string;
+    stop: string;
+    /** `{time}` of `{limit}`. */
+    recording: string;
+    usePhoto: string;
+    useVideo: string;
+    retake: string;
+    switch: string;
+    close: string;
+    unavailable: string;
+    /** Why there is no camera: refused, none, in another program's hands, or a page without
+     *  `https`. */
+    denied: string;
+    missing: string;
+    busy: string;
+    insecure: string;
+    /** A video on a device with no microphone, or with it refused. */
+    silent: string;
+    again: string;
+  };
+  /** A voice note recorded in a field or among the files of a record (`VoiceCapture`). */
+  microphone: {
+    /** The button that opens it, and records. */
+    open: string;
+    label: string;
+    starting: string;
+    /** `{time}` of `{limit}`. */
+    recording: string;
+    /** Three seconds without hearing anybody. */
+    quiet: string;
+    stop: string;
+    review: string;
+    use: string;
+    retake: string;
+    close: string;
+    /** It also names the file: «Nota de voz 2026-12-24 15.32.07.webm». */
+    voice: string;
+    unavailable: string;
+    denied: string;
+    missing: string;
+    busy: string;
+    insecure: string;
+    again: string;
+  };
+  /** Codes read with the camera, a scanner or the keyboard. */
+  scan: {
+    label: string;
+    /** Before the first one: with a camera, and without. */
+    aim: string;
+    type: string;
+    /** This browser reads no codes. */
+    unsupported: string;
+    /** The box for a label that is torn. */
+    typed: string;
+    add: string;
+    /** What the application had to look up did not arrive. */
+    failed: string;
+    /** `{code}` was read and what it is has not come yet. */
+    looking: string;
   };
   /** A conversation: the thread of messages and the composer under it. */
   chat: {
@@ -1445,6 +1657,9 @@ export type UiCopy = {
     chosen: string;
     /** Why «Apply» is off. */
     noneChosen: string;
+    /** The notice after applying changes nobody's assistant proposed. */
+    savedOne: string;
+    savedMany: string;
     /** The notice after applying, singular and plural. */
     appliedOne: string;
     appliedMany: string;
@@ -1590,9 +1805,38 @@ export const ENGLISH_COPY: UiCopy = {
     noSeries: "This column has no values to chart.",
     required: "always shown",
     optional: "optional",
+    showColumn: "Show {column}",
+    moveColumn: "Move {column}",
+    moveColumnHint: "Drag to move it. Alt + ↑ / ↓ moves it, Alt + ← / → changes its width.",
+    pinColumn: "Keep {column} in sight at the left",
+    columnWidth: "{column}: {width} pixels",
+    resetColumns: "Back to the original columns",
+  },
+  shortcuts: {
+    title: "Keyboard shortcuts",
+    here: "On this screen",
+    none: "This screen has no shortcuts",
+    or: "or",
+    show: "Show the shortcuts",
+    editing: "In a table you write in",
+    edit: "Write in the row",
+    nextCell: "Go to the next cell",
+    finish: "Finish the row",
+    undo: "Leave the row as it was",
+    fill: "Fill with the value above",
+    move: "Move the row",
+    photo: "On a photo",
+    number: "In a number",
+    sum: "Work out a sum: 1250 * 1.13",
+    date: "In a date",
+    nextDay: "The next day",
+    previousDay: "The day before",
+    monthStart: "The first of the month",
+    monthEnd: "The last of the month",
   },
   selection: {
     chosen: "chosen",
+    chosenOne: "chosen",
     clear: "Clear selection",
     all: "Select all",
     row: "Select row",
@@ -1625,6 +1869,7 @@ export const ENGLISH_COPY: UiCopy = {
     save: "Save",
     saving: "Saving…",
     saved: "Saved",
+    saveAndNew: "Save and new",
     discard: "Discard",
     failed: "failed",
     notices: "Notices about this record",
@@ -1663,11 +1908,15 @@ export const ENGLISH_COPY: UiCopy = {
     dropMany: "Drop files here, or choose them.",
     chooseFile: "Choose file",
     chooseFiles: "Choose files",
+    changeFile: "Change",
+    removeFile: "Remove",
     tooManyFiles: "Only the first {max} of {count} were taken: up to {max} at a time.",
     cancel: "Cancel",
     uploadProgress: "upload progress",
     fileUnreadable: "We could not read the file",
     tryAnother: "Try another one",
+    fileNotSent: "The file was not sent",
+    sendAgain: "Send again",
     required: "required",
     optional: "optional",
     sections: "Sections of the form",
@@ -1785,6 +2034,9 @@ export const ENGLISH_COPY: UiCopy = {
     pilesMore: "Show {count} more groups",
     pilesMoreOf: "Show {count} more groups of {left}",
     pilesShown: "Showing {shown} of {count} groups",
+    widen: "Drag to change the width of {column}; double click fits it to its content",
+    branch: "What it holds",
+    level: "Level {level}: ",
   },
   menu: {
     empty: "Nothing matches.",
@@ -1855,6 +2107,9 @@ export const ENGLISH_COPY: UiCopy = {
     failed: "Could not copy",
     field: "Copy «{label}»",
     empty: "Nothing to copy",
+    uncover: "Show",
+    cover: "Hide",
+    covered: "covered",
     report: "Copy the error",
   },
   richText: {
@@ -1942,6 +2197,12 @@ export const ENGLISH_COPY: UiCopy = {
     quarter: "Q{n}",
     quarterOfYear: "Q{n} {year}",
     today: "Today",
+    chooseMonth: "Choose a month",
+    thisMonth: "the current month",
+    previousYear: "Previous year",
+    nextYear: "Next year",
+    wholeYear: "All of {year}",
+    keys: { today: "t", monthStart: "m", monthEnd: "h" },
   },
   grouping: {
     label: "Group by",
@@ -2139,6 +2400,32 @@ export const ENGLISH_COPY: UiCopy = {
     call: "Call",
     whatsapp: "WhatsApp",
   },
+  formList: {
+    add: "Add",
+    empty: "None yet.",
+    untitled: "Number {number}",
+    up: "Move {name} up",
+    down: "Move {name} down",
+    remove: "Remove {name}",
+  },
+  formProblems: { one: "One thing to correct", many: "{count} things to correct" },
+  allocation: {
+    label: "Spread {amount}",
+    amount: "To spread",
+    left: "Left",
+    over: "Over by",
+    inOrder: "Fill in order",
+    byWeight: "Share by weight",
+    clear: "Clear",
+    item: "Item",
+    limit: "Pending",
+    given: "Amount",
+    after: "Left",
+    overLimit: "More than {limit}",
+    closed: "Closed",
+    whole: "All",
+    wholeOf: "All to {name}",
+  },
   lines: {
     add: "Add a line",
     search: "Search the lines…",
@@ -2221,6 +2508,7 @@ export const ENGLISH_COPY: UiCopy = {
     previous: "Previous image",
     next: "Next image",
     position: "Image {index} of {total}",
+    play: "Play the video",
     open: "Open full size",
     close: "Close",
     empty: "No images yet",
@@ -2289,6 +2577,7 @@ export const ENGLISH_COPY: UiCopy = {
     exitFullscreen: "Exit full screen",
     scale: "Scale",
     scales: { day: "Day", week: "Week", month: "Month", year: "Year" },
+    clash: "overlaps another",
     moveHint:
       "Drag it to move it, its right edge to stretch it; Alt + arrows from the keyboard",
     moved: "{name}: {range}",
@@ -2384,6 +2673,9 @@ export const ENGLISH_COPY: UiCopy = {
     page: "Page {page} of {total}",
     previousPage: "Previous page",
     nextPage: "Next page",
+    previousFile: "Previous file",
+    nextFile: "Next file",
+    imageTools: "Image tools",
     tools: "PDF tools",
     zoomIn: "Zoom in",
     zoomOut: "Zoom out",
@@ -2406,6 +2698,80 @@ export const ENGLISH_COPY: UiCopy = {
     office: { doc: "Word document", sheet: "Spreadsheet", slides: "Presentation" },
     officeSentence: "Its program draws it best. Open it or download it.",
     open: "Open",
+  },
+  player: {
+    back: "Back {seconds} seconds",
+    forward: "Forward {seconds} seconds",
+    speed: "Speed",
+    moments: "Moments",
+    transcript: "Transcript",
+    goTo: "Go to {time}",
+    noteAt: "Note at {time}",
+    notePlaceholder: "What happens here",
+    saveNote: "Save",
+    cancelNote: "Cancel",
+    noteFailed: "The note was not saved. What you wrote is still here.",
+    removeMoment: "Remove «{name}»",
+    removeFailed: "«{name}» could not be removed. Try again.",
+    follow: "Back to what is playing",
+  },
+  camera: {
+    open: "Take a photo",
+    openVideo: "Record a video",
+    label: "Camera",
+    live: "What the camera sees",
+    review: "What was taken",
+    starting: "Opening the camera… The browser may ask for permission.",
+    mode: "What to take",
+    photo: "Photo",
+    video: "Video",
+    take: "Take photo",
+    record: "Record",
+    stop: "Stop",
+    recording: "{time} of {limit}",
+    usePhoto: "Use photo",
+    useVideo: "Use video",
+    retake: "Take again",
+    switch: "Switch camera",
+    close: "Close the camera",
+    unavailable: "The camera could not be opened",
+    denied:
+      "The browser did not give permission. Allow the camera for this site and try again.",
+    missing: "No camera was found on this device.",
+    busy: "Another program is using it. Close it and try again.",
+    insecure: "The browser only gives the camera to a secure page (https).",
+    silent: "Without a microphone: the video will have no sound.",
+    again: "Try again",
+  },
+  microphone: {
+    open: "Record a voice note",
+    label: "Voice note",
+    starting: "Opening the microphone… The browser may ask for permission.",
+    recording: "{time} of {limit}",
+    quiet: "Nothing is being heard. Check that the microphone is not muted.",
+    stop: "Stop",
+    review: "What was recorded",
+    use: "Use the recording",
+    retake: "Record again",
+    close: "Close the microphone",
+    voice: "Voice note",
+    unavailable: "The microphone could not be opened",
+    denied:
+      "The browser did not give permission. Allow the microphone for this site and try again.",
+    missing: "No microphone was found on this device.",
+    busy: "Another program is using it. Close it and try again.",
+    insecure: "The browser only gives the microphone to a secure page (https).",
+    again: "Try again",
+  },
+  scan: {
+    label: "Read codes",
+    aim: "Hold the code inside the frame.",
+    type: "Type the code or use the scanner.",
+    unsupported: "This browser does not read codes with the camera. Type it below.",
+    typed: "Code",
+    add: "Add",
+    failed: "This code could not be looked up. Try again.",
+    looking: "Looking up {code}…",
   },
   chat: {
     thread: "Conversation",
@@ -2542,6 +2908,8 @@ export const ENGLISH_COPY: UiCopy = {
     all: "All the changes",
     chosen: "{count} of {total} chosen",
     noneChosen: "Choose at least one change.",
+    savedOne: "Applied 1 change.",
+    savedMany: "Applied {count} changes.",
     appliedOne: "Applied 1 change from the assistant.",
     appliedMany: "Applied {count} changes from the assistant.",
     added: "new",

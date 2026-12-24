@@ -6,6 +6,7 @@ import {
   matchesKeys,
   needsModifier,
   parseKeys,
+  writesText,
 } from "@sincpro/web-ui/foundations/keys";
 import { test } from "vitest";
 
@@ -57,6 +58,14 @@ test("Mod es ⌘ en un Mac y Ctrl en el resto", () => {
   assert.equal(matchesKeys(cmdS, "Mod+S", "other"), false);
 });
 
+test("en un campo, ⌥N de un Mac escribe la tilde de la «ñ»; Alt+N en el resto es la combinación", () => {
+  const optionN = press({ key: "Dead", code: "KeyN", altKey: true });
+  assert.equal(writesText(optionN, "apple"), true);
+  assert.equal(writesText(optionN, "other"), false);
+  assert.equal(writesText(press({ key: "n", code: "KeyN" }), "other"), true);
+  assert.equal(writesText(press({ key: "s", code: "KeyS", metaKey: true }), "apple"), false);
+});
+
 test("una tecla con nombre se reconoce por su nombre", () => {
   assert.equal(
     matchesKeys(press({ key: "Escape", code: "Escape" }), "Escape", "other"),
@@ -80,6 +89,8 @@ test("se dibuja como lo dice el teclado, y se anuncia para un lector de pantalla
   assert.equal(keysLabel("Alt+ArrowLeft", "other"), "Alt+←");
   // Sin saber el teclado (servidor, hidratación) se dibuja como se escribió.
   assert.equal(keysLabel("Alt+D", null), "Alt+D");
+  assert.equal(keysLabel("Tab", "other"), "Tab");
+  assert.equal(keysLabel("Mod+Shift+Backspace", "other"), "Ctrl+Shift+⌫");
   assert.equal(keysAria("Mod+S", "apple"), "Meta+S");
   assert.equal(keysAria("Mod+S", "other"), "Control+S");
   assert.equal(keysAria("Alt+D", "other"), "Alt+D");
@@ -90,4 +101,30 @@ test("sólo una combinación con modificador funciona mientras se escribe en un 
   assert.equal(needsModifier("Mod+S"), true);
   assert.equal(needsModifier("D"), false);
   assert.equal(needsModifier("Escape"), false);
+});
+
+test("a sign is what the key types, whichever keys make it on this keyboard", () => {
+  // «/» is Shift+7 on a Spanish keyboard, and «?» asks for Shift on every one.
+  const slash = press({ key: "/", code: "Digit7", shiftKey: true, ctrlKey: true });
+  assert.equal(matchesKeys(slash, "Mod+/", "other"), true);
+  assert.equal(
+    matchesKeys(press({ key: "?", code: "Minus", shiftKey: true }), "?", "other"),
+    true,
+  );
+  assert.equal(
+    matchesKeys(press({ key: "?", code: "Minus", shiftKey: true }), "/", "other"),
+    false,
+  );
+  // Asked for, Shift is still Shift.
+  assert.equal(matchesKeys(press({ key: "/", code: "Slash" }), "Shift+/", "other"), false);
+});
+
+test("the plus joins, and is a key too", () => {
+  assert.equal(keysLabel("+", "other"), "+");
+  assert.equal(keysLabel("Mod++", "other"), "Ctrl++");
+  assert.equal(keysAria("+", "other"), "+");
+  assert.equal(
+    matchesKeys(press({ key: "+", code: "Equal", shiftKey: true }), "+", "other"),
+    true,
+  );
 });

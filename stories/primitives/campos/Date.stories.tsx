@@ -5,13 +5,17 @@ import {
   DateRangePicker,
   type DateRangeValue,
   DateTimePicker,
+  daysOfMonths,
   Field,
   FormModeProvider,
+  MonthPicker,
+  MonthRangePicker,
+  type MonthRangeValue,
   TimeField,
 } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 /**
  * Context: **las fechas de un ERP.** El valor es un ISO —`"2026-10-30"`—, lo que manda
@@ -164,6 +168,78 @@ export const EntregaProgramada: Story = {
   },
 };
 
+/** **Una fecha en una tecla.** Casi todas son de hoy o de cerca, y un asiento de cierre es del
+ *  último del mes. `+` y `-` mueven el día; `h` es hoy, `i` el primero del mes y `f` el último
+ *  (en inglés `t`, `m` y `h`: son de la tabla de textos). Escribiendo `24-12-2026` el guion solo
+ *  separa. */
+export const UnaFechaEnUnaTecla: Story = {
+  render: function Render() {
+    const [fecha, setFecha] = useState<string | null>("2026-12-30");
+    const [entrega, setEntrega] = useState<string | null>("2026-11-04T14:00");
+    const [cierre, setCierre] = useState<string | null>(null);
+    return (
+      <Box>
+        <Field label="Fecha de la factura">
+          <DatePicker value={fecha} onChange={setFecha} today="2026-12-22" max="2027-01-31" />
+        </Field>
+        <Field label="Entrega">
+          <DateTimePicker value={entrega} onChange={setEntrega} hourCycle={24} />
+        </Field>
+        <Field label="Cierre">
+          <DateField value={cierre} onChange={setCierre} />
+        </Field>
+        <output data-testid="fechas" className="text-micro text-muted tabular-nums">
+          {JSON.stringify({ fecha, entrega, cierre })}
+        </output>
+      </Box>
+    );
+  },
+  play: async ({ canvasElement, step }) => {
+    const canvas = within(canvasElement);
+    const fechas = () => JSON.parse(canvas.getByTestId("fechas").textContent);
+    const enElDia = (campo: string) =>
+      within(canvas.getByRole("group", { name: campo }))
+        .getAllByRole("spinbutton")[0]!
+        .focus();
+    await step("más, menos, hoy y las puntas del mes", async () => {
+      await enElDia("Fecha de la factura");
+      await userEvent.keyboard("+++");
+      await expect(fechas().fecha).toBe("2027-01-02");
+      await userEvent.keyboard("-");
+      await expect(fechas().fecha).toBe("2027-01-01");
+      await userEvent.keyboard("f");
+      await expect(fechas().fecha).toBe("2027-01-31");
+      // Después del máximo no hay día.
+      await userEvent.keyboard("+");
+      await expect(fechas().fecha).toBe("2027-01-31");
+      await userEvent.keyboard("h");
+      await expect(fechas().fecha).toBe("2026-12-22");
+      await userEvent.keyboard("i");
+      await expect(fechas().fecha).toBe("2026-12-01");
+    });
+    await step("escrita con guiones, el guion separa", async () => {
+      await userEvent.keyboard("15-08-2026");
+      await expect(fechas().fecha).toBe("2026-08-15");
+    });
+    await step("al volver a entrar, el guion vuelve a mover el día", async () => {
+      await enElDia("Entrega");
+      await enElDia("Fecha de la factura");
+      await userEvent.keyboard("-");
+      await expect(fechas().fecha).toBe("2026-08-14");
+    });
+    await step("con hora, se mueve el día y la hora queda", async () => {
+      await enElDia("Entrega");
+      await userEvent.keyboard("f");
+      await expect(fechas().entrega).toBe("2026-11-30T14:00");
+    });
+    await step("vacía, empieza de hoy", async () => {
+      await enElDia("Cierre");
+      await userEvent.keyboard("f");
+      await expect(fechas().cierre).toMatch(/-(28|29|30|31)$/);
+    });
+  },
+};
+
 /** **En modo lectura.** En un registro que se está mirando, la fecha es un dato y no un
  *  control: se dibuja como texto, en el formato del idioma. */
 export const Lectura: Story = {
@@ -233,5 +309,130 @@ export const UnaFechaGuardadaAbreEnSuMes: Story = {
       expect(within(dialog).getByRole("grid")).toHaveAccessibleName(/2019/),
     );
     await expect(within(dialog).getByRole("grid")).not.toHaveAccessibleName(/2026/);
+  },
+};
+
+/**
+ * **Cuando el día no dice nada: el mes.** Un período contable, una planilla de sueldos, los meses
+ * que un informe compara. Con el selector de fecha cada pantalla decidía si «octubre» era el 1 o
+ * el 31. El valor es `YYYY-MM`, y `daysOfMonths` da el primer y el último día a quien consulta
+ * por fecha.
+ *
+ * Cada fila de la grilla ES un trimestre: «T3» toma los tres meses y el año toma los doce. Otro
+ * tramo son dos clics, y el primero ya es una respuesta —ese mes solo—. Con el teclado: flechas,
+ * «oct» salta a octubre, Re Pág y Av Pág cambian el año.
+ */
+export const MesesYPeriodos: Story = {
+  render: function Render() {
+    const [periodo, setPeriodo] = useState<string | null>(null);
+    const [meses, setMeses] = useState<MonthRangeValue | null>({
+      start: "2026-01",
+      end: "2026-03",
+    });
+    const dias = meses === null ? null : daysOfMonths(meses);
+    return (
+      <Box>
+        <Field label="Período a cerrar" hint="Hasta el mes pasado.">
+          <MonthPicker value={periodo} onChange={setPeriodo} today="2026-10" max="2026-09" />
+        </Field>
+        <Field label="Meses del informe">
+          <MonthRangePicker value={meses} onChange={setMeses} today="2026-10" />
+        </Field>
+        <output className="text-meta text-muted tabular-nums">
+          {dias === null ? "" : `del ${dias.start} al ${dias.end}`}
+        </output>
+        <Field label="Guardado como fecha">
+          <MonthPicker value="2026-08-01" onChange={() => {}} today="2026-10" />
+        </Field>
+        <FormModeProvider value="read">
+          <Field label="En lectura">
+            <MonthRangePicker value={meses} />
+          </Field>
+        </FormModeProvider>
+      </Box>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const body = within(document.body);
+    const cerrado = () => waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
+
+    /* Un período que el servidor guarda como fecha entera es su mes. */
+    await expect(
+      canvas.getByRole("button", { name: "Guardado como fecha agosto de 2026" }),
+    ).toBeVisible();
+
+    /* Un mes: abre donde estamos, y el que todavía no se puede cerrar no se elige. */
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Período a cerrar Elegir el mes" }),
+    );
+    const octubre = await body.findByRole("option", { name: "oct 2026, el mes en curso" });
+    await expect(octubre).toHaveAttribute("aria-disabled", "true");
+    await userEvent.click(body.getByRole("option", { name: "ago 2026" }));
+    await cerrado();
+    const periodo = canvas.getByRole("button", { name: "Período a cerrar agosto de 2026" });
+    await expect(periodo).toHaveFocus();
+
+    /* Con el teclado: el año atrás y un mes a la derecha, sin perder el lugar. */
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(body.getByRole("option", { name: "ago 2026" })).toHaveFocus());
+    await userEvent.keyboard("{PageUp}");
+    await waitFor(() => expect(body.getByRole("option", { name: "ago 2025" })).toHaveFocus());
+    await userEvent.keyboard("{ArrowRight}{Enter}");
+    await cerrado();
+    await expect(
+      canvas.getByRole("button", { name: "Período a cerrar septiembre de 2025" }),
+    ).toBeVisible();
+
+    /* Un tramo: el trimestre en un clic. */
+    const informe = () => canvas.getByRole("button", { name: /^Meses del informe / });
+    await userEvent.click(informe());
+    await userEvent.click(await body.findByRole("button", { name: "T3 de 2026" }));
+    await cerrado();
+    await expect(canvas.getByText("del 2026-07-01 al 2026-09-30")).toBeVisible();
+
+    /* Dos clics, en cualquier orden; a la mitad ya vale por un mes. */
+    await userEvent.click(informe());
+    await userEvent.click(await body.findByRole("option", { name: "may 2026" }));
+    await expect(canvas.getByText("del 2026-05-01 al 2026-05-31")).toBeVisible();
+    await userEvent.click(body.getByRole("option", { name: "feb 2026" }));
+    await cerrado();
+    await expect(canvas.getByText("del 2026-02-01 al 2026-05-31")).toBeVisible();
+
+    /* Escape cierra y no borra lo elegido. */
+    await userEvent.click(informe());
+    await body.findByRole("option", { name: "may 2026" });
+    await userEvent.keyboard("{Escape}");
+    await cerrado();
+    await expect(canvas.getByText("del 2026-02-01 al 2026-05-31")).toBeVisible();
+  },
+};
+
+const alVaciar = fn();
+
+/** **La grilla abierta**: el tramo elegido, el mes en curso y los que no se pueden elegir. */
+export const GrillaDeMeses: Story = {
+  render: () => (
+    <div className="h-96 max-w-xs">
+      <MonthRangePicker
+        aria-label="Meses"
+        /* Como los guarda un servidor que no tiene meses: el primer día de cada uno. */
+        value={{ start: "2026-04-01", end: "2026-08-01" }}
+        onChange={() => {}}
+        onClear={alVaciar}
+        today="2026-10"
+        max="2026-11"
+      />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole("button", { name: /^Meses / }));
+    await expect(
+      await within(document.body).findByRole("option", { name: "jun 2026" }),
+    ).toHaveAttribute("aria-selected", "true");
+    /* Lo que el borde dice a la vista, dicho; y se puede dejar vacío. */
+    within(document.body).getByRole("option", { name: "oct 2026, el mes en curso" });
+    await userEvent.click(within(document.body).getByRole("button", { name: "Quitar" }));
+    await expect(alVaciar).toHaveBeenCalled();
   },
 };

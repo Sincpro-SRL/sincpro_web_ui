@@ -24,6 +24,7 @@ import type { Grouping, GroupLevel } from "@sincpro/web-ui/foundations/grouping"
 import type { Pivot, PivotKey, PivotSpec } from "@sincpro/web-ui/foundations/pivot";
 import type { OpenTarget } from "@sincpro/web-ui/foundations/types";
 import type { Surface, Tone } from "@sincpro/web-ui/foundations/types";
+import type { ColumnLayout } from "@sincpro/web-ui/primitives/table/columnLayout";
 import type { DataColumn, DataTableCreate } from "@sincpro/web-ui/primitives/table/DataTable";
 import type {
   ReportCell,
@@ -33,6 +34,7 @@ import type {
 import type { RowAction } from "@sincpro/web-ui/primitives/table/RowActions";
 import type { SheetCell, SheetColumn } from "@sincpro/web-ui/primitives/table/SheetTable";
 import type { SortState } from "@sincpro/web-ui/primitives/table/sorting";
+import type { TableTree } from "@sincpro/web-ui/primitives/table/treeRows";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -331,6 +333,13 @@ export type ListViewProps<T extends object> = {
    *  Owned by the view when omitted — catalog filters must not reset them. */
   visibleColumnIds?: readonly string[];
   onVisibleColumnIdsChange?: (ids: readonly string[]) => void;
+  /** The person makes the columns theirs: their order and which ones stay at the left, in the
+   *  columns panel; their widths, dragging the edge of a header. The list remembers it while it
+   *  is mounted; with `onColumnLayoutChange` the application keeps it — with the saved view —
+   *  and gives it back in `columnLayout`, which alone is an arrangement nobody changes. */
+  arrangeable?: boolean;
+  columnLayout?: ColumnLayout;
+  onColumnLayoutChange?: (next: ColumnLayout) => void;
   /** The order of the set, outermost first: «by date, then by customer». It lives outside
    *  because it belongs to the SET and not to the presentation: switching from table to
    *  rows has no reason to lose it. Empty or absent is «as they came». */
@@ -363,6 +372,9 @@ export type ListViewProps<T extends object> = {
   onReorder?: (id: string, before: string | null) => void;
   /** What a row of the table holds, opened under it by an arrow — see `DataTable`'s `detail`. */
   detail?: (item: T) => ReactNode;
+  /** The records hang from one another: `items` are the first level and the table opens each
+   *  one in place. See `DataTable`'s `tree`. */
+  tree?: TableTree<T>;
   /** The board presentation: the card of one record, with what a press on it does. */
   card?: (item: T, ways: CardWays) => ReactNode;
   /** The board by stages: one column each, cards moved between them. */

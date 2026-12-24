@@ -6,6 +6,7 @@ import {
   Record,
   SegmentedControl,
   TextInput,
+  ViewStyleProvider,
 } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
@@ -102,6 +103,155 @@ export const EditarSinAcciones: Story = {
     );
     /* Save left with the save, and the focus did not fall to the page: it is on the name. */
     await waitFor(() => expect(canvas.getByRole("heading", { level: 1 })).toHaveFocus());
+  },
+};
+
+/**
+ * **Una pila de comprobantes para cargar.** «Guardar y nuevo» guarda éste y deja el siguiente
+ * en su lugar, listo para escribir (`dirty.onSaveAndNew`, también con ⌘⇧S). Un registro que ya
+ * existe no lo ofrece: ahí no hay un siguiente. Lo que impide guardar lo apaga igual que a
+ * «Guardar».
+ */
+export const GuardarYNuevo: Story = {
+  render: function Render() {
+    const [detalle, setDetalle] = useState("");
+    const [guardados, setGuardados] = useState<string[]>([]);
+    const [guardando, setGuardando] = useState(false);
+    const guardar = () => {
+      setGuardando(true);
+      setTimeout(() => {
+        setGuardados((antes) => [...antes, detalle]);
+        setDetalle("");
+        setGuardando(false);
+      }, 200);
+    };
+    return (
+      <Record
+        identity={{ title: "Nuevo gasto" }}
+        dirty={
+          detalle === ""
+            ? undefined
+            : {
+                onSave: guardar,
+                onSaveAndNew: guardar,
+                onDiscard: () => setDetalle(""),
+                saving: guardando,
+                changes: 1,
+                blocked: detalle.length < 3 ? "Falta el detalle" : undefined,
+              }
+        }
+      >
+        <Record.Paper>
+          <Field label="Detalle" changed={detalle !== ""}>
+            <TextInput value={detalle} onChange={setDetalle} />
+          </Field>
+          <ul aria-label="Guardados" className="text-meta text-muted">
+            {guardados.map((uno, i) => (
+              <li key={i}>{uno}</li>
+            ))}
+          </ul>
+        </Record.Paper>
+      </Record>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const field = canvas.getByRole("textbox", { name: "Detalle" });
+    const shown = (name: RegExp) =>
+      canvas
+        .queryAllByRole("button", { name })
+        .find((button) => button.offsetParent !== null);
+    await userEvent.type(field, "Ta");
+    /* What stops one stops the other, and says why. */
+    await expect(shown(/^Guardar y nuevo$/)).toBeDisabled();
+    await expect(shown(/^Guardar y nuevo$/)).toHaveAccessibleDescription(/Falta el detalle/);
+    await userEvent.type(field, "xi");
+    await userEvent.click(shown(/^Guardar y nuevo$/)!);
+    /* While it travels, a second press is not a second save. */
+    await expect(shown(/^Guardar y nuevo$/)).toBeDisabled();
+    const guardados = canvas.getByRole("list", { name: "Guardados" });
+    await waitFor(() => expect(guardados).toHaveTextContent("Taxi"));
+    await expect(field).toHaveValue("");
+    /* The next, without leaving the keyboard. */
+    await userEvent.type(field, "Almuerzo");
+    const [command] = shown(/^Guardar y nuevo$/)!
+      .getAttribute("aria-keyshortcuts")!
+      .split("+");
+    await userEvent.keyboard(`{${command!}>}{Shift>}s{/Shift}{/${command!}}`);
+    await waitFor(() => expect(within(guardados).getAllByRole("listitem")).toHaveLength(2));
+    await expect(guardados).toHaveTextContent("TaxiAlmuerzo");
+  },
+};
+
+/**
+ * **«Guardar y nuevo» en un teléfono**, en los tres lugares donde vive «Guardar»: la barra de
+ * abajo, la píldora de los ajustes y la del estilo moderno. Tres botones no entran en una fila:
+ * lo que falta va arriba, y «Guardar» abajo, solo y de lado a lado.
+ */
+export const GuardarYNuevoEnElTelefono: Story = {
+  /* Three records side by side to compare them: not one screen. */
+  tags: ["!screen"],
+  render: function Render() {
+    const gasto = (
+      <Record
+        identity={{ title: "Nuevo gasto" }}
+        dirty={{
+          onSave: () => undefined,
+          onSaveAndNew: () => undefined,
+          onDiscard: () => undefined,
+          changes: 2,
+          blocked: "Falta: Proveedor",
+        }}
+      >
+        <Record.Rail>
+          <Record.Dock actions={[]} />
+        </Record.Rail>
+        <Record.Paper>
+          <Field label="Detalle" changed>
+            <TextInput value="Taxi" onChange={() => undefined} />
+          </Field>
+        </Record.Paper>
+      </Record>
+    );
+    return (
+      <div className="flex flex-wrap items-start gap-4 bg-ground p-4">
+        <div role="group" aria-label="La barra de abajo" className="flex w-80 flex-col">
+          {gasto}
+        </div>
+        <div role="group" aria-label="Ajustes" className="flex w-80 flex-col">
+          <FormStyleProvider value="settings">{gasto}</FormStyleProvider>
+        </div>
+        <div role="group" aria-label="Moderno" className="flex w-80 flex-col">
+          <ViewStyleProvider value="modern">{gasto}</ViewStyleProvider>
+        </div>
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    for (const place of ["La barra de abajo", "Ajustes", "Moderno"]) {
+      const phone = canvas.getByRole("group", { name: place });
+      const { left, right } = phone.getBoundingClientRect();
+      const [discard, next, save] = ["Descartar", "Guardar y nuevo", "Guardar"].map((name) =>
+        within(phone)
+          .getAllByRole("button", { name })
+          .find((button) => button.offsetParent !== null)!
+          .getBoundingClientRect(),
+      );
+      for (const box of [discard!, next!, save!]) {
+        await expect(box.left).toBeGreaterThanOrEqual(left);
+        await expect(box.right).toBeLessThanOrEqual(right);
+      }
+      /* Save, alone in its row, from side to side. */
+      await expect(next!.top).toBe(discard!.top);
+      await expect(save!.top).toBeGreaterThan(next!.bottom);
+      await expect(save!.width).toBeGreaterThan(discard!.width + next!.width);
+      const reason = within(phone)
+        .getAllByText("Falta: Proveedor")
+        .find((one) => one.offsetParent !== null)!;
+      await expect(reason.scrollWidth).toBeLessThanOrEqual(reason.clientWidth);
+      await expect(reason.getBoundingClientRect().bottom).toBeLessThanOrEqual(discard!.top);
+    }
   },
 };
 

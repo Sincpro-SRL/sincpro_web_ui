@@ -3,8 +3,11 @@
 import { formatClock, peaksOf } from "@sincpro/web-ui/components/chat/blocks";
 import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { Button, IconButton } from "@sincpro/web-ui/primitives/button/Button";
+import {
+  useCanRecord,
+  useVoiceRecording,
+} from "@sincpro/web-ui/primitives/field/voiceRecording";
 import { Mic, Square, X } from "lucide-react";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 /* ==================================================================== *
  *  THE RECORDER — a voice note, from the composer.
@@ -37,17 +40,6 @@ export type VoiceDraft = {
   peaks: readonly number[];
 };
 
-const subscribe = () => () => {};
-const canRecord = () =>
-  typeof window !== "undefined" &&
-  typeof window.MediaRecorder !== "undefined" &&
-  navigator.mediaDevices?.getUserMedia !== undefined;
-
-/** Whether this browser can record — false on the server and before hydration. */
-export function useCanRecord(): boolean {
-  return useSyncExternalStore(subscribe, canRecord, () => false);
-}
-
 async function waveformOf(blob: Blob): Promise<number[]> {
   try {
     const Context =
@@ -78,86 +70,17 @@ export function VoiceRecorder({
 }) {
   const copy = useUiCopy();
   const able = useCanRecord();
-  const [state, setState] = useState<"idle" | "asking" | "recording" | "denied">("idle");
-  const [elapsed, setElapsed] = useState(0);
-  const recorder = useRef<MediaRecorder | null>(null);
-  const keep = useRef(false);
-  const started = useRef(0);
-  const ticker = useRef<ReturnType<typeof setInterval> | null>(null);
-
-  /* Gone while the browser still asks for the microphone: the answer, when it comes, finds
-     nobody — and must not start a recording nobody can stop. */
-  const alive = useRef(true);
-
-  /* Leaving the screen while recording: the microphone is let go. */
-  useEffect(() => {
-    /* Set again on mount: Strict Mode mounts twice, and the first cleanup ran already. */
-    alive.current = true;
-    return () => {
-      alive.current = false;
-      if (ticker.current !== null) clearInterval(ticker.current);
-      const active = recorder.current;
-      if (active !== null && active.state !== "inactive") {
-        keep.current = false;
-        active.stop();
-      }
-    };
-  }, []);
+  const { state, elapsed, start, stop, discard } = useVoiceRecording({
+    name: copy.chat.voiceNote,
+    onRecorded: ({ file, seconds }) =>
+      void waveformOf(file).then((peaks) =>
+        onRecorded({ file, url: URL.createObjectURL(file), duration: seconds, peaks }),
+      ),
+  });
 
   if (!able) return null;
 
-  async function start() {
-    setState("asking");
-    let stream: MediaStream;
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    } catch {
-      if (alive.current) setState("denied");
-      return;
-    }
-    if (!alive.current) {
-      stream.getTracks().forEach((track) => track.stop());
-      return;
-    }
-    const chunks: Blob[] = [];
-    const media = new MediaRecorder(stream);
-    recorder.current = media;
-    media.ondataavailable = (event) => {
-      if (event.data.size > 0) chunks.push(event.data);
-    };
-    media.onstop = () => {
-      stream.getTracks().forEach((track) => track.stop());
-      if (ticker.current !== null) clearInterval(ticker.current);
-      ticker.current = null;
-      recorder.current = null;
-      const seconds = (Date.now() - started.current) / 1000;
-      setState("idle");
-      setElapsed(0);
-      if (!keep.current || chunks.length === 0) return;
-      const type = media.mimeType === "" ? "audio/webm" : media.mimeType;
-      const blob = new Blob(chunks, { type });
-      const extension = type.includes("ogg") ? "ogg" : type.includes("mp4") ? "m4a" : "webm";
-      const file = new File([blob], `${copy.chat.voiceNote}.${extension}`, { type });
-      void waveformOf(blob).then((peaks) =>
-        onRecorded({ file, url: URL.createObjectURL(blob), duration: seconds, peaks }),
-      );
-    };
-    keep.current = false;
-    started.current = Date.now();
-    media.start();
-    setState("recording");
-    ticker.current = setInterval(
-      () => setElapsed((Date.now() - started.current) / 1000),
-      250,
-    );
-  }
-
-  function stop(save: boolean) {
-    keep.current = save;
-    recorder.current?.stop();
-  }
-
-  if (state === "recording") {
+  if (state.is === "recording") {
     return (
       <div
         data-ui="chat.recorder"
@@ -171,8 +94,8 @@ export function VoiceRecorder({
         <span className="text-micro font-medium text-ink tabular-nums">
           {fillCopy(copy.chat.recording, { time: formatClock(elapsed) })}
         </span>
-        <IconButton icon={X} label={copy.chat.cancelRecording} onClick={() => stop(false)} />
-        <Button role="secondary" size="sm" icon={Square} onClick={() => stop(true)}>
+        <IconButton icon={X} label={copy.chat.cancelRecording} onClick={discard} />
+        <Button role="secondary" size="sm" icon={Square} onClick={stop}>
           {copy.chat.stopRecording}
         </Button>
       </div>
@@ -185,10 +108,10 @@ export function VoiceRecorder({
         icon={Mic}
         label={copy.chat.record}
         disabled={disabled}
-        busy={state === "asking"}
+        busy={state.is === "asking"}
         onClick={() => void start()}
       />
-      {state === "denied" ? (
+      {state.is === "failed" ? (
         <span role="alert" className="text-micro text-bad">
           {copy.chat.micDenied}
         </span>

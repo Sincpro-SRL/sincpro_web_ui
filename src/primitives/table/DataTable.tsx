@@ -19,9 +19,14 @@ import {
   type PilesPaging,
 } from "@sincpro/web-ui/foundations/grouping";
 import type { Tone } from "@sincpro/web-ui/foundations/types";
+import { cn } from "@sincpro/web-ui/foundations/variants";
 import { Switch } from "@sincpro/web-ui/primitives/choice/Switch";
 import { CellCopy } from "@sincpro/web-ui/primitives/table/CellCopy";
 import { CellEditor } from "@sincpro/web-ui/primitives/table/CellEditor";
+import {
+  arrangeColumns,
+  type ColumnLayout,
+} from "@sincpro/web-ui/primitives/table/columnLayout";
 import { EditRow, firstControl } from "@sincpro/web-ui/primitives/table/EditableTable";
 import { levelNameOf } from "@sincpro/web-ui/primitives/table/levels";
 import { PileFootLine } from "@sincpro/web-ui/primitives/table/PileFootLine";
@@ -29,8 +34,17 @@ import { PilePager } from "@sincpro/web-ui/primitives/table/PilePager";
 import { type RowAction, RowActions } from "@sincpro/web-ui/primitives/table/RowActions";
 import { useRowReorder } from "@sincpro/web-ui/primitives/table/rowReorder";
 import { useRowWindow } from "@sincpro/web-ui/primitives/table/rowWindow";
-import type { SortState } from "@sincpro/web-ui/primitives/table/sorting";
+import { compareBy, type SortState } from "@sincpro/web-ui/primitives/table/sorting";
 import { SelectBox, Table, Td, Th, THead, Tr } from "@sincpro/web-ui/primitives/table/Table";
+import {
+  type TableTree,
+  treeLines,
+  treeRows,
+} from "@sincpro/web-ui/primitives/table/treeRows";
+import {
+  type CellPlace,
+  useColumnLayout,
+} from "@sincpro/web-ui/primitives/table/useColumnLayout";
 import { Tag } from "@sincpro/web-ui/primitives/tag/Tag";
 import { YesNo, type YesNoLook } from "@sincpro/web-ui/primitives/value/YesNo";
 import {
@@ -490,7 +504,14 @@ type Entry<T> =
       /** The check that chooses it whole, when the table can choose groups. */
       choice: { state: boolean | "some"; toggle: () => void } | undefined;
     }
-  | { kind: "row"; id: string; item: T }
+  | {
+      kind: "row";
+      id: string;
+      item: T;
+      branch?: { depth: number; holds: boolean; open: boolean };
+    }
+  /** What an open row of a tree holds is on its way. */
+  | { kind: "reading"; id: string; depth: number }
   /** What an open row holds, right under it. */
   | { kind: "detail"; id: string; of: string; content: ReactNode }
   | {
@@ -579,7 +600,9 @@ function entriesOfPiles<T extends object>(
 
 export function DataTable<T extends object>({
   data,
-  columns,
+  columns: declared,
+  columnLayout,
+  onColumnLayoutChange,
   getRowId,
   sort,
   onSortChange,
@@ -603,9 +626,17 @@ export function DataTable<T extends object>({
   copyable = true,
   onReorder,
   detail,
+  tree,
 }: {
   data: readonly T[];
   columns: readonly DataColumn<T>[];
+  /** How the person left the columns: their order, their widths and which ones stay at the
+   *  left while the rest scrolls. A value the application keeps, with the saved view. */
+  columnLayout?: ColumnLayout;
+  /** The person changed a width, dragging the edge of a header (a double click gives it back
+   *  to its content). With it the edges can be dragged; the order and the pins are changed in
+   *  the columns panel (`ColumnsMenu`), which hands over the same value. */
+  onColumnLayoutChange?: (next: ColumnLayout) => void;
   getRowId: (row: T) => string;
   /** The order, outermost first: the second criterion decides only between rows the first
    *  leaves equal. Empty or absent is «as they came». */
@@ -683,8 +714,19 @@ export function DataTable<T extends object>({
    * from the server asks for the rows a person opened, never for the whole page.
    */
   detail?: (row: T) => ReactNode;
+  /**
+   * The rows hang from one another — a chart of accounts, the parts of an assembly —: `data` is
+   * the first level, and the arrow of the first column opens what each one holds, with the
+   * same columns. Sorting orders each level; the footer sums the first one. Off while grouped:
+   * a group is a value the rows share, not a record they hang from. See `TableTree`.
+   */
+  tree?: TableTree<T>;
 }) {
   const copy = useUiCopy();
+  const columns = useMemo(
+    () => arrangeColumns(declared, columnLayout),
+    [declared, columnLayout],
+  );
   const detailsId = useId();
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
   const toggleDetail = (id: string) =>
@@ -794,6 +836,41 @@ export function DataTable<T extends object>({
 
   const rows = table.getRowModel().rows;
 
+  const grouped = piles !== undefined || (levels ?? []).length > 0;
+  const branches = grouped ? undefined : tree;
+  const [ownOpen, setOwnOpen] = useState<ReadonlySet<string>>(
+    () => tree?.defaultOpen ?? new Set(),
+  );
+  const openRows = branches?.open ?? ownOpen;
+  const toggleBranch = (row: T) => {
+    const id = getRowId(row);
+    const next = new Set(openRows);
+    const opening = !next.delete(id);
+    if (opening) next.add(id);
+    setOwnOpen(next);
+    branches?.onOpenChange?.(next, { row, open: opening });
+  };
+  /* As DECLARED: a balance the person moved to the front does not carry the arrows — and with
+     that column hidden, the first one drawn does, or nothing could be opened. */
+  const wanted = branches?.column ?? declared[0]?.id;
+  const branchColumn = (columns.find((one) => one.id === wanted) ?? columns[0])?.id;
+  /* The first level comes sorted by the table; the ones below, by the same criteria. */
+  const inOrder =
+    (sort ?? []).length === 0
+      ? (level: readonly T[]) => level
+      : (level: readonly T[]) => {
+          const byColumn = compareBy<T>(sort ?? [], (key) => {
+            const column = columns.find((one) => one.id === key);
+            return column === undefined
+              ? undefined
+              : (row) => {
+                  const value = column.value(row);
+                  return typeof value === "boolean" ? Number(value) : value;
+                };
+          });
+          return [...level].sort(byColumn);
+        };
+
   /**
    * The PATH of a row: the values of every group it hangs from, outermost
    * first.
@@ -842,63 +919,86 @@ export function DataTable<T extends object>({
      TanStack built from the page. Before, the table only knew the second — grouped on the
      server, a list said «187» in rows and «12» in the table. */
   const listed: readonly Entry<T>[] =
-    piles !== undefined
-      ? entriesOfPiles(piles, {
-          columns,
-          keyOf: getRowId,
-          collapsed,
-          onToggle: onGroupToggle,
-          onMore,
-          onPage,
-          choice: pileChoice,
-          paging: {
-            ...(pilesCount === undefined ? {} : { pilesCount }),
-            ...(morePiles === undefined ? {} : { morePiles }),
-            ...(onMorePiles === undefined ? {} : { onMorePiles }),
-          },
-        })
-      : shown.map((row): Entry<T> => {
-          if (row.subRows.length === 0)
-            return { kind: "row", id: row.id, item: row.original };
-          const path = pathOf(row);
-          const key = pathKey(path);
-          const depth = path.length - 1;
-          const level = levels?.find((one) => one.id === row.groupingColumnId);
-          /* The rows INSIDE, not the subgroups: `subRows` of a pile with levels below are the
+    branches !== undefined
+      ? treeLines(data, branches, (row) => openRows.has(getRowId(row)), inOrder).map(
+          (line): Entry<T> =>
+            line.kind === "row"
+              ? { kind: "row", id: getRowId(line.row), item: line.row, branch: line }
+              : line.kind === "reading"
+                ? {
+                    kind: "reading",
+                    id: `\u0000reading${getRowId(line.of)}`,
+                    depth: line.depth,
+                  }
+                : {
+                    kind: "more",
+                    id: `\u0000more${getRowId(line.of)}`,
+                    depth: line.depth,
+                    foot:
+                      branches.onMore === undefined
+                        ? { kind: "end", shown: line.shown, count: line.count }
+                        : { kind: "more", left: line.count - line.shown },
+                    of: "rows",
+                    more: () => branches.onMore?.(line.of),
+                  },
+        )
+      : piles !== undefined
+        ? entriesOfPiles(piles, {
+            columns,
+            keyOf: getRowId,
+            collapsed,
+            onToggle: onGroupToggle,
+            onMore,
+            onPage,
+            choice: pileChoice,
+            paging: {
+              ...(pilesCount === undefined ? {} : { pilesCount }),
+              ...(morePiles === undefined ? {} : { morePiles }),
+              ...(onMorePiles === undefined ? {} : { onMorePiles }),
+            },
+          })
+        : shown.map((row): Entry<T> => {
+            if (row.subRows.length === 0)
+              return { kind: "row", id: row.id, item: row.original };
+            const path = pathOf(row);
+            const key = pathKey(path);
+            const depth = path.length - 1;
+            const level = levels?.find((one) => one.id === row.groupingColumnId);
+            /* The rows INSIDE, not the subgroups: `subRows` of a pile with levels below are the
              piles of the next level. */
-          const inside = row
-            .getLeafRows()
-            .filter((leaf) => leaf.subRows.length === 0)
-            .map((leaf) => leaf.original);
-          /* The pile's KEY —the engine's— and the label, which the level sets: they are two
+            const inside = row
+              .getLeafRows()
+              .filter((leaf) => leaf.subRows.length === 0)
+              .map((leaf) => leaf.original);
+            /* The pile's KEY —the engine's— and the label, which the level sets: they are two
              texts and only the second changes with the language. */
-          const value = path[depth] ?? key;
-          return {
-            kind: "pile",
-            id: row.id,
-            depth,
-            level: level?.label,
-            label: level === undefined ? value : level.labelOf(value),
-            /* Counting the subgroups said «2» where there are forty rows. */
-            count: inside.length,
-            detail: undefined,
-            totals: columns.map((column) => aggregateOf(column, inside)),
-            open: collapsed === undefined ? row.getIsExpanded() : !collapsed.includes(key),
-            toggle: () =>
-              onGroupToggle === undefined ? row.toggleExpanded() : onGroupToggle(key),
-            // Grouped from the page in hand: every row of the pile is here, nothing to page.
-            page: null,
-            // …and every row is in hand to choose: the group is its rows.
-            choice:
-              selected === undefined || onSelectedChange === undefined
-                ? undefined
-                : pileOfRows(
-                    inside.map((item) => getRowId(item)),
-                    selected,
-                    onSelectedChange,
-                  ),
-          };
-        });
+            const value = path[depth] ?? key;
+            return {
+              kind: "pile",
+              id: row.id,
+              depth,
+              level: level?.label,
+              label: level === undefined ? value : level.labelOf(value),
+              /* Counting the subgroups said «2» where there are forty rows. */
+              count: inside.length,
+              detail: undefined,
+              totals: columns.map((column) => aggregateOf(column, inside)),
+              open: collapsed === undefined ? row.getIsExpanded() : !collapsed.includes(key),
+              toggle: () =>
+                onGroupToggle === undefined ? row.toggleExpanded() : onGroupToggle(key),
+              // Grouped from the page in hand: every row of the pile is here, nothing to page.
+              page: null,
+              // …and every row is in hand to choose: the group is its rows.
+              choice:
+                selected === undefined || onSelectedChange === undefined
+                  ? undefined
+                  : pileOfRows(
+                      inside.map((item) => getRowId(item)),
+                      selected,
+                      onSelectedChange,
+                    ),
+            };
+          });
   /* An open row's detail is one more row of the sequence: windowed and measured like any. */
   const entries: readonly Entry<T>[] =
     detail === undefined || opened.size === 0
@@ -916,14 +1016,20 @@ export function DataTable<T extends object>({
   const reorder = useRowReorder({
     order: entries.flatMap((entry) => (entry.kind === "row" ? [entry.id] : [])),
     onReorder,
-    enabled: (levels ?? []).length === 0 && piles === undefined && (sort ?? []).length === 0,
+    enabled: !grouped && branches === undefined && (sort ?? []).length === 0,
   });
-  const width =
-    columns.length +
-    (selecting ? 1 : 0) +
-    (reorder.on ? 1 : 0) +
-    (detail === undefined ? 0 : 1) +
-    (rowActions === undefined ? 0 : 1);
+  /* The cells before the first column: the grip, the check, the arrow of the detail. */
+  const lead = (selecting ? 1 : 0) + (reorder.on ? 1 : 0) + (detail === undefined ? 0 : 1);
+  const width = lead + columns.length + (rowActions === undefined ? 0 : 1);
+  const drawn = useColumnLayout({
+    columns,
+    lead,
+    layout: columnLayout,
+    onLayoutChange: onColumnLayoutChange,
+  });
+  const gripPlace = drawn.lead(0);
+  const checkPlace = drawn.lead(reorder.on ? 1 : 0);
+  const arrowPlace = drawn.lead(lead - 1);
 
   /* Past a few hundred rows only the ones in view are drawn — see `rowWindow.tsx`. It
      windows what is DRAWN, pile headers included and folded rows left out: that is the
@@ -939,8 +1045,10 @@ export function DataTable<T extends object>({
     () =>
       piles !== undefined
         ? pileItems(piles).map(getRowId)
-        : rows.filter((r) => r.subRows.length === 0).map((r) => r.id),
-    [piles, rows, getRowId],
+        : branches !== undefined
+          ? treeRows(data, branches.childrenOf).map(getRowId)
+          : rows.filter((r) => r.subRows.length === 0).map((r) => r.id),
+    [piles, rows, getRowId, branches, data],
   );
 
   /* The aggregates are computed by the component and not by TanStack: its
@@ -954,7 +1062,6 @@ export function DataTable<T extends object>({
      first one that sums, and from there each column says what the pile adds up to UNDER
      itself — Odoo's grouped list. With no column that sums, the name spans the row. */
   const firstSum = columns.findIndex((c) => c.aggregate !== undefined && c.numeric === true);
-  const lead = (selecting ? 1 : 0) + (reorder.on ? 1 : 0) + (detail === undefined ? 0 : 1);
   const labelSpan = firstSum < 0 ? width : Math.max(1, lead + firstSum);
   const sumsFrom = firstSum < 0 ? columns.length : labelSpan - lead;
   const all = leaves.length > 0 && leaves.every((id) => selected?.has(id) === true);
@@ -967,7 +1074,7 @@ export function DataTable<T extends object>({
     onSelectedChange?.(n);
   }
 
-  const grid = (
+  const lines = (
     <Table
       height={height}
       rowCount={
@@ -976,9 +1083,9 @@ export function DataTable<T extends object>({
     >
       <THead rowIndex={view.on ? 1 : undefined}>
         {/* The grip's column carries no label, like the actions': it is a handle, not data. */}
-        {reorder.on ? <td className="w-0 border-b border-line-strong" /> : null}
+        {reorder.on ? <HeadBlank place={gripPlace} /> : null}
         {selecting ? (
-          <Th width={36}>
+          <Th width={36} place={checkPlace}>
             <SelectBox
               label={copy.selection.all}
               checked={all}
@@ -987,8 +1094,8 @@ export function DataTable<T extends object>({
             />
           </Th>
         ) : null}
-        {detail === undefined ? null : <td className="w-0 border-b border-line-strong" />}
-        {columns.map((c) => (
+        {detail === undefined ? null : <HeadBlank place={arrowPlace} />}
+        {columns.map((c, index) => (
           <Th
             key={c.id}
             sortKey={c.sortable === false ? undefined : c.id}
@@ -996,6 +1103,8 @@ export function DataTable<T extends object>({
             onSort={onSortChange}
             numeric={c.numeric}
             width={c.width}
+            place={drawn.column(index, true)}
+            handle={drawn.handle(index)}
           >
             {c.header}
           </Th>
@@ -1077,7 +1186,12 @@ export function DataTable<T extends object>({
                 >
                   <span className="flex items-center justify-between gap-3">
                     {/* The check and the name, on the left together; the pager on the right. */}
-                    <span className="inline-flex min-w-0 items-center gap-2">
+                    <span
+                      className={cn(
+                        "inline-flex min-w-0 items-center gap-2",
+                        drawn.pins && "sticky left-3",
+                      )}
+                    >
                       {entry.choice === undefined ? null : (
                         <SelectBox
                           label={fillCopy(copy.selection.pile, { name: entry.label })}
@@ -1155,6 +1269,21 @@ export function DataTable<T extends object>({
             ];
           }
 
+          if (entry.kind === "reading") {
+            return [
+              gap,
+              <tr key={entry.id} {...windowed}>
+                <td
+                  colSpan={width}
+                  className="border-b border-line px-3 py-1.5 text-meta text-muted"
+                  style={indent}
+                >
+                  <span role="status">{copy.failed.loading}</span>
+                </td>
+              </tr>,
+            ];
+          }
+
           const original = entry.item;
           const id = entry.id;
           return [
@@ -1167,9 +1296,13 @@ export function DataTable<T extends object>({
               rowId={reorder.on ? id : undefined}
               line={reorder.on ? reorder.line(id) : undefined}
             >
-              {reorder.on ? <Td fit>{reorder.grip(id)}</Td> : null}
+              {reorder.on ? (
+                <Td fit place={gripPlace}>
+                  {reorder.grip(id)}
+                </Td>
+              ) : null}
               {selecting ? (
-                <Td>
+                <Td place={checkPlace}>
                   <SelectBox
                     label={copy.selection.row}
                     checked={selected?.has(id) === true}
@@ -1178,7 +1311,7 @@ export function DataTable<T extends object>({
                 </Td>
               ) : null}
               {detail === undefined ? null : (
-                <Td fit>
+                <Td fit place={arrowPlace}>
                   {isNothing(detail(original)) ? null : (
                     <DetailToggle
                       open={opened.has(id)}
@@ -1188,13 +1321,33 @@ export function DataTable<T extends object>({
                   )}
                 </Td>
               )}
-              {columns.map((c) => {
+              {columns.map((c, index) => {
                 const t = c.tone?.(original);
                 const n = c.note?.(original);
                 const edit = c.edit?.when?.(original) === false ? undefined : c.edit;
                 const asTag = c.look === "tag" && t !== undefined;
-                const drawn = drawCell(copy, c, original);
-                const content = asTag ? <Tag tone={t}>{drawn}</Tag> : drawn;
+                const value = drawCell(copy, c, original);
+                const content = asTag ? <Tag tone={t}>{value}</Tag> : value;
+                const shown =
+                  edit !== undefined ? (
+                    <CellEditor
+                      label={fillCopy(copy.inlineEdit.editCell, { column: c.header })}
+                      numeric={c.numeric === true}
+                      editor={(done) => edit.render(original, done)}
+                    >
+                      {content}
+                    </CellEditor>
+                  ) : copyable && c.copy !== false ? (
+                    <CellCopy
+                      header={c.header}
+                      numeric={c.numeric === true}
+                      value={c.copy === undefined ? undefined : c.copy(original)}
+                    >
+                      {content}
+                    </CellCopy>
+                  ) : (
+                    content
+                  );
                 return (
                   <Td
                     key={c.id}
@@ -1202,25 +1355,14 @@ export function DataTable<T extends object>({
                     mono={c.mono === true}
                     tone={t === undefined || asTag ? undefined : t}
                     title={n}
+                    place={drawn.column(index)}
                   >
-                    {edit !== undefined ? (
-                      <CellEditor
-                        label={fillCopy(copy.inlineEdit.editCell, { column: c.header })}
-                        numeric={c.numeric === true}
-                        editor={(done) => edit.render(original, done)}
-                      >
-                        {content}
-                      </CellEditor>
-                    ) : copyable && c.copy !== false ? (
-                      <CellCopy
-                        header={c.header}
-                        numeric={c.numeric === true}
-                        value={c.copy === undefined ? undefined : c.copy(original)}
-                      >
-                        {content}
-                      </CellCopy>
+                    {entry.branch === undefined || c.id !== branchColumn ? (
+                      shown
                     ) : (
-                      content
+                      <Branch branch={entry.branch} onToggle={() => toggleBranch(original)}>
+                        {shown}
+                      </Branch>
                     )}
                   </Td>
                 );
@@ -1260,14 +1402,20 @@ export function DataTable<T extends object>({
               return true;
             }}
           >
-            {reorder.on ? <td className={DRAFT_CELL} /> : null}
-            {selecting ? <td className={DRAFT_CELL} /> : null}
-            {detail === undefined ? null : <td className={DRAFT_CELL} />}
-            {columns.map((c) => (
+            {reorder.on ? <td {...bare(DRAFT_CELL, gripPlace, DRAFT_PINNED)} /> : null}
+            {selecting ? <td {...bare(DRAFT_CELL, checkPlace, DRAFT_PINNED)} /> : null}
+            {detail === undefined ? null : (
+              <td {...bare(DRAFT_CELL, arrowPlace, DRAFT_PINNED)} />
+            )}
+            {columns.map((c, index) => (
               <td
                 key={c.id}
                 data-edit={c.input === undefined ? undefined : ""}
-                className={`${DRAFT_CELL} ${c.numeric === true ? "text-right tabular-nums" : ""}`}
+                {...bare(
+                  cn(DRAFT_CELL, c.numeric === true && "text-right tabular-nums"),
+                  drawn.column(index),
+                  DRAFT_PINNED,
+                )}
               >
                 {c.input?.(draft, (next) => {
                   touched.current = true;
@@ -1287,17 +1435,25 @@ export function DataTable<T extends object>({
               view.on ? 2 + entries.length + (draft === null ? 0 : 1) : undefined
             }
           >
-            {reorder.on ? <td className={FOOT_CELL} /> : null}
-            {selecting ? <td className={FOOT_CELL} /> : null}
-            {detail === undefined ? null : <td className={FOOT_CELL} />}
+            {reorder.on ? <td {...bare(FOOT_CELL, gripPlace, FOOT_PINNED)} /> : null}
+            {selecting ? <td {...bare(FOOT_CELL, checkPlace, FOOT_PINNED)} /> : null}
+            {detail === undefined ? null : (
+              <td {...bare(FOOT_CELL, arrowPlace, FOOT_PINNED)} />
+            )}
             {columns.map((c, i) => {
               const value = footer[i] ?? null;
               return (
                 <td
                   key={c.id}
-                  className={`px-3 py-1.5 text-meta font-semibold text-ink ${FOOT_CELL} ${
-                    c.numeric === true ? "text-right tabular-nums" : ""
-                  }`}
+                  {...bare(
+                    cn(
+                      "px-3 py-1.5 text-meta font-semibold text-ink",
+                      FOOT_CELL,
+                      c.numeric === true && "text-right tabular-nums",
+                    ),
+                    drawn.column(i),
+                    FOOT_PINNED,
+                  )}
                 >
                   {/* The label goes in the FIRST column and not in a separate
                       row: a footer that does not say what it is about is five
@@ -1319,6 +1475,16 @@ export function DataTable<T extends object>({
       )}
     </Table>
   );
+
+  /* The variables the columns are drawn with, on a box that takes no place of its own. */
+  const grid =
+    columnLayout === undefined && onColumnLayoutChange === undefined ? (
+      lines
+    ) : (
+      <div className="contents" {...drawn.box}>
+        {lines}
+      </div>
+    );
 
   if (create === undefined) return <FieldBoundary>{grid}</FieldBoundary>;
   return (
@@ -1385,6 +1551,69 @@ function DetailToggle({
   );
 }
 
+/** The cell that says where a row of a tree is: its indentation, the arrow that opens what it
+ *  holds, and what the column says. A row that holds nothing keeps the arrow's place, so the
+ *  names of a level line up; a name in two lines stays beside its arrow. */
+function Branch({
+  branch,
+  onToggle,
+  children,
+}: {
+  branch: { depth: number; holds: boolean; open: boolean };
+  onToggle: () => void;
+  children: ReactNode;
+}) {
+  const copy = useUiCopy();
+  return (
+    <span
+      data-ui="table.branch"
+      data-depth={branch.depth}
+      className="flex min-w-0 items-start gap-1"
+      style={
+        branch.depth === 0
+          ? undefined
+          : { paddingLeft: `calc(var(--spacing-indent) * ${branch.depth})` }
+      }
+    >
+      {branch.depth === 0 ? null : (
+        <span className="sr-only">
+          {fillCopy(copy.table.level, { level: String(branch.depth + 1) })}
+        </span>
+      )}
+      {branch.holds ? (
+        <button
+          type="button"
+          aria-expanded={branch.open}
+          aria-label={copy.table.branch}
+          aria-keyshortcuts="ArrowLeft ArrowRight"
+          onClick={(event) => {
+            event.stopPropagation();
+            onToggle();
+          }}
+          /* The keys of every tree: → opens, ← closes. */
+          onKeyDown={(event) => {
+            if (event.key !== (branch.open ? "ArrowLeft" : "ArrowRight")) return;
+            event.preventDefault();
+            onToggle();
+          }}
+          className="hit-target inline-flex size-5 shrink-0 items-center justify-center rounded-pill text-muted transition-colors duration-(--duration-instant) hover:bg-ink/6 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
+        >
+          <ChevronRight
+            className={`size-(--size-icon-sm) transition-transform duration-(--duration-instant) ${
+              branch.open ? "rotate-90" : ""
+            }`}
+            strokeWidth={2}
+            aria-hidden
+          />
+        </button>
+      ) : (
+        <span className="size-5 shrink-0" aria-hidden />
+      )}
+      <span className="min-w-0 flex-1">{children}</span>
+    </span>
+  );
+}
+
 /* A cell of the row being written: the table's cell, washed like an edited row. */
 const DRAFT_CELL =
   "border-b border-line bg-primary/5 px-3 py-1 align-middle text-meta text-ink";
@@ -1394,3 +1623,28 @@ const DRAFT_CELL =
    border set on a `<tr>`: the piles' bands had no line under them and the footer none over it. */
 const PILE_CELL = "border-b border-line bg-ground group-hover/pile:bg-ink/5";
 const FOOT_CELL = "border-t border-line-strong";
+
+/* The grounds of a pinned cell that is no `Td`: opaque, since the others pass under it. */
+const DRAFT_PINNED =
+  "sticky z-1 bg-ui-table-row before:pointer-events-none before:absolute before:inset-0 before:-z-1 before:bg-primary/5";
+const FOOT_PINNED = "sticky z-1 bg-ground";
+
+/** A cell drawn without `Td` — the row being written, the footer — where its column is. */
+function bare(base: string, place: CellPlace | undefined, pinned: string) {
+  return {
+    style: place?.style,
+    className: cn(
+      base,
+      place?.sized === true && "overflow-hidden text-ellipsis",
+      place?.pinned === true && pinned,
+      place?.edge === true && "border-r",
+    ),
+  };
+}
+
+/** The head over a column that is a control and not data: it carries no name. */
+function HeadBlank({ place }: { place: CellPlace | undefined }) {
+  return (
+    <td {...bare("w-0 border-b border-line-strong", place, "sticky z-2 bg-ui-table-head")} />
+  );
+}

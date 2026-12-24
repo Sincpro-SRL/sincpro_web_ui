@@ -1,5 +1,6 @@
 /* COMPONENTS — primitives composed to answer ONE question of the product, by family. */
 export * from "@sincpro/web-ui/components/activity/index";
+export * from "@sincpro/web-ui/components/allocation/index";
 export * from "@sincpro/web-ui/components/assist/index";
 export * from "@sincpro/web-ui/components/attachments/index";
 export * from "@sincpro/web-ui/components/board/index";

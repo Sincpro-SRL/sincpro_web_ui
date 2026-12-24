@@ -107,8 +107,8 @@ export function FrameView({
 
   const columnSpecs = useMemo(() => specsFromColumns(frame.columns, true), [frame.columns]);
   const columns = useColumnControl(columnSpecs, {
-    ...(visibleColumnIds === undefined ? {} : { visibleIds: visibleColumnIds }),
-    ...(onVisibleColumnIdsChange === undefined ? {} : { onVisibleColumnIdsChange }),
+    visibleIds: visibleColumnIds,
+    onVisibleIdsChange: onVisibleColumnIdsChange,
   });
 
   const shown = useMemo(

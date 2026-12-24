@@ -1,6 +1,7 @@
 "use client";
 
 import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { ShortcutScope } from "@sincpro/web-ui/foundations/ShortcutScope";
 import { SurfaceProvider } from "@sincpro/web-ui/foundations/surface";
 import { ButtonLink, IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import { Avatar } from "@sincpro/web-ui/primitives/value/Avatar";
@@ -266,129 +267,136 @@ export function StoryViewer({
       className="fixed inset-0 z-50 bg-scrim/95"
     >
       <Modal className="fixed inset-0 outline-0">
-        <Dialog
-          data-ui="story-viewer"
-          aria-label={fillCopy(copy.stories.viewer, { name: person?.name ?? "" })}
-          className="mx-auto flex size-full max-w-(--container-short) flex-col outline-0"
-        >
-          <SurfaceProvider value="chrome">
-            <div className="flex shrink-0 flex-col gap-2 px-3 pt-3">
-              <div data-ui="story-viewer.progress" className="flex gap-1" aria-hidden>
-                {items.map((entry, at) => (
-                  <span
-                    key={entry.id}
-                    className="h-0.5 flex-1 overflow-hidden rounded-pill bg-chrome-ink/30"
-                  >
+        <ShortcutScope alone>
+          <Dialog
+            data-ui="story-viewer"
+            aria-label={fillCopy(copy.stories.viewer, { name: person?.name ?? "" })}
+            className="mx-auto flex size-full max-w-(--container-short) flex-col outline-0"
+          >
+            <SurfaceProvider value="chrome">
+              <div className="flex shrink-0 flex-col gap-2 px-3 pt-3">
+                <div data-ui="story-viewer.progress" className="flex gap-1" aria-hidden>
+                  {items.map((entry, at) => (
                     <span
-                      className="block h-full bg-chrome-ink"
-                      style={{
-                        width: `${String(at < index ? 100 : at === index ? progress * 100 : 0)}%`,
-                      }}
-                    />
-                  </span>
-                ))}
-              </div>
-              <div className="flex items-center gap-2">
-                {person === undefined ? null : (
-                  <Avatar name={person.name} size="lg" src={person.avatar} />
-                )}
-                <p className="flex min-w-0 flex-1 items-baseline gap-2 text-meta text-chrome-ink">
-                  <span className="truncate font-semibold">{person?.name}</span>
-                  {item?.when === undefined ? null : (
-                    <span className="shrink-0 text-micro text-chrome-muted">
-                      {formatRelative(new Date(item.when), now, copy)}
+                      key={entry.id}
+                      className="h-0.5 flex-1 overflow-hidden rounded-pill bg-chrome-ink/30"
+                    >
+                      <span
+                        className="block h-full bg-chrome-ink"
+                        style={{
+                          width: `${String(at < index ? 100 : at === index ? progress * 100 : 0)}%`,
+                        }}
+                      />
                     </span>
+                  ))}
+                </div>
+                <div className="flex items-center gap-2">
+                  {person === undefined ? null : (
+                    <Avatar name={person.name} size="lg" src={person.avatar} />
                   )}
-                  <span className="sr-only" aria-live="polite">
-                    {fillCopy(copy.stories.position, {
-                      index: index + 1,
-                      total: items.length,
-                    })}
-                  </span>
-                </p>
-                <IconButton
-                  icon={paused ? Play : Pause}
-                  label={paused ? copy.stories.play : copy.stories.pause}
-                  size="md"
-                  onClick={() => setPaused((was) => !was)}
-                />
-                <IconButton icon={X} label={copy.stories.close} size="md" onClick={onClose} />
-              </div>
-            </div>
-            <div
-              data-ui="story-viewer.media"
-              onPointerDown={down}
-              onPointerUp={up}
-              onPointerCancel={() => {
-                press.current = null;
-                setHeld(false);
-              }}
-              className="relative flex min-h-0 flex-1 touch-none items-center justify-center px-3 py-3 select-none"
-            >
-              {item === undefined ? null : isVideo ? (
-                <video
-                  key={item.id}
-                  ref={video}
-                  src={item.src}
-                  aria-label={item.alt}
-                  autoPlay
-                  playsInline
-                  muted
-                  preload="auto"
-                  onTimeUpdate={(event) => {
-                    const player = event.currentTarget;
-                    if (player.duration > 0)
-                      setProgress(player.currentTime / player.duration);
-                  }}
-                  onEnded={next}
-                  className="max-h-full max-w-full rounded-control"
-                />
-              ) : (
-                <img
-                  key={item.id}
-                  src={item.src}
-                  alt={item.alt}
-                  draggable={false}
-                  className="max-h-full max-w-full rounded-control object-contain"
-                />
-              )}
-              {/* For a mouse and a reader; a finger taps the halves. */}
-              <span className="absolute top-1/2 left-0 hidden -translate-y-1/2 sm:flex">
-                <IconButton
-                  icon={ChevronLeft}
-                  label={copy.stories.previous}
-                  size="lg"
-                  onClick={previous}
-                />
-              </span>
-              <span className="absolute top-1/2 right-0 hidden -translate-y-1/2 sm:flex">
-                <IconButton
-                  icon={ChevronRight}
-                  label={copy.stories.next}
-                  size="lg"
-                  onClick={next}
-                />
-              </span>
-            </div>
-            {item?.caption === undefined && item?.action === undefined ? null : (
-              <div className="safe-bottom flex shrink-0 flex-col items-center gap-3 px-4 pb-5 text-center">
-                {item?.caption === undefined ? null : (
-                  <p className="text-meta text-chrome-ink">{item.caption}</p>
-                )}
-                {item?.action === undefined ? null : (
-                  <ButtonLink
-                    href={item.action.href}
-                    role="primary"
+                  <p className="flex min-w-0 flex-1 items-baseline gap-2 text-meta text-chrome-ink">
+                    <span className="truncate font-semibold">{person?.name}</span>
+                    {item?.when === undefined ? null : (
+                      <span className="shrink-0 text-micro text-chrome-muted">
+                        {formatRelative(new Date(item.when), now, copy)}
+                      </span>
+                    )}
+                    <span className="sr-only" aria-live="polite">
+                      {fillCopy(copy.stories.position, {
+                        index: index + 1,
+                        total: items.length,
+                      })}
+                    </span>
+                  </p>
+                  <IconButton
+                    icon={paused ? Play : Pause}
+                    label={paused ? copy.stories.play : copy.stories.pause}
                     size="md"
-                    icon={ExternalLink}
-                  >
-                    {item.action.label}
-                  </ButtonLink>
-                )}
+                    onClick={() => setPaused((was) => !was)}
+                  />
+                  <IconButton
+                    icon={X}
+                    label={copy.stories.close}
+                    size="md"
+                    onClick={onClose}
+                  />
+                </div>
               </div>
-            )}
-          </SurfaceProvider>
-        </Dialog>
+              <div
+                data-ui="story-viewer.media"
+                onPointerDown={down}
+                onPointerUp={up}
+                onPointerCancel={() => {
+                  press.current = null;
+                  setHeld(false);
+                }}
+                className="relative flex min-h-0 flex-1 touch-none items-center justify-center px-3 py-3 select-none"
+              >
+                {item === undefined ? null : isVideo ? (
+                  <video
+                    key={item.id}
+                    ref={video}
+                    src={item.src}
+                    aria-label={item.alt}
+                    autoPlay
+                    playsInline
+                    muted
+                    preload="auto"
+                    onTimeUpdate={(event) => {
+                      const player = event.currentTarget;
+                      if (player.duration > 0)
+                        setProgress(player.currentTime / player.duration);
+                    }}
+                    onEnded={next}
+                    className="max-h-full max-w-full rounded-control"
+                  />
+                ) : (
+                  <img
+                    key={item.id}
+                    src={item.src}
+                    alt={item.alt}
+                    draggable={false}
+                    className="max-h-full max-w-full rounded-control object-contain"
+                  />
+                )}
+                {/* For a mouse and a reader; a finger taps the halves. */}
+                <span className="absolute top-1/2 left-0 hidden -translate-y-1/2 sm:flex">
+                  <IconButton
+                    icon={ChevronLeft}
+                    label={copy.stories.previous}
+                    size="lg"
+                    onClick={previous}
+                  />
+                </span>
+                <span className="absolute top-1/2 right-0 hidden -translate-y-1/2 sm:flex">
+                  <IconButton
+                    icon={ChevronRight}
+                    label={copy.stories.next}
+                    size="lg"
+                    onClick={next}
+                  />
+                </span>
+              </div>
+              {item?.caption === undefined && item?.action === undefined ? null : (
+                <div className="safe-bottom flex shrink-0 flex-col items-center gap-3 px-4 pb-5 text-center">
+                  {item?.caption === undefined ? null : (
+                    <p className="text-meta text-chrome-ink">{item.caption}</p>
+                  )}
+                  {item?.action === undefined ? null : (
+                    <ButtonLink
+                      href={item.action.href}
+                      role="primary"
+                      size="md"
+                      icon={ExternalLink}
+                    >
+                      {item.action.label}
+                    </ButtonLink>
+                  )}
+                </div>
+              )}
+            </SurfaceProvider>
+          </Dialog>
+        </ShortcutScope>
       </Modal>
     </ModalOverlay>
   );

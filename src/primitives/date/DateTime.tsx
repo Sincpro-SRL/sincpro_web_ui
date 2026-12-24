@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  type CalendarDate,
   type CalendarDateTime,
   DateFormatter,
   type DateValue,
@@ -8,13 +9,15 @@ import {
   parseTime,
   type Time,
   toCalendarDate,
+  toCalendarDateTime,
 } from "@internationalized/date";
 import { AriaLocale } from "@sincpro/web-ui/foundations/aria";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { controlName, useFieldIds } from "@sincpro/web-ui/foundations/form";
 import { type FormMode, useFormMode } from "@sincpro/web-ui/foundations/form";
 import { Calendar } from "@sincpro/web-ui/primitives/date/Calendar";
-import { Segments } from "@sincpro/web-ui/primitives/date/DatePicker";
+import { useDateKeys } from "@sincpro/web-ui/primitives/date/dateKeys";
+import { Segments, SegmentsBox } from "@sincpro/web-ui/primitives/date/DatePicker";
 import { FieldButton, FieldGroup } from "@sincpro/web-ui/primitives/field/aria";
 import { ReadValue } from "@sincpro/web-ui/primitives/field/Field";
 import { Popover } from "@sincpro/web-ui/primitives/overlay/Popover";
@@ -66,6 +69,12 @@ function parseStamp(value: string | null | undefined): CalendarDateTime | null {
 }
 
 /* React Aria's `toString()` adds the seconds; the contract is to the minute. */
+/** The day of a moment, for the keys that move it (`useDateKeys`). */
+function dayOf(value: string | null | undefined): CalendarDate | null {
+  const stamp = parseStamp(value);
+  return stamp === null ? null : toCalendarDate(stamp);
+}
+
 function stampOf(value: DateValue): string {
   const time = "hour" in value ? hhmm(value) : "00:00";
   return `${toCalendarDate(value).toString()}T${time}`;
@@ -155,9 +164,7 @@ export function TimeField({
         isDisabled={disabled}
         className="w-full"
       >
-        <FieldGroup>
-          <Segments />
-        </FieldGroup>
+        <SegmentsBox />
       </AriaTimeField>
     </AriaLocale>
   );
@@ -190,8 +197,17 @@ export function DateTimePicker({
     invalid: ownInvalid,
   });
   const format = useReadClock({ dateStyle: "medium", timeStyle: "short" }, hourCycle);
-  if (useFormMode(mode) === "read") {
-    const stamp = parseStamp(value);
+  const isRead = useFormMode(mode) === "read";
+  const stamp = parseStamp(value);
+  // The day moves and its hour stays; with no moment yet, the day starts at zero.
+  const keys = useDateKeys({
+    date: dayOf(value),
+    onChange: (day) => onChange?.(stampOf(toCalendarDateTime(day, stamp ?? undefined))),
+    min: dayOf(min),
+    max: dayOf(max),
+    enabled: !isRead && !disabled,
+  });
+  if (isRead) {
     return <ReadValue value={stamp === null ? "" : format.format(stamp.toDate("UTC"))} />;
   }
   return (
@@ -211,7 +227,7 @@ export function DateTimePicker({
         isDisabled={disabled}
         className="w-full"
       >
-        <FieldGroup>
+        <FieldGroup {...keys}>
           <Segments />
           <FieldButton className="mr-1 ml-auto">
             <CalendarDays aria-hidden className="size-(--size-icon-md)" strokeWidth={2} />

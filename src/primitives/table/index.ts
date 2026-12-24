@@ -2,6 +2,14 @@
    wiring to TanStack for grouping and sorting. See the note in `DataTable.tsx`. */
 export { CELL_TONE } from "@sincpro/web-ui/primitives/table/cellTone";
 export {
+  arrangeColumns,
+  type ColumnLayout,
+  isArranged,
+  moveColumn,
+  pinColumn,
+  resizeColumn,
+} from "@sincpro/web-ui/primitives/table/columnLayout";
+export {
   type Aggregate,
   type DataColumn,
   DataTable,
@@ -19,6 +27,8 @@ export {
   type EditFlag,
   type EditLayout,
   type EditRowState,
+  type PastedAt,
+  type PastedRange,
 } from "@sincpro/web-ui/primitives/table/EditableTable";
 export {
   sectionLines,
@@ -61,3 +71,8 @@ export {
   type SortState,
 } from "@sincpro/web-ui/primitives/table/sorting";
 export { Table, Td, Th, THead, Tr } from "@sincpro/web-ui/primitives/table/Table";
+export {
+  openToLevel,
+  type TableTree,
+  treeRows,
+} from "@sincpro/web-ui/primitives/table/treeRows";

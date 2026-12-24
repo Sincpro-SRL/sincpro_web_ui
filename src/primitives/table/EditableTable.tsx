@@ -12,6 +12,8 @@ import {
   pilesOf,
 } from "@sincpro/web-ui/foundations/grouping";
 import { HANDHELD_WIDTH } from "@sincpro/web-ui/foundations/layout";
+import { isGrid, pastedGrid } from "@sincpro/web-ui/foundations/pastedGrid";
+import { useShortcutGroup } from "@sincpro/web-ui/foundations/shortcut";
 import { stickyTop, useScrollBox } from "@sincpro/web-ui/foundations/sticky";
 import { IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import {
@@ -32,8 +34,10 @@ import { useRowWindow, type WindowedRow } from "@sincpro/web-ui/primitives/table
 import { HEADER_TEXT } from "@sincpro/web-ui/primitives/table/Table";
 import { AlertCircle, Plus, Trash2 } from "lucide-react";
 import {
+  type ClipboardEvent,
   Fragment,
   type HTMLAttributes,
+  type KeyboardEvent,
   type ReactNode,
   useContext,
   useEffect,
@@ -185,6 +189,10 @@ export interface EditColumn<T> {
    *  (the column's name, or a longer one): a cell has no `Field` to name it, and
    *  `Tab` through the row reads each control by that name. */
   edit?: (row: T, set: (next: T) => void) => ReactNode;
+  /** The row with this column taken from the one above, which is what Ctrl/⌘+D does in its
+   *  cell: `(row, above) => ({ ...row, warehouse: above.warehouse })`. Without it the key does
+   *  nothing here — an identifier is not repeated. */
+  fill?: (row: T, above: T) => T;
   /** Where the column goes in the stacked card, below `--container-handheld`. By
    *  default the first column is the `title`, the last numeric one the `amount` and
    *  the rest `detail`. `hidden` for what another column's `brief` already says. */
@@ -198,6 +206,13 @@ export interface EditColumn<T> {
    *  row's buttons. `render` receives the band's row. */
   onBands?: boolean;
 }
+
+/** A range of a spreadsheet, as rows of cells. */
+export type PastedRange = readonly (readonly string[])[];
+
+/** Where a range landed: the row —`null` past the last one— and the columns it covers, from the
+ *  cell in hand to the right, in the order on screen. `grid[0][1]` is `columnIds[1]`'s. */
+export type PastedAt = { rowId: string | null; columnIds: readonly string[] };
 
 /** What a row that is not a line is. See «sections and notes» in the file's header. */
 export type EditBands<T> = {
@@ -587,6 +602,7 @@ export function EditableTable<T>({
   adds,
   flag,
   onReorder,
+  onPasteGrid,
   cellState,
   rowState,
 }: {
@@ -654,6 +670,15 @@ export function EditableTable<T>({
    *  is the row it lands in front of; `null`, the end. Off while grouped (the piles decide the
    *  order) and in the stacked layout. */
   onReorder?: (id: string, before: string | null) => void;
+  /**
+   * A RANGE was pasted over the table — copied from Excel, Sheets, LibreOffice — with the row it
+   * landed on and the columns it covers, as they are on screen: the cell in hand's and the ones
+   * at its right. The consumer reads each cell (a price, a date, a product's code), and applies
+   * it or shows it first (`ChangeReview assisted={false}`): the table does not know what a
+   * column means, so it never writes text over a value. A single word goes to the control in
+   * hand, as always.
+   */
+  onPasteGrid?: (grid: PastedRange, at: PastedAt) => void;
 }) {
   const copy = useUiCopy();
   const bandOf = (row: T) => bands?.kind(row) ?? null;
@@ -1247,6 +1272,7 @@ export function EditableTable<T>({
               <div
                 key={c.id}
                 data-edit=""
+                data-column-id={c.id}
                 className={`flex min-w-0 flex-col gap-1 ${c.numeric === true ? "" : "col-span-2"}`}
               >
                 <span aria-hidden="true" className="text-micro text-muted">
@@ -1376,11 +1402,81 @@ export function EditableTable<T>({
     </>
   );
 
+  /** The column a control stands in — in the table and in a phone's card alike. */
+  const columnAt = (cell: Element | null) =>
+    columns.findIndex((column) => column.id === cell?.getAttribute("data-column-id"));
+  /* Captured, before the control in hand reads it: a range pasted into an input would land
+     whole in ONE cell, tabs and all. A single value is left to the control — and so is TEXT:
+     two lines of an e-mail in a note, or in a box of several lines, are not two products. */
+  const pasteGrid = (event: ClipboardEvent<HTMLDivElement>) => {
+    const grid = pastedGrid(event.clipboardData.getData("text/plain"));
+    if (!isGrid(grid)) return;
+    const target = event.target as Element;
+    const cell = target.closest("[data-column-id]");
+    const onBand = cell === null && target.closest("[data-edit]") !== null;
+    const inTextBox = target.closest("textarea, [contenteditable='true']") !== null;
+    if (onBand || (inTextBox && grid.every((row) => row.length === 1))) return;
+    event.preventDefault();
+    event.stopPropagation();
+    onPasteGrid?.(grid, {
+      rowId: target.closest("[data-row-id]")?.getAttribute("data-row-id") ?? null,
+      columnIds: columns.slice(Math.max(0, columnAt(cell))).map((column) => column.id),
+    });
+  };
+
+  /* «The same as above» — the key every spreadsheet answers to. The field writes what it was
+     holding first (it does on blur), so what is being typed never lands after the copy. */
+  const fillFromAbove = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key.toLowerCase() !== "d" || !(event.ctrlKey || event.metaKey)) return;
+    if (event.altKey || event.shiftKey) return;
+    const control = event.target as HTMLElement;
+    const cell = control.closest("[data-column-id]");
+    const node = cell?.closest<HTMLElement>("[data-row-id]");
+    if (cell === null || node == null || editing === null) return;
+    const lines = drawn.flatMap((entry) =>
+      entry.row === undefined || bandOf(entry.row) !== null ? [] : [entry.row],
+    );
+    const at = lines.findIndex((row) => getRowId(row) === editing);
+    const row = lines[at];
+    const above = lines[at - 1];
+    const fill = columns[columnAt(cell)]?.fill;
+    if (row === undefined || fill === undefined) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (above === undefined) return;
+    node.focus();
+    setter(editing)(fill(row, above));
+    control.focus();
+  };
+  const fills = editable && columns.some((column) => column.fill !== undefined);
+  useShortcutGroup(
+    editable
+      ? {
+          title: copy.shortcuts.editing,
+          shortcuts: [
+            { label: copy.shortcuts.edit, keys: ["Enter", "F2"] },
+            { label: copy.shortcuts.nextCell, keys: "Tab" },
+            { label: copy.shortcuts.finish, keys: "Enter" },
+            { label: copy.shortcuts.undo, keys: "Escape" },
+            ...(fills ? [{ label: copy.shortcuts.fill, keys: "Mod+D" }] : []),
+            ...(onReorder === undefined
+              ? []
+              : [{ label: copy.shortcuts.move, keys: ["Alt+ArrowUp", "Alt+ArrowDown"] }]),
+          ],
+        }
+      : undefined,
+  );
+
   return (
     /* A collection is many controls, each named by its column: no enclosing `Field`
        reaches inside (see `FieldBoundary`). */
     <FieldBoundary>
-      <div ref={frame} className="min-w-0">
+      <div
+        ref={frame}
+        className="min-w-0"
+        onPasteCapture={onPasteGrid === undefined || !editable ? undefined : pasteGrid}
+        onKeyDownCapture={fills ? fillFromAbove : undefined}
+      >
         {/* When this box is a scroll container and when it is not is decided by
           `useScrollBox`, exactly as in `Table`: the header sticks to the page while
           the table fits, and to the box when the box scrolls. */}
@@ -1606,6 +1702,7 @@ export function EditableTable<T>({
                           return (
                             <td
                               key={c.id}
+                              data-column-id={c.id}
                               data-edit={control ? "" : undefined}
                               className={`text-meta text-ink ${mark} ${lineOver(id)} ${cell} ${
                                 c.numeric === true ? "text-right tabular-nums" : ""
@@ -1686,7 +1783,7 @@ export function EditableTable<T>({
            outside the scroll box, so a table with its own height keeps it in view.
            A section and a note sit beside it, quieter: the line is what is added
            most, so it keeps the lead and the whole free width. */
-          <div className="flex flex-wrap items-center gap-x-1 px-1 py-0.5">
+          <div data-print="none" className="flex flex-wrap items-center gap-x-1 px-1 py-0.5">
             {onAdd === undefined ? null : (
               <button
                 ref={addButton}

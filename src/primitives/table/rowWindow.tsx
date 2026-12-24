@@ -1,7 +1,16 @@
 "use client";
 
+import { usePrinting } from "@sincpro/web-ui/foundations/print";
+import { SHOW_ROW } from "@sincpro/web-ui/primitives/table/showRow";
 import { useVirtualizer, useWindowVirtualizer } from "@tanstack/react-virtual";
-import { type ReactNode, type RefObject, useLayoutEffect, useRef, useState } from "react";
+import {
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 
 /* ==================================================================== *
  *  ROW WINDOW — the rows of a `<table>` that are worth drawing.
@@ -35,7 +44,8 @@ import { type ReactNode, type RefObject, useLayoutEffect, useRef, useState } fro
  *  Under `WINDOW_FROM` rows everything is drawn, as before: the browser's find,
  *  printing and a row that is always there are worth more than the few
  *  milliseconds saved on a page of eighty. Over it, the find of the browser only
- *  sees what is drawn — the search bar is how a set that large is searched.
+ *  sees what is drawn — the search bar is how a set that large is searched. PRINTING it
+ *  draws every row for as long as the paper takes (`usePrinting`).
  *
  *  ── What has focus stays drawn ──────────────────────────────────────
  *
@@ -116,7 +126,9 @@ export function useRowWindow({
    *  (`Home`, `End`, «take me to it»). Nothing when the window is off: every row is there. */
   reveal: (index: number) => void;
 } {
-  const on = count >= WINDOW_FROM;
+  /* Paper does not scroll: every row is drawn while the page is taken to it. */
+  const printing = usePrinting();
+  const on = count >= WINDOW_FROM && !printing;
   const body = useRef<HTMLTableSectionElement>(null);
   const [scroller, setScroller] = useState<Scroller | null>(null);
   const [margin, setMargin] = useState(0);
@@ -166,6 +178,24 @@ export function useRowWindow({
     enabled: on && scroller === "page",
   });
   const v = scroller === "page" ? inPage : inBox;
+
+  /* «Take me to line 1 500» (`goToRow`), from a list of what is wrong that is not this table's:
+     asked of the body itself, because only the window knows where a row it does not draw is. */
+  useEffect(() => {
+    const node = body.current;
+    if (!on || node === null) return;
+    const bring = (event: Event) => {
+      const wanted = (event as CustomEvent<string>).detail;
+      for (let index = 0; index < count; index += 1) {
+        if (getKey(index) !== wanted) continue;
+        event.preventDefault();
+        v.scrollToIndex(index, { align: "center" });
+        return;
+      }
+    };
+    node.addEventListener(SHOW_ROW, bring);
+    return () => node.removeEventListener(SHOW_ROW, bring);
+  });
 
   const all = () =>
     Array.from({ length: count }, (_, index) => ({

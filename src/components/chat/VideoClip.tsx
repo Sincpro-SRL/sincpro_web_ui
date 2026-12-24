@@ -1,6 +1,7 @@
 "use client";
 
 import { formatClock } from "@sincpro/web-ui/components/chat/blocks";
+import { usePlaysAlone } from "@sincpro/web-ui/components/media/onePlaying";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { embedOf } from "@sincpro/web-ui/primitives/value/richTextPolicy";
 import { ExternalLink, Play } from "lucide-react";
@@ -29,6 +30,7 @@ export type VideoClipProps = {
 
 export function VideoClip({ src, url, poster, title, duration }: VideoClipProps) {
   const copy = useUiCopy();
+  const alone = usePlaysAlone<HTMLVideoElement>();
   const name = title ?? copy.chat.video;
   const embed = url === undefined ? null : embedOf(url, ["youtube", "vimeo"]);
   const caption =
@@ -69,6 +71,7 @@ export function VideoClip({ src, url, poster, title, duration }: VideoClipProps)
         className="flex w-full max-w-(--container-short) min-w-0 flex-col gap-1.5"
       >
         <video
+          {...alone}
           src={src}
           poster={poster}
           controls

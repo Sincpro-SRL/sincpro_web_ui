@@ -1,7 +1,15 @@
-import { DensityProvider, Tree, type TreeItem } from "@sincpro/web-ui";
+import {
+  DensityProvider,
+  Field,
+  FormModeProvider,
+  Tree,
+  type TreeItem,
+  TreePicker,
+} from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Boxes, Hammer, Package, PaintBucket, Plug, Warehouse } from "lucide-react";
 import { useState } from "react";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 
 /* ==================================================================== *
  *  THE DATA — a chart of accounts with its balances, product categories, and
@@ -273,4 +281,162 @@ export const Vacio: Story = {
       </div>
     </div>
   ),
+};
+
+/**
+ * **Elegir por su lugar** (`TreePicker`): la cuenta de una línea, la categoría de un producto, el
+ * lugar del almacén. En una lista plana «Otros» aparece once veces; acá se elige por dónde está.
+ * Lo que la búsqueda encuentra se lee debajo de sus grupos y Enter toma el primero; una cuenta de
+ * grupo se abre pero no se elige. El campo dice el camino, salvo que el nombre ya lo diga
+ * (`path={false}`, un código contable).
+ */
+export const ElegirEnUnFormulario: StoryObj = {
+  render: function Render() {
+    const [cuenta, setCuenta] = useState<string | null>(null);
+    const [categoria, setCategoria] = useState<string | null>(
+      "construccion.fierros.perfiles",
+    );
+    return (
+      <div className="flex h-112 max-w-md flex-col gap-4 rounded-box border border-line bg-surface p-4">
+        <Field label="Cuenta" required>
+          <TreePicker items={PLAN} value={cuenta} onChange={setCuenta} path={false} />
+        </Field>
+        <Field label="Categoría">
+          <TreePicker
+            items={CATEGORIAS}
+            value={categoria}
+            onChange={setCategoria}
+            onClear={() => setCategoria(null)}
+          />
+        </Field>
+        <FormModeProvider value="read">
+          <Field label="Categoría, en lectura">
+            <TreePicker items={CATEGORIAS} value={categoria} />
+          </Field>
+        </FormModeProvider>
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const body = within(document.body);
+    const cerrado = () => waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
+
+    /* Buscar sin acentos: aparece bajo sus grupos, y Enter toma el primero que se puede elegir. */
+    await userEvent.click(canvas.getByRole("button", { name: /^Cuenta / }));
+    const buscar = await body.findByRole("searchbox", { name: "Buscar" });
+    await waitFor(() => expect(buscar).toHaveFocus());
+    await userEvent.type(buscar, "vehiculos");
+    await waitFor(() =>
+      expect(body.getAllByRole("row").map((fila) => fila.getAttribute("aria-level"))).toEqual(
+        ["1", "2", "3"],
+      ),
+    );
+    await userEvent.keyboard("{Enter}");
+    await cerrado();
+    const cuenta = canvas.getByRole("button", { name: /^Cuenta .*1\.2\.02 Vehículos/ });
+    await expect(cuenta).toHaveFocus();
+
+    /* Vuelve a abrir en su lugar. Las flechas recorren sin elegir; Enter elige. */
+    await userEvent.click(cuenta);
+    const elegida = await body.findByRole("row", { name: /1\.2\.02/ });
+    await expect(elegida).toHaveAttribute("aria-selected", "true");
+    await userEvent.keyboard("{ArrowDown}");
+    await waitFor(() => expect(elegida).toHaveFocus());
+    await userEvent.keyboard("{ArrowUp}");
+    await expect(body.getByRole("row", { name: /1\.2\.01/ })).toHaveFocus();
+    await expect(body.getByRole("dialog")).toBeVisible();
+    await expect(elegida).toHaveAttribute("aria-selected", "true");
+
+    /* Una cuenta de grupo no se elige: se abre. */
+    await userEvent.click(body.getByText("2 Pasivo"));
+    await expect(body.getByRole("dialog")).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await cerrado();
+    await expect(cuenta).toHaveTextContent("1.2.02 Vehículos");
+  },
+};
+
+/**
+ * **Una cuenta que ya no está.** El asiento se registró en una que después se archivó: el campo
+ * dice cuál era (`valueLabel`) y se puede vaciar. Un árbol corto no trae buscador: abre con el
+ * foco en la fila elegida, y las flechas andan desde ahí.
+ */
+export const UnaQueYaNoEsta: StoryObj = {
+  render: function Render() {
+    const [cuenta, setCuenta] = useState<string | null>("9.9");
+    const [lugar, setLugar] = useState<string | null>("b");
+    return (
+      <div className="flex h-96 max-w-md flex-col gap-4 rounded-box border border-line bg-surface p-4">
+        <Field label="Cuenta">
+          <TreePicker
+            items={PLAN}
+            value={cuenta}
+            valueLabel="9.9 Gastos varios (archivada)"
+            onChange={setCuenta}
+            onClear={() => setCuenta(null)}
+            path={false}
+          />
+        </Field>
+        <Field label="Lugar">
+          <TreePicker
+            items={[
+              { id: "a", label: "Estante A" },
+              { id: "b", label: "Estante B" },
+              { id: "c", label: "Estante C" },
+            ]}
+            value={lugar}
+            onChange={setLugar}
+          />
+        </Field>
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const body = within(document.body);
+    const cerrado = () => waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Cuenta 9.9 Gastos varios (archivada)" }),
+    );
+    await userEvent.click(await body.findByRole("button", { name: "Quitar" }));
+    await cerrado();
+    await expect(canvas.getByRole("button", { name: "Cuenta elegí uno…" })).toBeVisible();
+
+    await userEvent.click(canvas.getByRole("button", { name: "Lugar Estante B" }));
+    await waitFor(() => expect(body.getByRole("row", { name: "Estante B" })).toHaveFocus());
+    await userEvent.keyboard("{ArrowDown}{Enter}");
+    await cerrado();
+    await expect(canvas.getByRole("button", { name: "Lugar Estante C" })).toBeVisible();
+  },
+};
+
+const ESTANTES: readonly TreeItem[] = Array.from({ length: 60 }, (_, at) => ({
+  id: String(at + 1),
+  label: `Estante ${String(at + 1).padStart(2, "0")}`,
+}));
+
+/** **Abre donde está la elegida.** La número 52 de sesenta no se busca otra vez desde arriba. */
+export const AbreEnLaElegida: StoryObj = {
+  render: function Render() {
+    const [lugar, setLugar] = useState<string | null>("52");
+    return (
+      <div className="flex h-96 max-w-md flex-col rounded-box border border-line bg-surface p-4">
+        <Field label="Lugar">
+          <TreePicker items={ESTANTES} value={lugar} onChange={setLugar} />
+        </Field>
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const body = within(document.body);
+    await userEvent.click(canvas.getByRole("button", { name: "Lugar Estante 52" }));
+    const elegida = await body.findByRole("row", { name: "Estante 52" });
+    const ventana = body.getByRole("dialog");
+    await waitFor(() => {
+      const [fila, caja] = [elegida.getBoundingClientRect(), ventana.getBoundingClientRect()];
+      return expect(fila.top > caja.top && fila.bottom < caja.bottom).toBe(true);
+    });
+  },
 };

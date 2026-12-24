@@ -341,6 +341,7 @@ follows:
 | The sidebar on the canvas                                                      | `--ui-sidebar-bg`, `--ui-sidebar-border`                                                               |
 | `NavigationTree`                                                               | `--ui-nav-radius`, `--ui-nav-current-bg`                                                               |
 | Table headers (`DataTable`, `EditableTable`, `ReportTable`)                    | `--ui-table-head-bg`                                                                                   |
+| The ground of a table's row — what a pinned column covers with                 | `--ui-table-row-bg`                                                                                    |
 | `Guide` (a guided tour): its card and its veil                                 | `--ui-guide-radius`, `--ui-guide-bg`, `--ui-guide-scrim`                                               |
 | `RecordCompare`                                                                | `--ui-compare-radius`, `--ui-compare-bg`, `--ui-compare-border`, `--ui-compare-diff`                   |
 | `RecordReview`                                                                 | `--ui-review-radius`, `--ui-review-bg`, `--ui-review-border`, `--ui-review-aside`                      |
@@ -372,13 +373,14 @@ The parts: `button`, `icon-button`, `control`, `popover`, `menu`, `menu.trigger`
 `empty.title`, `outcome`, `outcome.figure`, `receipt`,
 `receipt.document`, `receipt.lines`, `receipt.totals`, `kiosk`, `kiosk.attract`,
 `kiosk.content`, `kiosk.reach`, `board.tile`,
-`board.stat`, `board.stat.value`, `activity.changes`, `activity.composer` (with `data-channel`), `chat.composer` (with `data-channel`), `chat.draft`, `chat.layout` (with `data-showing`), `chat.message` (with `data-side`, `data-message` `mine` | `other` | `note`, `data-status`), `chat.bubble`, `chat.actions`, `chat.thread-summary`, `chat.thread` (with `data-look` `side` | `inline`), `chat.block` (with `data-kind`), `chat.template` (with `data-answered`), `chat.template-form`, `chat.voice`, `chat.video`, `chat.recorder`, `file-list`, `file-list.file`, `file-value`, `metric`, `metric.detail`, `tag`, `tags.item`, `search`, `search.field`, `search.chip`, `search.facet-mark`,
+`board.stat`, `board.stat.value`, `activity.changes`, `activity.composer` (with `data-channel`), `chat.composer` (with `data-channel`), `chat.draft`, `chat.layout` (with `data-showing`), `chat.message` (with `data-side`, `data-message` `mine` | `other` | `note`, `data-status`), `chat.bubble`, `chat.actions`, `chat.thread-summary`, `chat.thread` (with `data-look` `side` | `inline`), `chat.block` (with `data-kind`), `chat.template` (with `data-answered`), `chat.template-form`, `chat.voice`, `chat.video`, `chat.recorder`, `file-list`, `file-list.file`, `file-value`, `metric`, `metric.detail`, `metrics` (with `data-ordered`), `tag`, `tags.item`, `search`, `search.field`, `search.chip`, `search.facet-mark`,
 `search.panel`, `search.suggestions`, `search.suggestion`, `search.record`, `search.recent`,
 `search.advanced`, `search.keys`, `search.completion`, `search.undo`, `search.slash`, `search.quick`,
 `search.rule` (with `data-kind` and `data-depth`), `search.rule.field`, `search.rule.operator`,
 `search.rule.value`, `field-path` (with `data-depth`), `field-path.option` (with `data-kind`),
 `search-entry`, `search-entry.keys`, `table`, `table.pile`, `list.pile`, `pile.pager`, `reload`, `yes-no`,
-`cell-inline`, `cell-inline.after`, `table.head`, `table.grip`, `row.actions`, `row.ways`, `topbar`, `topbar.brand`, `topbar.menus`, `topbar.actions`, `topbar.user`,
+`cell-inline`, `cell-inline.after`, `table.head`, `table.grip`, `table.column-edge`, `table.branch`, `columns-panel`, `month-grid`, `tree-picker`, `barcode`, `code-scanner`, `allocation`, `allocation.left`, `allocation.row`, `form-list`, `form-list.item`,
+`form-problems`, `copyable.secret`, `row.actions`, `row.ways`, `topbar`, `topbar.brand`, `topbar.menus`, `topbar.actions`, `topbar.user`,
 `frame`, `frame.banner`, `frame.bar`, `frame.sidebar`, `frame.main`, `banner`, `banner.action`,
 `inbox`, `inbox.item` (with `data-unread`), `kbd`, `plans`, `plan` (with `data-highlight`, `data-current`), `plan.highlight`, `plan.price`,
 `plan.features`, `plan.action`, `qr`, `price`, `price.before`, `range-slider`, `rating`, `gallery`,
@@ -388,7 +390,9 @@ The parts: `button`, `icon-button`, `control`, `popover`, `menu`, `menu.trigger`
 `ribbon.copy`, `story-ring` (with `data-seen`), `story-bar`, `story-viewer`, `story-viewer.progress`,
 `story-viewer.media`, `notification-bell`, `notification-panel`, `notification-panel.group`,
 `notification-panel.item` (with `data-unread`), `portal-nav`, `portal-nav.person`, `portal-nav.toggle`,
-`portal-nav.sections`, `check-field`, `file-preview.video`, `file-preview.audio`, `file-preview.office` (with `data-kind`), `file-preview.pdf`, `sidebar`, `sidebar.brand`,
+`portal-nav.sections`, `check-field`, `file-preview.video`, `file-preview.audio`, `file-preview.office` (with `data-kind`), `file-preview.pdf`,
+`file-preview.image`, `file-preview.image-room` (with `data-turn`), `media-player` (with `data-kind`), `media-player.moments`,
+`media-player.transcript`, `camera` (with `data-state`), `sidebar`, `sidebar.brand`,
 `sidebar.user`, `sidebar.me` (the person at the foot, `account="menu"`), `sidebar.search`,
 `sidebar.nav`, `sidebar.account`, `navigation`, `navigation.item`, `menu.header`, `tabs` (with
 `data-look`), `tabs.tab`, `dirty.blocked`, `dirty.bar`, `field`, `field.label`, `form.section`,
@@ -434,6 +438,38 @@ and «reduce motion»), the stories (`StoryBar` of `StoryRing`s and the full-scr
 real links, folded into one button on a phone), and `CheckField` — a yes/no row that lines up in
 `FormSection columns` and is the «settings» row. `FilePreview` plays video and audio with the
 browser's own players and shows Word, Excel and PowerPoint as an «abrir o descargar» card.
+
+For the photos, the videos and the recordings of a record:
+
+- **Taken here** — `DropZone camera` (and `Attachments camera`) offers «Tomar foto» beside the file
+  dialog: a phone's own camera, or the webcam drawn in the zone (`CameraCapture`), looked at before
+  it is used. `camera="video"` records, `"both"` lets the person choose. `microphone` is the same for
+  a voice note (`VoiceCapture`): one press records, the bars move with the voice —and it says so when
+  it hears nothing—, and it is heard before it is used.
+- **Looked at** — `Attachments layout="grid"` draws each file as its picture; a `Gallery` image with
+  `video` plays at full size; `FilePreview` turns, enlarges and drags a photo, so the invoice
+  photographed on its side is read. **Without leaving the record**: `FilePreviewDialog` opens the
+  file over the page, with its download at the foot, and `FileValue onOpen` makes the name of a file
+  in a field or a list the button that opens it — in a field the download stays beside it. With
+  `files` it goes from one to the next without closing: «3 / 10», the arrows, Alt+P and Alt+N; it
+  stops at the last, and passes over the one still being sent.
+
+  ```tsx
+  const [file, setFile] = useState<OpenedFile | null>(null);
+
+  <Attachments files={files} onOpen={setFile} />
+  <FilePreviewDialog
+    file={file}
+    files={files}
+    onOpen={setFile}
+    onClose={() => setFile(null)}
+    pdfWorkerUrl={workerUrl}
+  />
+  ```
+
+- **Worked on** — `MediaPlayer` puts beside a call or an inspection its moments («Anotar en
+  0:42»), the transcript that follows it and the speed. `transcriptOf` reads the `.vtt` or `.srt` a
+  transcription service gives. `FilePreview` draws it when the file has any of them.
 
 A site's landing has its own motion — and only a site's page uses it (the register is explained
 under «A SITE'S PAGE» in `tokens.css`): `Rise` (a headline that rises line by line, inside the
@@ -637,11 +673,50 @@ stack: the record in a peek over the page answers, not the page under it.
 
 - `DockAction.shortcut` — any action, a sub-action or one waiting in «Más» included.
 - `Record.Pager` / `Pager keys` — Alt+P and Alt+N by default (Odoo's), `false` for none.
-- Save answers Mod+S wherever it is (`DirtyActions`).
+- Save answers Mod+S wherever it is, and «Save and new» Mod+Shift+S (`DirtyActions`). The second
+  is there when the record says how: `dirty={{ …, onSaveAndNew }}` saves this one and leaves the
+  next in its place — a pile of expenses, of products. Only a record that does not exist yet has a
+  next one.
 - Your own: `useShortcuts([{ keys: "Alt+K", run, enabled }])`, and `useKeysHint(keys)` to draw
   it.
 
-A combination with a modifier works while a field is being typed in; a bare key does not.
+**Whose the key is.** One pressed in a surface is that surface's: with an invoice and its customer
+side by side, Mod+S saves the one being written. Each goes in a `ShortcutScope`
+(@sincpro/web-framework puts a workspace's views in theirs). Under an open window —`Dialog`, `Lightbox`, a story, the menu of a phone— nothing
+answers, nor the browser in its place; what belongs to no surface says `everywhere: true`, as the list
+of keys does.
+
+```tsx
+<ShortcutScope><Invoice /></ShortcutScope>
+<ShortcutScope><Customer /></ShortcutScope>
+```
+
+A combination with a modifier works while a field is being typed in; a bare key does not. On a
+Mac ⌥ writes too (⌥N and an «n» is an «ñ»): in a field it is the text's. A sign
+(`"Mod+/"`, `"?"`) is compared by what the key types: a Spanish keyboard makes «/» with Shift+7.
+
+**The keys that work here**, one press away. `KeyboardShortcuts` is mounted once in the application's
+frame and opens with «?» —or Mod+/ while a field is being typed in—. It is read from what IS bound at
+that moment: the record's Save and pager, its actions, any `useShortcuts` with a `label`, and what a
+table or a photo answers by itself. What is off is not listed, and while it is open the keys do not
+reach the page behind:
+
+```tsx
+<KeyboardShortcuts
+  groups={[{ title: "En todos lados", shortcuts: [{ label: "Buscar", keys: "Mod+K" }] }]}
+/>
+```
+
+**Typed by hand, typed less.** A number field works out a sum: a sign after the number goes on from
+it (`1250 * 1,13`), «(» or «=» start one, what it comes to is read beside it, and Enter or leaving
+the field writes it with the field's own minimum, step and decimals. A date field takes one key: `+`
+and `-` move the day, and a letter of the copy table (`calendar.keys`: h, i, f in Spanish) is today,
+the first or the last of the month. Neither needs a prop, in a form or in a line; `readSum` is the
+plain function.
+
+A piece of yours that answers its own keys says so with `useShortcutGroup({ title, shortcuts })`; from
+a menu it is opened with `open` / `onClose`, and `keys={false}` leaves it to that. Its list is
+`keyboard-shortcuts`.
 
 #### The record's actions floating (`Record.Dock`)
 
@@ -795,6 +870,26 @@ action in both (`on-accent` keeps the text on it dark); never write a colour out
 `tokens.css`; use `bg-scrim` — not `bg-ink/30` — for a veil. In Storybook the toolbar has a
 theme switch, or open a story with `&globals=theme:dark`.
 
+### On paper
+
+Ctrl+P works on any screen. The sheet at the end of `tokens.css` leaves out what is pressed, opens
+what scrolls, writes whole what the screen cut with «…», repeats a table's columns on every sheet
+and its total once, never cuts a row in two, and prints the light palette whatever the theme. A
+table that draws only the rows in view draws all of them while the page is taken to paper, and
+with a dialog or a `Peek` open what prints is that.
+
+```tsx
+<Button onClick={() => printElement(ticket.current, { title: "Ticket 0042" })}>
+  Imprimir
+</Button>
+```
+
+`printElement` prints ONE element, however deep it is; `title` is the sheet's header and the name
+of the PDF. `data-print="none"` keeps a node of your own off the paper and `data-print="keep"`
+brings back one the system leaves out. For a piece of your own: `usePrinting()` is `true` while the
+page is being taken, and `usePrintTarget(ref, { enabled })` is for one that covers the rest. A document with a
+fixed form —an invoice for the tax office— is still the server's PDF.
+
 ## Developing it
 
 ```bash
@@ -872,6 +967,157 @@ for visible data cells. Return `content` to keep the formatted number or tag,
 or decorate it with a short action. The grid virtualizes fixed-height rows.
 Editing reads the raw value. `List.Sheet` passes the record first and this
 context second. Group headings and totals retain their own presentation.
+
+### Tables people work in all day
+
+**Columns each person arranges.** With `arrangeable` (or `onColumnLayoutChange`), a list's «Columns» button
+shows or hides them, puts them in order —dragged by the grip, or Alt + ↑ / ↓— and pins the ones that
+stay at the left while the rest scrolls. The width is dragged on the header's edge; a double click
+gives it back to its content, and from the keyboard it is Alt + ← / → on the same grip.
+
+```tsx
+<List.Table
+  columns={columns}
+  columnLayout={view.columns} // { order?, widths?, pinned? }
+  onColumnLayoutChange={(columns) => saveView({ columns })}
+/>
+```
+
+The layout says only what the person changed, so it can be saved for months: a column the code adds
+later appears beside the one it was declared after, and one that is gone is ignored. `DataTable`
+takes the same two props, and `arrangeColumns`, `moveColumn`, `pinColumn` and `resizeColumn`
+are the plain functions behind it.
+
+**Rows that hang from one another** — a chart of accounts, the parts of an assembly, the tasks of a
+work breakdown. Every row is a record with the same columns, its parent too:
+
+```tsx
+<List items={firstLevel} keyOf={(account) => account.id} present="table">
+  <List.Table
+    columns={columns}
+    tree={{
+      childrenOf: (account) => children[account.id], // undefined while they are read
+      hasChildren: (account) => account.is_group,
+      onOpenChange: (open, { row }) => open && read(row),
+    }}
+  />
+</List>
+```
+
+Sorting orders each level inside its parent, the footer sums the first level only (a parent already
+holds what is under it), and choosing all reaches the folded ones. `defaultOpen` is the set
+of rows that starts open — `openToLevel(rows, keyOf, childrenOf, 2)`, the first two levels —, and
+`treeRows` is every row in hand. To choose ONE record from a hierarchy with no columns there is
+`Tree`, and `TreePicker` in a form; to group rows by a value they share, `group`.
+
+**The one chosen that is no longer offered.** `Picker` and `TreePicker` take `valueLabel`: what the
+chosen record is called when it is not among `items` —an account archived since, a page of the server
+that does not bring it—. Without it the box looks empty, and an empty box says there was none.
+
+**A range pasted from a spreadsheet.** `LineItems onPasteLines` receives each row of the range with
+the line it falls on —from the one in hand down, then new ones—, what each cell says, by column, and
+`texts`, the row as it was copied, for whoever reads the titles that came with it;
+`EditableTable onPasteGrid` hands the range as it came. Neither writes text over a value: reading it
+is the application's, with `readNumber` and `readDate` for what a spreadsheet shows:
+
+```tsx
+<LineItems
+  onPasteLines={(pasted) =>
+    write(
+      pasted.flatMap(({ kind, line, cells }) =>
+        kind === "refused"
+          ? []
+          : [{ ...line, price: readNumber(cells.price ?? "", "es-BO") ?? line.price }],
+      ),
+    )
+  }
+  …
+/>
+```
+
+`readNumber("Bs. 1.450,50", "es-BO")` is `1450.5` and `readNumber("SRV-001", "es-BO")` is `null`: a
+code is not a price.
+
+**The same as above.** Ctrl/⌘ + D in a cell takes the value of the line over it, where the column
+says how: `fill: (row, above) => ({ ...row, warehouse: above.warehouse })`. A column without `fill`
+—a code— is never repeated, and a section in the middle is not a line.
+
+### An amount over several things
+
+`Allocation` spreads a payment over the invoices it closes, a freight over the lines that carry it,
+a lot over the orders that wait for it. What is left is always in sight, and giving more than there
+is —in all, or to one row over its `limit`— turns red and is said, never cut in silence.
+
+```tsx
+<Allocation
+  amount={5000}
+  items={invoices} // { id, label, detail?, limit?, weight? }, the oldest first
+  value={parts} // { [id]: amount }
+  onChange={setParts}
+  format={{ style: "currency", currency: "BOB" }}
+  headers={{ item: "Factura", limit: "Saldo", given: "Se paga" }}
+/>
+```
+
+`spread={["weight"]}` offers the share by weight in place of filling in order. `spreadInOrder`,
+`spreadByWeight` and `allocationLeft` are plain functions, to the cent, for the server that receives
+the same payment by an API. Whether it can be saved with something left is the application's rule.
+
+`amountInWords(5120.5, { locale: "es-BO", unit: "bolivianos" })` is «cinco mil ciento veinte 50/100
+bolivianos», for a receipt or a cheque. Spanish and English.
+
+### A form inside a form, and what is wrong in it
+
+`FormList` repeats a group of fields: the contacts of a customer, the addresses of a delivery. Each
+one folds to its name, adding opens the new one with the cursor in it, and removing is undone and not
+asked. `min`, `max` and `sortable` say how many and whether their order means something. The lines of
+a document —many, short, compared down a column— are `LineItems`.
+
+```tsx
+<FormList
+  label="Contactos"
+  items={contacts}
+  keyOf={(contact) => contact.key}
+  onChange={setContacts}
+  newItem={() => ({ key: crypto.randomUUID(), name: "", email: "" })}
+  titleOf={(contact) => contact.name}
+>
+  {(contact, set) => <ContactFields contact={contact} onChange={set} />}
+</FormList>
+```
+
+A refused save says everything at once with `FormProblems`, above the form, and each sentence goes to
+its field: `goToField(form.current, "contacts/1/email")` finds the `<Field name="contacts/1/email">`,
+unfolds what hides it and leaves the cursor in it. It answers `false` when that field is not on screen
+—another tab has it—, which is the application's to open. With the element already in hand —a row of
+lines, a block of the application's—, `revealField(element)` does the same from there. A line goes by
+its id: `goToRow(form.current, "L-1500")` scrolls a table of two thousand to it, even though the
+table draws only the ones in view, and leaves the cursor in the line.
+
+### Codes: drawn, scanned, covered
+
+`Barcode` draws EAN-13, EAN-8, UPC-A and Code 128 from the text alone, on white whatever the theme;
+`QrCode` is beside it. `checkDigit` and `isEan` are the plain functions.
+
+A counter's reader types like a keyboard, only faster: `useScanner(onScan)` tells it from a person
+and keeps its Enter off the form. With no reader, `CodeScanner` reads with the camera:
+
+```tsx
+<CodeScanner
+  onScan={async (code) => {
+    const product = await find(code);
+    return product === null
+      ? { ok: false, text: "No está en este pedido" }
+      : { ok: true, text: product.name };
+  }}
+  onClose={close}
+/>
+```
+
+It reads with the browser's `BarcodeDetector`, which Safari and Firefox do not have: there, hand it a
+`reader` of your own (a WebAssembly one, loaded with `import()`) or it offers to type the code.
+
+`<Copyable secret value={token} />` covers a key that is shown once and copies it whole.
 
 ### Monthly reports and pivots
 

@@ -5,10 +5,15 @@ import { useFieldIds } from "@sincpro/web-ui/foundations/form";
 import { type FormMode, useFormMode } from "@sincpro/web-ui/foundations/form";
 import { cn } from "@sincpro/web-ui/foundations/variants";
 import { Button, buttonClasses } from "@sincpro/web-ui/primitives/button/Button";
+import { type CameraMode, useCameraWay } from "@sincpro/web-ui/primitives/field/camera";
+import type { CameraCaptureProps } from "@sincpro/web-ui/primitives/field/CameraCapture";
 import { ReadValue } from "@sincpro/web-ui/primitives/field/Field";
+import type { VoiceCaptureProps } from "@sincpro/web-ui/primitives/field/VoiceCapture";
+import { useCanRecord } from "@sincpro/web-ui/primitives/field/voiceRecording";
 import { Failed } from "@sincpro/web-ui/primitives/notice/Notice";
 import { ProgressBar } from "@sincpro/web-ui/primitives/value/ProgressBar";
-import { useState } from "react";
+import { Camera, FileText, Mic } from "lucide-react";
+import { lazy, type ReactNode, Suspense, useEffect, useId, useRef, useState } from "react";
 import {
   Button as AriaButton,
   type DropItem,
@@ -43,7 +48,41 @@ import {
  * draws this zone: the zone takes files, it does not keep them. `max` caps the
  * batch: the first `max` go through and the zone SAYS how many were left out — a
  * silent cut is a photo nobody knows is missing.
+ *
+ * ── The file it holds ────────────────────────────────────────────────
+ *
+ * Chosen and not on its way — the sheet of an import, a proof that leaves with the form —, the
+ * zone SAYS which one it holds and offers to change it or take it back. It used to go on asking
+ * for a file: who had just chosen one could not tell whether it was taken, nor which, and an
+ * application drew the name, the size and «Quitar» by hand over it.
+ *
+ * ── The camera ───────────────────────────────────────────────────────
+ *
+ * `camera` offers «Tomar foto» beside «Elegir archivo». On a phone it is the phone's own camera —
+ * its focus, its flash, nothing this page could do better —; on a desk or a tablet on a stand,
+ * whose file dialog offers none, it opens IN the zone (`CameraCapture`): not in a window, because
+ * a form is often in one already. Each photo goes the way a chosen file goes. A browser that
+ * gives no camera draws no button. `microphone` is the same for a voice note (`VoiceCapture`).
  */
+
+/** The camera is its own chunk: most zones never open one. */
+const CameraCapture = lazy(() =>
+  import("@sincpro/web-ui/primitives/field/CameraCapture").then((module) => ({
+    default: module.CameraCapture,
+  })),
+);
+/** So is the microphone. */
+const VoiceCapture = lazy(() =>
+  import("@sincpro/web-ui/primitives/field/VoiceCapture").then((module) => ({
+    default: module.VoiceCapture,
+  })),
+);
+
+/** How the camera of a zone is used — `CameraCapture`'s own. */
+export type CameraOptions = Pick<CameraCaptureProps, "mode" | "facing" | "maxSeconds">;
+/** How its microphone is — `VoiceCapture`'s own. */
+export type MicrophoneOptions = Pick<VoiceCaptureProps, "maxSeconds">;
+
 type DropZoneCommon = {
   /** The browser's `accept` list: extensions and MIME types, comma-separated
    *  (`".pdf,application/pdf"`). */
@@ -52,11 +91,30 @@ type DropZoneCommon = {
   busy?: boolean;
   /** 0 to 100, same scale as `ProgressBar`. */
   progress?: number;
+  /** The file on its way (`busy`), or the one the zone holds. With an `error` it is the refused
+   *  one, which is not held: a file held beside a refusal is said with `value`. */
   fileName?: string;
+  /** Under its name: how much of it went, its size, «listo para enviar». */
   fileDetail?: string;
+  /** The file it holds drawn another way — a `FileValue`, with its picture and its download —
+   *  in place of the name. */
+  value?: ReactNode;
+  /** `sm` is one line, for a form with several files. `md` (the default) is the open box. */
+  size?: "sm" | "md";
   error?: string | null;
+  /** Offers the camera too: a `photo` (what `true` means), a `video`, or `both`; or how, with
+   *  which one first and how long a video may be. */
+  camera?: boolean | CameraMode | CameraOptions;
+  /** Offers the microphone too: a voice note recorded here, heard before it is used; or how
+   *  long it may be. */
+  microphone?: boolean | MicrophoneOptions;
+  /** Takes the file back: «Cancelar» while it is on its way, «Quitar» once the zone holds it.
+   *  With neither there is nothing to cancel, and no button. */
   onCancel?: () => void;
+  /** After a refusal: back to choosing — «Probá con otro». */
   onRetry?: () => void;
+  /** After a failure that was not the file's — the network —: the SAME file again. */
+  onSendAgain?: () => void;
   id?: string;
   describedBy?: string;
   invalid?: boolean;
@@ -85,9 +143,14 @@ export function DropZone(props: DropZoneProps) {
     progress,
     fileName,
     fileDetail,
+    value,
+    size = "md",
     error,
+    camera = false,
+    microphone = false,
     onCancel,
     onRetry,
+    onSendAgain,
     id: ownId,
     describedBy: ownDescribedBy,
     invalid: ownInvalid,
@@ -101,10 +164,35 @@ export function DropZone(props: DropZoneProps) {
     describedBy: ownDescribedBy,
     invalid: ownInvalid,
   });
+  const wordId = useId();
+  const cameraWay = useCameraWay(camera !== false);
+  const hears = useCanRecord() && microphone !== false;
+  /** What is open in the zone's place. */
+  const [taking, setTaking] = useState<"camera" | "microphone" | null>(null);
+  const cameraDoor = useRef<HTMLButtonElement>(null);
+  const microphoneDoor = useRef<HTMLButtonElement>(null);
+  const opened = useRef<"camera" | "microphone" | null>(null);
+  /* Closed, the focus goes back to the button that opened it. */
+  useEffect(() => {
+    const before = opened.current;
+    opened.current = taking;
+    if (before === null || taking !== null) return;
+    const door = before === "camera" ? cameraDoor : microphoneDoor;
+    const frame = requestAnimationFrame(() => door.current?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [taking]);
   const readMode = useFormMode(mode) === "read";
-  if (readMode) return <ReadValue value={fileName ?? null} />;
+  /* Closed for good: the light must not come on again by itself when the form is edited later or
+     the file finished going up. */
+  if (taking !== null && (busy || readMode)) setTaking(null);
+  if (readMode) return <ReadValue value={value ?? fileName ?? null} />;
 
   const many = props.multiple === true;
+  /* Several files are listed by whoever keeps them (`Attachments`): only one is held here. */
+  /* A name beside a refusal is the refused file's, never the one it holds: that is `value`. */
+  const held = value ?? (error ? null : fileName) ?? null;
+  const holds = !many && !busy && held !== null;
+  const inLine = !busy && (holds || size === "sm");
   const sentence = label ?? (many ? copy.field.dropMany : copy.field.drop);
   const types = accept
     ?.split(",")
@@ -136,74 +224,199 @@ export function DropZone(props: DropZoneProps) {
     take(files);
   }
 
+  const options: CameraOptions =
+    typeof camera === "object"
+      ? camera
+      : { mode: camera === "video" || camera === "both" ? camera : "photo" };
+  const takes: CameraMode = options.mode ?? "photo";
+  const cameraWord = takes === "video" ? copy.camera.openVideo : copy.camera.open;
+
   return (
     <div className="flex min-w-0 flex-col gap-2">
-      <AriaDropZone
-        {...(labelledBy === undefined
-          ? { "aria-label": sentence }
-          : { "aria-labelledby": labelledBy })}
-        aria-describedby={describedBy}
-        isDisabled={busy}
-        getDropOperation={() => (busy ? "cancel" : "copy")}
-        onDrop={(event) => void onDrop(event.items)}
-        className={({ isDropTarget, isFocusVisible }) =>
-          cn(
-            "flex flex-col items-center gap-3 rounded-box border px-4 py-6 text-center transition-colors duration-(--duration-instant) outline-primary outline-offset-2",
-            isDropTarget
-              ? "border-primary bg-primary/8 forced-colors:border-[Highlight]"
-              : invalid
-                ? "border-danger bg-surface"
-                : "border-line-strong bg-surface",
-            isFocusVisible ? "outline-2" : "outline-0",
-          )
-        }
-      >
-        <p className="text-body text-muted">{sentence}</p>
-        {busy ? (
-          <div className="flex w-full max-w-sm flex-col items-center gap-2">
-            {fileName === undefined ? null : (
-              <p className="max-w-full truncate text-body text-ink">{fileName}</p>
-            )}
-            {/* The bar is as wide as its box; on its own it shrinks to its figure. */}
-            <div className="w-full">
-              <ProgressBar
-                value={progress ?? 0}
-                label={copy.field.uploadProgress}
-                width="w-full"
-              />
+      {taking === "camera" ? (
+        <Suspense fallback={<p className="text-meta text-muted">{copy.camera.starting}</p>}>
+          <CameraCapture
+            {...options}
+            autoFocus
+            onClose={() => setTaking(null)}
+            onCapture={(file) => {
+              /* One file: the zone has it, and says so. Several: ready for the next one. */
+              if (!many) setTaking(null);
+              take([file]);
+            }}
+          />
+        </Suspense>
+      ) : taking === "microphone" ? (
+        <Suspense
+          fallback={<p className="text-meta text-muted">{copy.microphone.starting}</p>}
+        >
+          <VoiceCapture
+            {...(typeof microphone === "object" ? microphone : {})}
+            autoFocus
+            onClose={() => setTaking(null)}
+            onCapture={(file) => {
+              /* Unlike a photo, one voice is not followed by another: ready would be recording. */
+              setTaking(null);
+              take([file]);
+            }}
+          />
+        </Suspense>
+      ) : (
+        <AriaDropZone
+          {...(labelledBy === undefined
+            ? { "aria-label": sentence }
+            : { "aria-labelledby": labelledBy })}
+          aria-describedby={describedBy}
+          /* On paper, the file it holds; an empty zone is only a place to drop one. */
+          data-print={holds ? undefined : "none"}
+          isDisabled={busy}
+          getDropOperation={() => (busy ? "cancel" : "copy")}
+          onDrop={(event) => void onDrop(event.items)}
+          className={({ isDropTarget, isFocusVisible }) =>
+            cn(
+              "flex rounded-box border transition-colors duration-(--duration-instant) outline-primary outline-offset-2",
+              inLine
+                ? "min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3 py-2"
+                : cn(
+                    "flex-col items-center gap-3 px-4 text-center",
+                    size === "sm" ? "py-3" : "py-6",
+                  ),
+              isDropTarget
+                ? "border-primary bg-primary/8 forced-colors:border-[Highlight]"
+                : invalid
+                  ? "border-danger bg-surface"
+                  : "border-line-strong bg-surface",
+              isFocusVisible ? "outline-2" : "outline-0",
+            )
+          }
+        >
+          {holds ? (
+            (value ?? (
+              <span className="flex min-w-0 flex-1 items-center gap-2.5">
+                <FileText
+                  aria-hidden
+                  className="size-(--size-icon-md) shrink-0 text-muted"
+                  strokeWidth={2}
+                />
+                <span className="flex min-w-0 flex-col">
+                  <span title={fileName} className="truncate text-body font-medium text-ink">
+                    {fileName}
+                  </span>
+                  {fileDetail === undefined ? null : (
+                    <span className="text-meta text-muted">{fileDetail}</span>
+                  )}
+                </span>
+              </span>
+            ))
+          ) : (
+            <p className={`text-body text-muted ${inLine ? "min-w-0 flex-1" : ""}`}>
+              {sentence}
+            </p>
+          )}
+          {busy ? (
+            <div className="flex w-full max-w-sm flex-col items-center gap-2">
+              {fileName === undefined ? null : (
+                <p className="max-w-full truncate text-body text-ink">{fileName}</p>
+              )}
+              {/* The bar is as wide as its box; on its own it shrinks to its figure. */}
+              <div className="w-full">
+                <ProgressBar
+                  value={progress ?? 0}
+                  label={copy.field.uploadProgress}
+                  width="w-full"
+                />
+              </div>
+              {fileDetail === undefined ? null : (
+                <p className="text-meta text-muted">{fileDetail}</p>
+              )}
+              {onCancel === undefined ? null : (
+                <Button role="ghost" size="sm" onClick={onCancel}>
+                  {copy.field.cancel}
+                </Button>
+              )}
             </div>
-            {fileDetail === undefined ? null : (
-              <p className="text-meta text-muted">{fileDetail}</p>
-            )}
-          </div>
-        ) : (
-          <div className="flex flex-wrap items-center justify-center gap-3">
-            <FileTrigger
-              acceptedFileTypes={types}
-              allowsMultiple={many}
-              onSelect={(files) => take(files === null ? [] : Array.from(files))}
+          ) : (
+            <div
+              className={`flex items-center ${inLine ? "shrink-0 gap-1.5" : "flex-wrap justify-center gap-3"}`}
             >
-              {/* React Aria's button, because the trigger presses it through React Aria's
+              <FileTrigger
+                acceptedFileTypes={types}
+                allowsMultiple={many}
+                onSelect={(files) => take(files === null ? [] : Array.from(files))}
+              >
+                {/* React Aria's button, because the trigger presses it through React Aria's
                   press events; dressed as the system's secondary — the main action of the
                   screen is whatever the file is FOR, not the act of choosing it. */}
-              {/* The field's id lands on the button: the label of a `Field` then points at
-                  the one thing in here that takes the focus. */}
-              <AriaButton
-                id={id}
-                data-emphasis="secondary"
-                className={buttonClasses("secondary", "md")}
-              >
-                {many ? copy.field.chooseFiles : copy.field.chooseFile}
-              </AriaButton>
-            </FileTrigger>
-            {onCancel === undefined ? null : (
-              <Button role="ghost" onClick={onCancel}>
-                {copy.field.cancel}
-              </Button>
-            )}
-          </div>
-        )}
-      </AriaDropZone>
+                {/* The field's id lands on the button: the label of a `Field` then points at
+                  the one thing in here that takes the focus. And it is named by both, «Factura
+                  Cambiar»: the label alone hid what the button says it does. */}
+                <AriaButton
+                  id={id}
+                  aria-labelledby={
+                    labelledBy === undefined ? undefined : `${labelledBy} ${wordId}`
+                  }
+                  data-emphasis="secondary"
+                  className={buttonClasses("secondary", inLine ? "sm" : "md")}
+                >
+                  <span id={wordId}>
+                    {holds
+                      ? copy.field.changeFile
+                      : many
+                        ? copy.field.chooseFiles
+                        : copy.field.chooseFile}
+                  </span>
+                </AriaButton>
+              </FileTrigger>
+              {cameraWay === null ? null : cameraWay === "device" ? (
+                /* A phone's own camera, through its file dialog. */
+                <FileTrigger
+                  acceptedFileTypes={
+                    takes === "both"
+                      ? ["image/*", "video/*"]
+                      : [takes === "video" ? "video/*" : "image/*"]
+                  }
+                  defaultCamera={options.facing ?? "environment"}
+                  onSelect={(files) => take(files === null ? [] : Array.from(files))}
+                >
+                  <AriaButton
+                    data-emphasis="secondary"
+                    className={buttonClasses("secondary", inLine ? "sm" : "md")}
+                  >
+                    <Camera aria-hidden className="size-(--size-icon-sm)" strokeWidth={2} />
+                    <span>{cameraWord}</span>
+                  </AriaButton>
+                </FileTrigger>
+              ) : (
+                <Button
+                  ref={cameraDoor}
+                  role="secondary"
+                  size={inLine ? "sm" : "md"}
+                  icon={Camera}
+                  onClick={() => setTaking("camera")}
+                >
+                  {cameraWord}
+                </Button>
+              )}
+              {hears ? (
+                <Button
+                  ref={microphoneDoor}
+                  role="secondary"
+                  size={inLine ? "sm" : "md"}
+                  icon={Mic}
+                  onClick={() => setTaking("microphone")}
+                >
+                  {copy.microphone.open}
+                </Button>
+              ) : null}
+              {!holds || onCancel === undefined ? null : (
+                <Button role="ghost" size="sm" onClick={onCancel}>
+                  {copy.field.removeFile}
+                </Button>
+              )}
+            </div>
+          )}
+        </AriaDropZone>
+      )}
       {/* A status, not an error: what was taken is on its way; this says what was not. */}
       <p role="status" className={leftOut === null ? "sr-only" : "text-meta text-warn"}>
         {leftOut === null
@@ -215,10 +428,16 @@ export function DropZone(props: DropZoneProps) {
       </p>
       {error === undefined || error === null ? null : (
         <Failed
-          heading={copy.field.fileUnreadable}
+          heading={
+            onSendAgain === undefined ? copy.field.fileUnreadable : copy.field.fileNotSent
+          }
           sentence={error}
           action={
-            onRetry === undefined ? undefined : (
+            onSendAgain !== undefined ? (
+              <Button role="ghost" onClick={onSendAgain}>
+                {copy.field.sendAgain}
+              </Button>
+            ) : onRetry === undefined ? undefined : (
               <Button role="ghost" onClick={onRetry}>
                 {copy.field.tryAnother}
               </Button>

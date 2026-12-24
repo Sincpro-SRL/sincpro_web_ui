@@ -1,5 +1,7 @@
 import { type FrameColumn, frameFromRows, FrameView, Pagination } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { PRICE_LIST } from "../../support/erp-lists";
 
@@ -79,4 +81,39 @@ export const Grafico: Story = {
       />
     </div>
   ),
+};
+
+/**
+ * **Las columnas las guarda la aplicación.** Con `onVisibleColumnIdsChange`, qué se ve es de
+ * quien arma la pantalla: el marco muestra lo que le dan y avisa lo que la persona cambió.
+ */
+export const ColumnasDeLaAplicacion: Story = {
+  render: function Render() {
+    const [visibles, setVisibles] = useState<readonly string[]>(["codigo", "producto"]);
+    return (
+      <div className="bg-ground p-8">
+        <FrameView
+          frame={FRAME}
+          identity={{ title: "lista de precios · Ferretería El Progreso" }}
+          visibleColumnIds={visibles}
+          onVisibleColumnIdsChange={setVisibles}
+        />
+        <output className="text-meta text-muted">{visibles.join(" · ")}</output>
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByText("producto")).toBeVisible();
+    await expect(canvas.queryByText("almacén")).toBeNull();
+    await userEvent.click(canvas.getByRole("button", { name: /columnas/ }));
+    await userEvent.click(
+      await within(document.body).findByRole("menuitem", { name: /almacén/ }),
+    );
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(canvas.getByText("codigo · producto · almacen")).toBeVisible(),
+    );
+    await expect(canvas.getByText("almacén")).toBeVisible();
+  },
 };

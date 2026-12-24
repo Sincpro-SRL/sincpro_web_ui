@@ -200,7 +200,7 @@ export function ListingBar({
         }`}
       >
         <span className="tabular-nums">{selection?.count.toLocaleString(copy.locale)}</span>
-        {copy.selection.chosen}
+        {selection?.count === 1 ? copy.selection.chosenOne : copy.selection.chosen}
         <button
           type="button"
           onClick={selection?.onClear}

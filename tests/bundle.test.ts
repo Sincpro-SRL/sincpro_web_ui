@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
@@ -43,8 +43,13 @@ const APPS = {
      and the words (145.2 → 151.6, most of it the price of the extra chunks the splits make).
      155 → 156 on 2026-12-23: the dock's «Más» says whose each action is, in four forms or the
      application's own (+0.7). It is the dock's and the menu's own code, which every record with
-     actions draws; the panel in a chunk of its own weighed more, not less. */
-  record: { code: `export { Record } from "@sincpro/web-ui";`, budget: 156 },
+     actions draws; the panel in a chunk of its own weighed more, not less.
+     156 → 157 on 2026-12-24: main stood at 155.9, and the stage bar of a phone with the words of
+     a held file and of a clash took it to 156.0 (+0.1). Every record draws the first; the words
+     live in the one copy table.
+     157 → 158 the same day: a number field works out a sum and a date field takes one key (+0.4).
+     They are the fields every form writes with; the camera and the microphone are chunks. */
+  record: { code: `export { Record } from "@sincpro/web-ui";`, budget: 158 },
   list: { code: `export { List } from "@sincpro/web-ui";`, budget: 330 },
 } as const;
 type App = keyof typeof APPS;
@@ -233,6 +238,20 @@ test("leaflet es un peer opcional, no una dependencia del paquete", () => {
   assert.equal(pkg.dependencies?.leaflet, undefined);
   assert.equal(pkg.peerDependencies?.leaflet, "^1.9.4");
   assert.equal(pkg.peerDependenciesMeta?.leaflet?.optional, true);
+});
+
+test("una aplicación sin mapa se construye sin leaflet: sólo se nombra al cargarlo", () => {
+  // A static import, or an `@import` in a stylesheet, is resolved for every application that
+  // imports the package: without leaflet installed, its build failed even with no map.
+  const files = readdirSync(SRC, { recursive: true, encoding: "utf8" });
+  const naming = files
+    .filter((path) => /\.(css|tsx?)$/.test(path) && !path.endsWith(".d.ts"))
+    .filter((path) =>
+      /^\s*(@import|import(?! type\b)[^(;]*?)\s*["']leaflet/m.test(
+        readFileSync(join(SRC, path), "utf8"),
+      ),
+    );
+  assert.deepEqual(naming, []);
 });
 
 test("tokens.css importa sólo las fuentes y Tailwind: el CSS de una librería lo importa su componente", () => {

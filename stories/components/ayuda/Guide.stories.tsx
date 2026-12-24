@@ -196,7 +196,9 @@ export const Recorrido: Story = {
     await expect(tarjeta).toHaveAccessibleDescription(/Bienvenida al portal/);
     await expect(document.querySelector('[data-ui="guide.veil"]')).not.toBeNull();
     /* The focus waits on «Siguiente»: Enter walks the tour. */
-    await waitFor(() => expect(document.activeElement).toHaveTextContent("Siguiente"));
+    await waitFor(() =>
+      expect(body.getByRole("button", { name: "Siguiente" })).toHaveFocus(),
+    );
     await userEvent.keyboard("{Enter}");
 
     await body.findByText("2 de 5");
@@ -261,7 +263,9 @@ export const EnElTelefono: Story = {
     await expectSpotAround(enElCajon);
     await expectCardBeside(enElCajon);
     /* The card is above the drawer, and it is the one that takes the keys. */
-    await waitFor(() => expect(document.activeElement).toHaveTextContent("Siguiente"));
+    await waitFor(() =>
+      expect(body.getByRole("button", { name: "Siguiente" })).toHaveFocus(),
+    );
 
     await userEvent.click(body.getByRole("button", { name: "Siguiente" }));
     await body.findByText("3 de 5");

@@ -24,6 +24,7 @@ function sentences(table: unknown): string[] {
  *  present that ends in -és («podés»). Words that end the same and are no verb are left out. */
 const NOT_VOS = new Set([
   "está",
+  "esté",
   "acá",
   "así",
   "qué",

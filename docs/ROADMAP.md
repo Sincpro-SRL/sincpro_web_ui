@@ -27,6 +27,8 @@ are drawn — it keeps being applied to the rest of the system and refined.
 | The actions floating over the paper, «Más» with sub-actions, Save / Discard in the same pill                                                                                                                                           | 🧭 11-18 | `Record.Dock` (`ActionDock`, `dockPlan`) — the modern style; rests in the rail, floats on scroll |
 | One API, two styles: traditional rail or modern (trail as heading, pager pill, counters as boxes on the trail's line, the state on the ground, pill at the bottom; a pill floating at the top and counters as links tried and dropped) | 🧭 11-18 | `ViewStyleProvider`, `Record look`, `Pager look`, `StatusBar look`, `Breadcrumb size="lg"`       |
 | Keyboard shortcuts that RUN: actions, pager (Alt+P / Alt+N), Save (Mod+S); the last mounted answers                                                                                                                                    | ✅ 11-18 | `useShortcuts`, `useKeysHint`, `foundations/keys`, `DockAction.shortcut`, `Pager keys`           |
+| A pile of new records without going back to the list: save this one and leave the next in its place (Mod+Shift+S)                                                                                                                      | ✅ 12-24 | `DirtyState.onSaveAndNew` («Guardar y nuevo»), in the rail, the pill and the thumb bar           |
+| A key is the surface's where it was pressed; under an open window nothing answers; ⌥ writes in a Mac's field                                                                                                                           | ✅ 12-24 | `ShortcutScope`, `Shortcut.everywhere`, `writesText`                                             |
 | The state: Odoo's track or the segmented pill; each stage with `icon`, `activeIcon`, `hint`, `count`; `display`, `renderStage`                                                                                                         | ✅ 11-18 | `Stage`, `StatusBar look` / `display` / `renderStage`, `Record.Status look`                      |
 | A list's actions float like a record's (one pill at the bottom; the chosen rows' while some are)                                                                                                                                       | 🧭 11-18 | `List.Dock placement`, `ViewStyleProvider`                                                       |
 | A dense record in sections: each group and notebook page a card, an index at the left, the dense grid inside                                                                                                                           | 🧭 11-19 | `FormStyleProvider value="sections"`, `FormIndex`                                                |
@@ -292,6 +294,83 @@ One component or one measured refinement per iteration, all in one PR.
 | A rule or a timeline's line drawn by the scroll; a section that enters — no JavaScript    | ✅ 12-02 | `DrawOnScroll`, `EnterOnScroll` (`animation-timeline: view()`)       |
 | Items that pass in a loop without a jump or a hole, stoppable, read once                  | ✅ 12-02 | `Ribbon` (measured copies, `inert` copies, pause button)             |
 | Reduced motion stops all of it — the 1 ms global rule does not reach delays or the scroll | ✅ 12-02 | every utility behind `no-preference`; `tests/landingMotion.test.tsx` |
+
+## 4i. Files, ways, pasting and clashes (round of 2026-12-24)
+
+Read from what applications wrote around a piece of this package: the card of a chosen file drawn
+by hand over `DropZone`, a row of figures per state, a stage bar over the buttons of a phone.
+
+| Need                                                       | Status | Piece / owner                                                                                                                                       |
+| ---------------------------------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A range pasted over an editable table                      | ✅     | `EditableTable onPasteGrid`, `pastedGrid`                                                                                                           |
+| Two bars at once in one row said as a mistake              | ✅     | `RecordTimeline clashes`                                                                                                                            |
+| The file a drop zone holds, said, changed and taken back   | ✅     | `DropZone fileName` / `value`; `size="sm"` for a form with several                                                                                  |
+| Cancelling a file on its way                               | ✅     | `DropZone onCancel`: it was drawn only when nothing was going                                                                                       |
+| A connection that dropped, told from a file refused        | ✅     | `DropZone onSendAgain`: the same file again, not «try another»                                                                                      |
+| Figures that are the steps of one way                      | ✅     | `Metrics ordered`                                                                                                                                   |
+| A record of six stages on a phone, its actions in reach    | ✅     | `StatusBar`: past four, «Factura 2/6»                                                                                                               |
+| A long name of a field, whole                              | ✅     | `Field`, `DataField` in a column: it wraps                                                                                                          |
+| A review of changes nobody's assistant proposed            | ✅     | `ChangeReview assisted={false}`                                                                                                                     |
+| A column's width, order and pinning, changed by the person | ✅     | `List.Table arrangeable` / `columnLayout`, `DataTable columnLayout` — moved from the panel, not by dragging the header: a header is pressed to sort |
+| Records that hang from one another, with their columns     | ✅     | `DataTable tree`, `List.Table tree`: read as they open, paged, sorted inside their parent                                                           |
+| How loaded each row of a timeline is («6 h de 8 h»)        | ❌     | needs each resource's calendar from the server                                                                                                      |
+| Work that goes on after the screen is closed (a jobs tray) | ❌     | needs the batch in the server (sincpro_framework#185)                                                                                               |
+| `LineItems` taking a pasted range                          | ✅     | `LineItems onPasteLines`; `readNumber`, `readDate` read what a spreadsheet shows                                                                    |
+
+**Built in this round and left out before it was released**: loading a sheet into N records, a
+list of what a stage requires, the signatures of an approval, the trail of a document and a matrix
+of records. No application asked for them, and a published piece can only be taken back in a major.
+What a stage still asks of a record is drawn by web-framework (`RecordScreen.Stages`), from the
+model. Each one enters when an application needs it; they are in the history of web-ui#142.
+
+## 4j. Photos, videos and recordings (round of 2026-12-24)
+
+Read from the ones other products have and none of these pieces had: the call beside its notes, the
+video of an inspection, the invoice photographed on its side, the photo taken at the counter.
+
+| Need                                                                                 | Status | Piece / owner                                                                     |
+| ------------------------------------------------------------------------------------ | ------ | --------------------------------------------------------------------------------- |
+| A call or a video with its moments, its transcript and its speed                     | ✅     | `MediaPlayer` (`media`); `FilePreview` draws it with `moments` / `transcript`     |
+| Marking a minute while it plays, without losing it                                   | ✅     | `MediaPlayer onAddMoment`: the minute is kept from the press, the note may fail   |
+| A transcript as a service gives it                                                   | ✅     | `transcriptOf` (`.vtt`, `.srt`); who made it is said (`transcriptBy`)             |
+| One sound at a time in the page                                                      | ✅     | `MediaPlayer` and `VoiceNote`: the one that starts stops the other                |
+| A photo or a video taken here                                                        | ✅     | `DropZone camera`, `Attachments camera`; `CameraCapture` alone                    |
+| What happened, said instead of typed                                                 | ✅     | `DropZone microphone`, `Attachments microphone`; `VoiceCapture` alone             |
+| A photo read: turned, brought closer, dragged                                        | ✅     | `FilePreview` of an image (`+`, `−`, `0`, `R`)                                    |
+| A file looked at without leaving the record or the list                              | ✅     | `FilePreviewDialog`; `FileValue onOpen`                                           |
+| The papers of an import, the photos of a delivery, one after another without closing | ✅     | `FilePreviewDialog files onOpen`                                                  |
+| The files of a record as their pictures                                              | ✅     | `Attachments layout="grid"`; a video says it is one, a photo no browser draws too |
+| A video among a thing's images                                                       | ✅     | `Gallery` / `Lightbox`: `GalleryImage.video`                                      |
+| A video's picture and its lighter copies                                             | ❌     | the server's: `thumbnail` and `renditions` of a file, drawn when they come        |
+| Turning the FILE and not the view                                                    | ❌     | the server's: everybody would see it turned                                       |
+| Marks drawn over a photo (an arrow, a circle)                                        | ❌     | asked by nobody yet                                                               |
+
+`AttachmentKind` gained `"video"` and `"audio"`: an application with a `Record<AttachmentKind, …>`
+of its own is told so by the compiler.
+
+## 4k. What a form and a desk still lacked (round of 2026-12-24)
+
+Read from the control lists of SAP's OpenUI5, Ant Design, Element Plus and Kingdee's grids, against
+what is here. What they have and nobody asked for —a transfer list, a cascader, an organization
+chart, micro charts— stays out: `Tree`, `TreePicker`, `Meter`, `BarList` and `Sparkline` cover it.
+
+| Need                                                  | Status | Piece / owner                                                          |
+| ----------------------------------------------------- | ------ | ---------------------------------------------------------------------- |
+| A month, a quarter, a year or a span of months        | ✅     | `MonthPicker`, `MonthRangePicker`; `daysOfMonths` for the question     |
+| A record chosen by its place (an account, a location) | ✅     | `TreePicker`; `treePath`, `searchTree` are the plain functions         |
+| Printing a list or a record as it reads               | ✅     | ON PAPER in `tokens.css`; `printElement`, `usePrinting`                |
+| Printing a view of a workspace with Ctrl+P            | ✅     | `usePrintTarget` is here; web-framework names the view with the focus  |
+| Codes drawn: labels, shelves, tickets                 | ✅     | `Barcode`, beside `QrCode`                                             |
+| Codes read: a counter's reader, a phone's camera      | ✅     | `useScanner`, `CodeScanner` (`reader` where the browser has none)      |
+| An amount over several things (payment, freight, lot) | ✅     | `Allocation`; `spreadInOrder`, `spreadByWeight`                        |
+| A form that repeats inside a form                     | ✅     | `FormList`                                                             |
+| What is wrong, together, each sentence to its field   | ✅     | `FormProblems`, `Field name`, `goToField`, `revealField`               |
+| The same as the row above (Ctrl/⌘ + D)                | ✅     | `EditColumn.fill`, `LineItemColumn.fill`                               |
+| A key that is shown once                              | ✅     | `Copyable secret`                                                      |
+| An amount in words                                    | ✅     | `amountInWords` (es, en)                                               |
+| The keys that work on this screen, one press away     | ✅     | `KeyboardShortcuts` («?»), read from what is bound; `useShortcutGroup` |
+| A sum typed where the amount goes («1250 * 1,13»)     | ✅     | `NumberInput`, by itself; `readSum` is the plain function              |
+| Today, tomorrow, the end of the month in one key      | ✅     | `DatePicker`, `DateField`, `DateTimePicker`; `copy.calendar.keys`      |
 
 ## 5. Tests
 
