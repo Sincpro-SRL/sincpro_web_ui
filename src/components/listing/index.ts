@@ -89,6 +89,10 @@ export {
   type ReviewField,
 } from "@sincpro/web-ui/components/listing/RecordReview";
 export {
+  ReloadControl,
+  type ReloadControlProps,
+} from "@sincpro/web-ui/components/listing/ReloadControl";
+export {
   nextReviewIndex,
   reviewStackOf,
   type ReviewTally,

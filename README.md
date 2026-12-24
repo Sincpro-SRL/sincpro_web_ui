@@ -377,7 +377,7 @@ The parts: `button`, `icon-button`, `control`, `popover`, `menu`, `menu.trigger`
 `search.advanced`, `search.keys`, `search.completion`, `search.undo`, `search.slash`, `search.quick`,
 `search.rule` (with `data-kind` and `data-depth`), `search.rule.field`, `search.rule.operator`,
 `search.rule.value`, `field-path` (with `data-depth`), `field-path.option` (with `data-kind`),
-`search-entry`, `search-entry.keys`, `table`, `table.pile`, `list.pile`, `pile.pager`, `yes-no`,
+`search-entry`, `search-entry.keys`, `table`, `table.pile`, `list.pile`, `pile.pager`, `reload`, `yes-no`,
 `cell-inline`, `cell-inline.after`, `table.head`, `table.grip`, `row.actions`, `row.ways`, `topbar`, `topbar.brand`, `topbar.menus`, `topbar.actions`, `topbar.user`,
 `frame`, `frame.banner`, `frame.bar`, `frame.sidebar`, `frame.main`, `banner`, `banner.action`,
 `inbox`, `inbox.item` (with `data-unread`), `kbd`, `plans`, `plan` (with `data-highlight`, `data-current`), `plan.highlight`, `plan.price`,

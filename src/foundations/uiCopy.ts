@@ -643,6 +643,18 @@ export type UiCopy = {
     reorder: string;
     reorderHint: string;
   };
+  /** Reading again what is on screen, by hand or every so often (`ReloadControl`). */
+  reload: {
+    now: string;
+    /** The menu of intervals. */
+    menu: string;
+    off: string;
+    /** `{count}` seconds, `{count}` minutes. */
+    seconds: string;
+    minutes: string;
+    /** The state of a control that waits, `{reason}` the screen's: «unsaved changes». */
+    paused: string;
+  };
   picker: {
     placeholder: string;
     empty: string;
@@ -1948,6 +1960,14 @@ export const ENGLISH_COPY: UiCopy = {
     remove: "Remove the line",
     reorder: "Move the row",
     reorderHint: "Drag it, or Alt + ↑ / ↓",
+  },
+  reload: {
+    now: "Reload",
+    menu: "Reload automatically",
+    off: "Off",
+    seconds: "{count} s",
+    minutes: "{count} min",
+    paused: "Paused: {reason}",
   },
   picker: {
     placeholder: "pick one…",
