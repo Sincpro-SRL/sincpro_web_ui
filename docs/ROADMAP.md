@@ -298,21 +298,22 @@ One component or one measured refinement per iteration, all in one PR.
 Read from what applications wrote around a piece of this package: the card of a chosen file drawn
 by hand over `DropZone`, a row of figures per state, a stage bar over the buttons of a phone.
 
-| Need                                                       | Status | Piece / owner                                                      |
-| ---------------------------------------------------------- | ------ | ------------------------------------------------------------------ |
-| A range pasted over an editable table                      | ✅     | `EditableTable onPasteGrid`, `pastedGrid`                          |
-| Two bars at once in one row said as a mistake              | ✅     | `RecordTimeline clashes`                                           |
-| The file a drop zone holds, said, changed and taken back   | ✅     | `DropZone fileName` / `value`; `size="sm"` for a form with several |
-| Cancelling a file on its way                               | ✅     | `DropZone onCancel`: it was drawn only when nothing was going      |
-| A connection that dropped, told from a file refused        | ✅     | `DropZone onSendAgain`: the same file again, not «try another»     |
-| Figures that are the steps of one way                      | ✅     | `Metrics ordered`                                                  |
-| A record of six stages on a phone, its actions in reach    | ✅     | `StatusBar`: past four, «Factura 2/6»                              |
-| A long name of a field, whole                              | ✅     | `Field`, `DataField` in a column: it wraps                         |
-| A review of changes nobody's assistant proposed            | ✅     | `ChangeReview assisted={false}`                                    |
-| A column's width, order and pinning, changed by the person | ❌     | the saved view keeps them (web-framework#184)                      |
-| How loaded each row of a timeline is («6 h de 8 h»)        | ❌     | needs each resource's calendar from the server                     |
-| Work that goes on after the screen is closed (a jobs tray) | ❌     | needs the batch in the server (sincpro_framework#185)              |
-| `LineItems` taking a pasted range                          | ❌     | `EditableTable` already hands it over                              |
+| Need                                                       | Status | Piece / owner                                                                                                                                 |
+| ---------------------------------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| A range pasted over an editable table                      | ✅     | `EditableTable onPasteGrid`, `pastedGrid`                                                                                                     |
+| Two bars at once in one row said as a mistake              | ✅     | `RecordTimeline clashes`                                                                                                                      |
+| The file a drop zone holds, said, changed and taken back   | ✅     | `DropZone fileName` / `value`; `size="sm"` for a form with several                                                                            |
+| Cancelling a file on its way                               | ✅     | `DropZone onCancel`: it was drawn only when nothing was going                                                                                 |
+| A connection that dropped, told from a file refused        | ✅     | `DropZone onSendAgain`: the same file again, not «try another»                                                                                |
+| Figures that are the steps of one way                      | ✅     | `Metrics ordered`                                                                                                                             |
+| A record of six stages on a phone, its actions in reach    | ✅     | `StatusBar`: past four, «Factura 2/6»                                                                                                         |
+| A long name of a field, whole                              | ✅     | `Field`, `DataField` in a column: it wraps                                                                                                    |
+| A review of changes nobody's assistant proposed            | ✅     | `ChangeReview assisted={false}`                                                                                                               |
+| A column's width, order and pinning, changed by the person | ✅     | `List.Table arrangeable` / `columnLayout`, `DataTable layout` — moved from the panel, not by dragging the header: a header is pressed to sort |
+| Records that hang from one another, with their columns     | ✅     | `DataTable tree`, `List.Table tree`: read as they open, paged, sorted inside their parent                                                     |
+| How loaded each row of a timeline is («6 h de 8 h»)        | ❌     | needs each resource's calendar from the server                                                                                                |
+| Work that goes on after the screen is closed (a jobs tray) | ❌     | needs the batch in the server (sincpro_framework#185)                                                                                         |
+| `LineItems` taking a pasted range                          | ✅     | `LineItems onPasteLines`; `readNumber`, `readDate` read what a spreadsheet shows                                                              |
 
 **Built in this round and left out before it was released**: loading a sheet into N records, a
 list of what a stage requires, the signatures of an approval, the trail of a document and a matrix

@@ -888,6 +888,70 @@ or decorate it with a short action. The grid virtualizes fixed-height rows.
 Editing reads the raw value. `List.Sheet` passes the record first and this
 context second. Group headings and totals retain their own presentation.
 
+### Tables people work in all day
+
+**Columns each person arranges.** With `arrangeable` (or `columnLayout`), a list's «Columns» button
+shows or hides them, puts them in order —dragged by the grip, or Alt + ↑ / ↓— and pins the ones that
+stay at the left while the rest scrolls. The width is dragged on the header's edge; a double click
+gives it back to its content, and from the keyboard it is Alt + ← / → on the same grip.
+
+```tsx
+<List.Table
+  columns={columns}
+  columnLayout={view.columns} // { order?, widths?, pinned? }
+  onColumnLayoutChange={(columns) => saveView({ columns })}
+/>
+```
+
+The layout says only what the person changed, so it can be saved for months: a column the code adds
+later appears beside the one it was declared after, and one that is gone is ignored. `DataTable`
+takes the same value as `layout`, and `arrangeColumns`, `moveColumn`, `pinColumn` and `resizeColumn`
+are the plain functions behind it.
+
+**Rows that hang from one another** — a chart of accounts, the parts of an assembly, the tasks of a
+work breakdown. Every row is a record with the same columns, its parent too:
+
+```tsx
+<List items={firstLevel} keyOf={(account) => account.id} present="table">
+  <List.Table
+    columns={columns}
+    tree={{
+      childrenOf: (account) => children[account.id], // undefined while they are read
+      hasChildren: (account) => account.is_group,
+      onOpenChange: (open, { row }) => read(row),
+    }}
+  />
+</List>
+```
+
+Sorting orders each level inside its parent, the footer sums the first level only (a parent already
+holds what is under it), and choosing all reaches the folded ones. `openToLevel` says how many
+levels start open, `treeRows` is every row in hand. To choose ONE record from a hierarchy with no
+columns there is `Tree`; to group rows by a value they share, `group`.
+
+**A range pasted from a spreadsheet.** `LineItems onPasteLines` receives each row of the range with
+the line it falls on —from the one in hand down, then new ones— and what each cell says, by column;
+`EditableTable onPasteGrid` hands the range as it came. Neither writes text over a value: reading it
+is the application's, with `readNumber` and `readDate` for what a spreadsheet shows:
+
+```tsx
+<LineItems
+  onPasteLines={(pasted) =>
+    write(
+      pasted.flatMap(({ kind, line, cells }) =>
+        kind === "refused"
+          ? []
+          : [{ ...line, price: readNumber(cells.price ?? "", "es-BO") ?? line.price }],
+      ),
+    )
+  }
+  …
+/>
+```
+
+`readNumber("Bs. 1.450,50", "es-BO")` is `1450.5` and `readNumber("SRV-001", "es-BO")` is `null`: a
+code is not a price.
+
 ### Monthly reports and pivots
 
 A `ReportTable` column can mark `projected: true`. A section can carry
