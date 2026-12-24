@@ -990,6 +990,10 @@ of rows that starts open — `openToLevel(rows, keyOf, childrenOf, 2)`, the firs
 `treeRows` is every row in hand. To choose ONE record from a hierarchy with no columns there is
 `Tree`, and `TreePicker` in a form; to group rows by a value they share, `group`.
 
+**The one chosen that is no longer offered.** `Picker` and `TreePicker` take `valueLabel`: what the
+chosen record is called when it is not among `items` —an account archived since, a page of the server
+that does not bring it—. Without it the box looks empty, and an empty box says there was none.
+
 **A range pasted from a spreadsheet.** `LineItems onPasteLines` receives each row of the range with
 the line it falls on —from the one in hand down, then new ones—, what each cell says, by column, and
 `texts`, the row as it was copied, for whoever reads the titles that came with it;
@@ -1022,7 +1026,7 @@ says how: `fill: (row, above) => ({ ...row, warehouse: above.warehouse })`. A co
 
 `Allocation` spreads a payment over the invoices it closes, a freight over the lines that carry it,
 a lot over the orders that wait for it. What is left is always in sight, and giving more than there
-is turns red and is said, never cut in silence.
+is —in all, or to one row over its `limit`— turns red and is said, never cut in silence.
 
 ```tsx
 <Allocation
