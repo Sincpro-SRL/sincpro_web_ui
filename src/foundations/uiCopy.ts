@@ -143,6 +143,8 @@ export type UiCopy = {
     saving: string;
     /** Said, briefly, once what was saved is saved. */
     saved: string;
+    /** Saves this one and opens the next in its place (`dirty.onSaveAndNew`). */
+    saveAndNew: string;
     discard: string;
     /** Read aloud next to a stage that failed: the red fill alone says nothing to a
      *  screen reader. */
@@ -1864,6 +1866,7 @@ export const ENGLISH_COPY: UiCopy = {
     save: "Save",
     saving: "Saving…",
     saved: "Saved",
+    saveAndNew: "Save and new",
     discard: "Discard",
     failed: "failed",
     notices: "Notices about this record",

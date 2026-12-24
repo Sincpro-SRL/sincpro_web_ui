@@ -3,6 +3,7 @@
 import {
   DirtyActions,
   type DirtyState,
+  pillShapeOf,
   SavedMark,
 } from "@sincpro/web-ui/components/record/DirtyActions";
 import {
@@ -269,7 +270,7 @@ function Pill({
         ref={ref}
         data-ui="dock.pill"
         style={PILL}
-        className={`pointer-events-auto flex max-w-full min-w-0 items-center justify-center gap-1 p-1.5 shadow-float *:shrink-0 ${limit === 0 && !editing ? "flex-wrap rounded-box" : "rounded-pill"} ${
+        className={`pointer-events-auto flex max-w-full min-w-0 items-center justify-center gap-1 p-1.5 shadow-float *:shrink-0 ${limit === 0 && !editing ? "flex-wrap rounded-box" : pillShapeOf(dirty)} ${
           look === "chrome"
             ? "border border-chrome-edge bg-chrome"
             : "border border-line bg-surface"
@@ -393,7 +394,7 @@ export function DockBand({
       ref={ref}
       data-ui="dock"
       data-placement="bottom"
-      className={`pointer-events-none sticky bottom-0 z-20 mt-auto flex px-3 pt-3 safe-bottom ${
+      className={`@container/dock pointer-events-none sticky bottom-0 z-20 mt-auto flex px-3 pt-3 safe-bottom ${
         align === "end" ? "justify-end" : "justify-center"
       }`}
     >

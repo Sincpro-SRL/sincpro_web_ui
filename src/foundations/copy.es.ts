@@ -123,6 +123,7 @@ export const SPANISH_COPY: UiCopyOverride = {
     save: "Guardar",
     saving: "Guardando…",
     saved: "Guardado",
+    saveAndNew: "Guardar y nuevo",
     discard: "Descartar",
     failed: "falló",
     notices: "Avisos sobre este registro",

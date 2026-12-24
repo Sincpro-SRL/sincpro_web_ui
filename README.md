@@ -665,7 +665,10 @@ stack: the record in a peek over the page answers, not the page under it.
 
 - `DockAction.shortcut` — any action, a sub-action or one waiting in «Más» included.
 - `Record.Pager` / `Pager keys` — Alt+P and Alt+N by default (Odoo's), `false` for none.
-- Save answers Mod+S wherever it is (`DirtyActions`).
+- Save answers Mod+S wherever it is, and «Save and new» Mod+Shift+S (`DirtyActions`). The second
+  is there when the record says how: `dirty={{ …, onSaveAndNew }}` saves this one and leaves the
+  next in its place — a pile of expenses, of products. Only a record that does not exist yet has a
+  next one.
 - Your own: `useShortcuts([{ keys: "Alt+K", run, enabled }])`, and `useKeysHint(keys)` to draw
   it.
 

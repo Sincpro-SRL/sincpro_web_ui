@@ -11,6 +11,9 @@ import { type CSSProperties, useEffect, useId, useRef, useState } from "react";
 export interface DirtyState {
   onSave: () => void;
   onDiscard: () => void;
+  /** Saves and opens the next one in its place — a pile of expenses, of products, of entries —:
+   *  «Guardar y nuevo», beside Save. */
+  onSaveAndNew?: () => void;
   /** It is saving. The button turns off: pressing it twice sends it twice, and
    *  when what gets saved is a payment, that matters. */
   saving?: boolean;
@@ -47,6 +50,7 @@ export interface DirtyState {
 export function DirtyActions({
   onSave,
   onDiscard,
+  onSaveAndNew,
   saving = false,
   label,
   blocked,
@@ -71,7 +75,14 @@ export function DirtyActions({
       run: onSave,
       enabled: blocked === undefined && !saving,
     },
+    {
+      keys: "Mod+Shift+S",
+      label: copy.record.saveAndNew,
+      run: () => onSaveAndNew?.(),
+      enabled: onSaveAndNew !== undefined && blocked === undefined && !saving,
+    },
   ]);
+  const nextHint = useKeysHint(onSaveAndNew === undefined ? undefined : "Mod+Shift+S");
   const saveHint = useKeysHint("Mod+S");
   const blockedId = useId();
   const changesId = useId();
@@ -83,6 +94,21 @@ export function DirtyActions({
     ...(blocked === undefined ? [] : [blockedId]),
     ...(counted ? [changesId] : []),
   ].join(" ");
+  const next =
+    onSaveAndNew === undefined ? null : (
+      <Button
+        surface={surface}
+        onClick={onSaveAndNew}
+        disabled={saving || blocked !== undefined}
+        title={
+          nextHint === undefined ? undefined : `${copy.record.saveAndNew} (${nextHint.label})`
+        }
+        aria-keyshortcuts={nextHint?.aria}
+        aria-describedby={describedBy === "" ? undefined : describedBy}
+      >
+        {copy.record.saveAndNew}
+      </Button>
+    );
   if (floating) {
     /* The pill's sentence (`DockMessage`), the same one a record's state uses: what is
        pending, and under it why it cannot be saved yet or what saving will do. The dot is the
@@ -109,6 +135,7 @@ export function DirtyActions({
         <Button surface={surface} onClick={onDiscard} disabled={saving} destructive>
           {copy.record.discard}
         </Button>
+        {next}
         <Button
           role="primary"
           surface={surface}
@@ -165,6 +192,7 @@ export function DirtyActions({
       <Button surface={surface} onClick={onDiscard} disabled={saving} icon={Undo2}>
         {copy.record.discard}
       </Button>
+      {next}
       {/* Busy, not disabled, while it saves: the focus stays on it and a second press is
           not a second save. The reason it cannot be saved is written at the left, and it
           names the button too. */}
@@ -284,6 +312,14 @@ export function SavedMark({ saved }: { saved: boolean }) {
  */
 const PILL = { "--ui-button-radius": "var(--radius-pill)" } as CSSProperties;
 
+/** The shape of a pill that holds Save and Discard. With «Save and new» they do not fit across a
+ *  phone: there it is a box, the sentence above and Save under the other two — as the thumb bar. */
+export function pillShapeOf(dirty: DirtyState | undefined): string {
+  return dirty?.onSaveAndNew === undefined
+    ? "rounded-pill"
+    : "rounded-pill @max-handheld/dock:flex-wrap @max-handheld/dock:rounded-box @max-handheld/dock:*:grow @max-handheld/dock:*:data-[ui=dock.message]:basis-full @max-handheld/dock:*:data-[ui=dock.message]:py-1";
+}
+
 /** Scrolls `field` up from under `bar` when they overlap, with a little air above the bar. */
 function clearOf(bar: HTMLElement, field: Element | null) {
   if (!(field instanceof HTMLElement) || field === document.body || bar.contains(field))
@@ -325,7 +361,7 @@ export function DirtyBar({
     <div
       ref={ref}
       data-ui="dirty.bar"
-      className={`pointer-events-none sticky bottom-0 z-20 mt-auto flex justify-center px-3 ${
+      className={`@container/dock pointer-events-none sticky bottom-0 z-20 mt-auto flex justify-center px-3 ${
         shown ? "pt-3 safe-bottom" : ""
       }`}
     >
@@ -336,7 +372,7 @@ export function DirtyBar({
         <SurfaceProvider value="chrome">
           <div
             style={PILL}
-            className="pointer-events-auto flex max-w-full min-w-0 items-center gap-1 rounded-pill border border-chrome-edge bg-chrome p-1.5 shadow-float *:shrink-0"
+            className={`pointer-events-auto flex max-w-full min-w-0 items-center gap-1 border border-chrome-edge bg-chrome p-1.5 shadow-float *:shrink-0 ${pillShapeOf(dirty)}`}
           >
             {dirty === undefined ? (
               <DockMessage moment={{ text: copy.record.saved, tone: "good", icon: Check }} />

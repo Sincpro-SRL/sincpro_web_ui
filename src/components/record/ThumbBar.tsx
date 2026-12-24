@@ -118,7 +118,13 @@ export function ThumbBar({
         <div
           data-thumb-bar={mode}
           className={`hidden min-w-0 items-center gap-2 border-t border-line-strong bg-surface px-4 pt-3 safe-bottom @max-handheld/record:flex ${
-            mode === "primary" ? "*:flex-1" : "justify-end *:first:mr-auto"
+            mode === "primary"
+              ? "*:flex-1"
+              : dirty?.onSaveAndNew === undefined
+                ? "justify-end *:first:mr-auto"
+                : /* Three do not fit across a phone: Save takes the row under the other two,
+                     and why it cannot be saved the one above. */
+                  "flex-wrap *:grow *:data-[ui=dirty.blocked]:basis-full"
           }`}
         >
           {mode === "dirty" && dirty !== undefined ? (
