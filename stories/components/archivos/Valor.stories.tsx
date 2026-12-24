@@ -411,7 +411,7 @@ export const LaMismaDosVeces: Story = {
     await userEvent.keyboard("{Escape}");
     await userEvent.keyboard("{ArrowLeft}{Alt>}p{/Alt}");
     await expect(pasados).toEqual(["Bulto 1 bis.svg", "Bulto 2.svg"]);
-    await waitFor(() => expect(pagina.queryByRole("dialog")).toBeNull(), { timeout: 5000 });
+    await waitFor(() => expect(pagina.queryByRole("dialog")).toBeNull());
   },
 };
 
