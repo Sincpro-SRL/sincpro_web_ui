@@ -45,9 +45,11 @@ export function useVoiceRecording({
   /** Each start is a turn. The microphone that arrives for one already over is let go: nobody
    *  could stop it. */
   const turn = useRef(0);
-  const latest = useRef(onRecorded);
+  /* What it is named with and who takes it are read when it ends: another language in the middle
+     of a recording does not start another. */
+  const latest = useRef({ name, onRecorded });
   useEffect(() => {
-    latest.current = onRecorded;
+    latest.current = { name, onRecorded };
   });
 
   const discard = useCallback(() => {
@@ -65,7 +67,8 @@ export function useVoiceRecording({
   }, []);
 
   const start = useCallback(async () => {
-    turn.current += 1;
+    /* One at a time: the one before would go on with nobody to stop it. */
+    discard();
     const mine = turn.current;
     setElapsed(0);
     setState({ is: "asking" });
@@ -79,8 +82,16 @@ export function useVoiceRecording({
     const letGo = () => stream.getTracks().forEach((track) => track.stop());
     if (turn.current !== mine) return letGo();
     const chunks: Blob[] = [];
-    const media = new MediaRecorder(stream);
     const from = Date.now();
+    let media: MediaRecorder;
+    try {
+      media = new MediaRecorder(stream);
+      media.start();
+    } catch (error) {
+      /* The microphone is open and nothing records from it: off, and said why. */
+      letGo();
+      return setState({ is: "failed", why: whyOf(error) });
+    }
     recorder.current = media;
     media.ondataavailable = (event) => {
       if (event.data.size > 0) chunks.push(event.data);
@@ -93,12 +104,12 @@ export function useVoiceRecording({
       if (chunks.length === 0) return;
       /* «audio/webm;codecs=opus»: the server is told what it is, not how it was made. */
       const type = (media.mimeType === "" ? "audio/webm" : media.mimeType).split(";")[0]!;
-      const file = new File(chunks, captureName(name, new Date(), type), { type });
-      latest.current({ file, seconds: (Date.now() - from) / 1000 });
+      const named = captureName(latest.current.name, new Date(), type);
+      const file = new File(chunks, named, { type });
+      latest.current.onRecorded({ file, seconds: (Date.now() - from) / 1000 });
     };
-    media.start();
     setState({ is: "recording", stream });
-  }, [name]);
+  }, [discard]);
 
   const isRecording = state.is === "recording";
   useEffect(() => {

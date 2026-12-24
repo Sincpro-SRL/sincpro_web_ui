@@ -101,17 +101,24 @@ export const ScopeContext = createContext<Scope | null>(null);
 
 /** The windows open now, the last one on top. */
 const alone: Scope[] = [];
+/** The surfaces that said they are the one being looked at. */
+const current: Scope[] = [];
 /** Where each key was pressed, as React saw it: a menu drawn at the end of the page belongs to
  *  the piece that opened it. */
 const pressedIn = new WeakMap<Event, Scope>();
 
+const entered = (list: Scope[], scope: Scope) => {
+  list.push(scope);
+  return () => void list.splice(list.indexOf(scope), 1);
+};
 /** A window opened: what it answers is to be undone when it closes. */
-export function standAlone(scope: Scope): () => void {
-  alone.push(scope);
-  return () => {
-    alone.splice(alone.indexOf(scope), 1);
-  };
-}
+export const standAlone = (scope: Scope): (() => void) => entered(alone, scope);
+/** A surface is the one being looked at, until what it answers is called. */
+export const standCurrent = (scope: Scope): (() => void) => entered(current, scope);
+
+/** Whose a key pressed nowhere in particular is: the window's on top, else the surface's being
+ *  looked at; `null` when nobody said, and the last one mounted answers. */
+const lookedAt = (): Scope | null => alone.at(-1) ?? current.at(-1) ?? null;
 
 /** Said on the way in, so the innermost one is the last to say it. */
 export function pressIn(event: Event, scope: Scope): void {
@@ -129,6 +136,12 @@ function isWithin(inner: Scope | null, outer: Scope | null): boolean {
  *  neighbour's. */
 const answers = (bound: Scope | null, pressed: Scope | null): boolean =>
   isWithin(pressed, bound) || isWithin(bound, pressed);
+
+/** Whether it is in a window, however deep. */
+function isInWindow(scope: Scope | null): boolean {
+  for (let one = scope; one !== null; one = one.parent) if (one.alone) return true;
+  return false;
+}
 
 const stack: { latest: { current: readonly Shortcut[] }; scope: Scope | null }[] = [];
 
@@ -168,9 +181,11 @@ function isTaken(event: KeyboardEvent, keys: Keys, platform: KeyboardPlatform): 
 function onKeyDown(event: KeyboardEvent) {
   if (event.defaultPrevented || event.isComposing) return;
   const platform = readPlatform();
-  const pressed = pressedIn.get(event) ?? alone.at(-1) ?? null;
+  const pressed = pressedIn.get(event) ?? lookedAt();
   /* A key of the record under the window: it does nothing here, and it is not the browser's
-     either — Mod+S would offer to save the page. */
+     either — Mod+S would offer to save the page. One of the record BESIDE this one is not this
+     one's to take: Ctrl+P in a list prints, whatever its neighbour binds it to. */
+  const isOver = isInWindow(pressed);
   let isUnder = false;
   for (let at = stack.length - 1; at >= 0; at--) {
     const { latest, scope } = stack[at]!;
@@ -179,7 +194,7 @@ function onKeyDown(event: KeyboardEvent) {
       if (one.enabled === false || !matchesKeys(event, one.keys, platform)) continue;
       if (isTaken(event, one.keys, platform)) continue;
       if (!isHeard && one.everywhere !== true) {
-        isUnder ||= needsModifier(one.keys);
+        isUnder ||= isOver && needsModifier(one.keys);
         continue;
       }
       event.preventDefault();
@@ -238,12 +253,12 @@ export function useShortcutGroup(group: ShortcutGroup | undefined): void {
 /**
  * The keys that work on the screen now: the ones bound that say what they do, under `title`, and
  * the ones each piece answers by itself. Of two bound to the same keys, the one that would run;
- * under an open window, nothing.
+ * under an open window, nothing; with a surface being looked at, its own.
  */
 export function shortcutsOnScreen(title: string): readonly ShortcutGroup[] {
   const taken = new Set<Keys>();
   const bound: ShortcutHint[] = [];
-  const top = alone.at(-1) ?? null;
+  const top = lookedAt();
   for (const { latest, scope } of [...stack].reverse())
     for (const { keys, label, enabled, everywhere } of latest.current) {
       if (enabled === false || taken.has(keys)) continue;

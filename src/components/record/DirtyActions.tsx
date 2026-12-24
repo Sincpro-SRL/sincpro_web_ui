@@ -99,7 +99,9 @@ export function DirtyActions({
       <Button
         surface={surface}
         onClick={onSaveAndNew}
-        disabled={saving || blocked !== undefined}
+        disabled={blocked !== undefined}
+        /* Off, not `disabled`, while it saves: pressed with the keyboard, the focus stays. */
+        held={saving}
         title={
           nextHint === undefined ? undefined : `${copy.record.saveAndNew} (${nextHint.label})`
         }

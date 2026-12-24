@@ -452,7 +452,8 @@ For the photos, the videos and the recordings of a record:
   file over the page, with its download at the foot, and `FileValue onOpen` makes the name of a file
   in a field or a list the button that opens it — in a field the download stays beside it. With
   `files` it goes from one to the next without closing: «3 / 10», the arrows, Alt+P and Alt+N; it
-  stops at the last, and passes over the one still being sent.
+  stops at the last, and passes over the one still being sent. Give each file its `id`: two with one
+  address are told apart by it.
 
   ```tsx
   const [file, setFile] = useState<OpenedFile | null>(null);
@@ -467,6 +468,8 @@ For the photos, the videos and the recordings of a record:
   />
   ```
 
+- **Refused** — a failed file offers «Try again» with `onRetry`; one the server will never take (its
+  type, its size) says `retryable: false` and offers only to be taken out.
 - **Worked on** — `MediaPlayer` puts beside a call or an inspection its moments («Anotar en
   0:42»), the transcript that follows it and the speed. `transcriptOf` reads the `.vtt` or `.srt` a
   transcription service gives. `FilePreview` draws it when the file has any of them.
@@ -682,13 +685,15 @@ stack: the record in a peek over the page answers, not the page under it.
 
 **Whose the key is.** One pressed in a surface is that surface's: with an invoice and its customer
 side by side, Mod+S saves the one being written. Each goes in a `ShortcutScope`
-(@sincpro/web-framework puts a workspace's views in theirs). Under an open window —`Dialog`, `Lightbox`, a story, the menu of a phone— nothing
-answers, nor the browser in its place; what belongs to no surface says `everywhere: true`, as the list
-of keys does.
+(@sincpro/web-framework puts a workspace's views in theirs), and a combination that only its
+neighbour binds stays the browser's. With the cursor nowhere, the one being looked at answers
+(`current`); when none says it is, the last one mounted. Under an open window —`Dialog`, `Lightbox`,
+a story, the menu of a phone— nothing answers, nor the browser in its place; what belongs to no
+surface says `everywhere: true`, as the list of keys does.
 
 ```tsx
-<ShortcutScope><Invoice /></ShortcutScope>
-<ShortcutScope><Customer /></ShortcutScope>
+<ShortcutScope current={focused === "invoice"}><Invoice /></ShortcutScope>
+<ShortcutScope current={focused === "customer"}><Customer /></ShortcutScope>
 ```
 
 A combination with a modifier works while a field is being typed in; a bare key does not. On a

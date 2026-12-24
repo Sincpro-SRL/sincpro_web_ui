@@ -167,10 +167,13 @@ export const GuardarYNuevo: Story = {
     await expect(shown(/^Guardar y nuevo$/)).toHaveAccessibleDescription(/Falta el detalle/);
     await userEvent.type(field, "xi");
     await userEvent.click(shown(/^Guardar y nuevo$/)!);
-    /* While it travels, a second press is not a second save. */
-    await expect(shown(/^Guardar y nuevo$/)).toBeDisabled();
+    /* While it travels, a second press is not a second save — and the focus stays where it was. */
+    await expect(shown(/^Guardar y nuevo$/)).toHaveAttribute("aria-disabled", "true");
+    await expect(shown(/^Guardar y nuevo$/)).toHaveFocus();
+    await userEvent.click(shown(/^Guardar y nuevo$/)!);
     const guardados = canvas.getByRole("list", { name: "Guardados" });
     await waitFor(() => expect(guardados).toHaveTextContent("Taxi"));
+    await expect(within(guardados).getAllByRole("listitem")).toHaveLength(1);
     await expect(field).toHaveValue("");
     /* The next, without leaving the keyboard. */
     await userEvent.type(field, "Almuerzo");

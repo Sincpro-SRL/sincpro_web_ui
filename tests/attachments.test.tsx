@@ -157,6 +157,23 @@ test("a failed upload says why, with an icon, and offers to retry", () => {
   );
   assert.ok(silent.includes("No se pudo subir el archivo."));
   assert.ok(!silent.includes("Reintentar"), "no retry without onRetry");
+  // One the server does not take is not sent again: it would be refused again.
+  const refused = spanish(
+    <Attachments
+      files={[
+        {
+          id: "f",
+          name: "Escaneo.pdf",
+          status: "failed",
+          error: "El archivo pesa más de 20 MB.",
+          retryable: false,
+        },
+      ]}
+      onRetry={() => {}}
+    />,
+  );
+  assert.ok(!refused.includes("Reintentar"), "no retry for one that would be refused again");
+  assert.ok(refused.includes("El archivo pesa más de 20 MB."), "why is still said");
 });
 
 test("with somewhere to add, the drop zone is drawn; empty, it says so", () => {

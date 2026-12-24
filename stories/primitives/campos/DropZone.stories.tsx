@@ -1,4 +1,13 @@
-import { Button, CameraCapture, DropZone, Field, VoiceCapture } from "@sincpro/web-ui";
+import {
+  Button,
+  CameraCapture,
+  DropZone,
+  ENGLISH_COPY,
+  Field,
+  SPANISH_COPY,
+  UiCopyProvider,
+  VoiceCapture,
+} from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
@@ -547,6 +556,80 @@ export const NotaDeVozSola: Story = {
       await canvas.findByRole("button", { name: "Usar la grabación" }),
     ).toBeVisible();
     await expect(microfono.pistas.every((pista) => pista.readyState === "ended")).toBe(true);
+  },
+};
+
+/**
+ * **Pase lo que pase, el micrófono se apaga.** Un navegador que lo abre y no puede grabar lo dejaba
+ * encendido, con «Detener» en la pantalla y nada que detener.
+ */
+export const MicrofonoQueNoGraba: Story = {
+  name: "Un micrófono que no graba",
+  tags: ["!screen"],
+  args: { onFile: () => {} },
+  render: () => <Visita />,
+  beforeEach: () => {
+    microfono = microfonoDePrueba("suena");
+    const grabadora = window.MediaRecorder;
+    window.MediaRecorder = class {
+      constructor() {
+        throw new DOMException("no", "NotSupportedError");
+      }
+    } as unknown as typeof MediaRecorder;
+    return () => {
+      window.MediaRecorder = grabadora;
+      microfono.devolver();
+    };
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "Grabar una nota de voz" }),
+    );
+    await expect(
+      await canvas.findByRole("button", { name: "Probar de nuevo" }),
+    ).toBeVisible();
+    await expect(microfono.pistas).toHaveLength(1);
+    await expect(microfono.pistas[0]!.readyState).toBe("ended");
+  },
+};
+
+function EnOtroIdioma() {
+  const [copia, setCopia] = useState(SPANISH_COPY);
+  return (
+    <UiCopyProvider copy={copia}>
+      <div className="flex max-w-xl flex-col items-start gap-3">
+        <VoiceCapture onCapture={() => {}} onClose={() => {}} maxSeconds={90} />
+        <Button onClick={() => setCopia(ENGLISH_COPY)}>English</Button>
+      </div>
+    </UiCopyProvider>
+  );
+}
+
+/** **Cambiar el idioma a mitad de una grabación** no la empieza de nuevo: la anterior seguía sola,
+ *  con el micrófono abierto y sin nadie que la detuviera. */
+export const CambiaElIdiomaMientrasGraba: Story = {
+  tags: ["!screen"],
+  args: { onFile: () => {} },
+  render: () => <EnOtroIdioma />,
+  beforeEach: () => {
+    microfono = microfonoDePrueba("suena");
+    return microfono.devolver;
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByText(/^0:0\d de 1:30$/);
+    await waitFor(() =>
+      expect(canvas.getByRole("button", { name: "Detener" })).not.toHaveAttribute(
+        "aria-disabled",
+      ),
+    );
+    await userEvent.click(canvas.getByRole("button", { name: "English" }));
+    await expect(await canvas.findByRole("button", { name: "Stop" })).toBeVisible();
+    await new Promise((listo) => setTimeout(listo, 300));
+    await expect(microfono.pistas).toHaveLength(1);
+    await userEvent.click(canvas.getByRole("button", { name: "Stop" }));
+    await waitFor(() => expect(microfono.pistas[0]!.readyState).toBe("ended"));
   },
 };
 
