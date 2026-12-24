@@ -349,6 +349,8 @@ Found by reading these pieces again with nothing but the code (2026-12-24), each
 the microphone stayed open when the browser could not record, and when the language changed half way;
 from a file given twice the arrow never reached the next one; an arrow pressed while the window left
 opened it again; a refused photo offered to be sent again for ever (`AttachmentFile.retryable`).
+And one its own story found on a busy machine: a phone that stopped for a second counted twice the
+box in front of its camera (`CodeScanner`) — a code left when somebody looked and it was not there.
 
 `AttachmentKind` gained `"video"` and `"audio"`: an application with a `Record<AttachmentKind, …>`
 of its own is told so by the compiler.
