@@ -10,6 +10,8 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
+import { voiceSample } from "../../support/audio";
+
 /**
  * Context: **las imágenes de UNA cosa** — un producto, un inmueble, un activo, un daño
  * reportado con el teléfono: una grande, la tira del resto abajo y el tamaño completo al
@@ -157,4 +159,45 @@ export const Vacia: Story = {
       />
     </div>
   ),
+};
+
+const INSPECCION: readonly GalleryImage[] = [
+  { src: photo(205, "Fachada", "wide"), alt: "La fachada" },
+  {
+    src: photo(12, "Recorrido", "wide"),
+    alt: "Recorrido por la planta baja",
+    video: voiceSample(3),
+  },
+  { src: photo(140, "Tablero", "wide"), alt: "El tablero eléctrico" },
+];
+
+/** **Un video entre las fotos**: su portada con la marca de reproducir, y en grande, el
+ *  reproductor del navegador. Pasar a la siguiente lo detiene. */
+export const ConVideo: Story = {
+  render: () => (
+    <div className="max-w-md">
+      <Gallery images={INSPECCION} aspect="wide" />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "Imagen siguiente" }));
+    await userEvent.click(
+      canvas.getByRole("button", {
+        name: "Reproducir el video: Recorrido por la planta baja",
+      }),
+    );
+    const ventana = within(await within(document.body).findByRole("dialog"));
+    const video = await ventana.findByLabelText("Recorrido por la planta baja", {
+      selector: "video",
+    });
+    await expect((video as HTMLVideoElement).controls).toBe(true);
+    await userEvent.click(ventana.getByRole("button", { name: "Imagen siguiente" }));
+    await expect(
+      await ventana.findByRole("img", { name: "El tablero eléctrico" }),
+    ).toBeVisible();
+    await expect(document.querySelector("video")).toBeNull();
+    await userEvent.click(ventana.getByRole("button", { name: "Cerrar" }));
+    await waitFor(() => expect(within(document.body).queryByRole("dialog")).toBeNull());
+  },
 };

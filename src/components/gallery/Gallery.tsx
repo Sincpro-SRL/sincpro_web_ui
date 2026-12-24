@@ -1,5 +1,6 @@
 "use client";
 
+import { PlayMark } from "@sincpro/web-ui/components/attachments/FileThumb";
 import {
   type GalleryImage,
   Lightbox,
@@ -39,7 +40,8 @@ export type GalleryProps = {
  * photo nobody chose to see. Here the person moves it: the arrows at the sides, the strip, the
  * keyboard's arrows, a finger swiping. Where they are is written («2 de 5»), never only a dot.
  * The image is never cropped (`object-contain` on the ground tone): a cropped product is a
- * different product. Controlled or not: a shop that changes the photo when a colour is chosen
+ * different product. A video (`video` on one of them) is one more of the thing's pictures: its
+ * still with the play mark, played at full size. Controlled or not: a shop that changes the photo when a colour is chosen
  * passes `index`.
  */
 export function Gallery({
@@ -95,14 +97,28 @@ export function Gallery({
     );
   }
 
-  const picture = (
-    <img
-      src={image.src}
-      alt={image.alt}
-      draggable={false}
-      className="size-full object-contain select-none"
-    />
-  );
+  const filmed = image.video !== undefined;
+  const picture =
+    filmed && !zoom ? (
+      /* Nowhere larger to open it: it plays here. */
+      <video
+        key={image.video}
+        src={image.video}
+        poster={image.src}
+        controls
+        playsInline
+        preload="metadata"
+        aria-label={image.alt}
+        className="size-full object-contain"
+      />
+    ) : (
+      <img
+        src={image.src}
+        alt={image.alt}
+        draggable={false}
+        className="size-full object-contain select-none"
+      />
+    );
 
   return (
     <div
@@ -122,8 +138,8 @@ export function Gallery({
         {zoom ? (
           <button
             type="button"
-            aria-label={`${copy.gallery.open}: ${image.alt}`}
-            className="size-full cursor-zoom-in outline-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+            aria-label={`${filmed ? copy.gallery.play : copy.gallery.open}: ${image.alt}`}
+            className="relative size-full cursor-zoom-in outline-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
             onClick={() => {
               /* The press that ended a swipe is not an «open». */
               if (swipe.current?.moved === true) return;
@@ -131,6 +147,7 @@ export function Gallery({
             }}
           >
             {picture}
+            {filmed ? <PlayMark size="lg" /> : null}
           </button>
         ) : (
           picture
@@ -177,13 +194,14 @@ export function Gallery({
               aria-label={`${position(at)}: ${one.alt}`}
               aria-current={at === index ? "true" : undefined}
               onClick={() => show(at)}
-              className={`size-14 shrink-0 overflow-clip rounded-control border-2 bg-ground transition-colors duration-(--duration-instant) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+              className={`relative size-14 shrink-0 overflow-clip rounded-control border-2 bg-ground transition-colors duration-(--duration-instant) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
                 at === index
                   ? "border-primary"
                   : "border-transparent hover:border-line-strong"
               }`}
             >
               <img src={one.thumb ?? one.src} alt="" className="size-full object-cover" />
+              {one.video === undefined ? null : <PlayMark />}
             </button>
           ))}
         </div>

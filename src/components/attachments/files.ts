@@ -39,9 +39,11 @@ export type AttachmentFile = {
   error?: string;
 };
 
-/** The five kinds a list of attachments tells apart. Five and not twenty: the icon is there
- *  to say «this one is the spreadsheet» at a glance, and twenty icons are read, not seen. */
-export type AttachmentKind = "image" | "pdf" | "sheet" | "doc" | "other";
+/** The kinds a list of attachments tells apart. Seven and not twenty: the icon is there to say
+ *  «this one is the spreadsheet» at a glance, and twenty icons are read, not seen. A video and a
+ *  recording are two of them because they are PLAYED: under the icon of «some other file», the
+ *  inspection's video and the zip of the backup looked the same. */
+export type AttachmentKind = "image" | "video" | "audio" | "pdf" | "sheet" | "doc" | "other";
 
 const BY_EXTENSION: Readonly<Record<string, AttachmentKind>> = {
   png: "image",
@@ -53,6 +55,20 @@ const BY_EXTENSION: Readonly<Record<string, AttachmentKind>> = {
   bmp: "image",
   avif: "image",
   heic: "image",
+  /* What a browser plays with its own element. `ogg` is audio unless the server says video. */
+  mp4: "video",
+  m4v: "video",
+  webm: "video",
+  ogv: "video",
+  mov: "video",
+  mp3: "audio",
+  m4a: "audio",
+  aac: "audio",
+  wav: "audio",
+  oga: "audio",
+  ogg: "audio",
+  opus: "audio",
+  flac: "audio",
   pdf: "pdf",
   xlsx: "sheet",
   xls: "sheet",
@@ -86,6 +102,8 @@ export function fileExtension(name: string): string {
 export function attachmentKind(name: string, type?: string): AttachmentKind {
   const mime = (type ?? "").toLowerCase();
   if (mime.startsWith("image/")) return "image";
+  if (mime.startsWith("video/")) return "video";
+  if (mime.startsWith("audio/")) return "audio";
   if (mime === "application/pdf") return "pdf";
   if (mime.includes("spreadsheet") || mime.includes("ms-excel") || mime === "text/csv") {
     return "sheet";

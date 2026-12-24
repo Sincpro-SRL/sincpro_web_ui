@@ -15,6 +15,9 @@ export type GalleryImage = {
   alt: string;
   /** A smaller file for the strip of thumbnails; the `src` when absent. */
   thumb?: string;
+  /** A video, `src` being its still: the inspection filmed among the photos of it. It plays at
+   *  full size, with the browser's own player. */
+  video?: string;
 };
 
 export type LightboxProps = {
@@ -62,6 +65,8 @@ export function Lightbox({ images, index, onIndexChange, open, onClose }: Lightb
     if (!open || total < 2) return;
     const keys = (event: globalThis.KeyboardEvent) => {
       if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+      /* On the player the arrows move the video, not the gallery. */
+      if ((event.target as HTMLElement | null)?.tagName === "VIDEO") return;
       event.preventDefault();
       onIndexChange(wrapIndex(index + (event.key === "ArrowRight" ? 1 : -1), total));
     };
@@ -96,7 +101,19 @@ export function Lightbox({ images, index, onIndexChange, open, onClose }: Lightb
             </div>
             {/* The image fills what is left and is never cropped: what it shows is the point. */}
             <div className="relative flex min-h-0 flex-1 items-center justify-center px-4 pb-6 sm:px-16">
-              {image === undefined ? null : (
+              {image === undefined ? null : image.video !== undefined ? (
+                /* Keyed by its file: stepping on stops it, and the next one starts at its start. */
+                <video
+                  key={image.video}
+                  src={image.video}
+                  poster={image.src}
+                  controls
+                  playsInline
+                  preload="metadata"
+                  aria-label={image.alt}
+                  className="max-h-full max-w-full rounded-control"
+                />
+              ) : (
                 <img
                   src={image.src}
                   alt={image.alt}

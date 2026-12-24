@@ -388,7 +388,9 @@ The parts: `button`, `icon-button`, `control`, `popover`, `menu`, `menu.trigger`
 `ribbon.copy`, `story-ring` (with `data-seen`), `story-bar`, `story-viewer`, `story-viewer.progress`,
 `story-viewer.media`, `notification-bell`, `notification-panel`, `notification-panel.group`,
 `notification-panel.item` (with `data-unread`), `portal-nav`, `portal-nav.person`, `portal-nav.toggle`,
-`portal-nav.sections`, `check-field`, `file-preview.video`, `file-preview.audio`, `file-preview.office` (with `data-kind`), `file-preview.pdf`, `sidebar`, `sidebar.brand`,
+`portal-nav.sections`, `check-field`, `file-preview.video`, `file-preview.audio`, `file-preview.office` (with `data-kind`), `file-preview.pdf`,
+`file-preview.image`, `file-preview.image-room` (with `data-turn`), `media-player` (with `data-kind`), `media-player.moments`,
+`media-player.transcript`, `camera` (with `data-state`), `sidebar`, `sidebar.brand`,
 `sidebar.user`, `sidebar.me` (the person at the foot, `account="menu"`), `sidebar.search`,
 `sidebar.nav`, `sidebar.account`, `navigation`, `navigation.item`, `menu.header`, `tabs` (with
 `data-look`), `tabs.tab`, `dirty.blocked`, `dirty.bar`, `field`, `field.label`, `form.section`,
@@ -434,6 +436,18 @@ and «reduce motion»), the stories (`StoryBar` of `StoryRing`s and the full-scr
 real links, folded into one button on a phone), and `CheckField` — a yes/no row that lines up in
 `FormSection columns` and is the «settings» row. `FilePreview` plays video and audio with the
 browser's own players and shows Word, Excel and PowerPoint as an «abrir o descargar» card.
+
+For the photos, the videos and the recordings of a record:
+
+- **Taken here** — `DropZone camera` (and `Attachments camera`) offers «Tomar foto» beside the file
+  dialog: a phone's own camera, or the webcam drawn in the zone (`CameraCapture`), looked at before
+  it is used. `camera="video"` records, `"both"` lets the person choose.
+- **Looked at** — `Attachments look="grid"` draws each file as its picture; a `Gallery` image with
+  `video` plays at full size; `FilePreview` turns, enlarges and drags a photo, so the invoice
+  photographed on its side is read.
+- **Worked on** — `MediaPlayer` puts beside a call or an inspection its moments («Anotar en
+  0:42»), the transcript that follows it and the speed. `transcriptOf` reads the `.vtt` or `.srt` a
+  transcription service gives. `FilePreview` draws it when the file has any of them.
 
 A site's landing has its own motion — and only a site's page uses it (the register is explained
 under «A SITE'S PAGE» in `tokens.css`): `Rise` (a headline that rises line by line, inside the

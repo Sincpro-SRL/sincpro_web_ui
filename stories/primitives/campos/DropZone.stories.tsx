@@ -1,4 +1,4 @@
-import { DropZone, Field } from "@sincpro/web-ui";
+import { CameraCapture, DropZone, Field } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
@@ -327,5 +327,194 @@ export const EnUnaLinea: Story = {
       await expect(zona.offsetHeight).toBeLessThan(64);
       await expect(zona.scrollWidth).toBeLessThanOrEqual(zona.clientWidth);
     }
+  },
+};
+
+/* A camera that works in a test: what a canvas draws, as a stream. The desk's own camera is never
+   asked for. */
+function camaraDePrueba(respuesta: "da" | "niega") {
+  const dispositivos = navigator.mediaDevices;
+  const original = dispositivos.getUserMedia.bind(dispositivos);
+  const pistas: MediaStreamTrack[] = [];
+  dispositivos.getUserMedia = async () => {
+    if (respuesta === "niega") throw new DOMException("no", "NotAllowedError");
+    const lienzo = document.createElement("canvas");
+    lienzo.width = 320;
+    lienzo.height = 180;
+    const pincel = lienzo.getContext("2d")!;
+    let paso = 0;
+    const dibujar = () => {
+      pincel.fillStyle = "rgb(200, 30, 30)";
+      pincel.fillRect(0, 0, 320, 180);
+      pincel.fillStyle = "rgb(255, 255, 255)";
+      pincel.fillRect(paso % 300, 80, 20, 20);
+      paso += 5;
+    };
+    dibujar();
+    const reloj = setInterval(dibujar, 40);
+    const flujo = lienzo.captureStream(25);
+    for (const pista of flujo.getTracks()) {
+      pistas.push(pista);
+      const parar = pista.stop.bind(pista);
+      pista.stop = () => {
+        clearInterval(reloj);
+        parar();
+      };
+    }
+    return flujo;
+  };
+  return {
+    pistas,
+    devolver: () => {
+      dispositivos.getUserMedia = original;
+    },
+  };
+}
+
+function Recepcion({ camera }: { camera?: "photo" | "video" | "both" }) {
+  const [archivos, setArchivos] = useState<File[]>([]);
+  return (
+    <div className="flex max-w-xl flex-col gap-3">
+      <DropZone
+        multiple
+        accept="image/*,video/*"
+        camera={camera ?? true}
+        label="Fotos de lo que llegó. Podés elegirlas o tomarlas acá."
+        onFiles={(nuevos) => setArchivos((antes) => [...antes, ...nuevos])}
+      />
+      <ul aria-label="Tomadas" className="text-meta text-muted">
+        {archivos.map((archivo) => (
+          <li key={archivo.name}>
+            {archivo.name} · {archivo.type}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/**
+ * **Tomar la foto acá.** La mercadería llegó con una esquina golpeada y la foto se saca en la
+ * recepción: la cámara se abre en la misma zona, lo tomado se mira antes de usarlo, y queda lista
+ * para la siguiente. En un teléfono el botón abre la cámara del teléfono.
+ */
+export const TomarUnaFoto: Story = {
+  args: { onFile: () => {} },
+  render: () => <Recepcion />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const camara = camaraDePrueba("da");
+    try {
+      await userEvent.click(await canvas.findByRole("button", { name: "Tomar foto" }));
+      const tomar = await canvas.findByRole("button", { name: "Tomar foto" });
+      await waitFor(() => expect(tomar).toBeEnabled());
+      /* The first one is taken again: nothing leaves until it is accepted. */
+      await userEvent.click(tomar);
+      await userEvent.click(await canvas.findByRole("button", { name: "Repetir" }));
+      await expect(
+        within(canvas.queryByRole("list", { name: "Tomadas" }) ?? canvasElement).queryByText(
+          /image\/jpeg/,
+        ),
+      ).toBeNull();
+      await userEvent.click(canvas.getByRole("button", { name: "Tomar foto" }));
+      const foto = await canvas.findByRole("img", { name: "Lo que se tomó" });
+      await waitFor(() => expect((foto as HTMLImageElement).naturalWidth).toBe(320));
+      await userEvent.click(canvas.getByRole("button", { name: "Usar foto" }));
+      /* Ready for the next one, and the camera still on. */
+      await waitFor(() =>
+        expect(canvas.getByRole("button", { name: "Tomar foto" })).toBeEnabled(),
+      );
+      await expect(camara.pistas.at(-1)?.readyState).toBe("live");
+      await userEvent.click(canvas.getByRole("button", { name: "Cerrar la cámara" }));
+      await expect(
+        canvas.getByText(/^Foto \d{4}-\d\d-\d\d \d\d\.\d\d\.\d\d\.jpg · image\/jpeg$/),
+      ).toBeVisible();
+      /* Closed, its light is off and the focus is back on the button that opened it. */
+      await expect(camara.pistas.every((pista) => pista.readyState === "ended")).toBe(true);
+      await waitFor(() =>
+        expect(canvas.getByRole("button", { name: "Tomar foto" })).toHaveFocus(),
+      );
+    } finally {
+      camara.devolver();
+    }
+  },
+};
+
+/** **Un video corto**: se graba, se mira y se usa. `camera="both"` deja elegir. */
+export const GrabarUnVideo: Story = {
+  args: { onFile: () => {} },
+  render: () => <Recepcion camera="both" />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const camara = camaraDePrueba("da");
+    try {
+      await userEvent.click(await canvas.findByRole("button", { name: "Tomar foto" }));
+      await userEvent.click(await canvas.findByRole("radio", { name: "Video" }));
+      const grabar = await canvas.findByRole("button", { name: "Grabar" });
+      await waitFor(() => expect(grabar).toBeEnabled());
+      await userEvent.click(grabar);
+      await expect(await canvas.findByText(/^0:0\d de 2:00$/)).toBeVisible();
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      await userEvent.click(canvas.getByRole("button", { name: "Detener" }));
+      await userEvent.click(await canvas.findByRole("button", { name: "Usar video" }));
+      await userEvent.click(canvas.getByRole("button", { name: "Cerrar la cámara" }));
+      await expect(
+        canvas.getByText(/^Video .*\.(webm|mp4) · video\/(webm|mp4)$/),
+      ).toBeVisible();
+    } finally {
+      camara.devolver();
+    }
+  },
+};
+
+/** **Sin permiso**: se dice qué pasó y qué hacer, y elegir un archivo sigue estando. */
+export const SinPermisoDeCamara: Story = {
+  args: { onFile: () => {} },
+  render: () => <Recepcion />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const camara = camaraDePrueba("niega");
+    try {
+      await userEvent.click(await canvas.findByRole("button", { name: "Tomar foto" }));
+      await expect(await canvas.findByText("No se pudo abrir la cámara")).toBeVisible();
+      await expect(canvas.getByText(/El navegador no dio permiso/)).toBeVisible();
+      await userEvent.click(canvas.getByRole("button", { name: "Cerrar la cámara" }));
+      await expect(canvas.getByRole("button", { name: /Elegir archivos/ })).toBeVisible();
+    } finally {
+      camara.devolver();
+    }
+  },
+};
+
+/** **La cámara sola** (`CameraCapture`), donde la pantalla es sólo la foto: el documento del
+ *  cliente en un mostrador. */
+export const SoloLaCamara: Story = {
+  args: { onFile: () => {} },
+  render: function Render() {
+    const [estado, setEstado] = useState("");
+    return (
+      <div className="flex max-w-xl flex-col gap-3">
+        <CameraCapture
+          facing="user"
+          onCapture={(archivo) => setEstado(`Tomada: ${archivo.type}`)}
+          onClose={() => setEstado("Cerrada")}
+        />
+        <p role="status" className="text-meta text-muted">
+          {estado}
+        </p>
+      </div>
+    );
+  },
+  beforeEach: () => {
+    const camara = camaraDePrueba("da");
+    return camara.devolver;
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const tomar = await canvas.findByRole("button", { name: "Tomar foto" });
+    await waitFor(() => expect(tomar).toBeEnabled());
+    await userEvent.click(tomar);
+    await userEvent.click(await canvas.findByRole("button", { name: "Usar foto" }));
+    await expect(await canvas.findByText("Tomada: image/jpeg")).toBeVisible();
   },
 };

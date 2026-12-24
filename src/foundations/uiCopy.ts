@@ -1011,6 +1011,8 @@ export type UiCopy = {
     /** `{index}` of `{total}`. */
     position: string;
     open: string;
+    /** The same button over a video. */
+    play: string;
     close: string;
     empty: string;
   };
@@ -1237,6 +1239,8 @@ export type UiCopy = {
     nextPage: string;
     /** The bar over a PDF: pages, zoom, fit, rotate. */
     tools: string;
+    /** The bar over a photo: zoom, whole, actual size, rotate. */
+    imageTools: string;
     zoomIn: string;
     zoomOut: string;
     /** `{percent}` is the zoom, already a whole number. */
@@ -1263,6 +1267,57 @@ export type UiCopy = {
     officeSentence: string;
     /** Opens the file in a tab of its own. */
     open: string;
+  };
+  /** A recording a team works on (`MediaPlayer`): its moments and its transcript. */
+  player: {
+    /** `{seconds}` is how many. */
+    back: string;
+    forward: string;
+    speed: string;
+    moments: string;
+    transcript: string;
+    /** The button of a minute. `{time}` is it, as a clock. */
+    goTo: string;
+    /** Names the minute being heard. `{time}` is it. */
+    noteAt: string;
+    notePlaceholder: string;
+    saveNote: string;
+    cancelNote: string;
+    /** What was written stays: the application did not store it. */
+    noteFailed: string;
+    /** `{name}` is what the moment says. */
+    removeMoment: string;
+  };
+  /** The camera (`CameraCapture`, `DropZone camera`). */
+  camera: {
+    /** The buttons that open it. */
+    open: string;
+    openVideo: string;
+    label: string;
+    /** What the camera sees, and what was taken. */
+    live: string;
+    review: string;
+    starting: string;
+    /** Photo or video. The words also name the file: «Foto 2026-12-24 15.32.07.jpg». */
+    mode: string;
+    photo: string;
+    video: string;
+    take: string;
+    record: string;
+    stop: string;
+    /** `{time}` of `{limit}`. */
+    recording: string;
+    usePhoto: string;
+    useVideo: string;
+    retake: string;
+    switch: string;
+    close: string;
+    unavailable: string;
+    /** Why there is no camera: refused, none, or in another program's hands. */
+    denied: string;
+    missing: string;
+    busy: string;
+    again: string;
   };
   /** A conversation: the thread of messages and the composer under it. */
   chat: {
@@ -2237,6 +2292,7 @@ export const ENGLISH_COPY: UiCopy = {
     previous: "Previous image",
     next: "Next image",
     position: "Image {index} of {total}",
+    play: "Play the video",
     open: "Open full size",
     close: "Close",
     empty: "No images yet",
@@ -2401,6 +2457,7 @@ export const ENGLISH_COPY: UiCopy = {
     page: "Page {page} of {total}",
     previousPage: "Previous page",
     nextPage: "Next page",
+    imageTools: "Image tools",
     tools: "PDF tools",
     zoomIn: "Zoom in",
     zoomOut: "Zoom out",
@@ -2423,6 +2480,46 @@ export const ENGLISH_COPY: UiCopy = {
     office: { doc: "Word document", sheet: "Spreadsheet", slides: "Presentation" },
     officeSentence: "Its program draws it best. Open it or download it.",
     open: "Open",
+  },
+  player: {
+    back: "Back {seconds} seconds",
+    forward: "Forward {seconds} seconds",
+    speed: "Speed",
+    moments: "Moments",
+    transcript: "Transcript",
+    goTo: "Go to {time}",
+    noteAt: "Note at {time}",
+    notePlaceholder: "What happens here",
+    saveNote: "Save",
+    cancelNote: "Cancel",
+    noteFailed: "The note was not saved. What you wrote is still here.",
+    removeMoment: "Remove «{name}»",
+  },
+  camera: {
+    open: "Take a photo",
+    openVideo: "Record a video",
+    label: "Camera",
+    live: "What the camera sees",
+    review: "What was taken",
+    starting: "Opening the camera… The browser may ask for permission.",
+    mode: "What to take",
+    photo: "Photo",
+    video: "Video",
+    take: "Take photo",
+    record: "Record",
+    stop: "Stop",
+    recording: "{time} of {limit}",
+    usePhoto: "Use photo",
+    useVideo: "Use video",
+    retake: "Take again",
+    switch: "Switch camera",
+    close: "Close the camera",
+    unavailable: "The camera could not be opened",
+    denied:
+      "The browser did not give permission. Allow the camera for this site and try again.",
+    missing: "No camera was found on this device.",
+    busy: "Another program is using it. Close it and try again.",
+    again: "Try again",
   },
   chat: {
     thread: "Conversation",

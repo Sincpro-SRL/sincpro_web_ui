@@ -5,11 +5,12 @@ import { useFieldIds } from "@sincpro/web-ui/foundations/form";
 import { type FormMode, useFormMode } from "@sincpro/web-ui/foundations/form";
 import { cn } from "@sincpro/web-ui/foundations/variants";
 import { Button, buttonClasses } from "@sincpro/web-ui/primitives/button/Button";
+import { type CameraMode, useCameraWay } from "@sincpro/web-ui/primitives/field/camera";
 import { ReadValue } from "@sincpro/web-ui/primitives/field/Field";
 import { Failed } from "@sincpro/web-ui/primitives/notice/Notice";
 import { ProgressBar } from "@sincpro/web-ui/primitives/value/ProgressBar";
-import { FileText } from "lucide-react";
-import { type ReactNode, useId, useState } from "react";
+import { Camera, FileText } from "lucide-react";
+import { lazy, type ReactNode, Suspense, useEffect, useId, useRef, useState } from "react";
 import {
   Button as AriaButton,
   type DropItem,
@@ -51,7 +52,22 @@ import {
  * zone SAYS which one it holds and offers to change it or take it back. It used to go on asking
  * for a file: who had just chosen one could not tell whether it was taken, nor which, and an
  * application drew the name, the size and «Quitar» by hand over it.
+ *
+ * ── The camera ───────────────────────────────────────────────────────
+ *
+ * `camera` offers «Tomar foto» beside «Elegir archivo». On a phone it is the phone's own camera —
+ * its focus, its flash, nothing this page could do better —; on a desk or a tablet on a stand,
+ * whose file dialog offers none, it opens IN the zone (`CameraCapture`): not in a window, because
+ * a form is often in one already. Each photo goes the way a chosen file goes. A browser that
+ * gives no camera draws no button.
  */
+
+/** The camera is its own chunk: most zones never open one. */
+const CameraCapture = lazy(() =>
+  import("@sincpro/web-ui/primitives/field/CameraCapture").then((module) => ({
+    default: module.CameraCapture,
+  })),
+);
 type DropZoneCommon = {
   /** The browser's `accept` list: extensions and MIME types, comma-separated
    *  (`".pdf,application/pdf"`). */
@@ -71,6 +87,8 @@ type DropZoneCommon = {
   /** `sm` is one line, for a form with several files. `md` (the default) is the open box. */
   size?: "sm" | "md";
   error?: string | null;
+  /** Offers the camera too: a `photo` (what `true` means), a `video`, or `both`. */
+  camera?: boolean | CameraMode;
   /** Takes the file back: «Cancelar» while it is on its way, «Quitar» once the zone holds it.
    *  With neither there is nothing to cancel, and no button. */
   onCancel?: () => void;
@@ -109,6 +127,7 @@ export function DropZone(props: DropZoneProps) {
     value,
     size = "md",
     error,
+    camera = false,
     onCancel,
     onRetry,
     onSendAgain,
@@ -126,6 +145,18 @@ export function DropZone(props: DropZoneProps) {
     invalid: ownInvalid,
   });
   const wordId = useId();
+  const cameraWay = useCameraWay(camera !== false);
+  const [filming, setFilming] = useState(false);
+  const cameraDoor = useRef<HTMLButtonElement>(null);
+  const wasFilming = useRef(false);
+  /* Closed, the focus goes back to the button that opened it. */
+  useEffect(() => {
+    const before = wasFilming.current;
+    wasFilming.current = filming;
+    if (!before || filming) return;
+    const frame = requestAnimationFrame(() => cameraDoor.current?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [filming]);
   const readMode = useFormMode(mode) === "read";
   if (readMode) return <ReadValue value={value ?? fileName ?? null} />;
 
@@ -165,6 +196,25 @@ export function DropZone(props: DropZoneProps) {
     }
     take(files);
   }
+
+  const takes: CameraMode = typeof camera === "string" ? camera : "photo";
+  if (filming && !busy) {
+    return (
+      <Suspense fallback={<p className="text-meta text-muted">{copy.camera.starting}</p>}>
+        <CameraCapture
+          mode={takes}
+          onClose={() => setFilming(false)}
+          onCapture={(file) => {
+            /* One file: the zone has it, and says so. Several: ready for the next one. */
+            if (!many) setFilming(false);
+            take([file]);
+          }}
+        />
+      </Suspense>
+    );
+  }
+
+  const cameraWord = takes === "video" ? copy.camera.openVideo : copy.camera.open;
 
   return (
     <div className="flex min-w-0 flex-col gap-2">
@@ -271,6 +321,36 @@ export function DropZone(props: DropZoneProps) {
                 </span>
               </AriaButton>
             </FileTrigger>
+            {cameraWay === null ? null : cameraWay === "device" ? (
+              /* A phone's own camera, through its file dialog. */
+              <FileTrigger
+                acceptedFileTypes={
+                  takes === "both"
+                    ? ["image/*", "video/*"]
+                    : [takes === "video" ? "video/*" : "image/*"]
+                }
+                defaultCamera="environment"
+                onSelect={(files) => take(files === null ? [] : Array.from(files))}
+              >
+                <AriaButton
+                  data-emphasis="secondary"
+                  className={buttonClasses("secondary", inLine ? "sm" : "md")}
+                >
+                  <Camera aria-hidden className="size-(--size-icon-sm)" strokeWidth={2} />
+                  <span>{cameraWord}</span>
+                </AriaButton>
+              </FileTrigger>
+            ) : (
+              <Button
+                ref={cameraDoor}
+                role="secondary"
+                size={inLine ? "sm" : "md"}
+                icon={Camera}
+                onClick={() => setFilming(true)}
+              >
+                {cameraWord}
+              </Button>
+            )}
             {!holds || onCancel === undefined ? null : (
               <Button role="ghost" size="sm" onClick={onCancel}>
                 {copy.field.removeFile}

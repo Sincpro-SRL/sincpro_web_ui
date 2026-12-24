@@ -320,6 +320,28 @@ of records. No application asked for them, and a published piece can only be tak
 What a stage still asks of a record is drawn by web-framework (`RecordScreen.Stages`), from the
 model. Each one enters when an application needs it; they are in the history of web-ui#142.
 
+## 4j. Photos, videos and recordings (round of 2026-12-24)
+
+Read from the ones other products have and none of these pieces had: the call beside its notes, the
+video of an inspection, the invoice photographed on its side, the photo taken at the counter.
+
+| Need                                                             | Status | Piece / owner                                                                   |
+| ---------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------- |
+| A call or a video with its moments, its transcript and its speed | ✅     | `MediaPlayer` (`media`); `FilePreview` draws it with `moments` / `transcript`   |
+| Marking a minute while it plays, without losing it               | ✅     | `MediaPlayer onAddMoment`: the minute is kept from the press, the note may fail |
+| A transcript as a service gives it                               | ✅     | `transcriptOf` (`.vtt`, `.srt`); who made it is said (`transcriptBy`)           |
+| One sound at a time in the page                                  | ✅     | `MediaPlayer` and `VoiceNote`: the one that starts stops the other              |
+| A photo or a video taken here                                    | ✅     | `DropZone camera`, `Attachments camera`; `CameraCapture` alone                  |
+| A photo read: turned, brought closer, dragged                    | ✅     | `FilePreview` of an image (`+`, `−`, `0`, `R`)                                  |
+| The files of a record as their pictures                          | ✅     | `Attachments look="grid"`; a video says it is one, a photo no browser draws too |
+| A video among a thing's images                                   | ✅     | `Gallery` / `Lightbox`: `GalleryImage.video`                                    |
+| A video's picture and its lighter copies                         | ❌     | the server's: `thumbnail` and `renditions` of a file, drawn when they come      |
+| Turning the FILE and not the view                                | ❌     | the server's: everybody would see it turned                                     |
+| Marks drawn over a photo (an arrow, a circle)                    | ❌     | asked by nobody yet                                                             |
+
+`AttachmentKind` gained `"video"` and `"audio"`: an application with a `Record<AttachmentKind, …>`
+of its own is told so by the compiler.
+
 ## 5. Tests
 
 | Need                                                 | Status   | Owner                                                       |

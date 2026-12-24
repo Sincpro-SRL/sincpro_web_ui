@@ -25,7 +25,14 @@ const browser = (name: string) => ({
      and a 40 000-row sheet drawn as 40 000 real rows took the page down. Phones are their own
      stories, pinned with the `telefono` viewport. */
   viewport: { width: 1280, height: 900 },
-  provider: playwright({ launchOptions: { channel: "chrome" } }),
+  /* A story's click is a script's, and Chrome lets only a person's start a sound: without the flag
+     no play could prove that a recording plays from the minute that was pressed. */
+  provider: playwright({
+    launchOptions: {
+      channel: "chrome",
+      args: ["--autoplay-policy=no-user-gesture-required", "--mute-audio"],
+    },
+  }),
   instances: [{ browser: "chromium" as const, name }],
 });
 

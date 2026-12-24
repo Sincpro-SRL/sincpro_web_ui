@@ -5,9 +5,6 @@ import { attachmentKind, fileExtension } from "@sincpro/web-ui/components/attach
 
 const TEXT_EXTENSIONS = new Set(["txt", "csv", "json", "log", "xml", "yaml", "yml"]);
 const MARKDOWN_EXTENSIONS = new Set(["md", "markdown"]);
-/* What a browser plays with its own element. `ogg` is audio unless the server says video. */
-const VIDEO_EXTENSIONS = new Set(["mp4", "m4v", "webm", "ogv", "mov"]);
-const AUDIO_EXTENSIONS = new Set(["mp3", "m4a", "aac", "wav", "oga", "ogg", "opus", "flac"]);
 
 /** The three Office families a preview names apart — the icon and the word say which. */
 export type OfficeKind = "doc" | "sheet" | "slides";
@@ -55,15 +52,11 @@ export function officeKind(name: string, type?: string): OfficeKind | undefined 
 
 export function previewKind(name: string, type?: string): PreviewKind {
   const kind = attachmentKind(name, type);
-  if (kind === "image" || kind === "pdf") return kind;
+  if (kind === "image" || kind === "video" || kind === "audio" || kind === "pdf") return kind;
   const mime = (type ?? "").toLowerCase();
   const extension = fileExtension(name).toLowerCase();
-  if (mime.startsWith("video/")) return "video";
-  if (mime.startsWith("audio/")) return "audio";
   if (MARKDOWN_EXTENSIONS.has(extension)) return "markdown";
   if (TEXT_EXTENSIONS.has(extension) || mime.startsWith("text/")) return "text";
-  if (VIDEO_EXTENSIONS.has(extension)) return "video";
-  if (AUDIO_EXTENSIONS.has(extension)) return "audio";
   if (officeKind(name, type) !== undefined) return "office";
   return "other";
 }

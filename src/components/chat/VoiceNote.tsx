@@ -1,18 +1,12 @@
 "use client";
 
 import { formatClock, placeholderPeaks } from "@sincpro/web-ui/components/chat/blocks";
+import { announcePlaying, useOnePlaying } from "@sincpro/web-ui/components/media/onePlaying";
 import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { cn } from "@sincpro/web-ui/foundations/variants";
 import { Button, IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import { Pause, Play, Sparkles } from "lucide-react";
-import {
-  type KeyboardEvent,
-  type MouseEvent,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-} from "react";
+import { type KeyboardEvent, type MouseEvent, useId, useRef, useState } from "react";
 
 /* ==================================================================== *
  *  A VOICE NOTE — an audio that plays where it is, the way WhatsApp taught.
@@ -31,14 +25,13 @@ import {
  *
  *  ── One at a time ───────────────────────────────────────────────────
  *
- *  Pressing play on a note pauses whichever other note was playing — two voices
- *  at once is noise, never what anybody meant. A pause keeps the place.
+ *  Pressing play on a note pauses whatever else was playing — another note, a
+ *  recording (`MediaPlayer`) —: two voices at once is noise, never what anybody
+ *  meant. A pause keeps the place.
  * ==================================================================== */
 
 const RATES = [1, 1.5, 2] as const;
 const STEP_SECONDS = 5;
-/** The event a note sends when it starts, so the others stop. */
-const PLAYING = "web-ui:voice-note-play";
 
 export type VoiceNoteProps = {
   src: string;
@@ -75,22 +68,14 @@ export function VoiceNote({
   const progress = total > 0 ? Math.min(1, current / total) : 0;
   const label = name ?? copy.chat.voiceNote;
 
-  /* Another note started: this one stops, keeping its place. */
-  useEffect(() => {
-    const onOther = (event: Event) => {
-      if ((event as CustomEvent<HTMLAudioElement>).detail !== audio.current) {
-        audio.current?.pause();
-      }
-    };
-    document.addEventListener(PLAYING, onOther);
-    return () => document.removeEventListener(PLAYING, onOther);
-  }, []);
+  /* Another one started — a note, a recording —: this one stops, keeping its place. */
+  useOnePlaying(audio);
 
   function toggle() {
     const el = audio.current;
     if (el === null) return;
     if (el.paused) {
-      document.dispatchEvent(new CustomEvent(PLAYING, { detail: el }));
+      announcePlaying(el);
       el.playbackRate = rate;
       void el.play().catch(() => setPlaying(false));
     } else {

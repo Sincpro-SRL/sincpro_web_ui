@@ -2,6 +2,8 @@ import { FilePreview, type PreviewFile, ToastProvider } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
+import { voiceSample } from "../../support/audio";
+
 /**
  * Context: **la vista previa del archivo**, el paso que sigue a `Attachments`: la lista dice
  * dónde abrir, y la aplicación monta esto —en un peek, al costado o en un modal del
@@ -184,5 +186,96 @@ export const Office: Story = {
       "_blank",
     );
     await expect(canvas.getByRole("link", { name: "Descargar" })).toBeVisible();
+  },
+};
+
+/* A photo of an invoice taken on its side: 1200 × 800, its number in small print. */
+const DE_COSTADO =
+  "data:image/svg+xml;utf8," +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800"><rect width="1200" height="800" fill="hsl(30 15% 70%)"/><g transform="translate(150 700) rotate(-90)"><rect width="600" height="900" fill="hsl(0 0% 100%)"/><text x="40" y="80" font-family="sans-serif" font-size="40" fill="hsl(20 10% 15%)">FACTURA</text><text x="40" y="130" font-family="monospace" font-size="16" fill="hsl(20 10% 15%)">Nº 000418 · Serie B-77120</text></g></svg>',
+  );
+
+/**
+ * **La foto de una factura, tomada de costado**: se gira, se acerca y se arrastra para leer el
+ * número. Con el teclado: `+` y `−`, `0` la muestra entera, `R` la gira. Girar es de la vista: el
+ * archivo no cambia.
+ */
+export const FotoDeCostado: Story = {
+  args: {
+    file: archivo({ name: "factura-0418.jpg", url: DE_COSTADO, type: "image/svg+xml" }),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const foto = canvas.getByRole("img", { name: "factura-0418.jpg" });
+    const porcentaje = () => Number(canvas.getByText(/^\d+%$/).textContent?.replace("%", ""));
+    const pane = canvas.getByRole("group", { name: "Vista previa" });
+    /* Whole: nothing to scroll. */
+    await waitFor(() => expect(porcentaje()).toBeLessThan(100));
+    await expect(pane.scrollWidth).toBeLessThanOrEqual(pane.clientWidth);
+    const ancha = foto.getBoundingClientRect();
+    await expect(ancha.width).toBeGreaterThan(ancha.height);
+    await userEvent.click(canvas.getByRole("button", { name: "Girar" }));
+    const alta = foto.getBoundingClientRect();
+    await expect(alta.height).toBeGreaterThan(alta.width);
+    /* Still whole once turned: it is fitted by the side it now has. */
+    await expect(pane.scrollHeight).toBeLessThanOrEqual(pane.clientHeight + 1);
+    await userEvent.click(canvas.getByRole("button", { name: "Tamaño real" }));
+    await expect(canvas.getByText("100%")).toBeVisible();
+    await expect(pane.scrollHeight).toBeGreaterThan(pane.clientHeight);
+    /* Dragged with the mouse, as a map. */
+    const caja = pane.getBoundingClientRect();
+    const en = (x: number, y: number) => ({
+      target: pane,
+      coords: { clientX: caja.left + x, clientY: caja.top + y },
+    });
+    await userEvent.pointer([
+      { keys: "[MouseLeft>]", ...en(200, 200) },
+      en(200, 120),
+      { keys: "[/MouseLeft]" },
+    ]);
+    await expect(pane.scrollTop).toBe(80);
+    pane.focus();
+    await userEvent.keyboard("0");
+    await waitFor(() => expect(porcentaje()).toBeLessThan(100));
+    await userEvent.keyboard("rrr");
+    await waitFor(() =>
+      expect(foto.getBoundingClientRect().width).toBeCloseTo(ancha.width, 0),
+    );
+  },
+};
+
+/** **Una foto que este navegador no dibuja** (HEIC, fuera de Safari): se dice, y se descarga. */
+export const FotoQueNoSeDibuja: Story = {
+  args: {
+    file: archivo({
+      name: "IMG_4083.heic",
+      url: "data:image/heic;base64,AAAA",
+      type: "image/heic",
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByText(/no hay vista previa/i)).toBeVisible();
+    await expect(canvas.getByRole("link", { name: "Descargar" })).toBeVisible();
+  },
+};
+
+/** **Una grabación con sus momentos**: la vista previa dibuja lo que el equipo anotó. */
+export const GrabacionConMomentos: Story = {
+  args: {
+    file: archivo({
+      name: "llamada-0418.wav",
+      url: voiceSample(6),
+      moments: [{ id: "1", at: 2, label: "Confirma la entrega" }],
+    }),
+    onAddMoment: () => {},
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      await canvas.findByRole("list", { name: "Momentos" }, { timeout: 10000 }),
+    ).toHaveTextContent("0:02Confirma la entrega");
+    await expect(canvas.getByRole("button", { name: "Anotar en 0:00" })).toBeVisible();
   },
 };

@@ -1,6 +1,8 @@
 "use client";
 
 import { formatFileSize } from "@sincpro/web-ui/components/attachments/files";
+import type { MediaPlayerProps } from "@sincpro/web-ui/components/media/MediaPlayer";
+import { ImageView } from "@sincpro/web-ui/components/preview/ImageView";
 import {
   type OfficeKind,
   officeKind,
@@ -8,7 +10,7 @@ import {
   previewKind,
 } from "@sincpro/web-ui/components/preview/previewKind";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { Button, ButtonLink } from "@sincpro/web-ui/primitives/button/Button";
+import { ButtonLink } from "@sincpro/web-ui/primitives/button/Button";
 import { Empty, Failed, Skeleton } from "@sincpro/web-ui/primitives/notice/Notice";
 import {
   Download,
@@ -31,12 +33,14 @@ import { lazy, Suspense, useEffect, useState } from "react";
  *
  *  ── Each renderer costs only when it is used ────────────────────────
  *
- *      image     an <img>, fit to the pane or at its real size
+ *      image     read like a page: closer, whole, real size, a quarter turn (ImageView)
  *      pdf       pdf.js, loaded on demand: pages, zoom, fit, rotate (PdfPreview)
  *      markdown  streamdown, sanitized (Markdown)
  *      text      the text in mono, up to a limit (a log can be gigabytes)
  *      video     the browser's own <video>, its controls, a poster if any
  *      audio     the browser's own <audio>, its controls
+ *                …both with their moments and their transcript beside them, when the
+ *                file has any (`MediaPlayer`)
  *      office    a card with the icon of its family and «Abrir» — Word,
  *                Excel and PowerPoint are drawn honestly only by their program
  *      other     the icon's name and the download — no preview pretended
@@ -54,6 +58,13 @@ const PdfPreview = lazy(() => import("@sincpro/web-ui/components/preview/PdfPrev
 /** streamdown is ~160 KB gzipped: a preview of an image or a PDF does not pay for it. */
 const MarkdownView = lazy(() =>
   import("@sincpro/web-ui/primitives/value/Markdown").then((m) => ({ default: m.Markdown })),
+);
+
+/** The moments and the transcript of a recording: only what has them pays for them. */
+const MediaPlayer = lazy(() =>
+  import("@sincpro/web-ui/components/media/MediaPlayer").then((module) => ({
+    default: module.MediaPlayer,
+  })),
 );
 
 /** A text preview larger than this is not read into the tab: download instead. */
@@ -75,15 +86,29 @@ export type PreviewFile = {
   size?: number;
   /** A video's still, shown before it plays — the server's thumbnail. */
   poster?: string;
+  /** Of a recording: the minutes somebody named, what was said, the subtitles. Any of them draws
+   *  `MediaPlayer` instead of the bare player. */
+  moments?: MediaPlayerProps["moments"];
+  transcript?: MediaPlayerProps["transcript"];
+  transcriptBy?: MediaPlayerProps["transcriptBy"];
+  captions?: MediaPlayerProps["captions"];
 };
 
 export type FilePreviewProps = {
   file: PreviewFile;
   /** The pdf.js worker, when the application serves it itself. */
   pdfWorkerUrl?: string;
+  /** On a recording: «Anotar en 0:42» (`MediaPlayer onAddMoment`). */
+  onAddMoment?: MediaPlayerProps["onAddMoment"];
+  onRemoveMoment?: MediaPlayerProps["onRemoveMoment"];
 };
 
-export function FilePreview({ file, pdfWorkerUrl }: FilePreviewProps) {
+export function FilePreview({
+  file,
+  pdfWorkerUrl,
+  onAddMoment,
+  onRemoveMoment,
+}: FilePreviewProps) {
   const copy = useUiCopy();
   const kind = previewKind(file.name, file.type);
   const size = file.size === undefined ? "" : ` · ${formatFileSize(file.size, copy.locale)}`;
@@ -110,16 +135,40 @@ export function FilePreview({ file, pdfWorkerUrl }: FilePreviewProps) {
       </header>
       <div
         className={
-          kind === "pdf"
+          kind === "pdf" || kind === "image"
             ? "flex min-h-0 flex-1 flex-col overflow-hidden rounded-control bg-ground"
             : "flex min-h-0 flex-1 justify-center overflow-auto rounded-control bg-ground p-5"
         }
       >
-        <Body kind={kind} file={file} pdfWorkerUrl={pdfWorkerUrl} />
+        {(kind === "video" || kind === "audio") &&
+        (onAddMoment !== undefined || worked(file)) ? (
+          <Suspense fallback={<Skeleton rows={3} label={copy.preview.loading} />}>
+            <MediaPlayer
+              src={file.url}
+              name={file.name}
+              kind={kind}
+              poster={file.poster}
+              moments={file.moments}
+              transcript={file.transcript}
+              transcriptBy={file.transcriptBy}
+              captions={file.captions}
+              onAddMoment={onAddMoment}
+              onRemoveMoment={onRemoveMoment}
+            />
+          </Suspense>
+        ) : (
+          <Body kind={kind} file={file} pdfWorkerUrl={pdfWorkerUrl} />
+        )}
       </div>
     </section>
   );
 }
+
+/** Whether a recording has something beside it. */
+const worked = (file: PreviewFile) =>
+  (file.moments?.length ?? 0) > 0 ||
+  (file.transcript?.length ?? 0) > 0 ||
+  (file.captions?.length ?? 0) > 0;
 
 function Body({
   kind,
@@ -131,7 +180,7 @@ function Body({
   pdfWorkerUrl?: string;
 }) {
   const copy = useUiCopy();
-  if (kind === "image") return <ImagePreview file={file} />;
+  if (kind === "image") return <ImageView src={file.url} name={file.name} />;
   if (kind === "pdf") {
     return (
       <Suspense fallback={<Skeleton rows={3} label={copy.preview.loading} />}>
@@ -220,23 +269,6 @@ function OfficeCard({ file }: { file: PreviewFile }) {
       >
         {copy.preview.open}
       </ButtonLink>
-    </div>
-  );
-}
-
-function ImagePreview({ file }: { file: PreviewFile }) {
-  const copy = useUiCopy();
-  const [actual, setActual] = useState(false);
-  return (
-    <div className="flex flex-col items-center gap-3">
-      <Button role="ghost" size="sm" onClick={() => setActual((a) => !a)}>
-        {actual ? copy.preview.fit : copy.preview.actualSize}
-      </Button>
-      <img
-        src={file.url}
-        alt={file.name}
-        className={actual ? "max-w-none" : "max-h-full max-w-full object-contain"}
-      />
     </div>
   );
 }

@@ -291,3 +291,121 @@ export const SinArchivos: Story = {
     );
   },
 };
+
+const foto = (tono: number, forma: string) =>
+  `data:image/svg+xml;utf8,${encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="hsl(${tono} 30% 82%)"/><rect x="90" y="80" width="220" height="150" fill="hsl(${tono} 35% 58%)"/>${forma}</svg>`,
+  )}`;
+
+const RECEPCION: readonly AttachmentFile[] = [
+  {
+    id: "r1",
+    name: "IMG_4081.jpg",
+    size: 2_411_724,
+    type: "image/jpeg",
+    url: foto(30, '<path d="M90 80l220 150" stroke="hsl(10 60% 35%)" stroke-width="6"/>'),
+    by: "Rosa Lima",
+    at: "2026-11-04T09:20:00-04:00",
+  },
+  {
+    id: "r2",
+    name: "IMG_4082.jpg",
+    size: 2_102_330,
+    type: "image/jpeg",
+    url: foto(30, '<circle cx="270" cy="200" r="34" fill="hsl(10 50% 40%)"/>'),
+    by: "Rosa Lima",
+    at: "2026-11-04T09:21:00-04:00",
+  },
+  {
+    id: "r3",
+    name: "Descarga del camión.mp4",
+    size: 18_874_368,
+    type: "video/mp4",
+    url: sample("Descarga del camión.mp4"),
+    thumbnail: foto(205, ""),
+    by: "Rosa Lima",
+    at: "2026-11-04T09:12:00-04:00",
+  },
+  {
+    id: "r4",
+    name: "Llamada con el transportista.m4a",
+    size: 902_144,
+    url: sample("Llamada con el transportista.m4a"),
+    by: "Carla Rojas",
+    at: "2026-11-04T10:02:00-04:00",
+  },
+  /* What a phone sends and this browser cannot draw: the icon says it is a photo. */
+  {
+    id: "r5",
+    name: "IMG_4083.heic",
+    size: 1_884_160,
+    type: "image/heic",
+    url: "data:image/heic;base64,AAAA",
+    by: "Rosa Lima",
+    at: "2026-11-04T09:22:00-04:00",
+  },
+];
+
+/**
+ * **Las fotos de una recepción** (`look="grid"`): se reconocen mirándolas, no leyendo
+ * «IMG_4081.jpg». Los gestos son los de la lista: abrir, bajar, quitar y deshacer. Un video lleva
+ * su marca; una foto que el navegador no puede dibujar (HEIC) muestra su ícono, no una imagen rota.
+ */
+export const EnCuadricula: Story = {
+  args: { files: RECEPCION },
+  render: function Render() {
+    const [files, setFiles] = useState<readonly AttachmentFile[]>(RECEPCION);
+    const [abierto, setAbierto] = useState("");
+    return (
+      <ToastProvider>
+        <div className="mx-auto max-w-4xl p-6">
+          <Attachments
+            look="grid"
+            camera
+            files={files}
+            now={NOW}
+            accept="image/*,video/*"
+            onOpen={(file) => setAbierto(file.name)}
+            onAdd={() => {}}
+            onRemove={(file) => setFiles((now) => now.filter((one) => one.id !== file.id))}
+            onRestore={(file, index) =>
+              setFiles((now) => [...now.slice(0, index), file, ...now.slice(index)])
+            }
+          />
+          <p role="status" className="mt-3 text-meta text-muted">
+            {abierto === "" ? "" : `Abierto: ${abierto}`}
+          </p>
+        </div>
+      </ToastProvider>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const lista = canvas.getByRole("list", { name: "Adjuntos" });
+    const fichas = within(lista).getAllByRole("listitem");
+    /* Side by side: a grid, not a list of lines. */
+    await expect(fichas[1]!.getBoundingClientRect().top).toBe(
+      fichas[0]!.getBoundingClientRect().top,
+    );
+    await waitFor(() => expect(fichas[4]!.querySelector("img")).toBeNull());
+    await expect(within(fichas[4]!).getByText("heic")).toBeVisible();
+    await userEvent.click(fichas[2]!.querySelector("img")!);
+    await expect(canvas.getByText("Abierto: Descarga del camión.mp4")).toBeVisible();
+    await userEvent.click(
+      within(fichas[0]!).getByRole("button", { name: "Quitar el archivo" }),
+    );
+    await waitFor(() => expect(within(lista).getAllByRole("listitem")).toHaveLength(4));
+    /* The next one's trash has the focus: several go in a row from the keyboard. */
+    await waitFor(() =>
+      expect(
+        within(lista).getAllByRole("button", { name: "Quitar el archivo" })[0],
+      ).toHaveFocus(),
+    );
+    await userEvent.click(
+      await within(document.body).findByRole("button", { name: "Deshacer" }),
+    );
+    await waitFor(() =>
+      expect(within(lista).getAllByRole("listitem")[0]).toHaveTextContent("IMG_4081.jpg"),
+    );
+  },
+};
