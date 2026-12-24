@@ -1,6 +1,7 @@
 "use client";
 
 import type { ColumnControl } from "@sincpro/web-ui/components/listing/columns";
+import { ColumnsPanel } from "@sincpro/web-ui/components/listing/ColumnsPanel";
 import { specsFromColumns } from "@sincpro/web-ui/components/listing/columnSpecs";
 import { FieldPath, type PathPick } from "@sincpro/web-ui/components/search/FieldPath";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
@@ -14,7 +15,9 @@ import { Columns3, Plus } from "lucide-react";
  * three columns is three clicks, not three open-close round trips.
  *
  * Drawn only when the set declared optional columns. A menu of required-only
- * fields would be a list of things you cannot do.
+ * fields would be a list of things you cannot do — unless the person may arrange them
+ * (`useColumnControl`'s `arrangeable`): then it is `ColumnsPanel`, where every column is moved
+ * and pinned.
  *
  * `addPath` adds «Agregar columna» next to it: a `FieldPath` that walks the relations, so a
  * column can be a field of a related record («Cliente > País»). web-ui hands the chosen path
@@ -31,7 +34,8 @@ export function ColumnsMenu({
   addPath?: PathPick;
 }) {
   const copy = useUiCopy();
-  if (!control.hasOptional && addPath === undefined) return null;
+  const { arrange } = control;
+  if (!control.hasOptional && addPath === undefined && arrange === undefined) return null;
   const picker =
     addPath === undefined ? null : (
       <FieldPath
@@ -47,7 +51,7 @@ export function ColumnsMenu({
         onChange={addPath.onPick}
       />
     );
-  if (!control.hasOptional) return picker;
+  if (!control.hasOptional && arrange === undefined) return picker;
 
   const requiredOptions = control.required.map((column) => ({
     id: column.id,
@@ -71,20 +75,23 @@ export function ColumnsMenu({
           { label: copy.frame.optional, options: optionalOptions },
         ];
 
-  const menu = (
-    <Menu
-      label={copy.frame.columns}
-      icon={Columns3}
-      groups={groups}
-      onSelect={control.toggle}
-      closeOnSelect={false}
-      /* Marked when the person changed the columns — not when the view's own defaults hide an
+  const menu =
+    arrange !== undefined ? (
+      <ColumnsPanel control={control} arrange={arrange} surface={surface} />
+    ) : (
+      <Menu
+        label={copy.frame.columns}
+        icon={Columns3}
+        groups={groups}
+        onSelect={control.toggle}
+        closeOnSelect={false}
+        /* Marked when the person changed the columns — not when the view's own defaults hide an
          optional one: at rest every such list read as «something is set here». */
-      active={control.changed}
-      surface={surface}
-      size="sm"
-    />
-  );
+        active={control.changed}
+        surface={surface}
+        size="sm"
+      />
+    );
   return picker === null ? (
     menu
   ) : (

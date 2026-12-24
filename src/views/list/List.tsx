@@ -13,9 +13,11 @@ import {
 } from "@sincpro/web-ui/foundations/slots";
 import type { Surface } from "@sincpro/web-ui/foundations/types";
 import type { OpenTarget } from "@sincpro/web-ui/foundations/types";
+import type { ColumnLayout } from "@sincpro/web-ui/primitives/table/columnLayout";
 import type { DataColumn, DataTableCreate } from "@sincpro/web-ui/primitives/table/DataTable";
 import type { RowAction } from "@sincpro/web-ui/primitives/table/RowActions";
 import type { SortState } from "@sincpro/web-ui/primitives/table/sorting";
+import type { TableTree } from "@sincpro/web-ui/primitives/table/treeRows";
 import { ListView } from "@sincpro/web-ui/views/list/ListView";
 import type {
   CardWays,
@@ -230,6 +232,13 @@ type TableProps<T extends object> = {
   /** Which ones are on screen. Required ones stay even if omitted. */
   visibleColumnIds?: readonly string[];
   onVisibleColumnIdsChange?: (ids: readonly string[]) => void;
+  /** The person makes the columns theirs: their order and which ones stay at the left, in the
+   *  columns panel; their widths, dragging the edge of a header. The list remembers it while it
+   *  is mounted; with `onColumnLayoutChange` the application keeps it — with the saved view —
+   *  and gives it back in `columnLayout`. */
+  arrangeable?: boolean;
+  columnLayout?: ColumnLayout;
+  onColumnLayoutChange?: (next: ColumnLayout) => void;
   /** The footer with the aggregates of the columns that declared one. */
   totals?: boolean;
   /** What is done to ONE row without entering it — in the table AND in the rows, which draw
@@ -247,6 +256,11 @@ type TableProps<T extends object> = {
   /** What a row holds, opened under it by an arrow — an invoice's lines. `null` = no arrow.
    *  Mounted when the row opens: see `DataTable`'s `detail`. Of the table only. */
   detail?: (item: T) => ReactNode;
+  /** The records hang from one another — a chart of accounts, the parts of an assembly —: the
+   *  list's `items` are the first level and the table opens each one in place, with the same
+   *  columns. On a phone it stays a table: read as loose rows, a tree is not one. See
+   *  `DataTable`'s `tree`. */
+  tree?: TableTree<T>;
 };
 
 /** The board. Without `card`, the card comes from what `List.Rows` already says: the
@@ -637,6 +651,7 @@ export function List<T extends object>({
               : table.columns,
             ...(table.totals === undefined ? {} : { totals: table.totals }),
             ...(table.detail === undefined ? {} : { detail: table.detail }),
+            tree: table.tree,
             ...(table.create === undefined || readOnly ? {} : { create: table.create }),
             /* Read-only: moving a record is writing its position. */
             ...(table.onReorder === undefined || readOnly
@@ -648,6 +663,9 @@ export function List<T extends object>({
             ...(table.onVisibleColumnIdsChange === undefined
               ? {}
               : { onVisibleColumnIdsChange: table.onVisibleColumnIdsChange }),
+            arrangeable: table.arrangeable,
+            columnLayout: table.columnLayout,
+            onColumnLayoutChange: table.onColumnLayoutChange,
           })}
       /* What is done to a row is the SET's, not the table's: the rows draw the same ones, so
          switching presentation loses none. Read-only: none. */

@@ -3,6 +3,8 @@
 import {
   commitDraft,
   filterLines,
+  type PastedLine,
+  pasteOverLines,
   planRemoval,
 } from "@sincpro/web-ui/components/lines/lines";
 import {
@@ -29,6 +31,8 @@ import {
   type EditColumn,
   type EditLayout,
   type EditRowState,
+  type PastedAt,
+  type PastedRange,
 } from "@sincpro/web-ui/primitives/table/EditableTable";
 import {
   Totals,
@@ -267,6 +271,16 @@ export type LineItemsProps<T> = {
   /** The lines' order is the document's (Odoo's `sequence`): a grip at the start of each line
    *  drags it, Alt + ↑ / ↓ moves it. `EditableTable`'s `onReorder`, passed through. */
   onReorder?: (id: string, before: string | null) => void;
+  /**
+   * A range copied from a spreadsheet was pasted over the lines — the order the customer sent
+   * in Excel —: each of its rows with the line it falls on (from the one in hand down, then new
+   * ones from `newLine`) and what each cell says, by column, as they are on screen.
+   *
+   * The owner reads the text — a price, a product's code — and writes the lines, in one change:
+   * this block does not know what a column means, so it never writes text over a value. Without
+   * it a paste goes to the control in hand. Off in `read`.
+   */
+  onPasteLines?: (pasted: readonly PastedLine<T>[]) => void;
   /** Which columns are on screen, when the owner remembers it (a preference). */
   visibleColumnIds?: readonly string[];
   onVisibleColumnIdsChange?: (ids: readonly string[]) => void;
@@ -324,6 +338,7 @@ export function LineItems<T>({
   rowState,
   structure,
   onReorder,
+  onPasteLines,
   visibleColumnIds,
   onVisibleColumnIdsChange,
 }: LineItemsProps<T>) {
@@ -469,6 +484,17 @@ export function LineItems<T>({
     setQuery("");
     onAdd?.(blank);
     return getLineId(blank);
+  };
+
+  const pasteLines = (grid: PastedRange, at: PastedAt) => {
+    const pasted = pasteOverLines(grid, at, shown, {
+      getId: getLineId,
+      isLine: (line) => kindOf(line) === "line",
+      canChange: (line) => canChange && rowState?.(line)?.readonly !== true,
+      newLine: onAdd === undefined ? undefined : newLine,
+    });
+    if (pasted.some((one) => one.kind === "add")) setQuery("");
+    onPasteLines?.(pasted);
   };
 
   /* A section and a note are always written in place, editor or not. */
@@ -731,6 +757,7 @@ export function LineItems<T>({
               cellState={cellState}
               rowState={rowState}
               onReorder={onReorder === undefined || read ? undefined : onReorder}
+              onPasteGrid={read || onPasteLines === undefined ? undefined : pasteLines}
               onDiscard={inPlace && onRemove !== undefined ? onRemove : undefined}
               onOpen={
                 canEdit

@@ -5,14 +5,16 @@ import {
   Dialog,
   LineItems,
   NumberInput,
+  type PastedLine,
   Picker,
+  readNumber,
   Tag,
   TextInput,
   ToastProvider,
 } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type ReactNode, useState } from "react";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { type InvoiceLine, money } from "../../support/erp";
 import { PRODUCTS } from "../../support/erp-catalog";
@@ -160,6 +162,88 @@ export const EnLinea: Story = {
         />
       </Sheet>
     );
+  },
+};
+
+/**
+ * **Pegar un pedido que llegó en Excel.** Se copia el rango en la planilla y se pega sobre las
+ * líneas: `onPasteLines` recibe cada fila con la línea donde cae —desde la que está en mano
+ * hacia abajo, y después líneas nuevas— y lo que dice cada celda, por columna. Leer el texto es
+ * de la aplicación: acá el producto se encuentra por su nombre o su código, y lo que no se
+ * encuentra se dice en vez de inventarse. Una palabra suelta sigue yendo al control en mano.
+ */
+export const PegarDesdeExcel: Story = {
+  render: function Render() {
+    const [lines, setLines] = useState<readonly InvoiceLine[]>(DRAFT_LINES.slice(0, 2));
+    const [said, setSaid] = useState("");
+    const paste = (pasted: readonly PastedLine<InvoiceLine>[]) => {
+      const missing: string[] = [];
+      const read = pasted.flatMap(({ kind, line, cells }) => {
+        const product = LINE_PRODUCTS.find((one) =>
+          [one.name, one.sku].includes(cells["product"] ?? ""),
+        );
+        if (kind === "refused" || product === undefined) {
+          missing.push(cells["product"] ?? "");
+          return [];
+        }
+        const quantity = readNumber(cells["quantity"] ?? "", "es-BO") ?? line.quantity;
+        return [{ ...line, product: product.name, unitPrice: product.price, quantity }];
+      });
+      const written = new Map(read.map((line) => [line.id, line]));
+      setLines((all) => [
+        ...all.map((line) => written.get(line.id) ?? line),
+        ...read.filter((line) => !all.some((one) => one.id === line.id)),
+      ]);
+      setSaid(missing.length === 0 ? "" : `No se encontró: ${missing.join(", ")}`);
+    };
+    return (
+      <Sheet>
+        <LineItems
+          lines={lines}
+          onChange={(id, next) =>
+            setLines((all) => all.map((line) => (line.id === id ? next : line)))
+          }
+          onAdd={(line) => setLines((all) => [...all, line])}
+          columns={lineColumns({ productInCell: true })}
+          getLineId={(l) => l.id}
+          lineLabel={(l) => l.product || "línea nueva"}
+          newLine={blankLine}
+          adding="inline"
+          onPasteLines={paste}
+          totals={lineTotals(lines)}
+        />
+        <p role="status" className="mt-3 text-meta text-warn">
+          {said}
+        </p>
+      </Sheet>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const filas = () => [
+      ...canvasElement.querySelectorAll<HTMLElement>("tbody tr[data-row-id]"),
+    ];
+    await expect(filas()).toHaveLength(2);
+
+    /* Sobre la segunda línea: una cambia, dos se agregan, y la que no existe se dice. */
+    const [uno, dos, tres] = LINE_PRODUCTS;
+    filas()[1]!.focus();
+    await userEvent.paste(
+      [
+        `${uno!.sku}\t1.200`,
+        `${dos!.name}\t7`,
+        "NO-EXISTE\t3",
+        `${tres!.sku}\t2,5`,
+        "\t",
+      ].join("\n"),
+    );
+    await waitFor(() => expect(filas()).toHaveLength(4));
+    await expect(filas()[0]).toHaveTextContent(DRAFT_LINES[0]!.product);
+    await expect(filas()[1]).toHaveTextContent(uno!.name);
+    await expect(filas()[1]).toHaveTextContent("1.200");
+    await expect(filas()[2]).toHaveTextContent(dos!.name);
+    await expect(filas()[3]).toHaveTextContent("2,5");
+    await expect(canvas.getByRole("status")).toHaveTextContent("No se encontró: NO-EXISTE");
   },
 };
 

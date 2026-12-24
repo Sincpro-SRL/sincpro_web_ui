@@ -201,6 +201,13 @@ export interface EditColumn<T> {
   onBands?: boolean;
 }
 
+/** A range of a spreadsheet, as rows of cells. */
+export type PastedRange = readonly (readonly string[])[];
+
+/** Where a range landed: the row —`null` past the last one— and the columns it covers, from the
+ *  cell in hand to the right, in the order on screen. `grid[0][1]` is `columnIds[1]`'s. */
+export type PastedAt = { rowId: string | null; columnIds: readonly string[] };
+
 /** What a row that is not a line is. See «sections and notes» in the file's header. */
 export type EditBands<T> = {
   /** `section` heads the lines under it; `note` is a sentence between lines; `null` is a
@@ -659,12 +666,13 @@ export function EditableTable<T>({
   onReorder?: (id: string, before: string | null) => void;
   /**
    * A RANGE was pasted over the table — copied from Excel, Sheets, LibreOffice — with the row it
-   * landed on. The consumer reads each cell (a price, a date, a product's code), and applies it
-   * or shows it first (`ChangeReview assisted={false}`): the table does not know what a column
-   * means, so it never writes text over a value. A single word goes to the control in hand, as
-   * always.
+   * landed on and the columns it covers, as they are on screen: the cell in hand's and the ones
+   * at its right. The consumer reads each cell (a price, a date, a product's code), and applies
+   * it or shows it first (`ChangeReview assisted={false}`): the table does not know what a
+   * column means, so it never writes text over a value. A single word goes to the control in
+   * hand, as always.
    */
-  onPasteGrid?: (grid: readonly (readonly string[])[], at: { rowId: string | null }) => void;
+  onPasteGrid?: (grid: PastedRange, at: PastedAt) => void;
 }) {
   const copy = useUiCopy();
   const bandOf = (row: T) => bands?.kind(row) ?? null;
@@ -1394,8 +1402,13 @@ export function EditableTable<T>({
     if (!isGrid(grid)) return;
     event.preventDefault();
     event.stopPropagation();
-    const at = (event.target as Element).closest("[data-row-id]");
-    onPasteGrid?.(grid, { rowId: at?.getAttribute("data-row-id") ?? null });
+    const target = event.target as Element;
+    const cell = target.closest("td");
+    const from = Math.max(0, (cell?.cellIndex ?? 0) - (reorderable ? 1 : 0));
+    onPasteGrid?.(grid, {
+      rowId: target.closest("[data-row-id]")?.getAttribute("data-row-id") ?? null,
+      columnIds: columns.slice(from).map((column) => column.id),
+    });
   };
 
   return (

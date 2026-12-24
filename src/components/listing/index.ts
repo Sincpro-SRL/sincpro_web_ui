@@ -5,6 +5,7 @@
    (`tests/serverBoundary.test.ts`). */
 export { toggleCollapsed } from "@sincpro/web-ui/components/listing/collapsed";
 export {
+  type ColumnArrange,
   type ColumnControl,
   useColumnControl,
 } from "@sincpro/web-ui/components/listing/columns";

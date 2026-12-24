@@ -38,8 +38,17 @@ export interface RowReorder {
   line: (id: string) => string;
   /** The grip of row `id`: the button, without its cell — each table draws its own. With
    *  `tabbable: false` it leaves the tab order (a grid that walks its rows with arrows). */
-  grip: (id: string, options?: { tabbable?: boolean }) => ReactNode;
+  grip: (id: string, options?: GripOptions) => ReactNode;
 }
+
+export type GripOptions = {
+  tabbable?: boolean;
+  /** What it moves, when it is not «the row»: a column of the columns panel. */
+  label?: string;
+  title?: string;
+  /** Its keys, when the table gives it more than moving (`aria-keyshortcuts`). */
+  keys?: string;
+};
 
 /* Over the row it goes in front of; under the last one for the end. Cells only: a border on
    a `tr` is not drawn in a separated table. */
@@ -119,9 +128,9 @@ export function useRowReorder({
         type="button"
         draggable
         data-ui="table.grip"
-        aria-label={copy.editable.reorder}
-        title={copy.editable.reorderHint}
-        aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
+        aria-label={options?.label ?? copy.editable.reorder}
+        title={options?.title ?? copy.editable.reorderHint}
+        aria-keyshortcuts={options?.keys ?? "Alt+ArrowUp Alt+ArrowDown"}
         tabIndex={options?.tabbable === false ? -1 : undefined}
         /* The row may open on a click; the grip is not the row. */
         onClick={(event) => event.stopPropagation()}

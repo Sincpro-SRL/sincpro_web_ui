@@ -53,6 +53,7 @@ import { bySurface, useSurface } from "@sincpro/web-ui/foundations/surface";
 import { useViewStyle } from "@sincpro/web-ui/foundations/viewStyle";
 import { Button } from "@sincpro/web-ui/primitives/button/Button";
 import { Empty, Failed, Skeleton } from "@sincpro/web-ui/primitives/notice/Notice";
+import { arrangeColumns } from "@sincpro/web-ui/primitives/table/columnLayout";
 import { levelNameOf } from "@sincpro/web-ui/primitives/table/levels";
 import { PilePager } from "@sincpro/web-ui/primitives/table/PilePager";
 import { PivotTable } from "@sincpro/web-ui/primitives/table/PivotTable";
@@ -196,6 +197,9 @@ export function ListView<T extends object>({
   columns,
   visibleColumnIds,
   onVisibleColumnIdsChange,
+  arrangeable,
+  columnLayout,
+  onColumnLayoutChange,
   card,
   tiles,
   boardStages,
@@ -220,6 +224,7 @@ export function ListView<T extends object>({
   totals = false,
   rowActions,
   detail,
+  tree,
   onReorder,
   create,
   group,
@@ -235,12 +240,15 @@ export function ListView<T extends object>({
   empty,
   children,
 }: ListViewProps<T>) {
+  const hangs = tree !== undefined;
   const wide = useMemo(
     () => [
-      ...WIDE_PRESENTS,
+      /* Hanging from one another, the records stay a table at any width: as loose rows only the
+         first level would be seen, and nothing would say there is more. */
+      ...WIDE_PRESENTS.filter((id) => id !== "table" || !hangs),
       ...(faces ?? []).filter((f) => f.wide === true).map((f) => f.id),
     ],
-    [faces],
+    [faces, hangs],
   );
   const { frame, offered, present } = useNarrowList(presents, requested, wide);
   const face = faces?.find((one) => one.id === present);
@@ -265,7 +273,11 @@ export function ListView<T extends object>({
     ...(onVisibleColumnIdsChange === undefined
       ? {}
       : { onVisibleIdsChange: onVisibleColumnIdsChange }),
+    arrangeable,
+    layout: columnLayout,
+    onLayoutChange: onColumnLayoutChange,
   });
+  const arrange = columnControl.arrange;
   /* Grouping by a hidden column would leave buckets whose criterion is not seen.
      With N levels there are N columns, and all are restored. It is the ONLY thing for which
      we need to know which column answers for a field: the table no longer groups
@@ -277,7 +289,11 @@ export function ListView<T extends object>({
         ...columnControl.visibleIds,
         ...groupedIds.filter((id) => !columnControl.visibleIds.includes(id)),
       ];
-  const shownColumns = columns === undefined ? undefined : visibleColumns(columns, tableIds);
+  /* In the person's order, for the table AND the sheet built from the same columns. */
+  const shownColumns =
+    columns === undefined
+      ? undefined
+      : arrangeColumns(visibleColumns(columns, tableIds), arrange?.layout);
 
   const groupLevels = useMemo(() => groupLevelsOf(group, columns), [group, columns]);
 
@@ -321,7 +337,7 @@ export function ListView<T extends object>({
      periods, and there is none the code could offer to hide. */
   const columnsMenu =
     (present === "table" || (present === "sheet" && sheet === undefined)) &&
-    columnControl.hasOptional ? (
+    (columnControl.hasOptional || arrange !== undefined) ? (
       <ColumnsMenu control={columnControl} surface={surface} />
     ) : null;
   /* SORTING. The control goes in the bar and not inside the table because the order
@@ -856,6 +872,8 @@ export function ListView<T extends object>({
       <TablePresentation
         items={items}
         columns={shownColumns}
+        layout={arrange?.layout}
+        onLayoutChange={arrange?.onLayoutChange}
         keyOf={keyOf}
         levels={groupLevels}
         sort={sort}
@@ -866,6 +884,7 @@ export function ListView<T extends object>({
         rowActions={rowActions}
         onReorder={onReorder === undefined || choosing ? undefined : onReorder}
         detail={detail}
+        tree={tree}
         create={create}
         onPeek={onPeek === undefined || choosing ? undefined : onPeek}
         onOpen={onOpen === undefined || choosing ? undefined : onOpen}

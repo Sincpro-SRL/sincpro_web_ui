@@ -947,6 +947,8 @@
 
   /* A table's header band. */
   --color-ui-table-head: var(--ui-table-head-bg, var(--color-ground));
+  /* The ground of a pinned cell: opaque, the paper the table lies on. */
+  --color-ui-table-row: var(--ui-table-row-bg, var(--color-surface));
 
   /* A guided tour: its card, and the veil around what a step points at. */
   --radius-ui-guide: var(--ui-guide-radius, var(--radius-panel));

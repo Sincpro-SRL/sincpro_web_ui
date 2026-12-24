@@ -59,6 +59,14 @@ export type UiCopy = {
     noSeries: string;
     required: string;
     optional: string;
+    /** The columns panel, where the person arranges them: each control says its column. */
+    showColumn: string;
+    moveColumn: string;
+    moveColumnHint: string;
+    pinColumn: string;
+    /** Said after widening from the keyboard: «Cliente: 240 píxeles». */
+    columnWidth: string;
+    resetColumns: string;
   };
   selection: {
     chosen: string;
@@ -377,6 +385,12 @@ export type UiCopy = {
     pilesMoreOf: string;
     /** After a short level with no next page: what it shows of the piles it counts. */
     pilesShown: string;
+    /** The edge of a column's header, dragged. */
+    widen: string;
+    /** The arrow of a row that others hang from (`tree`), and how deep a row is — for whoever
+     *  does not see the indentation. */
+    branch: string;
+    level: string;
   };
   menu: {
     empty: string;
@@ -1657,6 +1671,12 @@ export const ENGLISH_COPY: UiCopy = {
     noSeries: "This column has no values to chart.",
     required: "always shown",
     optional: "optional",
+    showColumn: "Show {column}",
+    moveColumn: "Move {column}",
+    moveColumnHint: "Drag to move it. Alt + ↑ / ↓ moves it, Alt + ← / → changes its width.",
+    pinColumn: "Keep {column} in sight at the left",
+    columnWidth: "{column}: {width} pixels",
+    resetColumns: "Back to the original columns",
   },
   selection: {
     chosen: "chosen",
@@ -1856,6 +1876,9 @@ export const ENGLISH_COPY: UiCopy = {
     pilesMore: "Show {count} more groups",
     pilesMoreOf: "Show {count} more groups of {left}",
     pilesShown: "Showing {shown} of {count} groups",
+    widen: "Drag to change the width of {column}; double click fits it to its content",
+    branch: "What it holds",
+    level: "Level {level}: ",
   },
   menu: {
     empty: "Nothing matches.",

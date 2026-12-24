@@ -56,6 +56,13 @@ export const SPANISH_COPY: UiCopyOverride = {
     noSeries: "Esta columna no tiene valores que graficar.",
     required: "obligatorio",
     optional: "opcional",
+    showColumn: "Mostrar {column}",
+    moveColumn: "Mover {column}",
+    moveColumnHint:
+      "Arrastrala para moverla. Alt + ↑ / ↓ la mueve, Alt + ← / → cambia su ancho.",
+    pinColumn: "Dejar {column} a la vista, a la izquierda",
+    columnWidth: "{column}: {width} píxeles",
+    resetColumns: "Volver a las columnas originales",
   },
   selection: {
     /* La palabra sola: el número lo dibuja el componente al lado, así que un
@@ -289,6 +296,10 @@ export const SPANISH_COPY: UiCopyOverride = {
     pilesMore: "Ver {count} grupos más",
     pilesMoreOf: "Ver {count} grupos más de {left}",
     pilesShown: "Se muestran {shown} de {count} grupos",
+    widen:
+      "Arrastrá para cambiar el ancho de {column}; con doble clic toma el de su contenido",
+    branch: "Lo que contiene",
+    level: "Nivel {level}: ",
   },
   menu: { empty: "Nada coincide." },
   list: {
@@ -1172,6 +1183,14 @@ export const SPANISH_COPY_TU: UiCopyOverride = mergeCopyOver(SPANISH_COPY, {
     badVideo: "Pega el enlace de un video de {providers}.",
   },
   editable: { reorderHint: "Arrástrala, o Alt + ↑ / ↓" },
+  frame: {
+    moveColumnHint:
+      "Arrástrala para moverla. Alt + ↑ / ↓ la mueve, Alt + ← / → cambia su ancho.",
+  },
+  table: {
+    widen:
+      "Arrastra para cambiar el ancho de {column}; con doble clic toma el de su contenido",
+  },
   picker: { placeholder: "elige uno…", refine: "— afina el filtro" },
   chart: { pieNegative: "Una torta no puede mostrar valores negativos: prueba con barras." },
   board: { moveHint: "Arrástrala, o Alt + ← / → para pasarla a otra etapa" },

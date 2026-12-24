@@ -199,6 +199,7 @@ export {
 /* THE SHEET: the same grid, in a file. The writer is generic and knows
    nothing of pivots; `pivotSheet` is what translates one. */
 export { isGrid, pastedGrid } from "@sincpro/web-ui/foundations/pastedGrid";
+export { readDate, readNumber } from "@sincpro/web-ui/foundations/pastedValue";
 export {
   downloadPivot,
   pivotSheet,
