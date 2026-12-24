@@ -100,8 +100,13 @@ export type PreviewFile = {
 
 /** A file asked for from a list, a field or a cell: a record's attachment (`AttachmentFile`) as
  *  it comes, or one with its preview's own (`PreviewFile`). Without a `url` there is nothing to
- *  draw nor to download, and the preview says so; its `thumbnail` is the still of a video. */
-export type OpenedFile = Omit<PreviewFile, "url"> & { url?: string; thumbnail?: string };
+ *  draw nor to download, and the preview says so; its `thumbnail` is the still of a video. Its
+ *  `id` tells it from another with the same address. */
+export type OpenedFile = Omit<PreviewFile, "url"> & {
+  id?: string;
+  url?: string;
+  thumbnail?: string;
+};
 
 export type FilePreviewProps = {
   file: OpenedFile;
@@ -190,12 +195,18 @@ export function FilePreviewDialog<File extends OpenedFile = OpenedFile>({
   const shown = file ?? last;
   if (shown === null) return null;
   const seen = files?.filter((one) => one.url !== undefined) ?? [];
-  /* By its address too: a list made again on each render holds other objects. */
-  const at = seen.findIndex((one) => one === shown || one.url === shown.url);
+  const at = placeOf(shown, seen);
   const steps =
     onOpen === undefined || at < 0 || seen.length < 2
       ? undefined
-      : { at, total: seen.length, go: (to: number) => onOpen(seen[to]!) };
+      : {
+          at,
+          total: seen.length,
+          /* While the window leaves, its keys are still bound: they would open it again. */
+          go: (to: number) => {
+            if (file !== null) onOpen(seen[to]!);
+          },
+        };
   return (
     <PreviewWindow
       {...rest}
@@ -204,6 +215,17 @@ export function FilePreviewDialog<File extends OpenedFile = OpenedFile>({
       open={file !== null}
       onClose={onClose}
     />
+  );
+}
+
+/** Where a file is in a list made again on each render: itself, else the one with its id. By its
+ *  address only without one: the same photo given twice is two files, and the arrow went back to
+ *  the first for ever. */
+function placeOf(file: OpenedFile, files: readonly OpenedFile[]): number {
+  const at = files.indexOf(file);
+  if (at >= 0) return at;
+  return files.findIndex((one) =>
+    file.id === undefined ? one.url === file.url : one.id === file.id,
   );
 }
 
@@ -274,9 +296,15 @@ function PreviewWindow({
 
 /** The file on its ground. Keyed by where it is: the failure, the text, the turn or the note half
  *  written of one are not the next one's. */
-function Sheet({ file: { url, thumbnail, ...about }, ...rest }: FilePreviewProps) {
+function Sheet({ file: { id, url, thumbnail, ...about }, ...rest }: FilePreviewProps) {
   if (url === undefined) return <Unsupported />;
-  return <DrawnFile key={url} {...rest} file={{ poster: thumbnail, ...about, url }} />;
+  return (
+    <DrawnFile
+      key={`${id ?? ""} ${url}`}
+      {...rest}
+      file={{ poster: thumbnail, ...about, url }}
+    />
+  );
 }
 
 function DrawnFile({

@@ -6,7 +6,13 @@ import { SPANISH_COPY } from "@sincpro/web-ui/foundations/copy.es";
 import { isTheme, ThemeProvider } from "@sincpro/web-ui/foundations/theme";
 import type { Preview } from "@storybook/react-vite";
 import { createElement } from "react";
+import { configure } from "storybook/test";
 import { MINIMAL_VIEWPORTS } from "storybook/viewport";
+
+/* A play waits up to 5 s, not Testing Library's one: every story shares the machine's Chromes, and
+   a window that fades or a camera that starts took over a second with two runs side by side. A play
+   that needs a deadline measures it itself. */
+configure({ asyncUtilTimeout: 5000 });
 
 /* Las historias se leen en castellano, como el resto de la documentación. El
    castellano es el del SISTEMA —`copy.es.ts`—, el mismo que instala la

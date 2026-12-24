@@ -37,6 +37,9 @@ export type AttachmentFile = {
   progress?: number;
   /** Why it `failed`, in the server's words. */
   error?: string;
+  /** Whether sending it again may help: `false` for one the server does not take — a type, a
+   *  size —, which offers no «Reintentar». It may, by default. */
+  retryable?: boolean;
 };
 
 /** The kinds a list of attachments tells apart. Seven and not twenty: the icon is there to say

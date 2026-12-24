@@ -34,7 +34,9 @@ import { type RefObject, useCallback, useEffect, useRef, useState } from "react"
  *
  *  A code in front of the camera is read ten times a second. It counts once until it leaves the
  *  picture: two boxes of the same product are two passes of the hand. Each code is remembered on
- *  its own: a box shows the product's and the lot's, and they take turns.
+ *  its own: a box shows the product's and the lot's, and they take turns. It left when somebody
+ *  looked and it was not there: by the clock alone, a phone that stopped for a second counted the
+ *  box in front of it twice.
  *
  *  ── It can always be typed ──────────────────────────────────────────
  *
@@ -60,8 +62,9 @@ export type CodeScannerProps = {
 
 /** Between two looks at the picture: faster only warms the phone. */
 const LOOK_EVERY = 120;
-/** Without it in the picture this long, the same code is another box. */
+/** Without it in the picture this long, and in this many looks, the same code is another box. */
 const GONE_AFTER = 900;
+const GONE_LOOKS = 3;
 
 export function CodeScanner({
   onScan,
@@ -293,8 +296,8 @@ function useCodes(
   useEffect(() => {
     latest.current = { reader, onCode };
   });
-  /** When each code was last in the picture. */
-  const seen = useRef(new Map<string, number>());
+  /** When each code was last in the picture, and the looks without it since. */
+  const seen = useRef(new Map<string, { at: number; without: number }>());
   useEffect(() => {
     if (!live) return;
     let left = false;
@@ -306,12 +309,14 @@ function useCodes(
         frame === null ? null : await latest.current.reader(frame).catch(() => null);
       if (left) return;
       const now = Date.now();
-      for (const [one, at] of seen.current) {
-        if (now - at > GONE_AFTER) seen.current.delete(one);
+      for (const [one, last] of seen.current) {
+        if (last.without >= GONE_LOOKS && now - last.at > GONE_AFTER)
+          seen.current.delete(one);
+        else last.without += 1;
       }
       if (code !== null && code !== "") {
         const another = !seen.current.has(code);
-        seen.current.set(code, now);
+        seen.current.set(code, { at: now, without: 0 });
         if (another) latest.current.onCode(code);
       }
       timer = setTimeout(() => void look(), LOOK_EVERY);

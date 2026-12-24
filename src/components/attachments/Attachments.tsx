@@ -69,7 +69,8 @@ export type AttachmentsProps = {
   onRestore?: (file: AttachmentFile, index: number) => void;
   /** Open the file. Present = its name is a button; WHERE it opens is the application's. */
   onOpen?: (file: AttachmentFile) => void;
-  /** Try a failed upload again. Present = a failed file offers «Reintentar». */
+  /** Try a failed upload again. Present = a failed file offers «Reintentar», unless it says that
+   *  it would not help (`retryable: false`). */
   onRetry?: (file: AttachmentFile) => void;
   /** The browser's `accept` list for the file dialog (`".pdf,image/*"`). */
   accept?: string;
@@ -253,7 +254,7 @@ export function Attachments({
               );
             const actions = (
               <>
-                {status === "failed" && onRetry !== undefined ? (
+                {status === "failed" && onRetry !== undefined && file.retryable !== false ? (
                   <Button
                     role="ghost"
                     size="sm"

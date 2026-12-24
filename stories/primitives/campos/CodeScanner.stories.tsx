@@ -157,6 +157,28 @@ function mostrar(pincel: CanvasRenderingContext2D) {
   });
 }
 
+/** Cuántas veces miró el lector, y cuánto tarda en cada una. */
+let miradas = 0;
+let demora = 0;
+/** El navegador de las pruebas puede no traer lector: este dice lo que hay delante. */
+async function mirar() {
+  const hay = delante;
+  if (demora > 0) await new Promise((listo) => setTimeout(listo, demora));
+  miradas += 1;
+  return hay;
+}
+/** Espera a que haya mirado tantas veces más: el reloj solo no dice si llegó a mirar. */
+async function otrasMiradas(cuantas: number) {
+  const desde = miradas;
+  await waitFor(() => expect(miradas - desde).toBeGreaterThan(cuantas), { timeout: 10_000 });
+}
+
+const conCamara = () => {
+  delante = null;
+  demora = 0;
+  return camaraDePrueba("da", { ancho: 640, alto: 360, dibujar: mostrar }).devolver;
+};
+
 /** **Con la cámara, uno detrás de otro.** El mismo código cuenta una vez hasta que sale de la
  *  imagen. Una etiqueta rota se escribe abajo. */
 export const ConLaCamara: Story = {
@@ -165,17 +187,12 @@ export const ConLaCamara: Story = {
     const { lineas, leer } = usePedido();
     return (
       <div className="flex max-w-xl flex-col gap-3">
-        {/* El navegador de las pruebas puede no traer lector: este dice lo que hay delante. */}
-        <CodeScanner onScan={leer} reader={async () => delante} />
+        <CodeScanner onScan={leer} reader={mirar} />
         <Lineas lineas={lineas} />
       </div>
     );
   },
-  beforeEach: () => {
-    delante = null;
-    const camara = camaraDePrueba("da", { ancho: 640, alto: 360, dibujar: mostrar });
-    return camara.devolver;
-  },
+  beforeEach: conCamara,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(
@@ -185,10 +202,10 @@ export const ConLaCamara: Story = {
     delante = "4006381333931";
     await expect(await canvas.findByText("Cemento gris 50 kg · 1 de 2")).toBeVisible();
     /* Sigue delante: no es otra caja. */
-    await new Promise((resolve) => setTimeout(resolve, 1200));
+    await otrasMiradas(10);
     await expect(canvas.getByText("1 de 2")).toBeVisible();
     delante = null;
-    await new Promise((resolve) => setTimeout(resolve, 1100));
+    await otrasMiradas(10);
     delante = "4006381333931";
     await expect(await canvas.findByText("Cemento gris 50 kg · 2 de 2")).toBeVisible();
 
@@ -205,6 +222,32 @@ export const ConLaCamara: Story = {
     await userEvent.type(caja, "7791234567898{Enter}");
     await expect(await canvas.findByText("Fierro corrugado 12 mm · 1 de 1")).toBeVisible();
     await expect(caja).toHaveValue("");
+  },
+};
+
+/**
+ * **Un teléfono que se detiene un segundo** no cuenta dos veces la caja que tiene delante. Se fue
+ * cuando se miró y no estaba; antes alcanzaba con no haber mirado.
+ */
+export const ElTelefonoSeDemora: Story = {
+  tags: ["!screen"],
+  args: { onScan: () => {} },
+  render: ConLaCamara.render,
+  beforeEach: conCamara,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByText("Poné el código dentro del recuadro.");
+    demora = 1000;
+    delante = "4006381333931";
+    await expect(await canvas.findByText("Cemento gris 50 kg · 1 de 2")).toBeVisible();
+    await otrasMiradas(3);
+    await expect(canvas.getByText("1 de 2")).toBeVisible();
+    /* Otra vez rápido: se la saca, vuelve, y es la segunda. */
+    demora = 0;
+    delante = null;
+    await otrasMiradas(10);
+    delante = "4006381333931";
+    await expect(await canvas.findByText("Cemento gris 50 kg · 2 de 2")).toBeVisible();
   },
 };
 

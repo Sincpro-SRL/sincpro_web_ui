@@ -357,6 +357,64 @@ export const DeUnoAOtroSinCerrar: Story = {
   },
 };
 
+/** A cuáles se pasó sin cerrar la ventana. */
+const pasados: string[] = [];
+
+/**
+ * **La misma foto dada dos veces** son dos archivos con una dirección. La ventana los reconoce por
+ * su `id`: antes, del segundo volvía siempre al primero y nunca llegaba al que seguía. Y mientras se
+ * cierra ya no pasa de uno a otro: la flecha apretada en ese instante la volvía a abrir.
+ */
+export const LaMismaDosVeces: Story = {
+  name: "La misma dos veces",
+  tags: ["!screen"],
+  args: { file: null },
+  render: function Repetida() {
+    const [abierto, setAbierto] = useState<AttachmentFile | null>(null);
+    const foto = papel("a", "Bulto 1.svg", "steelblue");
+    const fotos: AttachmentFile[] = [
+      foto,
+      { ...foto, id: "b", name: "Bulto 1 bis.svg" },
+      papel("c", "Bulto 2.svg", "seagreen"),
+    ];
+    return (
+      <div className="max-w-2xl">
+        <Attachments files={fotos} onOpen={setAbierto} />
+        <FilePreviewDialog
+          file={abierto}
+          files={fotos}
+          onOpen={(foto) => {
+            pasados.push(foto.name);
+            setAbierto(foto);
+          }}
+          onClose={() => setAbierto(null)}
+        />
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const pagina = within(canvasElement.ownerDocument.body);
+    const viendo = (name: string, lugar: string) =>
+      waitFor(async () => {
+        const ventana = pagina.getByRole("dialog", { name });
+        await expect(ventana).toBeVisible();
+        await expect(within(ventana).getByText(lugar)).toBeVisible();
+      });
+    pasados.length = 0;
+    await userEvent.click(await canvas.findByRole("button", { name: "Bulto 1.svg" }));
+    await viendo("Bulto 1.svg", "1 / 3");
+    await userEvent.keyboard("{ArrowRight}");
+    await viendo("Bulto 1 bis.svg", "2 / 3");
+    await userEvent.keyboard("{ArrowRight}");
+    await viendo("Bulto 2.svg", "3 / 3");
+    await userEvent.keyboard("{Escape}");
+    await userEvent.keyboard("{ArrowLeft}{Alt>}p{/Alt}");
+    await expect(pasados).toEqual(["Bulto 1 bis.svg", "Bulto 2.svg"]);
+    await waitFor(() => expect(pagina.queryByRole("dialog")).toBeNull());
+  },
+};
+
 /** **Una foto que el navegador no dibuja** (la de un iPhone): en la fila queda el ícono de lo que
  *  es, no el de una imagen rota. */
 export const FotoQueNoSeDibuja: Story = {

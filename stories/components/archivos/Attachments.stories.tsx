@@ -210,9 +210,10 @@ export const DeUnaCompra: Story = {
 
 /**
  * **Subiendo y con error.** Los estados los pone la aplicación, porque son lo que hace el
- * servidor: una subida con su barra (y una que todavía no sabe cuánto falta), y una que falló
- * con la frase del servidor y «Reintentar». Mientras sube no se baja ni se abre; sacarla
- * cancela, y no hay nada que deshacer.
+ * servidor: una subida con su barra (y una que todavía no sabe cuánto falta), una que se cortó,
+ * con «Reintentar», y una que el servidor no acepta: mandarla de nuevo no la achica, y no se ofrece
+ * (`retryable: false`). Mientras sube no se baja ni se abre; sacarla cancela, y no hay nada que
+ * deshacer.
  */
 export const SubiendoYConError: Story = {
   args: { files: [] },
@@ -235,6 +236,14 @@ export const SubiendoYConError: Story = {
         size: 48 * 1024 * 1024,
         status: "failed",
         error: "El archivo pesa más de 20 MB, el límite de esta empresa.",
+        retryable: false,
+      },
+      {
+        id: "f2",
+        name: "Remito firmado.jpg",
+        size: 240_000,
+        status: "failed",
+        error: "Se cortó la conexión.",
       },
     ]);
     return (
@@ -255,6 +264,16 @@ export const SubiendoYConError: Story = {
         />
       </Card>
     );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const reintentar = canvas.getByRole("button", { name: "Reintentar" });
+    await expect(reintentar).toHaveAccessibleDescription("Remito firmado.jpg");
+    await userEvent.click(reintentar);
+    await expect(
+      await canvas.findByRole("progressbar", { name: /Remito firmado/ }),
+    ).toBeVisible();
+    await expect(canvas.getByText(/pesa más de 20 MB/)).toBeVisible();
   },
 };
 

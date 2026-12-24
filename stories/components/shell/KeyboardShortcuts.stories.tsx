@@ -10,6 +10,7 @@ import {
   Pager,
   ShortcutScope,
   TextInput,
+  useShortcuts,
 } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
@@ -255,6 +256,85 @@ export const DondeSeEstaEscribiendo: Story = {
     await userEvent.click(canvas.getByRole("textbox", { name: "Nota de el cliente" }));
     await userEvent.keyboard(`{${MANDO}>}s{/${MANDO}}`);
     await expect(guardados.mock.calls).toEqual([["la factura"], ["el cliente"]]);
+  },
+};
+
+/** Un listado al lado de un registro que imprime con ⌘P, y cuál de los dos se está mirando. */
+function ConUnVecino() {
+  const [actual, setActual] = useState<"listado" | "remito">("listado");
+  return (
+    <div className="flex flex-wrap gap-8">
+      <ShortcutScope current={actual === "listado"}>
+        <Listado onMirar={() => setActual("remito")} />
+      </ShortcutScope>
+      <ShortcutScope current={actual === "remito"}>
+        <Remito />
+      </ShortcutScope>
+    </div>
+  );
+}
+
+function Listado({ onMirar }: { onMirar: () => void }) {
+  useShortcuts([{ keys: "Alt+N", run: () => pasados("el listado") }]);
+  return (
+    <section aria-label="Listado" className="flex min-w-72 flex-1 flex-col items-start gap-4">
+      <Button onClick={onMirar}>Mirar el remito</Button>
+    </section>
+  );
+}
+
+function Remito() {
+  useShortcuts([
+    { keys: "Mod+P", run: () => pasados("el remito, impreso") },
+    { keys: "Alt+N", run: () => pasados("el remito") },
+  ]);
+  return (
+    <section aria-label="Remito" className="min-w-72 flex-1 text-body">
+      Remito 0418
+    </section>
+  );
+}
+
+/**
+ * **Con el cursor en ningún lado, la tecla es de lo que se está mirando** (`current`): respondía el
+ * último que se dibujó. Y la que un vecino tiene ocupada sigue siendo del navegador: Ctrl+P en el
+ * listado no hacía nada, porque el remito de al lado la usa para imprimirse.
+ */
+export const LoQueSeEstaMirando: Story = {
+  name: "Lo que se está mirando",
+  tags: ["!screen"],
+  render: () => <ConUnVecino />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    pasados.mockClear();
+    // La impresión del navegador se atiende acá: se la espera, y no se la abre.
+    const delNavegador: string[] = [];
+    const escucha = (event: KeyboardEvent) => {
+      if (!event.defaultPrevented) delNavegador.push(event.key.toLowerCase());
+      event.preventDefault();
+    };
+    const mirar = canvas.getByRole("button", { name: "Mirar el remito" });
+    const enNingunLado = () => (document.activeElement as HTMLElement | null)?.blur();
+    await userEvent.keyboard("{Alt>}n{/Alt}");
+    await expect(pasados.mock.calls).toEqual([["el listado"]]);
+    window.addEventListener("keydown", escucha);
+    try {
+      mirar.focus();
+      await userEvent.keyboard(`{${MANDO}>}p{/${MANDO}}`);
+    } finally {
+      window.removeEventListener("keydown", escucha);
+    }
+    await expect(delNavegador).toContain("p");
+    await expect(pasados.mock.calls).toEqual([["el listado"]]);
+    await userEvent.click(mirar);
+    enNingunLado();
+    await userEvent.keyboard("{Alt>}n{/Alt}");
+    await userEvent.keyboard(`{${MANDO}>}p{/${MANDO}}`);
+    await expect(pasados.mock.calls).toEqual([
+      ["el listado"],
+      ["el remito"],
+      ["el remito, impreso"],
+    ]);
   },
 };
 

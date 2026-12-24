@@ -28,7 +28,7 @@ are drawn — it keeps being applied to the rest of the system and refined.
 | One API, two styles: traditional rail or modern (trail as heading, pager pill, counters as boxes on the trail's line, the state on the ground, pill at the bottom; a pill floating at the top and counters as links tried and dropped) | 🧭 11-18 | `ViewStyleProvider`, `Record look`, `Pager look`, `StatusBar look`, `Breadcrumb size="lg"`       |
 | Keyboard shortcuts that RUN: actions, pager (Alt+P / Alt+N), Save (Mod+S); the last mounted answers                                                                                                                                    | ✅ 11-18 | `useShortcuts`, `useKeysHint`, `foundations/keys`, `DockAction.shortcut`, `Pager keys`           |
 | A pile of new records without going back to the list: save this one and leave the next in its place (Mod+Shift+S)                                                                                                                      | ✅ 12-24 | `DirtyState.onSaveAndNew` («Guardar y nuevo»), in the rail, the pill and the thumb bar           |
-| A key is the surface's where it was pressed; under an open window nothing answers; ⌥ writes in a Mac's field                                                                                                                           | ✅ 12-24 | `ShortcutScope`, `Shortcut.everywhere`, `writesText`                                             |
+| A key is the surface's where it was pressed, or of the one looked at when it was pressed nowhere; under an open window nothing answers; a neighbour's is the browser's; ⌥ writes in a Mac's field                                      | ✅ 12-24 | `ShortcutScope current`, `Shortcut.everywhere`, `writesText`                                     |
 | The state: Odoo's track or the segmented pill; each stage with `icon`, `activeIcon`, `hint`, `count`; `display`, `renderStage`                                                                                                         | ✅ 11-18 | `Stage`, `StatusBar look` / `display` / `renderStage`, `Record.Status look`                      |
 | A list's actions float like a record's (one pill at the bottom; the chosen rows' while some are)                                                                                                                                       | 🧭 11-18 | `List.Dock placement`, `ViewStyleProvider`                                                       |
 | A dense record in sections: each group and notebook page a card, an index at the left, the dense grid inside                                                                                                                           | 🧭 11-19 | `FormStyleProvider value="sections"`, `FormIndex`                                                |
@@ -344,6 +344,13 @@ video of an inspection, the invoice photographed on its side, the photo taken at
 | A video's picture and its lighter copies                                             | ❌     | the server's: `thumbnail` and `renditions` of a file, drawn when they come        |
 | Turning the FILE and not the view                                                    | ❌     | the server's: everybody would see it turned                                       |
 | Marks drawn over a photo (an arrow, a circle)                                        | ❌     | asked by nobody yet                                                               |
+
+Found by reading these pieces again with nothing but the code (2026-12-24), each with its story:
+the microphone stayed open when the browser could not record, and when the language changed half way;
+from a file given twice the arrow never reached the next one; an arrow pressed while the window left
+opened it again; a refused photo offered to be sent again for ever (`AttachmentFile.retryable`).
+And one its own story found on a busy machine: a phone that stopped for a second counted twice the
+box in front of its camera (`CodeScanner`) — a code left when somebody looked and it was not there.
 
 `AttachmentKind` gained `"video"` and `"audio"`: an application with a `Record<AttachmentKind, …>`
 of its own is told so by the compiler.
