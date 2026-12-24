@@ -70,6 +70,8 @@ const CLIENT_ONLY: Readonly<Record<string, string>> = {
   downloadXlsx: "a Blob and a link's click",
   findTarget: "queries the document",
   ICONO_ROTO: "an icon — a component under a constant's name",
+  printElement: "marks an element and opens the browser's print dialog",
+  printOnly: "marks an element of the document for the paper",
   sanitizeRichText: "DOMPurify needs a DOM; on the server `RichTextValue` writes plain text",
   shownText: "walks the DOM of a value area",
 };

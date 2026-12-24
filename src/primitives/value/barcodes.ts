@@ -1,6 +1,6 @@
 /* What a barcode is made of, without drawing it. Plain: a server that prints labels asks the
    same. Two families cover a warehouse: the EAN a product is born with, and Code 128 for what
-   the company names itself — a lot, a location, a document. Both are read by any scanner. */
+   the company names itself — a document, a lot, a location. Both are read by any scanner. */
 
 export type Barcode = {
   kind: "ean13" | "ean8" | "code128";
