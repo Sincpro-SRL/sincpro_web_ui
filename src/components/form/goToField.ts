@@ -19,6 +19,12 @@ export function goToField(within: ParentNode | null, name: string): boolean {
     (one) => one.dataset["fieldName"] === name,
   );
   if (field === undefined) return false;
+  revealField(field);
+  return true;
+}
+
+/** The same for one already in hand — a line of a table, a block with no name. */
+export function revealField(field: HTMLElement): void {
   for (
     let folded = field.closest<HTMLElement>("[hidden][id]");
     folded !== null;
@@ -32,8 +38,9 @@ export function goToField(within: ParentNode | null, name: string): boolean {
   }
   /* A section that unfolds is drawn first. */
   requestAnimationFrame(() => {
-    field.scrollIntoView({ block: "center" });
-    firstWritable(field)?.focus({ preventScroll: true });
+    const control = firstWritable(field);
+    /* The control and not the field: a mark around a block of the application has no box. */
+    (control ?? field).scrollIntoView({ block: "center" });
+    control?.focus({ preventScroll: true });
   });
-  return true;
 }
