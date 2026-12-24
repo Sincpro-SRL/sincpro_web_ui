@@ -79,10 +79,13 @@ export const Explorar: Story = {
 function Pedidos({
   chosen: initial = [],
   few = false,
+  chooseColumns = false,
 }: {
   chosen?: readonly string[];
   /** Six rows and one action: the list that used to float its lone button under its rows. */
   few?: boolean;
+  /** The person chooses the columns: one more control beside the order and the faces. */
+  chooseColumns?: boolean;
 }) {
   const [criteria, setCriteria] = useState<SearchCriteria[]>([]);
   const [chosen, setChosen] = useState<readonly string[]>(initial);
@@ -172,7 +175,15 @@ function Pedidos({
             ]}
           />
         </List.Bar>
-        <List.Table<Item> columns={COLUMNAS} />
+        <List.Table<Item>
+          columns={
+            chooseColumns
+              ? COLUMNAS.map((column, i) =>
+                  i === 0 ? column : { ...column, optional: true },
+                )
+              : COLUMNAS
+          }
+        />
         <List.Rows<Item> row={filaDe} />
       </List>
     </div>
@@ -224,6 +235,38 @@ export const ListaModernaUnaAccion: Story = {
     await waitFor(() =>
       expect(window.innerHeight - pill.getBoundingClientRect().bottom).toBeLessThan(40),
     );
+  },
+};
+
+/**
+ * **La misma lista en pantallas más angostas.** Los controles guardan su ancho y la descripción
+ * cede el suyo; cuando ya no entran, bajan a su propia línea. Nunca se dibujan sobre el buscador.
+ */
+export const ListaModernaAngosta: Story = {
+  name: "Lista · moderno, en pantallas angostas",
+  render: () => (
+    <ViewStyleProvider value="modern">
+      <div data-testid="frame">
+        <Pedidos chooseColumns />
+      </div>
+    </ViewStyleProvider>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const frame = canvas.getByTestId("frame");
+    const search = canvasElement.querySelector("[data-ui='search']")!;
+    const sort = await canvas.findByRole("button", { name: /Ordenar/ });
+    for (const width of [1200, 1120, 1040, 960, 880, 800]) {
+      frame.style.width = `${width}px`;
+      const field = search.getBoundingClientRect();
+      const control = sort.getBoundingClientRect();
+      const sameLine = control.top < field.bottom && control.bottom > field.top;
+      await expect({
+        width,
+        drawnOverTheSearch: sameLine && control.left < field.right,
+      }).toEqual({ width, drawnOverTheSearch: false });
+    }
+    frame.style.width = "";
   },
 };
 
