@@ -198,17 +198,20 @@ association (members, dues, courses, a shop, a gallery), themed with its own col
 
 quipu shown as a demo: what the screen already does, it has to SAY.
 
-| Need                                                                     | Status   | Piece / owner                                                               |
-| ------------------------------------------------------------------------ | -------- | --------------------------------------------------------------------------- |
-| Editing shows Discard and Save only; a mark only when it cannot be saved | ✅ 11-17 | `DirtyActions` (`blocked` is the one mark; `changes` describes Save)        |
-| The palette is seen: «Buscar… ⌘K» in the sidebar and the bar             | ✅ 11-17 | `SearchEntry`; `Sidebar search`, `TopBar search`; composer listens for ⌘K   |
-| A shortcut drawn the way this keyboard writes it                         | ✅ 11-17 | `useKeyboardPlatform`, `modShortcut` (`foundations/shortcut`)               |
-| Every row of a list has the same structure, at 390, 1280 and 2000 px     | ✅ 11-17 | `Row`: meta under the name, `--container-row-text`, `--container-row-split` |
-| A counter says how many and how much                                     | ✅ 11-17 | `Metric detail`                                                             |
-| Every `data-ui` part is documented, or the build fails                   | ✅ 11-17 | `tests/componentTokens.test.tsx`                                            |
-| A guided tour: the screen names each thing where it is (issue #40)       | ✅ 11-17 | `Guide`, `GuideSpot`; stops are `data-ui` parts, `data-key`, `data-guide`   |
-| A tour on a phone goes through the sidebar's drawer and back             | ✅ 11-17 | `Guide` opens and closes the frame's drawer (`useSidebarDrawer`)            |
-| A «¿Qué es esto?» mode and hotspots on new features                      | ❓       | later, on the same anchors                                                  |
+| Need                                                                     | Status   | Piece / owner                                                                         |
+| ------------------------------------------------------------------------ | -------- | ------------------------------------------------------------------------------------- |
+| Editing shows Discard and Save only; a mark only when it cannot be saved | ✅ 11-17 | `DirtyActions` (`blocked` is the one mark; `changes` describes Save)                  |
+| The palette is seen: «Buscar… ⌘K» in the sidebar and the bar             | ✅ 11-17 | `SearchEntry`; `Sidebar search`, `TopBar search`; composer listens for ⌘K             |
+| A shortcut drawn the way this keyboard writes it                         | ✅ 11-17 | `useKeyboardPlatform`, `modShortcut` (`foundations/shortcut`)                         |
+| Every row of a list has the same structure, at 390, 1280 and 2000 px     | ✅ 11-17 | `Row`: meta under the name, `--container-row-text`, `--container-row-split`           |
+| A counter says how many and how much                                     | ✅ 11-17 | `Metric detail`                                                                       |
+| Every `data-ui` part is documented, or the build fails                   | ✅ 11-17 | `tests/componentTokens.test.tsx`                                                      |
+| A guided tour: the screen names each thing where it is (issue #40)       | ✅ 11-17 | `Guide`, `GuideSpot`; stops are `data-ui` parts, `data-key`, `data-guide`             |
+| A tour on a phone goes through the sidebar's drawer and back             | ✅ 11-17 | `Guide` opens and closes the frame's drawer (`useSidebarDrawer`)                      |
+| One tour at a time, shown once per person and again when asked           | ✅ 12-24 | `Guide` waits its turn; `useGuide`, `browserSeenGuides`                               |
+| A tour of a process in steps, with no selector                           | ✅ 12-24 | `StepFlow`'s parts: `step-flow.steps`, `step-flow.step` by `key`, `step-flow.actions` |
+| A failure is heard when it appears                                       | ✅ 12-24 | `Failed` is an `alert`; `live` on `Failed` and `Callout`                              |
+| A «¿Qué es esto?» mode and hotspots on new features                      | ❓       | later, on the same anchors                                                            |
 
 ## 4d. Touch and the counter: POS, kitchen, kiosk, shop (round of 2026-11-20)
 

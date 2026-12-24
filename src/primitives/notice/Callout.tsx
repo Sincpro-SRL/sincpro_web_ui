@@ -7,6 +7,7 @@ import {
   ErrorCopy,
   errorReport,
 } from "@sincpro/web-ui/primitives/notice/Notice";
+import { type Live, ROLE_OF_LIVE } from "@sincpro/web-ui/primitives/notice/live";
 import {
   NOTICE_DISMISS,
   NOTICE_ICON,
@@ -64,6 +65,10 @@ export type CalloutProps = {
   /** What is copied with «Copiar el error» when the tone is `bad`. Without this, the
    *  sentence (if it is text) with the title. For a notice with technical detail, pass it here. */
   report?: string;
+  /** How a screen reader hears it. `polite` by default: a notice that was there when the screen
+   *  opened interrupts nothing. `assertive` for the answer to what the person just did —
+   *  «somebody else approved it first». */
+  live?: Live;
 };
 
 export function Callout({
@@ -75,6 +80,7 @@ export function Callout({
   dismissLabel,
   icon,
   report,
+  live = "polite",
 }: CalloutProps) {
   const d = useDensity();
   const copy = useUiCopy();
@@ -87,10 +93,7 @@ export function Callout({
 
   return (
     <div
-      /* `status` and not `alert`: `alert` interrupts the screen reader and is
-         reserved for what happened RIGHT NOW. A notice that was already there when the
-         screen opened interrupts nothing. */
-      role="status"
+      role={ROLE_OF_LIVE[live]}
       className={`flex min-w-0 items-start gap-2.5 rounded-box border ${NOTICE_SKIN[tone]} ${byDensity(
         d,
         "px-3 py-2.5",

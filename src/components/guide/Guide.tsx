@@ -12,6 +12,7 @@ import {
   type GuideTarget,
   scrollable,
 } from "@sincpro/web-ui/components/guide/target";
+import { useTurn } from "@sincpro/web-ui/components/guide/turn";
 import { useSidebarDrawer } from "@sincpro/web-ui/components/shell/sidebarDrawer";
 import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { ShortcutScope } from "@sincpro/web-ui/foundations/ShortcutScope";
@@ -75,6 +76,11 @@ import { Dialog, Modal, ModalOverlay } from "react-aria-components";
  *  → and ← move too, Escape leaves (`dismiss`), and every new step is announced. The veil
  *  follows the target frame by frame — a drawer sliding in, a list that loads late — so the
  *  cut-out is never somewhere the thing used to be.
+ *
+ *  ── One at a time ───────────────────────────────────────────────────
+ *
+ *  A frame has its welcome and a screen its own tour, and a link opens both. The second one that
+ *  asks waits until the first closes. Who has seen which is `useGuide`'s.
  * ==================================================================== */
 
 export type GuideStep = {
@@ -92,14 +98,15 @@ export type GuideStep = {
   before?: () => void | Promise<void>;
 };
 
-/** `finish`: the last step's button. `skip`: «Saltar el recorrido». `dismiss`: Escape. */
-export type GuideCloseReason = "finish" | "skip" | "dismiss";
+/** `finish`: the last step's button. `skip`: «Saltar el recorrido». `dismiss`: Escape. `unseen`:
+ *  none of its stops was on screen, so nobody saw it — not a tour to remember as seen. */
+export type GuideCloseReason = "finish" | "skip" | "dismiss" | "unseen";
 
 export type GuideProps = {
   steps: readonly GuideStep[];
   open: boolean;
-  /** The tour wants to close; the application sets `open` to false — and remembers, if it
-   *  wants to, that this person has seen it. */
+  /** The tour wants to close; the application sets `open` to false — and remembers that this
+   *  person has seen it. `useGuide` does both. */
   onClose: (reason: GuideCloseReason, index: number) => void;
   /** A step is on screen: to save how far someone got, to measure. */
   onStepChange?: (index: number, step: GuideStep) => void;
@@ -208,7 +215,7 @@ type Shown = { index: number; element: Element | null };
 
 export function Guide({
   steps,
-  open,
+  open: asks,
   onClose,
   onStepChange,
   startAt = 0,
@@ -219,6 +226,7 @@ export function Guide({
   const titleId = useId();
   const bodyId = useId();
   const card = useRef<HTMLElement | null>(null);
+  const open = useTurn(asks && steps.length > 0);
 
   const [request, setRequest] = useState<Request | null>(null);
   const [shown, setShown] = useState<Shown | null>(null);
@@ -312,7 +320,7 @@ export function Guide({
       if (next >= 0 && next < all.length) {
         setRequest({ index: next, dir: request.dir });
       } else if (request.dir === 1) {
-        latest.current.onClose("finish", request.index);
+        latest.current.onClose(shown === null ? "unseen" : "finish", request.index);
       } else if (shown !== null) {
         setRequest({ index: shown.index, dir: 1 });
       }
@@ -339,7 +347,7 @@ export function Guide({
     return () => {
       cancelled = true;
     };
-    // `shown` is read for a skip backwards only; the step must not restart when it lands.
+    // `shown` is read for a skip only; the step must not restart when it lands.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, request]);
 

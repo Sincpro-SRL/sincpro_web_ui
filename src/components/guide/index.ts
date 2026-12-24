@@ -6,6 +6,8 @@ export {
   type GuideStep,
 } from "@sincpro/web-ui/components/guide/Guide";
 export { GuideSpot } from "@sincpro/web-ui/components/guide/GuideSpot";
+export { browserSeenGuides, type SeenGuides } from "@sincpro/web-ui/components/guide/seen";
+export { useGuide } from "@sincpro/web-ui/components/guide/useGuide";
 /* The rules underneath, for an application that draws a tour of its own. */
 export {
   type Box as GuideBox,

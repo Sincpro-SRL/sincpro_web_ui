@@ -82,6 +82,7 @@ function Failure({
       heading={heading}
       sentence={state.sentence}
       detail={state.detail}
+      live="off"
       action={
         state.onRetry === undefined ? undefined : (
           <Button role="secondary" size="sm" onClick={state.onRetry}>

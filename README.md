@@ -399,13 +399,15 @@ The parts: `button`, `icon-button`, `control`, `popover`, `menu`, `menu.trigger`
 `form.group`, `form.card`, `form.index`, `dock`, `dock.pill`, `dock.bare`, `dock.message` (with `data-tone`), `dock.sentence` (a button with the whole of it in a tooltip, when cut), `dock.text`, `dock.detail`,
 `setup`, `setup.step`, `setup.reason`, `setup.preview`, `page`, `pager`, `pagination`, `smart`, `guide`, `guide.veil`, `guide.spot`, `guide.card`,
 `guide.progress`, `guide.title`, `guide.body`, `guide.actions`,
+`step-flow`, `step-flow.steps`, `step-flow.step` (with `data-key`, the step's `id`, and `data-state`),
+`step-flow.body`, `step-flow.blocked`, `step-flow.actions`,
 `period-grid`, `comparison-delta`, `record-compare`, `record-compare.toolbar`, `record-compare.column`, `record-compare.row`, `record-compare.cell`, `record-compare.matrix`,
 `record-review`, `record-review.record`, `record-review.progress`, `record-review.actions`, `record-review.aside`,
 `floor-plan`, `floor-plan.toolbar`, `floor-plan.stage`, `floor-plan.route`, `floor-plan.shape`, `floor-plan.unplaced`, `floor-plan.unplaced.item`,
 `record-map`, `record-map.canvas`, `record-map.pin`, `record-map.route`, `record-map.cluster`, `record-map.unplaced`,
 `record-queue`, `record-queue.lane`, `record-queue.item`,
 `call-next`, `now-serving` (with `data-look` `card` | `wall`), `now-serving.token`, `now-serving.counter`, `now-serving.recent`, `now-serving.action`. A part that is one of many
-carries `data-key` too (`navigation.item`). Put your rules in a cascade layer above web-ui's, or
+carries `data-key` too (`navigation.item`, `step-flow.step`). Put your rules in a cascade layer above web-ui's, or
 outside any layer.
 
 #### Touch and the counter: a till, a kitchen, a kiosk, a shop
@@ -781,7 +783,7 @@ be pointed at:
   ]}
   onClose={(reason, index) => {
     setOpen(false);
-    markSeen(reason); // "finish" | "skip" | "dismiss" — remembering it is the application's
+    measure(reason, index); // "finish" | "skip" | "dismiss" | "unseen"
   }}
 />
 
@@ -797,10 +799,31 @@ be pointed at:
   A target that never appears is skipped; the tour does not break when the screen changes.
 - **On a phone**, a stop inside the frame's sidebar opens its drawer, and the next stop outside
   closes it. Render the `Guide` inside the `AppFrame`.
+- **One at a time.** The frame has its welcome and a screen its own tour: when both are open, the
+  second one that asked waits until the first closes.
 - It is a modal dialog: focus on «Siguiente» (Enter walks it), → and ←, Escape to leave, and
   every step announced. `onStepChange` and `startAt` let an application save and resume it.
 - `placeCard`, `findTarget`, `selectorOf` and `boxOf` are exported: a tour of your own follows the
   same rules.
+
+**Shown once, and again when asked.** `useGuide` opens a tour for whoever has not seen it, remembers
+it, and opens it again from a button:
+
+```tsx
+const tour = useGuide("generate-dues", {
+  seen: browserSeenGuides({ owner: person.id }), // in this browser, one set per person
+  after: "welcome", // the frame's goes first; this one, on the next visit
+  ready: dues !== undefined, // the screen it walks is there
+});
+
+<Button onClick={tour.start}>Cómo funciona</Button>
+<Guide open={tour.open} onClose={tour.close} label="Cómo se generan las cuotas" steps={STEPS} />
+```
+
+- Finished, skipped or left with Escape, it is seen. Closed as `unseen` — none of its stops was on
+  screen — it is not, and it is offered on the next visit.
+- To follow the person to another computer, hand it a store of your own: `SeenGuides` is
+  `{ has(guide), add(guide) }`, and either may answer a promise. Keep it stable between renders.
 
 #### A conversation you compose: chat, chatter and threads
 

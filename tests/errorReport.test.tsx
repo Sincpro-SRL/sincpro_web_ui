@@ -71,3 +71,30 @@ test("a field error draws the copy button next to its message", () => {
   assert.match(html, /Tiene que estar entre 0 y 100\./);
   assert.match(html, /Copy the error|Copiar el error/);
 });
+
+test("a failure interrupts with what happened, and not with its buttons", () => {
+  const html = renderToStaticMarkup(
+    <Failed
+      heading="No se pudo guardar"
+      sentence="Falta el cliente."
+      action={<button type="button">Reintentar</button>}
+    />,
+  );
+  const heard = /<div role="alert">(.*?)<\/div>/.exec(html)?.[1] ?? "";
+  assert.match(heard, /No se pudo guardar.*Falta el cliente\./);
+  assert.doesNotMatch(heard, /<button/);
+});
+
+test("one of many that failed at once waits to be reached", () => {
+  const html = renderToStaticMarkup(
+    <Failed heading="No se pudo leer" sentence="Sin red." live="off" />,
+  );
+  assert.doesNotMatch(html, /role="(alert|status)"/);
+});
+
+test("a notice waits for a pause, unless it answers what was just pressed", () => {
+  const notice = (live?: "assertive") =>
+    renderToStaticMarkup(<Callout live={live}>Luis lo aprobó antes.</Callout>);
+  assert.match(notice(), /role="status"/);
+  assert.match(notice("assertive"), /role="alert"/);
+});
