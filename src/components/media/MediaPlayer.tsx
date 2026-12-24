@@ -407,7 +407,9 @@ function Transcript({
   const box = useRef<HTMLOListElement>(null);
   /* The mouse is on it, about to press a minute: it does not move from under the hand. */
   const pointed = useRef(false);
-  const ours = useRef(false);
+  /* Where it last took itself. A mark that it moved would not do: a frame says one scroll for all
+     there were in it, and the person's went unheard with it. */
+  const ours = useRef<number | null>(null);
   /* The person went to read another part: it stops following until they come back. */
   const [away, setAway] = useState(false);
   const { isFocusVisible: byKeyboard } = useFocusVisible();
@@ -435,7 +437,7 @@ function Transcript({
     const before = place.element.scrollTop;
     place.element.scrollTop = place.top - place.element.clientHeight / 3;
     /* Its own scroll says so too, and is not the person's. */
-    ours.current = place.element.scrollTop !== before;
+    if (place.element.scrollTop !== before) ours.current = place.element.scrollTop;
   }
 
   const latest = useRef(follow);
@@ -482,9 +484,10 @@ function Transcript({
         onPointerLeave={() => {
           pointed.current = false;
         }}
-        onScroll={() => {
-          if (ours.current) ours.current = false;
-          else setAway(heard()?.seen === false);
+        onScroll={(event) => {
+          const own = event.currentTarget.scrollTop === ours.current;
+          ours.current = null;
+          if (!own) setAway(heard()?.seen === false);
         }}
         className="flex max-h-80 min-w-0 flex-col overflow-y-auto rounded-control border border-line bg-surface py-1"
       >

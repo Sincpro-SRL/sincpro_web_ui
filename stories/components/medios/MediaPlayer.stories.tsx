@@ -272,11 +272,11 @@ export const UnaALaVez: Story = {
     ];
     primera.muted = true;
     segunda.muted = true;
+    await mover(canvasElement, 2);
     await primera.play();
-    await waitFor(() => expect(primera.currentTime).toBeGreaterThan(0));
     await segunda.play();
     await waitFor(() => expect(primera.paused).toBe(true));
-    await expect(primera.currentTime).toBeGreaterThan(0);
+    await expect(primera.currentTime).toBeGreaterThanOrEqual(2);
     segunda.pause();
   },
 };
