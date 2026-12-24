@@ -28,6 +28,7 @@ are drawn — it keeps being applied to the rest of the system and refined.
 | One API, two styles: traditional rail or modern (trail as heading, pager pill, counters as boxes on the trail's line, the state on the ground, pill at the bottom; a pill floating at the top and counters as links tried and dropped) | 🧭 11-18 | `ViewStyleProvider`, `Record look`, `Pager look`, `StatusBar look`, `Breadcrumb size="lg"`       |
 | Keyboard shortcuts that RUN: actions, pager (Alt+P / Alt+N), Save (Mod+S); the last mounted answers                                                                                                                                    | ✅ 11-18 | `useShortcuts`, `useKeysHint`, `foundations/keys`, `DockAction.shortcut`, `Pager keys`           |
 | A pile of new records without going back to the list: save this one and leave the next in its place (Mod+Shift+S)                                                                                                                      | ✅ 12-24 | `DirtyState.onSaveAndNew` («Guardar y nuevo»), in the rail, the pill and the thumb bar           |
+| A key is the surface's where it was pressed; under an open window nothing answers; ⌥ writes in a Mac's field                                                                                                                           | ✅ 12-24 | `ShortcutScope`, `Shortcut.everywhere`, `writesText`                                             |
 | The state: Odoo's track or the segmented pill; each stage with `icon`, `activeIcon`, `hint`, `count`; `display`, `renderStage`                                                                                                         | ✅ 11-18 | `Stage`, `StatusBar look` / `display` / `renderStage`, `Record.Status look`                      |
 | A list's actions float like a record's (one pill at the bottom; the chosen rows' while some are)                                                                                                                                       | 🧭 11-18 | `List.Dock placement`, `ViewStyleProvider`                                                       |
 | A dense record in sections: each group and notebook page a card, an index at the left, the dense grid inside                                                                                                                           | 🧭 11-19 | `FormStyleProvider value="sections"`, `FormIndex`                                                |
@@ -327,21 +328,22 @@ model. Each one enters when an application needs it; they are in the history of 
 Read from the ones other products have and none of these pieces had: the call beside its notes, the
 video of an inspection, the invoice photographed on its side, the photo taken at the counter.
 
-| Need                                                             | Status | Piece / owner                                                                     |
-| ---------------------------------------------------------------- | ------ | --------------------------------------------------------------------------------- |
-| A call or a video with its moments, its transcript and its speed | ✅     | `MediaPlayer` (`media`); `FilePreview` draws it with `moments` / `transcript`     |
-| Marking a minute while it plays, without losing it               | ✅     | `MediaPlayer onAddMoment`: the minute is kept from the press, the note may fail   |
-| A transcript as a service gives it                               | ✅     | `transcriptOf` (`.vtt`, `.srt`); who made it is said (`transcriptBy`)             |
-| One sound at a time in the page                                  | ✅     | `MediaPlayer` and `VoiceNote`: the one that starts stops the other                |
-| A photo or a video taken here                                    | ✅     | `DropZone camera`, `Attachments camera`; `CameraCapture` alone                    |
-| What happened, said instead of typed                             | ✅     | `DropZone microphone`, `Attachments microphone`; `VoiceCapture` alone             |
-| A photo read: turned, brought closer, dragged                    | ✅     | `FilePreview` of an image (`+`, `−`, `0`, `R`)                                    |
-| A file looked at without leaving the record or the list          | ✅     | `FilePreviewDialog`; `FileValue onOpen`                                           |
-| The files of a record as their pictures                          | ✅     | `Attachments layout="grid"`; a video says it is one, a photo no browser draws too |
-| A video among a thing's images                                   | ✅     | `Gallery` / `Lightbox`: `GalleryImage.video`                                      |
-| A video's picture and its lighter copies                         | ❌     | the server's: `thumbnail` and `renditions` of a file, drawn when they come        |
-| Turning the FILE and not the view                                | ❌     | the server's: everybody would see it turned                                       |
-| Marks drawn over a photo (an arrow, a circle)                    | ❌     | asked by nobody yet                                                               |
+| Need                                                                                 | Status | Piece / owner                                                                     |
+| ------------------------------------------------------------------------------------ | ------ | --------------------------------------------------------------------------------- |
+| A call or a video with its moments, its transcript and its speed                     | ✅     | `MediaPlayer` (`media`); `FilePreview` draws it with `moments` / `transcript`     |
+| Marking a minute while it plays, without losing it                                   | ✅     | `MediaPlayer onAddMoment`: the minute is kept from the press, the note may fail   |
+| A transcript as a service gives it                                                   | ✅     | `transcriptOf` (`.vtt`, `.srt`); who made it is said (`transcriptBy`)             |
+| One sound at a time in the page                                                      | ✅     | `MediaPlayer` and `VoiceNote`: the one that starts stops the other                |
+| A photo or a video taken here                                                        | ✅     | `DropZone camera`, `Attachments camera`; `CameraCapture` alone                    |
+| What happened, said instead of typed                                                 | ✅     | `DropZone microphone`, `Attachments microphone`; `VoiceCapture` alone             |
+| A photo read: turned, brought closer, dragged                                        | ✅     | `FilePreview` of an image (`+`, `−`, `0`, `R`)                                    |
+| A file looked at without leaving the record or the list                              | ✅     | `FilePreviewDialog`; `FileValue onOpen`                                           |
+| The papers of an import, the photos of a delivery, one after another without closing | ✅     | `FilePreviewDialog files onOpen`                                                  |
+| The files of a record as their pictures                                              | ✅     | `Attachments layout="grid"`; a video says it is one, a photo no browser draws too |
+| A video among a thing's images                                                       | ✅     | `Gallery` / `Lightbox`: `GalleryImage.video`                                      |
+| A video's picture and its lighter copies                                             | ❌     | the server's: `thumbnail` and `renditions` of a file, drawn when they come        |
+| Turning the FILE and not the view                                                    | ❌     | the server's: everybody would see it turned                                       |
+| Marks drawn over a photo (an arrow, a circle)                                        | ❌     | asked by nobody yet                                                               |
 
 `AttachmentKind` gained `"video"` and `"audio"`: an application with a `Record<AttachmentKind, …>`
 of its own is told so by the compiler.

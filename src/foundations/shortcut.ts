@@ -9,8 +9,9 @@ import {
   type ModShortcut,
   modShortcut,
   needsModifier,
+  writesText,
 } from "@sincpro/web-ui/foundations/keys";
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { createContext, useContext, useEffect, useRef, useSyncExternalStore } from "react";
 
 /**
  * Context: a shortcut is drawn the way the person's keyboard says it — «⌘K» on a Mac, «Ctrl K»
@@ -50,8 +51,10 @@ export { modShortcut };
  *  screen does not keep. `useShortcuts` binds them while the piece that declares them is on
  *  screen, and the declarations STACK: the record in a peek over the page answers Alt+D, not
  *  the page under it — the last one mounted wins, and when it goes the one below answers
- *  again. A combination with a modifier works while a field is being typed in; a bare key
- *  does not, or typing «d» would duplicate the record.
+ *  again. Where the person IS comes first: a key pressed in a surface is that surface's
+ *  (`ShortcutScope`), and under an open window nothing answers. A combination with a modifier
+ *  works while a field is being typed in; a bare key does not, or typing «d» would duplicate
+ *  the record.
  * ==================================================================== */
 
 export interface Shortcut {
@@ -60,6 +63,9 @@ export interface Shortcut {
   run: () => void;
   /** Off for now — an action disabled, a pager at its end. */
   enabled?: boolean;
+  /** It answers over an open window too: the application's own, that belongs to no surface — the
+   *  list of keys, its search. */
+  everywhere?: boolean;
   /** What it does, in the person's words: with it, it is listed among the keys that work here
    *  (`KeyboardShortcuts`). */
   label?: string;
@@ -78,10 +84,53 @@ export interface ShortcutGroup {
   shortcuts: readonly ShortcutHint[];
 }
 
-/** An entry that lets nothing under it answer. */
-const HELD: readonly Shortcut[] = [];
+/**
+ * Whose keys they are: a surface of the screen — a view, a panel, a window (`ShortcutScope`).
+ *
+ * Context: with two records on screen the last one mounted answered both keyboards — Mod+S typed
+ * in the invoice saved the customer beside it —, and a window over a record left the record's keys
+ * working under it: Alt+N with a photo open changed the record nobody could see.
+ */
+export interface Scope {
+  parent: Scope | null;
+  /** A window over the rest: while it is open, what is outside it does not answer. */
+  alone: boolean;
+}
 
-const stack: { current: readonly Shortcut[] }[] = [];
+export const ScopeContext = createContext<Scope | null>(null);
+
+/** The windows open now, the last one on top. */
+const alone: Scope[] = [];
+/** Where each key was pressed, as React saw it: a menu drawn at the end of the page belongs to
+ *  the piece that opened it. */
+const pressedIn = new WeakMap<Event, Scope>();
+
+/** A window opened: what it answers is to be undone when it closes. */
+export function standAlone(scope: Scope): () => void {
+  alone.push(scope);
+  return () => {
+    alone.splice(alone.indexOf(scope), 1);
+  };
+}
+
+/** Said on the way in, so the innermost one is the last to say it. */
+export function pressIn(event: Event, scope: Scope): void {
+  pressedIn.set(event, scope);
+}
+
+/** Whether `inner` is `outer`, or is inside it with no window between them. */
+function isWithin(inner: Scope | null, outer: Scope | null): boolean {
+  for (let one = inner; one !== outer; one = one.parent)
+    if (one === null || one.alone) return false;
+  return true;
+}
+
+/** A key pressed in a surface is its own, the ones' it is in and the ones' in it; never its
+ *  neighbour's. */
+const answers = (bound: Scope | null, pressed: Scope | null): boolean =>
+  isWithin(pressed, bound) || isWithin(bound, pressed);
+
+const stack: { latest: { current: readonly Shortcut[] }; scope: Scope | null }[] = [];
 
 function editable(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -93,29 +142,64 @@ function editable(target: EventTarget | null): boolean {
   );
 }
 
+/** Whether an arrow has something to move where it was pressed: a recording, a pane wider than
+ *  its room. */
+function moves(target: EventTarget | null): boolean {
+  if (target instanceof HTMLMediaElement) return true;
+  for (
+    let one = target instanceof HTMLElement ? target : null;
+    one !== null && one !== document.body;
+    one = one.parentElement
+  )
+    if (
+      one.scrollWidth > one.clientWidth + 1 &&
+      /auto|scroll/.test(getComputedStyle(one).overflowX)
+    )
+      return true;
+  return false;
+}
+
+/** Whether the key already does something where it was pressed. */
+function isTaken(event: KeyboardEvent, keys: Keys, platform: KeyboardPlatform): boolean {
+  if (editable(event.target)) return writesText(event, platform);
+  return (keys === "ArrowLeft" || keys === "ArrowRight") && moves(event.target);
+}
+
 function onKeyDown(event: KeyboardEvent) {
   if (event.defaultPrevented || event.isComposing) return;
   const platform = readPlatform();
+  const pressed = pressedIn.get(event) ?? alone.at(-1) ?? null;
+  /* A key of the record under the window: it does nothing here, and it is not the browser's
+     either — Mod+S would offer to save the page. */
+  let isUnder = false;
   for (let at = stack.length - 1; at >= 0; at--) {
-    if (stack[at]!.current === HELD) return;
-    for (const one of stack[at]!.current) {
+    const { latest, scope } = stack[at]!;
+    const isHeard = answers(scope, pressed);
+    for (const one of latest.current) {
       if (one.enabled === false || !matchesKeys(event, one.keys, platform)) continue;
-      if (!needsModifier(one.keys) && editable(event.target)) continue;
+      if (isTaken(event, one.keys, platform)) continue;
+      if (!isHeard && one.everywhere !== true) {
+        isUnder ||= needsModifier(one.keys);
+        continue;
+      }
       event.preventDefault();
       one.run();
       return;
     }
   }
+  if (isUnder) event.preventDefault();
 }
 
-/** Binds these combinations while the calling piece is mounted — the last mounted wins. */
+/** Binds these combinations while the calling piece is mounted, for the surface it is in
+ *  (`ShortcutScope`) — of two that answer, the last mounted wins. */
 export function useShortcuts(shortcuts: readonly Shortcut[]): void {
   const latest = useRef(shortcuts);
+  const scope = useContext(ScopeContext);
   useEffect(() => {
     latest.current = shortcuts;
   });
   useEffect(() => {
-    const entry = latest;
+    const entry = { latest, scope };
     stack.push(entry);
     if (stack.length === 1) window.addEventListener("keydown", onKeyDown);
     return () => {
@@ -123,16 +207,13 @@ export function useShortcuts(shortcuts: readonly Shortcut[]): void {
       if (at >= 0) stack.splice(at, 1);
       if (stack.length === 0) window.removeEventListener("keydown", onKeyDown);
     };
-  }, []);
+  }, [scope]);
 }
 
-/** While the calling piece is mounted, what was bound before it does not answer: the keys are
- *  being read about, not pressed. */
-export function useShortcutsHeld(): void {
-  useShortcuts(HELD);
-}
-
-const described: { current: ShortcutGroup | undefined }[] = [];
+const described: {
+  latest: { current: ShortcutGroup | undefined };
+  scope: Scope | null;
+}[] = [];
 
 /**
  * Says which keys the calling piece answers by itself — a table's cell, a photo's zoom — while it
@@ -140,34 +221,41 @@ const described: { current: ShortcutGroup | undefined }[] = [];
  */
 export function useShortcutGroup(group: ShortcutGroup | undefined): void {
   const latest = useRef(group);
+  const scope = useContext(ScopeContext);
   useEffect(() => {
     latest.current = group;
   });
   useEffect(() => {
-    const entry = latest;
+    const entry = { latest, scope };
     described.push(entry);
     return () => {
       const at = described.indexOf(entry);
       if (at >= 0) described.splice(at, 1);
     };
-  }, []);
+  }, [scope]);
 }
 
 /**
  * The keys that work on the screen now: the ones bound that say what they do, under `title`, and
- * the ones each piece answers by itself. Of two bound to the same keys, the one that would run.
+ * the ones each piece answers by itself. Of two bound to the same keys, the one that would run;
+ * under an open window, nothing.
  */
 export function shortcutsOnScreen(title: string): readonly ShortcutGroup[] {
   const taken = new Set<Keys>();
   const bound: ShortcutHint[] = [];
-  for (const { current } of [...stack].reverse())
-    for (const { keys, label, enabled } of current) {
+  const top = alone.at(-1) ?? null;
+  for (const { latest, scope } of [...stack].reverse())
+    for (const { keys, label, enabled, everywhere } of latest.current) {
       if (enabled === false || taken.has(keys)) continue;
+      if (everywhere !== true && !answers(scope, top)) continue;
       taken.add(keys);
       if (label !== undefined) bound.push({ label, keys });
     }
   const groups = new Map<string, ShortcutHint[]>();
-  for (const { current } of [{ current: { title, shortcuts: bound } }, ...described]) {
+  const said = described
+    .filter(({ scope }) => answers(scope, top))
+    .map(({ latest }) => latest.current);
+  for (const current of [{ title, shortcuts: bound }, ...said]) {
     if (current === undefined) continue;
     const own = groups.get(current.title) ?? [];
     for (const one of current.shortcuts)

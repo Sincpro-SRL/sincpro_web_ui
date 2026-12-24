@@ -1,5 +1,6 @@
 import {
   type AttachmentFile,
+  Attachments,
   downloadFile,
   FilePreviewDialog,
   FileValue,
@@ -259,6 +260,100 @@ export const SeMiraSinSalirDelRegistro: Story = {
     });
     /* La descarga sigue al lado de cada uno que se puede bajar. */
     await expect(canvas.getAllByRole("link", { name: "Descargar" })).toHaveLength(2);
+  },
+};
+
+const papel = (id: string, name: string, color: string): AttachmentFile => ({
+  id,
+  name,
+  type: "image/svg+xml",
+  size: 90_000,
+  url: `data:image/svg+xml;utf8,${encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1000" viewBox="0 0 1400 1000"><rect width="1400" height="1000" fill="${color}"/><text x="80" y="520" font-size="90" fill="white">${name}</text></svg>`,
+  )}`,
+});
+
+/**
+ * **Los papeles de una importación, uno tras otro.** Con `files` la ventana dice cuál es de
+ * cuántos y pasa al siguiente sin cerrarse: las flechas del pie, ← → y Alt+P / Alt+N. Termina en el
+ * último —quien revisa tiene que saber que no hay más— y saltea el que todavía se está subiendo.
+ * Las flechas son de la foto cuando está acercada.
+ */
+export const DeUnoAOtroSinCerrar: Story = {
+  name: "De uno a otro sin cerrar",
+  args: { file: null },
+  render: function Papeles() {
+    const [abierto, setAbierto] = useState<AttachmentFile | null>(null);
+    const papeles: AttachmentFile[] = [
+      papel("factura", "Factura comercial.svg", "steelblue"),
+      {
+        id: "subiendo",
+        name: "Certificado de origen.pdf",
+        status: "uploading",
+        progress: 40,
+      },
+      papel("empaque", "Lista de empaque.svg", "seagreen"),
+      papel("bl", "Conocimiento de embarque.svg", "indianred"),
+    ];
+    return (
+      <div className="max-w-2xl">
+        <Attachments files={papeles} onOpen={setAbierto} />
+        <FilePreviewDialog
+          file={abierto}
+          files={papeles}
+          onOpen={setAbierto}
+          onClose={() => setAbierto(null)}
+        />
+      </div>
+    );
+  },
+  play: async ({ canvasElement, step }) => {
+    const canvas = within(canvasElement);
+    const pagina = within(canvasElement.ownerDocument.body);
+    const viendo = (name: string, lugar: string) =>
+      waitFor(async () => {
+        const ventana = pagina.getByRole("dialog", { name });
+        await expect(ventana).toBeVisible();
+        await expect(within(ventana).getByText(lugar)).toBeVisible();
+      });
+    const boton = (name: RegExp) => pagina.getByRole("button", { name });
+    await step("dice cuál es de cuántos, sin contar el que se está subiendo", async () => {
+      await userEvent.click(await canvas.findByRole("button", { name: /Factura comercial/ }));
+      await viendo("Factura comercial.svg", "1 / 3");
+      await expect(boton(/Archivo anterior/)).toHaveAttribute("aria-disabled", "true");
+    });
+    await step("con el botón y con las flechas", async () => {
+      await userEvent.click(boton(/Archivo siguiente/));
+      await viendo("Lista de empaque.svg", "2 / 3");
+      // El foco queda en la flecha: cuál es se anuncia.
+      await expect(
+        pagina.getByRole("dialog").querySelector("[aria-live].sr-only"),
+      ).toHaveTextContent("Lista de empaque.svg");
+      await userEvent.keyboard("{ArrowRight}");
+      await viendo("Conocimiento de embarque.svg", "3 / 3");
+      // En el último se termina: no vuelve a empezar.
+      const siguiente = boton(/Archivo siguiente/);
+      await expect(siguiente).toHaveAttribute("aria-disabled", "true");
+      await userEvent.click(siguiente);
+      // Y el foco no se pierde: sin él, Escape no cerraba la ventana.
+      await expect(siguiente).toHaveFocus();
+      await userEvent.keyboard("{ArrowRight}");
+      await viendo("Conocimiento de embarque.svg", "3 / 3");
+      await userEvent.keyboard("{Alt>}p{/Alt}");
+      await viendo("Lista de empaque.svg", "2 / 3");
+    });
+    await step("con la foto acercada, las flechas son de la foto", async () => {
+      await userEvent.click(boton(/Tamaño real/));
+      const foto = pagina.getByRole("group", { name: "Vista previa" });
+      await waitFor(() => expect(foto.scrollWidth).toBeGreaterThan(foto.clientWidth + 1));
+      foto.focus();
+      await userEvent.keyboard("{ArrowRight}");
+      await viendo("Lista de empaque.svg", "2 / 3");
+    });
+    await step("al cerrar se vuelve a la lista", async () => {
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() => expect(pagina.queryByRole("dialog")).toBeNull());
+    });
   },
 };
 

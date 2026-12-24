@@ -1335,6 +1335,9 @@ export type UiCopy = {
     page: string;
     previousPage: string;
     nextPage: string;
+    /** From one of a record's files to the next, in the window that shows them. */
+    previousFile: string;
+    nextFile: string;
     /** The bar over a PDF: pages, zoom, fit, rotate. */
     tools: string;
     /** The bar over a photo: zoom, whole, actual size, rotate. */
@@ -2670,6 +2673,8 @@ export const ENGLISH_COPY: UiCopy = {
     page: "Page {page} of {total}",
     previousPage: "Previous page",
     nextPage: "Next page",
+    previousFile: "Previous file",
+    nextFile: "Next file",
     imageTools: "Image tools",
     tools: "PDF tools",
     zoomIn: "Zoom in",

@@ -3,6 +3,7 @@
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { HANDHELD_WIDTH } from "@sincpro/web-ui/foundations/layout";
 import { usePrintTarget } from "@sincpro/web-ui/foundations/print";
+import { ShortcutScope } from "@sincpro/web-ui/foundations/ShortcutScope";
 import { cn, tv } from "@sincpro/web-ui/foundations/variants";
 import { Button, IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import { Maximize2, X } from "lucide-react";
@@ -292,11 +293,13 @@ export function Dialog({
         className={(state) => modal({ ...state, width })}
         style={movable ? { transform: `translate(${offset.x}px, ${offset.y}px)` } : undefined}
       >
-        <DialogSurface
-          onClose={onClose}
-          {...surface}
-          onDragStart={movable ? drag : undefined}
-        />
+        <ShortcutScope alone>
+          <DialogSurface
+            onClose={onClose}
+            {...surface}
+            onDragStart={movable ? drag : undefined}
+          />
+        </ShortcutScope>
       </Modal>
     </ModalOverlay>
   );

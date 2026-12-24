@@ -1,5 +1,6 @@
 import {
   Button,
+  Dialog,
   DirtyActions,
   EditableTable,
   type EditColumn,
@@ -7,6 +8,7 @@ import {
   KeyboardShortcuts,
   NumberInput,
   Pager,
+  ShortcutScope,
   TextInput,
 } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -185,5 +187,118 @@ export const DesdeUnMenu: Story = {
     await expect(within(ventana).queryByText("En una tabla que se escribe")).toBeNull();
     await userEvent.click(within(ventana).getByRole("button", { name: "Cerrar" }));
     await waitFor(() => expect(pagina.queryByRole("dialog")).toBeNull());
+  },
+};
+
+const guardados = fn();
+const pasados = fn();
+
+/** Un registro con su nota: lo que se aprieta escribiéndola es de él. */
+function Ficha({ nombre }: { nombre: string }) {
+  const [nota, setNota] = useState("");
+  const [abierta, setAbierta] = useState(false);
+  return (
+    <section aria-label={nombre} className="flex min-w-72 flex-1 flex-col gap-4">
+      <div className="flex items-center justify-between gap-2">
+        <Pager index={2} total={8} onPrev={fn()} onNext={() => pasados(nombre)} />
+        <DirtyActions onSave={() => guardados(nombre)} onDiscard={fn()} />
+      </div>
+      <Field label={`Nota de ${nombre}`}>
+        <TextInput value={nota} onChange={setNota} />
+      </Field>
+      <div>
+        <Button size="sm" onClick={() => setAbierta(true)}>
+          Datos de {nombre}
+        </Button>
+      </div>
+      <Dialog open={abierta} onClose={() => setAbierta(false)} title={`Datos de ${nombre}`}>
+        <Field label="Teléfono">
+          <TextInput value="" onChange={fn()} />
+        </Field>
+      </Dialog>
+    </section>
+  );
+}
+
+/** Dos registros a la vez, cada uno en su lugar (`ShortcutScope`), y el marco alrededor. */
+function DosALaVez() {
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap gap-8">
+        <ShortcutScope>
+          <Ficha nombre="la factura" />
+        </ShortcutScope>
+        <ShortcutScope>
+          <Ficha nombre="el cliente" />
+        </ShortcutScope>
+      </div>
+      <KeyboardShortcuts />
+    </div>
+  );
+}
+
+/**
+ * **La tecla es de donde se está escribiendo.** Con dos registros en pantalla respondía siempre el
+ * último que se abrió: ⌘S escribiendo en la factura guardaba el cliente. Cada lugar va en un
+ * `ShortcutScope`.
+ */
+export const DondeSeEstaEscribiendo: Story = {
+  name: "Donde se está escribiendo",
+  tags: ["!screen"],
+  render: () => <DosALaVez />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    guardados.mockClear();
+    await userEvent.click(canvas.getByRole("textbox", { name: "Nota de la factura" }));
+    await userEvent.keyboard(`{${MANDO}>}s{/${MANDO}}`);
+    await expect(guardados.mock.calls).toEqual([["la factura"]]);
+    await userEvent.click(canvas.getByRole("textbox", { name: "Nota de el cliente" }));
+    await userEvent.keyboard(`{${MANDO}>}s{/${MANDO}}`);
+    await expect(guardados.mock.calls).toEqual([["la factura"], ["el cliente"]]);
+  },
+};
+
+/**
+ * **Con una ventana encima, lo de abajo no responde.** Alt+N con una foto abierta cambiaba el
+ * registro que no se veía, y ⌘S guardaba a medias. Tampoco responde el navegador, que ofrecería
+ * guardar la página. «?» sí: es de la aplicación (`everywhere`).
+ */
+export const ConUnaVentanaEncima: Story = {
+  name: "Con una ventana encima",
+  tags: ["!screen"],
+  render: () => <DosALaVez />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const pagina = within(canvasElement.ownerDocument.body);
+    guardados.mockClear();
+    pasados.mockClear();
+    const delNavegador: boolean[] = [];
+    const escucha = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() === "s") delNavegador.push(!event.defaultPrevented);
+    };
+    await userEvent.click(canvas.getByRole("button", { name: "Datos de la factura" }));
+    const ventana = await pagina.findByRole("dialog", { name: "Datos de la factura" });
+    await waitFor(() => expect(ventana).toBeVisible());
+    window.addEventListener("keydown", escucha);
+    await userEvent.keyboard("{Alt>}n{/Alt}");
+    await userEvent.keyboard(`{${MANDO}>}s{/${MANDO}}`);
+    await userEvent.click(within(ventana).getByRole("textbox", { name: "Teléfono" }));
+    await userEvent.keyboard(`{${MANDO}>}s{/${MANDO}}`);
+    window.removeEventListener("keydown", escucha);
+    await expect(pasados).not.toHaveBeenCalled();
+    await expect(guardados).not.toHaveBeenCalled();
+    await expect(delNavegador).toEqual([false, false]);
+    // La lista de teclas se abre igual, y no ofrece las de abajo.
+    await userEvent.keyboard(`{${MANDO}>}/{/${MANDO}}`);
+    const teclas = await pagina.findByRole("dialog", { name: "Atajos de teclado" });
+    await waitFor(() => expect(teclas).toBeVisible());
+    await expect(loQueDice(teclas)).toEqual([["Atajos de teclado", "Ver los atajos"]]);
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(teclas).not.toBeInTheDocument());
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(pagina.queryByRole("dialog")).toBeNull());
+    // Cerrada, vuelven a responder.
+    await userEvent.keyboard("{Alt>}n{/Alt}");
+    await expect(pasados.mock.calls).toEqual([["la factura"]]);
   },
 };

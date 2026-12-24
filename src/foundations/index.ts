@@ -57,6 +57,7 @@ export {
   needsModifier,
   type ParsedKeys,
   parseKeys,
+  writesText,
 } from "@sincpro/web-ui/foundations/keys";
 export {
   type KeyboardPlatform,
@@ -68,6 +69,7 @@ export {
   useShortcutGroup,
   useShortcuts,
 } from "@sincpro/web-ui/foundations/shortcut";
+export { ShortcutScope } from "@sincpro/web-ui/foundations/ShortcutScope";
 /* THE POINTER — a finger or a mouse, when the application knows better than the device (a till
    is a touch monitor with a mouse plugged in). `tokens.css` reads `data-pointer`. */
 export {

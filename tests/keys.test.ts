@@ -6,6 +6,7 @@ import {
   matchesKeys,
   needsModifier,
   parseKeys,
+  writesText,
 } from "@sincpro/web-ui/foundations/keys";
 import { test } from "vitest";
 
@@ -55,6 +56,14 @@ test("Mod es ⌘ en un Mac y Ctrl en el resto", () => {
   assert.equal(matchesKeys(ctrlS, "Mod+S", "apple"), false);
   assert.equal(matchesKeys(ctrlS, "Mod+S", "other"), true);
   assert.equal(matchesKeys(cmdS, "Mod+S", "other"), false);
+});
+
+test("en un campo, ⌥N de un Mac escribe la tilde de la «ñ»; Alt+N en el resto es la combinación", () => {
+  const optionN = press({ key: "Dead", code: "KeyN", altKey: true });
+  assert.equal(writesText(optionN, "apple"), true);
+  assert.equal(writesText(optionN, "other"), false);
+  assert.equal(writesText(press({ key: "n", code: "KeyN" }), "other"), true);
+  assert.equal(writesText(press({ key: "s", code: "KeyS", metaKey: true }), "apple"), false);
 });
 
 test("una tecla con nombre se reconoce por su nombre", () => {

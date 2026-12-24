@@ -7,7 +7,6 @@ import {
   shortcutsOnScreen,
   useKeyboardPlatform,
   useShortcuts,
-  useShortcutsHeld,
 } from "@sincpro/web-ui/foundations/shortcut";
 import { Dialog } from "@sincpro/web-ui/primitives/dialog/Dialog";
 import { Kbd } from "@sincpro/web-ui/primitives/hint/Kbd";
@@ -52,7 +51,12 @@ export function KeyboardShortcuts({
   useShortcuts(
     keys === false
       ? []
-      : keys.map((one) => ({ keys: one, run: () => setIsAsked(true), enabled: !isOpen })),
+      : keys.map((one) => ({
+          keys: one,
+          run: () => setIsAsked(true),
+          enabled: !isOpen,
+          everywhere: true,
+        })),
   );
   const close = () => {
     setIsAsked(false);
@@ -75,7 +79,6 @@ function ShortcutList({
 }) {
   const copy = useUiCopy();
   const [onScreen] = useState(() => shortcutsOnScreen(copy.shortcuts.here));
-  useShortcutsHeld();
   const own =
     keys === false || keys.length === 0
       ? []

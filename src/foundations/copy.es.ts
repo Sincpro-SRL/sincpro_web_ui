@@ -915,6 +915,8 @@ export const SPANISH_COPY: UiCopyOverride = {
     page: "Página {page} de {total}",
     previousPage: "Página anterior",
     nextPage: "Página siguiente",
+    previousFile: "Archivo anterior",
+    nextFile: "Archivo siguiente",
     tools: "Herramientas del PDF",
     imageTools: "Herramientas de la imagen",
     zoomIn: "Acercar",

@@ -2,6 +2,7 @@
 
 import { usePlaysAlone } from "@sincpro/web-ui/components/media/onePlaying";
 import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { ShortcutScope } from "@sincpro/web-ui/foundations/ShortcutScope";
 import { SurfaceProvider } from "@sincpro/web-ui/foundations/surface";
 import { tv } from "@sincpro/web-ui/foundations/variants";
 import { IconButton } from "@sincpro/web-ui/primitives/button/Button";
@@ -86,68 +87,70 @@ export function Lightbox({ images, index, onIndexChange, open, onClose }: Lightb
       className={overlay}
     >
       <Modal className="fixed inset-0 outline-0">
-        <Dialog
-          aria-label={image?.alt ?? copy.gallery.label}
-          className="flex size-full flex-col outline-0"
-          data-ui="lightbox"
-        >
-          <SurfaceProvider value="chrome">
-            <div className="flex shrink-0 items-center justify-between gap-3 px-4 py-3">
-              <p className="min-w-0 truncate text-meta text-chrome-ink" aria-live="polite">
-                {fillCopy(copy.gallery.position, {
-                  index: wrapIndex(index, total) + 1,
-                  total,
-                })}
-              </p>
-              <IconButton icon={X} label={copy.gallery.close} size="md" onClick={onClose} />
-            </div>
-            {/* The image fills what is left and is never cropped: what it shows is the point. */}
-            <div className="relative flex min-h-0 flex-1 items-center justify-center px-4 pb-6 sm:px-16">
-              {image === undefined ? null : image.video !== undefined ? (
-                /* Keyed by its file: stepping on stops it, and the next one starts at its start. */
-                <video
-                  {...alone}
-                  key={image.video}
-                  src={image.video}
-                  poster={image.src}
-                  controls
-                  playsInline
-                  preload="metadata"
-                  aria-label={image.alt}
-                  className="max-h-full max-w-full rounded-control"
-                />
-              ) : (
-                <img
-                  src={image.src}
-                  alt={image.alt}
-                  className="max-h-full max-w-full rounded-control object-contain select-none"
-                  draggable={false}
-                />
-              )}
-              {/* On a disc: a bare chevron at the edge of a black screen was found by nobody. */}
-              {total < 2 ? null : (
-                <>
-                  <span className="absolute top-1/2 left-2 -translate-y-1/2 rounded-pill bg-chrome-ink/12">
-                    <IconButton
-                      icon={ChevronLeft}
-                      label={copy.gallery.previous}
-                      size="lg"
-                      onClick={() => go(-1)}
-                    />
-                  </span>
-                  <span className="absolute top-1/2 right-2 -translate-y-1/2 rounded-pill bg-chrome-ink/12">
-                    <IconButton
-                      icon={ChevronRight}
-                      label={copy.gallery.next}
-                      size="lg"
-                      onClick={() => go(1)}
-                    />
-                  </span>
-                </>
-              )}
-            </div>
-          </SurfaceProvider>
-        </Dialog>
+        <ShortcutScope alone>
+          <Dialog
+            aria-label={image?.alt ?? copy.gallery.label}
+            className="flex size-full flex-col outline-0"
+            data-ui="lightbox"
+          >
+            <SurfaceProvider value="chrome">
+              <div className="flex shrink-0 items-center justify-between gap-3 px-4 py-3">
+                <p className="min-w-0 truncate text-meta text-chrome-ink" aria-live="polite">
+                  {fillCopy(copy.gallery.position, {
+                    index: wrapIndex(index, total) + 1,
+                    total,
+                  })}
+                </p>
+                <IconButton icon={X} label={copy.gallery.close} size="md" onClick={onClose} />
+              </div>
+              {/* The image fills what is left and is never cropped: what it shows is the point. */}
+              <div className="relative flex min-h-0 flex-1 items-center justify-center px-4 pb-6 sm:px-16">
+                {image === undefined ? null : image.video !== undefined ? (
+                  /* Keyed by its file: stepping on stops it, and the next one starts at its start. */
+                  <video
+                    {...alone}
+                    key={image.video}
+                    src={image.video}
+                    poster={image.src}
+                    controls
+                    playsInline
+                    preload="metadata"
+                    aria-label={image.alt}
+                    className="max-h-full max-w-full rounded-control"
+                  />
+                ) : (
+                  <img
+                    src={image.src}
+                    alt={image.alt}
+                    className="max-h-full max-w-full rounded-control object-contain select-none"
+                    draggable={false}
+                  />
+                )}
+                {/* On a disc: a bare chevron at the edge of a black screen was found by nobody. */}
+                {total < 2 ? null : (
+                  <>
+                    <span className="absolute top-1/2 left-2 -translate-y-1/2 rounded-pill bg-chrome-ink/12">
+                      <IconButton
+                        icon={ChevronLeft}
+                        label={copy.gallery.previous}
+                        size="lg"
+                        onClick={() => go(-1)}
+                      />
+                    </span>
+                    <span className="absolute top-1/2 right-2 -translate-y-1/2 rounded-pill bg-chrome-ink/12">
+                      <IconButton
+                        icon={ChevronRight}
+                        label={copy.gallery.next}
+                        size="lg"
+                        onClick={() => go(1)}
+                      />
+                    </span>
+                  </>
+                )}
+              </div>
+            </SurfaceProvider>
+          </Dialog>
+        </ShortcutScope>
       </Modal>
     </ModalOverlay>
   );

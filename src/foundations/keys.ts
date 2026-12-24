@@ -91,6 +91,13 @@ export function needsModifier(keys: Keys): boolean {
   return want.alt || want.ctrl || want.meta || want.mod;
 }
 
+/** Whether the press writes, in a field: with no modifier — and on a Mac with ⌥, which is how its
+ *  keyboards reach the signs and the accents: ⌥N and an «n» is an «ñ». */
+export function writesText(press: KeyPress, platform: KeyboardPlatform): boolean {
+  if (press.ctrlKey || press.metaKey) return false;
+  return !press.altKey || platform === "apple";
+}
+
 const APPLE: Record<string, string> = {
   alt: "⌥",
   shift: "⇧",

@@ -31,6 +31,7 @@ export function Pager({
   surface: surfaceProp,
   look = "plain",
   keys = PAGER_KEYS,
+  labels,
 }: {
   /** 1-based: what gets shown is «12 de 80», not «11». */
   index: number;
@@ -45,8 +46,11 @@ export function Pager({
   /** The combinations that move: Alt+P and Alt+N by default, `false` for none. Bound while the
    *  pager is on screen — the last record mounted answers (`useShortcuts`). */
   keys?: { prev: Keys; next: Keys } | false;
+  /** What it moves between, when they are not records: «Archivo anterior», «Archivo siguiente». */
+  labels?: { prev: string; next: string };
 }) {
   const copy = useUiCopy();
+  const { prev, next } = labels ?? copy.record;
   const surface = useSurface(surfaceProp);
   const isChrome = surface === "chrome";
   const pill = look === "pill";
@@ -58,13 +62,13 @@ export function Pager({
       : [
           {
             keys: keys.prev,
-            label: copy.record.prev,
+            label: prev,
             run: () => onPrev?.(),
             enabled: onPrev !== undefined && !atStart,
           },
           {
             keys: keys.next,
-            label: copy.record.next,
+            label: next,
             run: () => onNext?.(),
             enabled: onNext !== undefined && !atEnd,
           },
@@ -81,17 +85,17 @@ export function Pager({
       : "text-muted";
   const hover = pill
     ? isChrome
-      ? "not-disabled:hover:bg-chrome-link/20"
-      : "not-disabled:hover:bg-primary/15"
+      ? "not-aria-disabled:hover:bg-chrome-link/20"
+      : "not-aria-disabled:hover:bg-primary/15"
     : isChrome
-      ? "not-disabled:hover:bg-chrome-ink/10 not-disabled:hover:text-chrome-ink"
-      : "not-disabled:hover:bg-ink/6 not-disabled:hover:text-ink";
+      ? "not-aria-disabled:hover:bg-chrome-ink/10 not-aria-disabled:hover:text-chrome-ink"
+      : "not-aria-disabled:hover:bg-ink/6 not-aria-disabled:hover:text-ink";
   /* On the chrome the ring is the chrome's link cyan, like the TopBar's: the
      primary navy on a navy band is a ring nobody sees. */
   const ring = isChrome
     ? "focus-visible:outline-chrome-link"
     : "focus-visible:outline-primary";
-  const arrow = `inline-flex size-(--size-control-sm) items-center justify-center rounded-pill transition-colors duration-(--duration-instant) disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-offset-2 ${ring} ${faint} ${hover}`;
+  const arrow = `inline-flex size-(--size-control-sm) items-center justify-center rounded-pill transition-colors duration-(--duration-instant) aria-disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-offset-2 ${ring} ${faint} ${hover}`;
   const titled = (word: string, hint: { label: string } | undefined) =>
     hint === undefined ? word : `${word} (${hint.label})`;
 
@@ -116,13 +120,15 @@ export function Pager({
       </span>
       {/* At the ends the arrow TURNS OFF, it does not disappear: a control that
           hides shifts the others, and whoever was going to press «previous»
-          ends up pressing «next». */}
+          ends up pressing «next». Off by `aria-disabled` and not `disabled`: pressed
+          up to the last one, the browser took the focus off it, and with it the
+          keyboard — Escape no longer closed the window it was in. */}
       <button
         type="button"
-        onClick={onPrev}
-        disabled={atStart}
-        aria-label={copy.record.prev}
-        title={titled(copy.record.prev, prevHint)}
+        onClick={atStart ? undefined : onPrev}
+        aria-disabled={atStart || undefined}
+        aria-label={prev}
+        title={titled(prev, prevHint)}
         aria-keyshortcuts={prevHint?.aria}
         className={arrow}
       >
@@ -130,10 +136,10 @@ export function Pager({
       </button>
       <button
         type="button"
-        onClick={onNext}
-        disabled={atEnd}
-        aria-label={copy.record.next}
-        title={titled(copy.record.next, nextHint)}
+        onClick={atEnd ? undefined : onNext}
+        aria-disabled={atEnd || undefined}
+        aria-label={next}
+        title={titled(next, nextHint)}
         aria-keyshortcuts={nextHint?.aria}
         className={arrow}
       >

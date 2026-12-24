@@ -14,6 +14,7 @@ import {
 } from "@sincpro/web-ui/components/guide/target";
 import { useSidebarDrawer } from "@sincpro/web-ui/components/shell/sidebarDrawer";
 import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { ShortcutScope } from "@sincpro/web-ui/foundations/ShortcutScope";
 import { SurfaceProvider } from "@sincpro/web-ui/foundations/surface";
 import { Button } from "@sincpro/web-ui/primitives/button/Button";
 import {
@@ -448,57 +449,59 @@ export function Guide({
             : { top: place.top, left: place.left }
         }
       >
-        <Dialog
-          ref={(node) => {
-            card.current = node;
-          }}
-          aria-label={label ?? copy.guide.label}
-          aria-describedby={`${titleId} ${bodyId}`}
-          data-ui="guide.card"
-          data-side={place?.side}
-          className="rounded-ui-guide border border-line-strong bg-ui-guide p-4 text-ink shadow-window outline-0"
-        >
-          <SurfaceProvider value="canvas">
-            {/* The arrows walk the tour from anywhere in the card. */}
-            <div role="presentation" onKeyDown={onKeyDown} className="flex flex-col gap-2">
-              <p data-ui="guide.progress" className="text-micro tabular-nums text-muted">
-                {progress}
-              </p>
-              <h2 id={titleId} data-ui="guide.title" className="text-lead font-semibold">
-                {step.title}
-              </h2>
-              <div id={bodyId} data-ui="guide.body" className="text-meta">
-                {step.body}
-              </div>
-              <div data-ui="guide.actions" className="flex items-center gap-2 pt-2">
-                {last ? null : (
-                  <Button role="ghost" size="sm" onClick={() => close("skip")}>
-                    {copy.guide.skip}
-                  </Button>
-                )}
-                <span className="ms-auto flex items-center gap-2">
-                  {first ? null : (
-                    <Button size="sm" onClick={() => go(-1)}>
-                      {copy.guide.back}
+        <ShortcutScope alone>
+          <Dialog
+            ref={(node) => {
+              card.current = node;
+            }}
+            aria-label={label ?? copy.guide.label}
+            aria-describedby={`${titleId} ${bodyId}`}
+            data-ui="guide.card"
+            data-side={place?.side}
+            className="rounded-ui-guide border border-line-strong bg-ui-guide p-4 text-ink shadow-window outline-0"
+          >
+            <SurfaceProvider value="canvas">
+              {/* The arrows walk the tour from anywhere in the card. */}
+              <div role="presentation" onKeyDown={onKeyDown} className="flex flex-col gap-2">
+                <p data-ui="guide.progress" className="text-micro tabular-nums text-muted">
+                  {progress}
+                </p>
+                <h2 id={titleId} data-ui="guide.title" className="text-lead font-semibold">
+                  {step.title}
+                </h2>
+                <div id={bodyId} data-ui="guide.body" className="text-meta">
+                  {step.body}
+                </div>
+                <div data-ui="guide.actions" className="flex items-center gap-2 pt-2">
+                  {last ? null : (
+                    <Button role="ghost" size="sm" onClick={() => close("skip")}>
+                      {copy.guide.skip}
                     </Button>
                   )}
-                  <Button
-                    role="primary"
-                    size="sm"
-                    onClick={() => (last ? close("finish") : go(1))}
-                  >
-                    {last ? copy.guide.finish : copy.guide.next}
-                  </Button>
-                </span>
-              </div>
-              {/* Each new step is heard: the focus stays on «Siguiente», so without this a
+                  <span className="ms-auto flex items-center gap-2">
+                    {first ? null : (
+                      <Button size="sm" onClick={() => go(-1)}>
+                        {copy.guide.back}
+                      </Button>
+                    )}
+                    <Button
+                      role="primary"
+                      size="sm"
+                      onClick={() => (last ? close("finish") : go(1))}
+                    >
+                      {last ? copy.guide.finish : copy.guide.next}
+                    </Button>
+                  </span>
+                </div>
+                {/* Each new step is heard: the focus stays on «Siguiente», so without this a
                 screen reader would only hear the button again. */}
-              <p className="sr-only" aria-live="polite">
-                {fillCopy(copy.guide.step, { progress, title: step.title })}
-              </p>
-            </div>
-          </SurfaceProvider>
-        </Dialog>
+                <p className="sr-only" aria-live="polite">
+                  {fillCopy(copy.guide.step, { progress, title: step.title })}
+                </p>
+              </div>
+            </SurfaceProvider>
+          </Dialog>
+        </ShortcutScope>
       </Modal>
     </ModalOverlay>
   );

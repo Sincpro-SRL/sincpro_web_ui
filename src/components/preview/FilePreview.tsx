@@ -10,7 +10,9 @@ import {
   type PreviewKind,
   previewKind,
 } from "@sincpro/web-ui/components/preview/previewKind";
+import { Pager } from "@sincpro/web-ui/components/record/Pager";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useShortcuts } from "@sincpro/web-ui/foundations/shortcut";
 import { ButtonLink } from "@sincpro/web-ui/primitives/button/Button";
 import { Dialog } from "@sincpro/web-ui/primitives/dialog/Dialog";
 import { Empty, Failed, Skeleton } from "@sincpro/web-ui/primitives/notice/Notice";
@@ -155,20 +157,31 @@ export function FilePreview(props: FilePreviewProps) {
  *
  *     const [open, setOpen] = useState<AttachmentFile | null>(null);
  *     <Attachments files={files} onOpen={setOpen} />
- *     <FilePreviewDialog file={open} onClose={() => setOpen(null)} />
+ *     <FilePreviewDialog file={open} files={files} onOpen={setOpen} onClose={() => setOpen(null)} />
  *
  * Context: a list, a field and a cell say WHICH file was asked for (`onOpen`) and left the where
  * to the application — and every application wrote the same window: the name on top, the file at
  * a size that can be read, the download. A workspace with a panel to spare still opens it beside
  * the record with `FilePreview`.
+ *
+ * With `files` it goes from one to the next without closing: the ten papers of an import, the
+ * photos of a delivery — «3 / 10», the arrows, Alt+P and Alt+N. It stops at the last one: who
+ * checks papers has to know there are no more.
  */
-export function FilePreviewDialog({
+export function FilePreviewDialog<File extends OpenedFile = OpenedFile>({
   file,
+  files,
+  onOpen,
   onClose,
   ...rest
 }: Omit<FilePreviewProps, "file"> & {
   /** The one being looked at; `null`: none, and the window is closed. */
-  file: OpenedFile | null;
+  file: File | null;
+  /** The ones it is among, in their order: the same list its name was pressed in. One still on
+   *  its way, with nothing to see yet, is passed over. */
+  files?: readonly File[];
+  /** Another one was asked for from the window: the list's own `onOpen`. */
+  onOpen?: (file: File) => void;
   onClose: () => void;
 }) {
   /* The one it was: the window leaves with its file in it, not empty. */
@@ -176,15 +189,58 @@ export function FilePreviewDialog({
   if (file !== null && file !== last) setLast(file);
   const shown = file ?? last;
   if (shown === null) return null;
-  return <PreviewWindow {...rest} file={shown} open={file !== null} onClose={onClose} />;
+  const seen = files?.filter((one) => one.url !== undefined) ?? [];
+  /* By its address too: a list made again on each render holds other objects. */
+  const at = seen.findIndex((one) => one === shown || one.url === shown.url);
+  const steps =
+    onOpen === undefined || at < 0 || seen.length < 2
+      ? undefined
+      : { at, total: seen.length, go: (to: number) => onOpen(seen[to]!) };
+  return (
+    <PreviewWindow
+      {...rest}
+      file={shown}
+      steps={steps}
+      open={file !== null}
+      onClose={onClose}
+    />
+  );
+}
+
+type Steps = { at: number; total: number; go: (to: number) => void };
+
+/** Where it is among them, and the way to the next. The arrows too, unless they move what is
+ *  under them: a recording, a photo brought closer. */
+function FileSteps({ name, at, total, go }: Steps & { name: string }) {
+  const copy = useUiCopy();
+  useShortcuts([
+    { keys: "ArrowLeft", run: () => go(at - 1), enabled: at > 0 },
+    { keys: "ArrowRight", run: () => go(at + 1), enabled: at < total - 1 },
+  ]);
+  return (
+    <span className="mr-auto">
+      {/* The title changes and the focus stays on the arrow: which one it is now is said here. */}
+      <span className="sr-only" aria-live="polite">
+        {name}
+      </span>
+      <Pager
+        index={at + 1}
+        total={total}
+        onPrev={() => go(at - 1)}
+        onNext={() => go(at + 1)}
+        labels={{ prev: copy.preview.previousFile, next: copy.preview.nextFile }}
+      />
+    </span>
+  );
 }
 
 function PreviewWindow({
   file,
+  steps,
   open,
   onClose,
   ...rest
-}: FilePreviewProps & { open: boolean; onClose: () => void }) {
+}: FilePreviewProps & { steps?: Steps; open: boolean; onClose: () => void }) {
   const kind = file.url === undefined ? "other" : previewKind(file.name, file.type);
   return (
     <Dialog
@@ -193,7 +249,14 @@ function PreviewWindow({
       width="lg"
       title={file.name}
       subtitle={useFileKind(file)}
-      footer={file.url === undefined ? undefined : <DownloadFile file={file} />}
+      footer={
+        file.url === undefined ? undefined : (
+          <>
+            {steps === undefined ? null : <FileSteps {...steps} name={file.name} />}
+            <DownloadFile file={file} />
+          </>
+        )
+      }
     >
       {/* A recording and a file with no preview take what they need; a page is read at one size. */}
       <div

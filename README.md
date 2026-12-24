@@ -450,13 +450,21 @@ For the photos, the videos and the recordings of a record:
   `video` plays at full size; `FilePreview` turns, enlarges and drags a photo, so the invoice
   photographed on its side is read. **Without leaving the record**: `FilePreviewDialog` opens the
   file over the page, with its download at the foot, and `FileValue onOpen` makes the name of a file
-  in a field or a list the button that opens it — in a field the download stays beside it.
+  in a field or a list the button that opens it — in a field the download stays beside it. With
+  `files` it goes from one to the next without closing: «3 / 10», the arrows, Alt+P and Alt+N; it
+  stops at the last, and passes over the one still being sent.
 
   ```tsx
   const [file, setFile] = useState<OpenedFile | null>(null);
 
-  <FileValue file={invoice} size="md" onOpen={setFile} />
-  <FilePreviewDialog file={file} onClose={() => setFile(null)} pdfWorkerUrl={workerUrl} />
+  <Attachments files={files} onOpen={setFile} />
+  <FilePreviewDialog
+    file={file}
+    files={files}
+    onOpen={setFile}
+    onClose={() => setFile(null)}
+    pdfWorkerUrl={workerUrl}
+  />
   ```
 
 - **Worked on** — `MediaPlayer` puts beside a call or an inspection its moments («Anotar en
@@ -672,7 +680,19 @@ stack: the record in a peek over the page answers, not the page under it.
 - Your own: `useShortcuts([{ keys: "Alt+K", run, enabled }])`, and `useKeysHint(keys)` to draw
   it.
 
-A combination with a modifier works while a field is being typed in; a bare key does not. A sign
+**Whose the key is.** One pressed in a surface is that surface's: with an invoice and its customer
+side by side, Mod+S saves the one being written. Each goes in a `ShortcutScope`
+(@sincpro/web-framework puts a workspace's views in theirs). Under an open window —`Dialog`, `Lightbox`, a story, the menu of a phone— nothing
+answers, nor the browser in its place; what belongs to no surface says `everywhere: true`, as the list
+of keys does.
+
+```tsx
+<ShortcutScope><Invoice /></ShortcutScope>
+<ShortcutScope><Customer /></ShortcutScope>
+```
+
+A combination with a modifier works while a field is being typed in; a bare key does not. On a
+Mac ⌥ writes too (⌥N and an «n» is an «ñ»): in a field it is the text's. A sign
 (`"Mod+/"`, `"?"`) is compared by what the key types: a Spanish keyboard makes «/» with Shift+7.
 
 **The keys that work here**, one press away. `KeyboardShortcuts` is mounted once in the application's
