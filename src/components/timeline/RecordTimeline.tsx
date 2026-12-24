@@ -401,6 +401,8 @@ export function RecordTimeline<T>({
                       [title, describe(start, end)]
                         .filter((part) => part !== undefined)
                         .join(" · ");
+                    /* A label drawn by the caller, with no title, names the bar by its content. */
+                    const said = typeof text === "string" ? text : title;
                     const dragging = draft !== null && draft.id === keyOf(item);
                     return (
                       <button
@@ -415,13 +417,7 @@ export function RecordTimeline<T>({
                         }
                         data-clash={clash ? "" : undefined}
                         aria-label={
-                          clash
-                            ? [typeof text === "string" ? text : title, words.clash]
-                                .filter((part) => part !== undefined)
-                                .join(" · ")
-                            : typeof text === "string"
-                              ? text
-                              : title
+                          clash && said !== undefined ? `${said} · ${words.clash}` : said
                         }
                         aria-keyshortcuts={
                           onMove === undefined
@@ -455,6 +451,9 @@ export function RecordTimeline<T>({
                           />
                         ) : null}
                         <span className="min-w-0 truncate">{text}</span>
+                        {clash && said === undefined ? (
+                          <span className="sr-only"> · {words.clash}</span>
+                        ) : null}
                         {onMove === undefined ? null : (
                           <span
                             aria-hidden

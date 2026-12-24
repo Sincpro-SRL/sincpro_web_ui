@@ -60,7 +60,8 @@ type DropZoneCommon = {
   busy?: boolean;
   /** 0 to 100, same scale as `ProgressBar`. */
   progress?: number;
-  /** The file on its way (`busy`), or the one the zone holds. */
+  /** The file on its way (`busy`), or the one the zone holds. With an `error` it is the refused
+   *  one, which is not held: a file held beside a refusal is said with `value`. */
   fileName?: string;
   /** Under its name: how much of it went, its size, «listo para enviar». */
   fileDetail?: string;
@@ -130,7 +131,9 @@ export function DropZone(props: DropZoneProps) {
 
   const many = props.multiple === true;
   /* Several files are listed by whoever keeps them (`Attachments`): only one is held here. */
-  const holds = !many && !busy && (value ?? fileName ?? null) !== null;
+  /* A name beside a refusal is the refused file's, never the one it holds: that is `value`. */
+  const held = value ?? (error ? null : fileName) ?? null;
+  const holds = !many && !busy && held !== null;
   const inLine = !busy && (holds || size === "sm");
   const sentence = label ?? (many ? copy.field.dropMany : copy.field.drop);
   const types = accept

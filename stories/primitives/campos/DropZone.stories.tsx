@@ -274,6 +274,30 @@ export const SeCortoLaConexion: Story = {
   },
 };
 
+/** **El rechazado no es el que tiene.** El nombre que acompaña a un rechazo es el del archivo
+ *  que no se aceptó: no se dibuja como guardado ni se ofrece quitarlo. El que ya tenía se dice con
+ *  `value`. */
+export const ElRechazadoNoEsElQueTiene: Story = {
+  args: { onFile: () => {} },
+  render: () => (
+    <div className="max-w-xl">
+      <DropZone
+        fileName="escaneo_completo.pdf"
+        error="El archivo pesa más de 5 MB."
+        onFile={() => {}}
+        onCancel={() => {}}
+        onRetry={() => {}}
+      />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    await expect(c.getByText("El archivo pesa más de 5 MB.")).toBeVisible();
+    await expect(c.queryByRole("button", { name: "Quitar" })).toBeNull();
+    await expect(c.queryByText("escaneo_completo.pdf")).toBeNull();
+  },
+};
+
 /** **Varios papeles en un formulario.** `size="sm"` es una línea por archivo: cuatro zonas
  *  abiertas se comen la pantalla. */
 export const EnUnaLinea: Story = {

@@ -241,8 +241,9 @@ export function StatusBar({
   const stacked = shape === "stacked";
   const selectable = onSelect !== undefined;
   /* Four marks and a name fit beside the actions of a phone; six covered them. Past four, a
-     phone shows where it is and how far — «Factura 2/6» — and the rest is still said. */
-  const folds = display === "auto" && !stacked && !selectable && stages.length > 4;
+     phone shows where it is and how far — «Factura 2/6» — and the rest is still said. A record on
+     none of them is nowhere to fold to. */
+  const folds = display === "auto" && !stacked && !selectable && at >= 0 && stages.length > 4;
 
   function stepOf(i: number): "done" | "current" | "next" {
     if (i === at) return "current";

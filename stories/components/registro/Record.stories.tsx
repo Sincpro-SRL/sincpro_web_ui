@@ -554,6 +554,27 @@ export const SeisEtapasEnElTelefono: Story = {
   },
 };
 
+/** **Fuera de las etapas.** Un registro anulado no está en ninguna: en el teléfono no hay a cuál
+ *  plegarse, y se ven sus números. */
+export const FueraDeLasEtapasEnElTelefono: Story = {
+  name: "Estado · fuera de las etapas, en el teléfono",
+  args: { stages: STAGES, current: "sale" },
+  globals: { viewport: { value: "telefono", isRotated: false } },
+  render: () => (
+    <StatusBar
+      stages={["Pedido", "Factura", "Packing list", "Embarque", "Aduana", "Recibida"].map(
+        (label) => ({ id: label, label }),
+      )}
+      current="Anulada"
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const state = within(canvasElement).getByRole("list", { name: "Estado" });
+    await expect(within(state).getByText("6")).toBeVisible();
+    await expect(state.getBoundingClientRect().width).toBeGreaterThan(100);
+  },
+};
+
 /**
  * **Cada etapa con su ícono, su explicación y su cantidad** — la pista de Odoo, con lo que una
  * aplicación le quiera agregar: `icon` antes del nombre (en la que falló, la alerta toma su

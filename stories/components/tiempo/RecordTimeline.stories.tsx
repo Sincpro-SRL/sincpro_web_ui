@@ -160,3 +160,30 @@ export const Choques: Story = {
     );
   },
 };
+
+/** Una barra dibujada por la aplicación (`labelOf`) sigue diciendo su contenido, y además que
+ *  choca. */
+export const ChoquesConSuPropioRotulo: Story = {
+  render: () => (
+    <RecordTimeline<Asistencia>
+      items={[
+        { id: "v1", empleado: "e3", entrada: h(9), salida: h(12) },
+        { id: "v2", empleado: "e3", entrada: h(11), salida: h(14) },
+      ]}
+      keyOf={(a) => a.id}
+      rowOf={(a) => a.empleado}
+      rows={EMPLEADOS.slice(2, 3)}
+      rowHeader="Técnico"
+      startOf={(a) => a.entrada}
+      endOf={(a) => a.salida}
+      labelOf={(a) => <b>Visita {a.id}</b>}
+      clashes
+      defaultScale="day"
+      defaultDate={h(0)}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    await expect(c.getByRole("button", { name: /Visita v1.*choca con otra/ })).toBeVisible();
+  },
+};
