@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 
 import {
+  clashesOf,
   hoursMinutes,
   lanesOf,
   rangeOf,
@@ -55,4 +56,23 @@ test("bars that overlap go to the next lane; the ones that do not reuse it", () 
 test("snap and durations", () => {
   assert.equal(snap(20 * 60_000, 15 * 60_000), 15 * 60_000);
   assert.equal(hoursMinutes((3 * 60 + 48) * 60_000), "03:48");
+});
+
+test("a short visit inside a long one does not hide the clash with the next", () => {
+  const at = (h: number) => new Date(2026, 0, 1, h);
+  const visits = [
+    { id: "larga", from: at(8), to: at(14) },
+    { id: "corta", from: at(9), to: at(10) },
+    { id: "tarde", from: at(13), to: at(15) },
+    { id: "pegada", from: at(15), to: at(16) },
+  ];
+  const clashing = clashesOf(
+    visits,
+    (v) => v.from,
+    (v) => v.to,
+  );
+  assert.deepEqual(
+    visits.filter((v) => clashing.has(v)).map((v) => v.id),
+    ["larga", "corta", "tarde"],
+  );
 });

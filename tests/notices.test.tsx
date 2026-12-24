@@ -35,7 +35,7 @@ test("the drop zone keeps a keyboard way in: a real button that opens the file d
       <DropZone accept=".pdf, application/pdf" onFile={() => {}} />
     </Field>,
   );
-  assert.match(html, /<button id="factura"[^>]*>Choose file<\/button>/);
+  assert.match(html, /<button id="factura"[^>]*><span[^>]*>Choose file<\/span><\/button>/);
   assert.match(html, /type="file"[^>]*accept="\.pdf,application\/pdf"/);
   assert.match(html, /aria-labelledby="[^"]*factura-label/);
 });

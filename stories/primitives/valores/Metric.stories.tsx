@@ -2,7 +2,7 @@ import { Metric, Metrics } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Users } from "lucide-react";
 import { useState } from "react";
-import { expect } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 
 /**
  * Context: **la cifra que se lee en dos segundos, y que filtra.** Arriba de una lista o de un
@@ -94,5 +94,69 @@ export const ConMonto: Story = {
     /* Loading: the label stays, the amount waits for the figure. */
     const leyendo = canvasElement.querySelector('[aria-busy="true"]');
     await expect(leyendo?.textContent).not.toContain("Bs 980,00");
+  },
+};
+
+const CAMINO = [
+  { id: "pedido", label: "Pedido", value: 2 },
+  { id: "factura", label: "Factura", value: 4 },
+  { id: "packing", label: "Packing list", value: 2 },
+  { id: "embarque", label: "Embarque", value: 0 },
+  { id: "aduana", label: "Aduana", value: 1 },
+  { id: "recibida", label: "Recibida", value: 1 },
+];
+
+function Camino() {
+  const [etapa, setEtapa] = useState<string | null>(null);
+  return (
+    <Metrics ordered label="Etapa">
+      {CAMINO.map(({ id, label, value }) => (
+        <Metric
+          key={id}
+          label={label}
+          value={value}
+          active={etapa === id}
+          onClick={() => setEtapa((now) => (now === id ? null : id))}
+        />
+      ))}
+    </Metrics>
+  );
+}
+
+/** Where each figure and each chevron falls: one before every figure that is not the first of
+ *  its row, and none drawn outside the box. */
+const filas = (root: HTMLElement) => {
+  const cifras = within(root).getAllByRole("button");
+  return [...new Set(cifras.map((one) => Math.round(one.getBoundingClientRect().top)))].map(
+    (top) =>
+      cifras.filter((one) => Math.round(one.getBoundingClientRect().top) === top).length,
+  );
+};
+
+/** **Las etapas de un camino, en orden.** Diez importaciones: cuántas hay en cada paso. El
+ *  cero se dibuja — «nadie espera ahí» es una respuesta —, y tocar una acota la lista. */
+export const EnOrden: Story = {
+  render: () => <Camino />,
+  play: async ({ canvasElement }) => {
+    const camino = within(canvasElement).getByRole("group", { name: "Etapa" });
+    await expect(filas(camino)).toEqual([6]);
+    await expect(camino.querySelectorAll("svg")).toHaveLength(5);
+    const factura = within(camino).getByRole("button", { name: /Factura/ });
+    await userEvent.click(factura);
+    await expect(factura).toHaveAttribute("aria-pressed", "true");
+  },
+};
+
+/** En un teléfono van de a tres, alineadas, y ninguna flecha queda colgada al final de una fila. */
+export const EnOrdenEnElTelefono: Story = {
+  globals: { viewport: { value: "telefono", isRotated: false } },
+  render: () => <Camino />,
+  play: async ({ canvasElement }) => {
+    const camino = within(canvasElement).getByRole("group", { name: "Etapa" });
+    await expect(filas(camino)).toEqual([3, 3]);
+    await expect(camino.scrollWidth).toBeLessThanOrEqual(camino.clientWidth + 1);
+    /* The fourth opens the second row: its mark is outside the box, where it is clipped. */
+    const cuarta = camino.querySelectorAll("svg")[2]!.getBoundingClientRect();
+    await expect(cuarta.right).toBeLessThanOrEqual(camino.getBoundingClientRect().left);
   },
 };

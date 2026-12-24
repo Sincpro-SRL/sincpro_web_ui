@@ -8,7 +8,8 @@ import { Button, buttonClasses } from "@sincpro/web-ui/primitives/button/Button"
 import { ReadValue } from "@sincpro/web-ui/primitives/field/Field";
 import { Failed } from "@sincpro/web-ui/primitives/notice/Notice";
 import { ProgressBar } from "@sincpro/web-ui/primitives/value/ProgressBar";
-import { useState } from "react";
+import { FileText } from "lucide-react";
+import { type ReactNode, useId, useState } from "react";
 import {
   Button as AriaButton,
   type DropItem,
@@ -43,6 +44,13 @@ import {
  * draws this zone: the zone takes files, it does not keep them. `max` caps the
  * batch: the first `max` go through and the zone SAYS how many were left out — a
  * silent cut is a photo nobody knows is missing.
+ *
+ * ── The file it holds ────────────────────────────────────────────────
+ *
+ * Chosen and not on its way — the sheet of an import, a proof that leaves with the form —, the
+ * zone SAYS which one it holds and offers to change it or take it back. It used to go on asking
+ * for a file: who had just chosen one could not tell whether it was taken, nor which, and an
+ * application drew the name, the size and «Quitar» by hand over it.
  */
 type DropZoneCommon = {
   /** The browser's `accept` list: extensions and MIME types, comma-separated
@@ -52,11 +60,23 @@ type DropZoneCommon = {
   busy?: boolean;
   /** 0 to 100, same scale as `ProgressBar`. */
   progress?: number;
+  /** The file on its way (`busy`), or the one the zone holds. */
   fileName?: string;
+  /** Under its name: how much of it went, its size, «listo para enviar». */
   fileDetail?: string;
+  /** The file it holds drawn another way — a `FileValue`, with its picture and its download —
+   *  in place of the name. */
+  value?: ReactNode;
+  /** `sm` is one line, for a form with several files. `md` (the default) is the open box. */
+  size?: "sm" | "md";
   error?: string | null;
+  /** Takes the file back: «Cancelar» while it is on its way, «Quitar» once the zone holds it.
+   *  With neither there is nothing to cancel, and no button. */
   onCancel?: () => void;
+  /** After a refusal: back to choosing — «Probá con otro». */
   onRetry?: () => void;
+  /** After a failure that was not the file's — the network —: the SAME file again. */
+  onSendAgain?: () => void;
   id?: string;
   describedBy?: string;
   invalid?: boolean;
@@ -85,9 +105,12 @@ export function DropZone(props: DropZoneProps) {
     progress,
     fileName,
     fileDetail,
+    value,
+    size = "md",
     error,
     onCancel,
     onRetry,
+    onSendAgain,
     id: ownId,
     describedBy: ownDescribedBy,
     invalid: ownInvalid,
@@ -101,10 +124,14 @@ export function DropZone(props: DropZoneProps) {
     describedBy: ownDescribedBy,
     invalid: ownInvalid,
   });
+  const wordId = useId();
   const readMode = useFormMode(mode) === "read";
-  if (readMode) return <ReadValue value={fileName ?? null} />;
+  if (readMode) return <ReadValue value={value ?? fileName ?? null} />;
 
   const many = props.multiple === true;
+  /* Several files are listed by whoever keeps them (`Attachments`): only one is held here. */
+  const holds = !many && !busy && (value ?? fileName ?? null) !== null;
+  const inLine = !busy && (holds || size === "sm");
   const sentence = label ?? (many ? copy.field.dropMany : copy.field.drop);
   const types = accept
     ?.split(",")
@@ -148,7 +175,13 @@ export function DropZone(props: DropZoneProps) {
         onDrop={(event) => void onDrop(event.items)}
         className={({ isDropTarget, isFocusVisible }) =>
           cn(
-            "flex flex-col items-center gap-3 rounded-box border px-4 py-6 text-center transition-colors duration-(--duration-instant) outline-primary outline-offset-2",
+            "flex rounded-box border transition-colors duration-(--duration-instant) outline-primary outline-offset-2",
+            inLine
+              ? "min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3 py-2"
+              : cn(
+                  "flex-col items-center gap-3 px-4 text-center",
+                  size === "sm" ? "py-3" : "py-6",
+                ),
             isDropTarget
               ? "border-primary bg-primary/8 forced-colors:border-[Highlight]"
               : invalid
@@ -158,7 +191,29 @@ export function DropZone(props: DropZoneProps) {
           )
         }
       >
-        <p className="text-body text-muted">{sentence}</p>
+        {holds ? (
+          (value ?? (
+            <span className="flex min-w-0 flex-1 items-center gap-2.5">
+              <FileText
+                aria-hidden
+                className="size-(--size-icon-md) shrink-0 text-muted"
+                strokeWidth={2}
+              />
+              <span className="flex min-w-0 flex-col">
+                <span title={fileName} className="truncate text-body font-medium text-ink">
+                  {fileName}
+                </span>
+                {fileDetail === undefined ? null : (
+                  <span className="text-meta text-muted">{fileDetail}</span>
+                )}
+              </span>
+            </span>
+          ))
+        ) : (
+          <p className={`text-body text-muted ${inLine ? "min-w-0 flex-1" : ""}`}>
+            {sentence}
+          </p>
+        )}
         {busy ? (
           <div className="flex w-full max-w-sm flex-col items-center gap-2">
             {fileName === undefined ? null : (
@@ -175,9 +230,16 @@ export function DropZone(props: DropZoneProps) {
             {fileDetail === undefined ? null : (
               <p className="text-meta text-muted">{fileDetail}</p>
             )}
+            {onCancel === undefined ? null : (
+              <Button role="ghost" size="sm" onClick={onCancel}>
+                {copy.field.cancel}
+              </Button>
+            )}
           </div>
         ) : (
-          <div className="flex flex-wrap items-center justify-center gap-3">
+          <div
+            className={`flex items-center ${inLine ? "shrink-0 gap-1.5" : "flex-wrap justify-center gap-3"}`}
+          >
             <FileTrigger
               acceptedFileTypes={types}
               allowsMultiple={many}
@@ -187,18 +249,28 @@ export function DropZone(props: DropZoneProps) {
                   press events; dressed as the system's secondary — the main action of the
                   screen is whatever the file is FOR, not the act of choosing it. */}
               {/* The field's id lands on the button: the label of a `Field` then points at
-                  the one thing in here that takes the focus. */}
+                  the one thing in here that takes the focus. And it is named by both, «Factura
+                  Cambiar»: the label alone hid what the button says it does. */}
               <AriaButton
                 id={id}
+                aria-labelledby={
+                  labelledBy === undefined ? undefined : `${labelledBy} ${wordId}`
+                }
                 data-emphasis="secondary"
-                className={buttonClasses("secondary", "md")}
+                className={buttonClasses("secondary", inLine ? "sm" : "md")}
               >
-                {many ? copy.field.chooseFiles : copy.field.chooseFile}
+                <span id={wordId}>
+                  {holds
+                    ? copy.field.changeFile
+                    : many
+                      ? copy.field.chooseFiles
+                      : copy.field.chooseFile}
+                </span>
               </AriaButton>
             </FileTrigger>
-            {onCancel === undefined ? null : (
-              <Button role="ghost" onClick={onCancel}>
-                {copy.field.cancel}
+            {!holds || onCancel === undefined ? null : (
+              <Button role="ghost" size="sm" onClick={onCancel}>
+                {copy.field.removeFile}
               </Button>
             )}
           </div>
@@ -215,10 +287,16 @@ export function DropZone(props: DropZoneProps) {
       </p>
       {error === undefined || error === null ? null : (
         <Failed
-          heading={copy.field.fileUnreadable}
+          heading={
+            onSendAgain === undefined ? copy.field.fileUnreadable : copy.field.fileNotSent
+          }
           sentence={error}
           action={
-            onRetry === undefined ? undefined : (
+            onSendAgain !== undefined ? (
+              <Button role="ghost" onClick={onSendAgain}>
+                {copy.field.sendAgain}
+              </Button>
+            ) : onRetry === undefined ? undefined : (
               <Button role="ghost" onClick={onRetry}>
                 {copy.field.tryAnother}
               </Button>

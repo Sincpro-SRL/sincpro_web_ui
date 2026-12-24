@@ -202,7 +202,8 @@ export function Field({
     <label
       id={`${id}-label`}
       htmlFor={id}
-      className={inline && !settings ? "min-w-0 truncate" : ""}
+      /* It wraps, never cuts: «Conocimiento de emba…» is a field nobody can name. */
+      className={inline && !settings ? "min-w-0 wrap-break-word" : ""}
     >
       {label}
       {required ? (
@@ -452,7 +453,7 @@ export function DataField({
     <span
       className={`flex min-w-0 items-center gap-1 text-micro font-medium text-muted ${inline ? "pt-0.5" : ""}`}
     >
-      <span className={inline ? "min-w-0 truncate" : ""}>{label}</span>
+      <span className={inline ? "min-w-0 wrap-break-word" : ""}>{label}</span>
       {hint === undefined ? null : <Hint>{hint}</Hint>}
       {marks}
     </span>

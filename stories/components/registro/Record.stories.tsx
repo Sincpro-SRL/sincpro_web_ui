@@ -1,8 +1,10 @@
 import {
   Breadcrumb,
+  Button,
   DensityProvider,
   Line,
   Pager,
+  Record as RecordView,
   SmartButton,
   SmartButtons,
   type Stage,
@@ -506,6 +508,49 @@ export const EstadoEnElTelefono: Story = {
     );
     // Everything fits the phone's width.
     await expect(numbers!.getBoundingClientRect().right).toBeLessThanOrEqual(390);
+  },
+};
+
+/**
+ * **Seis etapas y dos botones, en el teléfono.** Cuatro marcas y un nombre entran al lado de las
+ * acciones; seis las tapaban. Pasadas las cuatro, el teléfono dice dónde está y cuánto va
+ * —«Factura 2/6»—, y las demás se le siguen diciendo al lector de pantalla.
+ */
+export const SeisEtapasEnElTelefono: Story = {
+  name: "Estado · seis etapas en el teléfono",
+  args: { stages: STAGES, current: "sale" },
+  globals: { viewport: { value: "telefono", isRotated: false } },
+  render: () => (
+    <RecordView identity={{ title: "IMP-003" }}>
+      <RecordView.Rail>
+        <RecordView.Actions>
+          <Button role="secondary" size="sm">
+            Pasar a la siguiente
+          </Button>
+          <Button role="ghost" size="sm">
+            Anular
+          </Button>
+        </RecordView.Actions>
+        <RecordView.Status
+          stages={["Pedido", "Factura", "Packing list", "Embarque", "Aduana", "Recibida"].map(
+            (label) => ({ id: label, label }),
+          )}
+          current="Factura"
+        />
+      </RecordView.Rail>
+      <RecordView.Paper>
+        <p>El papel del registro.</p>
+      </RecordView.Paper>
+    </RecordView>
+  ),
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    const state = c.getByRole("list", { name: "Estado" });
+    await expect(within(state).getByText("2/6")).toBeVisible();
+    await expect(within(state).getAllByRole("listitem")).toHaveLength(6);
+    const buttons = c.getByRole("button", { name: "Anular" }).getBoundingClientRect();
+    await expect(state.getBoundingClientRect().left).toBeGreaterThanOrEqual(buttons.right);
+    await expect(state.getBoundingClientRect().right).toBeLessThanOrEqual(390);
   },
 };
 

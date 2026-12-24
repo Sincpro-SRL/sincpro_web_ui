@@ -1351,3 +1351,26 @@ export const Colores: Story = {
     );
   },
 };
+
+/** **Un nombre largo se lee entero.** Al lado del control la columna es angosta, y el nombre se
+ *  cortaba: «Conocimiento de emba…» es un campo que nadie puede nombrar. Baja de línea. */
+export const NombreLargo: Story = {
+  render: () => (
+    <div className="flex max-w-xl flex-col gap-3">
+      <Field label="Conocimiento de embarque marítimo" layout="inline" required>
+        <TextInput value="" onChange={() => {}} />
+      </Field>
+      <DataField
+        label="Conocimiento de embarque marítimo"
+        layout="inline"
+        value="MAEU-5521"
+      />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const names = within(canvasElement).getAllByText(/Conocimiento de embarque marítimo/);
+    await expect(names).toHaveLength(2);
+    for (const name of names)
+      await expect(name.scrollWidth).toBeLessThanOrEqual(name.clientWidth + 1);
+  },
+};

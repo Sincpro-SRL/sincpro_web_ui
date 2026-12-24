@@ -44,8 +44,9 @@ const APPS = {
      155 → 156 on 2026-12-23: the dock's «Más» says whose each action is, in four forms or the
      application's own (+0.7). It is the dock's and the menu's own code, which every record with
      actions draws; the panel in a chunk of its own weighed more, not less.
-     156 → 157 on 2026-12-23 (stages, bulk load, matrix): only their words (+0.4, measured), which
-     live in the one copy table every screen loads. None of their components is in this load. */
+     156 → 157 on 2026-12-24: main stood at 155.9, and the stage bar of a phone with the words of
+     a held file and of a clash took it to 156.0 (+0.1). Every record draws the first; the words
+     live in the one copy table. */
   record: { code: `export { Record } from "@sincpro/web-ui";`, budget: 157 },
   list: { code: `export { List } from "@sincpro/web-ui";`, budget: 330 },
 } as const;

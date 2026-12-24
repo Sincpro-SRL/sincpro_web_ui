@@ -1701,6 +1701,16 @@
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }
 
+/* Figures in order (`Metrics ordered`): the mark of the first of each row sits outside the box
+   and is clipped there; the other sides keep room for a focus ring. On a phone three figures
+   share the width. */
+@utility metric-way {
+  clip-path: inset(-0.5rem -0.5rem -0.5rem -0.25rem);
+  @media (width < 40rem) {
+    --container-metric: 0rem;
+  }
+}
+
 /* A field with its label beside it: the label column is `--container-label`. When the
    container it sits in is too narrow to give the control at least as much room as the
    label, the label goes on top — a 10rem label next to a zero-width input is what a

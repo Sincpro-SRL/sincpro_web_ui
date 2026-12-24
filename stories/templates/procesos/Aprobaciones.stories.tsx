@@ -1,28 +1,17 @@
 import type { ViewProps, ViewSpec } from "@sincpro/web-composer";
-import {
-  Field,
-  List,
-  Page,
-  type Signature,
-  Signatures,
-  Tag,
-  TextArea,
-  useToast,
-} from "@sincpro/web-ui";
+import { Field, List, Page, Tag, TextArea, useToast } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Stamp } from "lucide-react";
 import { useEffect, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { Workspace } from "../../support/composer";
-import { type Request, REQUESTS, signed } from "../../support/erp-stages";
 
 /**
  * Context: **una sola bandeja para todo lo que espera mi firma** — compras, contratos, gastos.
  * Quien aprueba no trabaja por módulo, trabaja por turno: lo que importa es qué le toca ahora.
  *
- * Se arma con piezas que ya existían (`List.Review`: una solicitud a la vez, con teclado) más
- * las firmas en orden (`Signatures`). El motivo está a la vista y «Rechazar» lo espera: pedirlo
+ * Se arma con `List.Review`: una solicitud a la vez, con teclado. El motivo está a la vista y «Rechazar» lo espera: pedirlo
  * después, en otra ventana, es como se termina escribiendo «.» para salir del paso. No hay
  * «¿estás seguro?»: se deshace desde el aviso.
  */
@@ -35,30 +24,52 @@ const meta: Meta = {
 export default meta;
 type Story = StoryObj;
 
+type Request = { id: string; kind: string; by: string; about: string; amount: string };
+
+const REQUESTS: readonly Request[] = [
+  {
+    id: "APR-0031",
+    kind: "Compra",
+    by: "Marco Tellería",
+    about: "Dos impresoras térmicas para la sucursal norte",
+    amount: "Bs. 3.560,00",
+  },
+  {
+    id: "APR-0032",
+    kind: "Contrato",
+    by: "Lucía Andrade",
+    about: "Soporte anual de Clínica San Gabriel",
+    amount: "Bs. 18.000,00",
+  },
+  {
+    id: "APR-0033",
+    kind: "Gasto",
+    by: "Marco Tellería",
+    about: "Viáticos de la instalación en Tarija",
+    amount: "Bs. 940,00",
+  },
+];
+
 function Approvals({ api }: ViewProps) {
   const toast = useToast();
-  const [answers, setAnswers] = useState<Readonly<Record<string, readonly Signature[]>>>({});
+  const [answers, setAnswers] = useState<ReadonlySet<string>>(new Set());
   const [reason, setReason] = useState("");
   useEffect(() => api.setTitle("Por aprobar"), [api]);
 
-  const signaturesOf = (one: Request) => answers[one.id] ?? one.signatures;
-  const waiting = REQUESTS.filter((one) => answers[one.id] === undefined).length;
+  const waiting = REQUESTS.filter((one) => !answers.has(one.id)).length;
 
-  const answer = (one: Request, state: "signed" | "refused") => {
+  const answer = (one: Request, state: "approved" | "refused") => {
     const said = reason.trim();
-    setAnswers((now) => ({
-      ...now,
-      [one.id]: signed(one, state, state === "refused" ? said : undefined),
-    }));
+    setAnswers((now) => new Set([...now, one.id]));
     setReason("");
     toast.show({
       message:
-        state === "signed" ? `Aprobaste ${one.id}.` : `Rechazaste ${one.id}: «${said}».`,
-      tone: state === "signed" ? "good" : "warn",
+        state === "approved" ? `Aprobaste ${one.id}.` : `Rechazaste ${one.id}: «${said}».`,
+      tone: state === "approved" ? "good" : "warn",
       action: {
         label: "Deshacer",
         onSelect: () => {
-          setAnswers(({ [one.id]: _gone, ...rest }) => rest);
+          setAnswers((now) => new Set([...now].filter((id) => id !== one.id)));
           if (state === "refused") setReason(said);
         },
       },
@@ -72,7 +83,7 @@ function Approvals({ api }: ViewProps) {
       </List.Bar>
       <List.Review<Request>
         titleOf={(one) => `${one.id} · ${one.kind}`}
-        done={(one) => answers[one.id] !== undefined}
+        done={(one) => answers.has(one.id)}
         fields={(one) => [
           { label: "Pide", value: one.by },
           { label: "Para qué", value: one.about },
@@ -80,9 +91,8 @@ function Approvals({ api }: ViewProps) {
           { label: "Esperan mi firma", value: <Tag tone="warn">{waiting}</Tag> },
         ]}
         onIndexChange={() => setReason("")}
-        aside={(one) => (
+        aside={() => (
           <Page>
-            <Signatures items={signaturesOf(one)} />
             <Field label="Motivo" hint="Hace falta para rechazar: lo lee quien pidió.">
               <TextArea value={reason} onChange={setReason} rows={3} />
             </Field>
@@ -94,7 +104,7 @@ function Approvals({ api }: ViewProps) {
             label: "Aprobar",
             shortcut: "a",
             primary: true,
-            onSelect: () => answer(one, "signed"),
+            onSelect: () => answer(one, "approved"),
           },
           {
             id: "refuse",

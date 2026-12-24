@@ -166,8 +166,9 @@ export type StatusLook = "track" | "segmented" | "steps" | "progress" | "pill";
  * What each stage shows:
  *
  *     auto     `both` where there is room, `current` on a phone (side by side, below `sm`):
- *              four names do not fit in a phone's width, four marks and one name do. The
- *              default.
+ *              four names do not fit in a phone's width, four marks and one name do. Past
+ *              four stages the phone shows the current one and how far it is, «Factura 2/6».
+ *              The default.
  *     both     its icon (when it has one) and its name, always.
  *     label    the names only — no icon, no check.
  *     icon     the icons only; the name is said to a screen reader and on hover. A stage with
@@ -239,6 +240,9 @@ export function StatusBar({
   const shape = layout ?? byDensity(d, "trail", "stacked");
   const stacked = shape === "stacked";
   const selectable = onSelect !== undefined;
+  /* Four marks and a name fit beside the actions of a phone; six covered them. Past four, a
+     phone shows where it is and how far — «Factura 2/6» — and the rest is still said. */
+  const folds = display === "auto" && !stacked && !selectable && stages.length > 4;
 
   function stepOf(i: number): "done" | "current" | "next" {
     if (i === at) return "current";
@@ -715,16 +719,24 @@ export function StatusBar({
               key={stage.id}
               aria-current={step === "current" ? "step" : undefined}
               data-failed={step === "current" && failed ? true : undefined}
-              className={stageStyles({
-                surface,
-                step,
-                failed,
-                selectable,
-                layout: shape,
-                shape: rounded,
-              })}
+              className={cn(
+                stageStyles({
+                  surface,
+                  step,
+                  failed,
+                  selectable,
+                  layout: shape,
+                  shape: rounded,
+                }),
+                folds && step !== "current" && "max-sm:sr-only",
+              )}
             >
               {content(stage, i, step, false)}
+              {folds && step === "current" ? (
+                <span aria-hidden className="shrink-0 tabular-nums opacity-70 sm:hidden">
+                  {`${(at + 1).toLocaleString(copy.locale)}/${stages.length.toLocaleString(copy.locale)}`}
+                </span>
+              ) : null}
             </li>
           );
         })}

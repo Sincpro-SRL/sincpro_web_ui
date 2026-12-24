@@ -3,8 +3,8 @@
 import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { bySurface, useSurface } from "@sincpro/web-ui/foundations/surface";
 import type { Tone } from "@sincpro/web-ui/foundations/types";
-import { ArrowDownRight, ArrowUpRight, type LucideIcon } from "lucide-react";
-import { useMemo } from "react";
+import { ArrowDownRight, ArrowUpRight, ChevronRight, type LucideIcon } from "lucide-react";
+import { Children, type ReactNode, useMemo } from "react";
 
 /**
  * A metric that also FILTERS: «2 por confirmar», «41 por entregar».
@@ -224,8 +224,49 @@ export function MetricChange({
   );
 }
 
+export type MetricsProps = {
+  children: ReactNode;
+  /** What the figures count, together: «Etapa». It names the group for a screen reader. */
+  label?: string;
+  /**
+   * The figures are the steps of ONE way, in order — «Pedido 2 › Factura 4 › Packing list 2» —:
+   * a chevron before each says where it comes from, and on a phone they line up in three
+   * columns. Where a row breaks no chevron is left hanging.
+   */
+  ordered?: boolean;
+};
+
 /** The row of metrics. It wraps if they don't fit; it doesn't scroll: a hidden
  *  metric is a filter nobody finds. */
-export function Metrics({ children }: { children: React.ReactNode }) {
-  return <div className="flex min-w-0 flex-wrap items-stretch gap-2">{children}</div>;
+export function Metrics({ children, label, ordered = false }: MetricsProps) {
+  const group = label === undefined ? {} : { role: "group", "aria-label": label };
+  if (!ordered)
+    return (
+      <div {...group} className="flex min-w-0 flex-wrap items-stretch gap-2">
+        {children}
+      </div>
+    );
+  return (
+    <div
+      {...group}
+      data-ui="metrics"
+      data-ordered=""
+      className="metric-way flex min-w-0 flex-wrap items-stretch gap-x-6 gap-y-2 max-sm:grid max-sm:w-full max-sm:grid-cols-3 max-sm:gap-x-4"
+    >
+      {Children.toArray(children).map((child, i) => (
+        /* The mark lives in the gap BEFORE its figure: at the start of a row it falls outside
+           the box, which clips it. */
+        <div key={i} className="relative grid min-w-0">
+          {i === 0 ? null : (
+            <ChevronRight
+              aria-hidden
+              strokeWidth={2}
+              className="absolute top-1/2 right-full mr-1.5 size-(--size-icon-sm) -translate-y-1/2 text-muted max-sm:mr-0.5"
+            />
+          )}
+          {child}
+        </div>
+      ))}
+    </div>
+  );
 }

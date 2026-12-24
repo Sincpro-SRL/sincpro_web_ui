@@ -22,7 +22,12 @@ export {
   meterLevel,
   type MeterThresholds,
 } from "@sincpro/web-ui/primitives/value/meterLevel";
-export { Metric, type MetricProps, Metrics } from "@sincpro/web-ui/primitives/value/Metric";
+export {
+  Metric,
+  type MetricProps,
+  Metrics,
+  type MetricsProps,
+} from "@sincpro/web-ui/primitives/value/Metric";
 export {
   Avatar,
   type AvatarSize,

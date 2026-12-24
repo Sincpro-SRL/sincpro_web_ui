@@ -1,7 +1,7 @@
 import { DropZone, Field } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useState } from "react";
-import { expect, userEvent, waitFor } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 
 const meta = {
   title: "2 · Primitivas/Campos/Archivos · soltar o elegir",
@@ -172,5 +172,136 @@ export const VariasALaVez: Story = {
     );
     // …and the zone says what it left out.
     await expect(canvasElement.querySelector('[role="status"]')?.textContent).toMatch(/2.*3/);
+  },
+};
+
+/** **El archivo que ya tiene.** La planilla que se va a importar, el comprobante que sale con el
+ *  formulario: elegido, la zona dice CUÁL y ofrece cambiarlo o quitarlo. Antes seguía pidiendo
+ *  un archivo, y quien lo había elegido no sabía si se había tomado. */
+export const LoQueYaTiene: Story = {
+  args: { onFile: () => {} },
+  render: function Render() {
+    const [archivo, setArchivo] = useState<File | null>(null);
+    return (
+      <div className="max-w-xl">
+        <Field label="Planilla de socios">
+          <DropZone
+            accept=".csv,.xlsx"
+            fileName={archivo?.name}
+            fileDetail={
+              archivo === null ? undefined : `${kb(archivo.size)} · listo para importar`
+            }
+            onFile={setArchivo}
+            onCancel={() => setArchivo(null)}
+          />
+        </Field>
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    const elegir = async (name: string) =>
+      userEvent.upload(
+        canvasElement.querySelector<HTMLInputElement>('input[type="file"]')!,
+        new File(["a;b"], name, { type: "text/csv" }),
+      );
+    /* Nothing chosen: nothing to take back. */
+    await expect(c.queryByText("Quitar")).toBeNull();
+    await expect(c.queryByText("Cancelar")).toBeNull();
+    await elegir("socios_2026.csv");
+    await expect(await c.findByText("socios_2026.csv")).toBeVisible();
+    await expect(c.getByText("3 B · listo para importar")).toBeVisible();
+    await expect(c.queryByText("Soltá un archivo acá, o elegí uno.")).toBeNull();
+    await expect(c.getByRole("button", { name: "Planilla de socios Cambiar" })).toBeVisible();
+    await elegir("socios_corregido.csv");
+    await expect(await c.findByText("socios_corregido.csv")).toBeVisible();
+    await userEvent.click(c.getByText("Quitar"));
+    await expect(await c.findByText("Soltá un archivo acá, o elegí uno.")).toBeVisible();
+  },
+};
+
+/** **Arrepentirse a mitad de camino.** Mientras sube se puede cancelar; después no hay nada que
+ *  cancelar y el botón no está. */
+export const CancelarMientrasSube: Story = {
+  args: { onFile: () => {} },
+  render: function Render() {
+    const [subiendo, setSubiendo] = useState(true);
+    return (
+      <div className="max-w-xl">
+        <DropZone
+          busy={subiendo}
+          progress={40}
+          fileName={subiendo ? "planos_del_taller.pdf" : undefined}
+          onFile={() => {}}
+          onCancel={() => setSubiendo(false)}
+        />
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    await expect(c.getByRole("progressbar")).toBeVisible();
+    await userEvent.click(c.getByRole("button", { name: "Cancelar" }));
+    await waitFor(() => expect(c.queryByRole("progressbar")).toBeNull());
+    await expect(c.queryByRole("button", { name: "Cancelar" })).toBeNull();
+  },
+};
+
+/** **Se cortó la conexión.** El archivo estaba bien, así que no se pide otro: «Enviar de nuevo»
+ *  manda el mismo. «Probá con otro» queda para el que fue rechazado. */
+export const SeCortoLaConexion: Story = {
+  args: { onFile: () => {} },
+  render: function Render() {
+    const [cortado, setCortado] = useState(true);
+    return (
+      <div className="max-w-xl">
+        <DropZone
+          fileName={cortado ? undefined : "planos_del_taller.pdf"}
+          error={cortado ? "Sin conexión con el servidor." : null}
+          onFile={() => {}}
+          onSendAgain={() => setCortado(false)}
+        />
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    await expect(c.getByText("El archivo no se envió")).toBeVisible();
+    await expect(c.queryByRole("button", { name: "Probá con otro" })).toBeNull();
+    await userEvent.click(c.getByRole("button", { name: "Enviar de nuevo" }));
+    await expect(await c.findByText("planos_del_taller.pdf")).toBeVisible();
+    await expect(c.queryByText("El archivo no se envió")).toBeNull();
+  },
+};
+
+/** **Varios papeles en un formulario.** `size="sm"` es una línea por archivo: cuatro zonas
+ *  abiertas se comen la pantalla. */
+export const EnUnaLinea: Story = {
+  args: { onFile: () => {} },
+  render: () => (
+    <div className="flex max-w-xl flex-col gap-3">
+      <Field label="Factura en PDF">
+        <DropZone
+          size="sm"
+          fileName="factura_proveedor_0418_con_un_nombre_que_no_termina_nunca_de_verdad.pdf"
+          fileDetail="214 kB"
+          onFile={() => {}}
+          onCancel={() => {}}
+        />
+      </Field>
+      <Field label="Packing list en PDF">
+        <DropZone size="sm" onFile={() => {}} />
+      </Field>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const zonas = [
+      ...canvasElement.querySelectorAll<HTMLElement>("[data-rac][class*='rounded-box']"),
+    ];
+    await expect(zonas).toHaveLength(2);
+    for (const zona of zonas) {
+      await expect(zona.offsetHeight).toBeLessThan(64);
+      await expect(zona.scrollWidth).toBeLessThanOrEqual(zona.clientWidth);
+    }
   },
 };

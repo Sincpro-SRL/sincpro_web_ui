@@ -158,12 +158,19 @@ export type UiCopy = {
     dropMany: string;
     chooseFile: string;
     chooseFiles: string;
+    /** The buttons beside the file a drop zone already holds. */
+    changeFile: string;
+    removeFile: string;
     /** A batch over the zone's `max`: `{max}` were taken out of `{count}`. */
     tooManyFiles: string;
     cancel: string;
     uploadProgress: string;
     fileUnreadable: string;
     tryAnother: string;
+    /** The heading when what failed was not the file: it did not arrive. */
+    fileNotSent: string;
+    /** The same file once more, after a failure that was not the file's. */
+    sendAgain: string;
     /** The word next to a required label. The asterisk is the mark; this is
      *  what a screen reader says, because a star is not a word. */
     required: string;
@@ -1411,54 +1418,6 @@ export type UiCopy = {
     /** What an empty tree says, unless the screen says something closer to its domain. */
     empty: string;
   };
-  /** Loading many records from a spreadsheet (`BulkLoad`). */
-  bulk: {
-    paste: string;
-    /** `{fields}`: the columns it reads. */
-    pasteHint: string;
-    sheet: string;
-    review: string;
-    again: string;
-    result: string;
-    /** The accessible name of a cell to correct: `{field}`, `{row}`. */
-    cell: string;
-    allRight: string;
-    wrong: string;
-    /** Applying failed as a whole: every row is still here. */
-    notSaved: string;
-    /** Why some rows are not in the review, one and several. */
-    waitingOne: string;
-    waiting: string;
-    required: string;
-    repeated: string;
-    kinds: { new: string; changed: string; same: string; wrong: string };
-    groups: { new: string; changed: string };
-  };
-  /** A record's way to its next stage: what it needs, who approves it, its documents. */
-  stage: {
-    /** The heading of the requirements. `{stage}` is the stage they lead to. */
-    toReach: string;
-    ready: string;
-    /** `{left}` of `{total}` still pending, one and several. */
-    leftOne: string;
-    left: string;
-    done: string;
-    pending: string;
-    optional: string;
-    signatures: string;
-    signature: { signed: string; refused: string; turn: string; waiting: string };
-    trail: string;
-    /** A step of the trail that has not happened. */
-    notYet: string;
-    /** The documents of a step not drawn. `{count}`. */
-    more: string;
-  };
-  matrix: {
-    /** Where a cell that opens is, read before its records: `{row}`, `{column}`. */
-    cell: string;
-    /** Records whose values are in neither axis. */
-    outside: string;
-  };
   /** The assistant acting inside a screen: what it suggests, what it proposes to change,
    *  what it set, and what it is still working on. */
   assist: {
@@ -1716,11 +1675,15 @@ export const ENGLISH_COPY: UiCopy = {
     dropMany: "Drop files here, or choose them.",
     chooseFile: "Choose file",
     chooseFiles: "Choose files",
+    changeFile: "Change",
+    removeFile: "Remove",
     tooManyFiles: "Only the first {max} of {count} were taken: up to {max} at a time.",
     cancel: "Cancel",
     uploadProgress: "upload progress",
     fileUnreadable: "We could not read the file",
     tryAnother: "Try another one",
+    fileNotSent: "The file was not sent",
+    sendAgain: "Send again",
     required: "required",
     optional: "optional",
     sections: "Sections of the form",
@@ -2574,47 +2537,6 @@ export const ENGLISH_COPY: UiCopy = {
   },
   tree: {
     empty: "Nothing here yet.",
-  },
-  bulk: {
-    paste: "Paste from a spreadsheet",
-    pasteHint: "Copy the cells in Excel and paste them here. Columns: {fields}",
-    sheet: "What you pasted",
-    review: "What will change",
-    again: "Start again",
-    result: "Result",
-    cell: "{field}, row {row}",
-    allRight: "all right",
-    wrong: "{count} to correct",
-    notSaved: "It could not be saved. The rows are still here: try again.",
-    waitingOne: "1 row waits until it is corrected; the rest can go on.",
-    waiting: "{count} rows wait until they are corrected; the rest can go on.",
-    required: "It is required",
-    repeated: "Repeated in the sheet",
-    kinds: { new: "new", changed: "changes", same: "no change", wrong: "to correct" },
-    groups: { new: "New", changed: "Changes" },
-  },
-  stage: {
-    toReach: "To reach «{stage}»",
-    ready: "ready",
-    leftOne: "{left} of {total} missing",
-    left: "{left} of {total} missing",
-    done: "Done",
-    pending: "Pending",
-    optional: "optional",
-    signatures: "Signatures",
-    signature: {
-      signed: "signed",
-      refused: "refused",
-      turn: "their turn",
-      waiting: "waiting",
-    },
-    trail: "Document trail",
-    notYet: "Not yet",
-    more: "and {count} more",
-  },
-  matrix: {
-    cell: "{row}, {column}:",
-    outside: "{count} outside the matrix: their value is in neither axis.",
   },
   assist: {
     assistant: "Assistant",
