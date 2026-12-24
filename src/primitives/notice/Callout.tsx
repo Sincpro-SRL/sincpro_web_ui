@@ -2,12 +2,12 @@
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { byDensity, useDensity } from "@sincpro/web-ui/foundations/density";
+import { type Live, ROLE_OF_LIVE } from "@sincpro/web-ui/primitives/notice/live";
 import {
   currentPage,
   ErrorCopy,
   errorReport,
 } from "@sincpro/web-ui/primitives/notice/Notice";
-import { type Live, ROLE_OF_LIVE } from "@sincpro/web-ui/primitives/notice/live";
 import {
   NOTICE_DISMISS,
   NOTICE_ICON,
