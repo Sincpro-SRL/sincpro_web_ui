@@ -64,6 +64,21 @@ export const SPANISH_COPY: UiCopyOverride = {
     columnWidth: "{column}: {width} píxeles",
     resetColumns: "Volver a las columnas originales",
   },
+  shortcuts: {
+    title: "Atajos de teclado",
+    here: "En esta pantalla",
+    none: "Esta pantalla no tiene atajos",
+    or: "o",
+    show: "Ver los atajos",
+    editing: "En una tabla que se escribe",
+    edit: "Escribir en la fila",
+    nextCell: "Ir a la celda siguiente",
+    finish: "Terminar la fila",
+    undo: "Dejar la fila como estaba",
+    fill: "Repetir el valor de arriba",
+    move: "Mover la fila",
+    photo: "En una foto",
+  },
   selection: {
     /* La palabra sola: el número lo dibuja el componente al lado, así que un
        `{count}` acá se imprimiría literal — «12 {count} elegidos». */

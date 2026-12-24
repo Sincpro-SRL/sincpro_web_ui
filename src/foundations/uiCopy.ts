@@ -68,6 +68,26 @@ export type UiCopy = {
     columnWidth: string;
     resetColumns: string;
   };
+  /** The keys that work on the screen (`KeyboardShortcuts`): its window, and what the ones each
+   *  piece answers by itself do. */
+  shortcuts: {
+    title: string;
+    /** Over the ones of the screen: save, next record, its actions. */
+    here: string;
+    none: string;
+    /** Between two combinations that do the same: «Enter o F2». */
+    or: string;
+    /** This window itself. */
+    show: string;
+    editing: string;
+    edit: string;
+    nextCell: string;
+    finish: string;
+    undo: string;
+    fill: string;
+    move: string;
+    photo: string;
+  };
   selection: {
     /** The word beside how many are chosen, and beside a single one: «12 elegidos», «1 elegido». */
     chosen: string;
@@ -1738,6 +1758,21 @@ export const ENGLISH_COPY: UiCopy = {
     pinColumn: "Keep {column} in sight at the left",
     columnWidth: "{column}: {width} pixels",
     resetColumns: "Back to the original columns",
+  },
+  shortcuts: {
+    title: "Keyboard shortcuts",
+    here: "On this screen",
+    none: "This screen has no shortcuts",
+    or: "or",
+    show: "Show the shortcuts",
+    editing: "In a table you write in",
+    edit: "Write in the row",
+    nextCell: "Go to the next cell",
+    finish: "Finish the row",
+    undo: "Leave the row as it was",
+    fill: "Fill with the value above",
+    move: "Move the row",
+    photo: "On a photo",
   },
   selection: {
     chosen: "chosen",

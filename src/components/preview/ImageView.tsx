@@ -11,6 +11,7 @@ import {
   turned,
 } from "@sincpro/web-ui/components/preview/zoom";
 import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useShortcutGroup } from "@sincpro/web-ui/foundations/shortcut";
 import { cn } from "@sincpro/web-ui/foundations/variants";
 import { IconButton, IconLink } from "@sincpro/web-ui/primitives/button/Button";
 import { Empty } from "@sincpro/web-ui/primitives/notice/Notice";
@@ -110,6 +111,15 @@ export function ImageView({ src, name }: { src: string; name: string }) {
   const zoom = (direction: 1 | -1) => setCustom(clampScale(stepScale(scale, direction)));
   const rotate = () => setTurn((current) => quarter(current + 90));
 
+  useShortcutGroup({
+    title: copy.shortcuts.photo,
+    shortcuts: [
+      { label: copy.preview.zoomIn, keys: "+" },
+      { label: copy.preview.zoomOut, keys: "-" },
+      { label: copy.preview.fit, keys: "0" },
+      { label: copy.preview.rotate, keys: "R" },
+    ],
+  });
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.metaKey || event.ctrlKey || event.altKey) return;
     const doing: Record<string, () => void> = {

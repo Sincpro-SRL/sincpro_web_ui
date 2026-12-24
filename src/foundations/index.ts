@@ -61,8 +61,11 @@ export {
 export {
   type KeyboardPlatform,
   type Shortcut,
+  type ShortcutGroup,
+  type ShortcutHint,
   useKeyboardPlatform,
   useKeysHint,
+  useShortcutGroup,
   useShortcuts,
 } from "@sincpro/web-ui/foundations/shortcut";
 /* THE POINTER — a finger or a mouse, when the application knows better than the device (a till

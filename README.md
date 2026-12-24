@@ -667,7 +667,24 @@ stack: the record in a peek over the page answers, not the page under it.
 - Your own: `useShortcuts([{ keys: "Alt+K", run, enabled }])`, and `useKeysHint(keys)` to draw
   it.
 
-A combination with a modifier works while a field is being typed in; a bare key does not.
+A combination with a modifier works while a field is being typed in; a bare key does not. A sign
+(`"Mod+/"`, `"?"`) is compared by what the key types: a Spanish keyboard makes «/» with Shift+7.
+
+**The keys that work here**, one press away. `KeyboardShortcuts` is mounted once in the application's
+frame and opens with «?» —or Mod+/ while a field is being typed in—. It is read from what IS bound at
+that moment: the record's Save and pager, its actions, any `useShortcuts` with a `label`, and what a
+table or a photo answers by itself. What is off is not listed, and while it is open the keys do not
+reach the page behind:
+
+```tsx
+<KeyboardShortcuts
+  groups={[{ title: "En todos lados", shortcuts: [{ label: "Buscar", keys: "Mod+K" }] }]}
+/>
+```
+
+A piece of yours that answers its own keys says so with `useShortcutGroup({ title, shortcuts })`; from
+a menu it is opened with `open` / `onClose`, and `keys={false}` leaves it to that. Its list is
+`data-ui="keyboard-shortcuts"`.
 
 #### The record's actions floating (`Record.Dock`)
 

@@ -64,7 +64,14 @@ export function DirtyActions({
   const copy = useUiCopy();
   /* Mod+S saves wherever Save is — the rail, the thumb bar, a floating pill —: the gesture
      every editor has, and in a browser it would otherwise save the PAGE. */
-  useShortcuts([{ keys: "Mod+S", run: onSave, enabled: blocked === undefined && !saving }]);
+  useShortcuts([
+    {
+      keys: "Mod+S",
+      label: copy.record.save,
+      run: onSave,
+      enabled: blocked === undefined && !saving,
+    },
+  ]);
   const saveHint = useKeysHint("Mod+S");
   const blockedId = useId();
   const changesId = useId();

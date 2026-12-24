@@ -58,10 +58,16 @@ export function Pager({
       : [
           {
             keys: keys.prev,
+            label: copy.record.prev,
             run: () => onPrev?.(),
             enabled: onPrev !== undefined && !atStart,
           },
-          { keys: keys.next, run: () => onNext?.(), enabled: onNext !== undefined && !atEnd },
+          {
+            keys: keys.next,
+            label: copy.record.next,
+            run: () => onNext?.(),
+            enabled: onNext !== undefined && !atEnd,
+          },
         ],
   );
   const prevHint = useKeysHint(keys === false ? undefined : keys.prev);

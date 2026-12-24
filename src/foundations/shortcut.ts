@@ -60,7 +60,26 @@ export interface Shortcut {
   run: () => void;
   /** Off for now — an action disabled, a pager at its end. */
   enabled?: boolean;
+  /** What it does, in the person's words: with it, it is listed among the keys that work here
+   *  (`KeyboardShortcuts`). */
+  label?: string;
 }
+
+/** What one or several combinations do, to be read. */
+export interface ShortcutHint {
+  label: string;
+  /** One, or the ones that do the same or go together: «+» and «−». */
+  keys: Keys | readonly Keys[];
+}
+
+/** Combinations read together: the ones of a table, the ones of a photo. */
+export interface ShortcutGroup {
+  title: string;
+  shortcuts: readonly ShortcutHint[];
+}
+
+/** An entry that lets nothing under it answer. */
+const HELD: readonly Shortcut[] = [];
 
 const stack: { current: readonly Shortcut[] }[] = [];
 
@@ -78,6 +97,7 @@ function onKeyDown(event: KeyboardEvent) {
   if (event.defaultPrevented || event.isComposing) return;
   const platform = readPlatform();
   for (let at = stack.length - 1; at >= 0; at--) {
+    if (stack[at]!.current === HELD) return;
     for (const one of stack[at]!.current) {
       if (one.enabled === false || !matchesKeys(event, one.keys, platform)) continue;
       if (!needsModifier(one.keys) && editable(event.target)) continue;
@@ -104,6 +124,57 @@ export function useShortcuts(shortcuts: readonly Shortcut[]): void {
       if (stack.length === 0) window.removeEventListener("keydown", onKeyDown);
     };
   }, []);
+}
+
+/** While the calling piece is mounted, what was bound before it does not answer: the keys are
+ *  being read about, not pressed. */
+export function useShortcutsHeld(): void {
+  useShortcuts(HELD);
+}
+
+const described: { current: ShortcutGroup | undefined }[] = [];
+
+/**
+ * Says which keys the calling piece answers by itself — a table's cell, a photo's zoom — while it
+ * is on screen, for `KeyboardShortcuts` to list them. It binds nothing.
+ */
+export function useShortcutGroup(group: ShortcutGroup | undefined): void {
+  const latest = useRef(group);
+  useEffect(() => {
+    latest.current = group;
+  });
+  useEffect(() => {
+    const entry = latest;
+    described.push(entry);
+    return () => {
+      const at = described.indexOf(entry);
+      if (at >= 0) described.splice(at, 1);
+    };
+  }, []);
+}
+
+/**
+ * The keys that work on the screen now: the ones bound that say what they do, under `title`, and
+ * the ones each piece answers by itself. Of two bound to the same keys, the one that would run.
+ */
+export function shortcutsOnScreen(title: string): readonly ShortcutGroup[] {
+  const taken = new Set<Keys>();
+  const bound: ShortcutHint[] = [];
+  for (const { current } of [...stack].reverse())
+    for (const { keys, label, enabled } of current) {
+      if (enabled === false || taken.has(keys)) continue;
+      taken.add(keys);
+      if (label !== undefined) bound.push({ label, keys });
+    }
+  const groups = new Map<string, ShortcutHint[]>();
+  for (const { current } of [{ current: { title, shortcuts: bound } }, ...described]) {
+    if (current === undefined) continue;
+    const own = groups.get(current.title) ?? [];
+    for (const one of current.shortcuts)
+      if (!own.some((other) => other.label === one.label)) own.push(one);
+    if (own.length > 0) groups.set(current.title, own);
+  }
+  return [...groups].map(([name, shortcuts]) => ({ title: name, shortcuts }));
 }
 
 /** How a combination is drawn and announced on this keyboard: the label for a tooltip or a

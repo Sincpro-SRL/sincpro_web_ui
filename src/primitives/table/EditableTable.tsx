@@ -13,6 +13,7 @@ import {
 } from "@sincpro/web-ui/foundations/grouping";
 import { HANDHELD_WIDTH } from "@sincpro/web-ui/foundations/layout";
 import { isGrid, pastedGrid } from "@sincpro/web-ui/foundations/pastedGrid";
+import { useShortcutGroup } from "@sincpro/web-ui/foundations/shortcut";
 import { stickyTop, useScrollBox } from "@sincpro/web-ui/foundations/sticky";
 import { IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import {
@@ -1441,6 +1442,23 @@ export function EditableTable<T>({
     control.focus();
   };
   const fills = editable && columns.some((column) => column.fill !== undefined);
+  useShortcutGroup(
+    editable
+      ? {
+          title: copy.shortcuts.editing,
+          shortcuts: [
+            { label: copy.shortcuts.edit, keys: ["Enter", "F2"] },
+            { label: copy.shortcuts.nextCell, keys: "Tab" },
+            { label: copy.shortcuts.finish, keys: "Enter" },
+            { label: copy.shortcuts.undo, keys: "Escape" },
+            ...(fills ? [{ label: copy.shortcuts.fill, keys: "Mod+D" }] : []),
+            ...(onReorder === undefined
+              ? []
+              : [{ label: copy.shortcuts.move, keys: ["Alt+ArrowUp", "Alt+ArrowDown"] }]),
+          ],
+        }
+      : undefined,
+  );
 
   return (
     /* A collection is many controls, each named by its column: no enclosing `Field`

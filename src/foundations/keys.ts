@@ -11,6 +11,9 @@
  *      keysLabel       how it is drawn: «⌥D» on a Mac, «Alt+D» elsewhere
  *      keysAria        what `aria-keyshortcuts` says: «Alt+D»
  *
+ *  A sign —«?», «/»— is compared by what the key types: which keys make it, Shift among them, is
+ *  each keyboard's (a Spanish one types «/» with Shift+7).
+ *
  *  `Mod` is the platform's command key — ⌘ on a Mac, Ctrl elsewhere —: «Mod+S» saves on both.
  *  Pure: what is bound and when lives in `useShortcuts`.
  * ==================================================================== */
@@ -43,8 +46,10 @@ export interface KeyPress {
 }
 
 export function parseKeys(keys: Keys): ParsedKeys {
-  const parts = keys.split("+").map((one) => one.trim());
-  const key = parts.pop() ?? "";
+  /* «+» joins and is a key too: «Mod++» is the platform's key and the plus. */
+  const isPlus = keys.endsWith("+");
+  const parts = (isPlus ? keys.slice(0, -1) : keys).split("+").map((one) => one.trim());
+  const key = isPlus ? "+" : (parts.pop() ?? "");
   const has = (name: string) => parts.some((one) => one.toLowerCase() === name);
   return {
     alt: has("alt") || has("option"),
@@ -66,9 +71,10 @@ export function matchesKeys(
   const want = parseKeys(keys);
   const ctrl = want.ctrl || (want.mod && platform === "other");
   const meta = want.meta || (want.mod && platform === "apple");
+  const isSign = want.key.length === 1 && !/[a-z\d]/i.test(want.key);
   if (
     press.altKey !== want.alt ||
-    press.shiftKey !== want.shift ||
+    (press.shiftKey !== want.shift && !(isSign && press.shiftKey)) ||
     press.ctrlKey !== ctrl ||
     press.metaKey !== meta
   )

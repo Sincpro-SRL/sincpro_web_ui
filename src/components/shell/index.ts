@@ -22,6 +22,11 @@ export {
   SidebarToggle,
   useSidebarDrawer,
 } from "@sincpro/web-ui/components/shell/sidebarDrawer";
+/* The keys that work on this screen, one press away («?»). */
+export {
+  KeyboardShortcuts,
+  type KeyboardShortcutsProps,
+} from "@sincpro/web-ui/components/shell/KeyboardShortcuts";
 export {
   type AppEntry,
   SystrayButton,

@@ -91,3 +91,29 @@ test("sólo una combinación con modificador funciona mientras se escribe en un 
   assert.equal(needsModifier("D"), false);
   assert.equal(needsModifier("Escape"), false);
 });
+
+test("a sign is what the key types, whichever keys make it on this keyboard", () => {
+  // «/» is Shift+7 on a Spanish keyboard, and «?» asks for Shift on every one.
+  const slash = press({ key: "/", code: "Digit7", shiftKey: true, ctrlKey: true });
+  assert.equal(matchesKeys(slash, "Mod+/", "other"), true);
+  assert.equal(
+    matchesKeys(press({ key: "?", code: "Minus", shiftKey: true }), "?", "other"),
+    true,
+  );
+  assert.equal(
+    matchesKeys(press({ key: "?", code: "Minus", shiftKey: true }), "/", "other"),
+    false,
+  );
+  // Asked for, Shift is still Shift.
+  assert.equal(matchesKeys(press({ key: "/", code: "Slash" }), "Shift+/", "other"), false);
+});
+
+test("the plus joins, and is a key too", () => {
+  assert.equal(keysLabel("+", "other"), "+");
+  assert.equal(keysLabel("Mod++", "other"), "Ctrl++");
+  assert.equal(keysAria("+", "other"), "+");
+  assert.equal(
+    matchesKeys(press({ key: "+", code: "Equal", shiftKey: true }), "+", "other"),
+    true,
+  );
+});

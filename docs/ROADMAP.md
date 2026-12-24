@@ -350,20 +350,21 @@ Read from the control lists of SAP's OpenUI5, Ant Design, Element Plus and Kingd
 what is here. What they have and nobody asked for —a transfer list, a cascader, an organization
 chart, micro charts— stays out: `Tree`, `TreePicker`, `Meter`, `BarList` and `Sparkline` cover it.
 
-| Need                                                  | Status | Piece / owner                                                         |
-| ----------------------------------------------------- | ------ | --------------------------------------------------------------------- |
-| A month, a quarter, a year or a span of months        | ✅     | `MonthPicker`, `MonthRangePicker`; `daysOfMonths` for the question    |
-| A record chosen by its place (an account, a location) | ✅     | `TreePicker`; `treePath`, `searchTree` are the plain functions        |
-| Printing a list or a record as it reads               | ✅     | ON PAPER in `tokens.css`; `printElement`, `usePrinting`               |
-| Printing a view of a workspace with Ctrl+P            | ✅     | `usePrintTarget` is here; web-framework names the view with the focus |
-| Codes drawn: labels, shelves, tickets                 | ✅     | `Barcode`, beside `QrCode`                                            |
-| Codes read: a counter's reader, a phone's camera      | ✅     | `useScanner`, `CodeScanner` (`reader` where the browser has none)     |
-| An amount over several things (payment, freight, lot) | ✅     | `Allocation`; `spreadInOrder`, `spreadByWeight`                       |
-| A form that repeats inside a form                     | ✅     | `FormList`                                                            |
-| What is wrong, together, each sentence to its field   | ✅     | `FormProblems`, `Field name`, `goToField`, `revealField`              |
-| The same as the row above (Ctrl/⌘ + D)                | ✅     | `EditColumn.fill`, `LineItemColumn.fill`                              |
-| A key that is shown once                              | ✅     | `Copyable secret`                                                     |
-| An amount in words                                    | ✅     | `amountInWords` (es, en)                                              |
+| Need                                                  | Status | Piece / owner                                                          |
+| ----------------------------------------------------- | ------ | ---------------------------------------------------------------------- |
+| A month, a quarter, a year or a span of months        | ✅     | `MonthPicker`, `MonthRangePicker`; `daysOfMonths` for the question     |
+| A record chosen by its place (an account, a location) | ✅     | `TreePicker`; `treePath`, `searchTree` are the plain functions         |
+| Printing a list or a record as it reads               | ✅     | ON PAPER in `tokens.css`; `printElement`, `usePrinting`                |
+| Printing a view of a workspace with Ctrl+P            | ✅     | `usePrintTarget` is here; web-framework names the view with the focus  |
+| Codes drawn: labels, shelves, tickets                 | ✅     | `Barcode`, beside `QrCode`                                             |
+| Codes read: a counter's reader, a phone's camera      | ✅     | `useScanner`, `CodeScanner` (`reader` where the browser has none)      |
+| An amount over several things (payment, freight, lot) | ✅     | `Allocation`; `spreadInOrder`, `spreadByWeight`                        |
+| A form that repeats inside a form                     | ✅     | `FormList`                                                             |
+| What is wrong, together, each sentence to its field   | ✅     | `FormProblems`, `Field name`, `goToField`, `revealField`               |
+| The same as the row above (Ctrl/⌘ + D)                | ✅     | `EditColumn.fill`, `LineItemColumn.fill`                               |
+| A key that is shown once                              | ✅     | `Copyable secret`                                                      |
+| An amount in words                                    | ✅     | `amountInWords` (es, en)                                               |
+| The keys that work on this screen, one press away     | ✅     | `KeyboardShortcuts` («?»), read from what is bound; `useShortcutGroup` |
 
 ## 5. Tests
 
