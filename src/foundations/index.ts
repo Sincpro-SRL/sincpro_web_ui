@@ -212,6 +212,7 @@ export {
   usePrinting,
   usePrintTarget,
 } from "@sincpro/web-ui/foundations/print";
+export { useScanner } from "@sincpro/web-ui/foundations/scan";
 export { useScrollBox, useStickyLayer } from "@sincpro/web-ui/foundations/sticky";
 export { STICKY_TOP, stickyReset, stickyTop } from "@sincpro/web-ui/foundations/stickyStyle";
 export {

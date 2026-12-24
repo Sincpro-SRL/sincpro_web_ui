@@ -924,6 +924,15 @@ export const SPANISH_COPY: UiCopyOverride = {
     busy: "Otro programa la está usando. Cerralo y probá de nuevo.",
     again: "Probar de nuevo",
   },
+  scan: {
+    label: "Leer códigos",
+    aim: "Poné el código dentro del recuadro.",
+    type: "Escribí el código o usá el lector.",
+    unsupported: "Este navegador no lee códigos con la cámara. Escribilo abajo.",
+    typed: "Código",
+    add: "Agregar",
+    failed: "No se pudo buscar este código. Probá de nuevo.",
+  },
   chat: {
     thread: "Conversación",
     empty: "Todavía no hay mensajes. Escribí el primero.",
@@ -1219,6 +1228,12 @@ export const SPANISH_COPY_TU: UiCopyOverride = mergeCopyOver(SPANISH_COPY, {
     denied:
       "El navegador no dio permiso. Permite la cámara para este sitio y prueba de nuevo.",
     busy: "Otro programa la está usando. Ciérralo y prueba de nuevo.",
+  },
+  scan: {
+    aim: "Pon el código dentro del recuadro.",
+    type: "Escribe el código o usa el lector.",
+    unsupported: "Este navegador no lee códigos con la cámara. Escríbelo abajo.",
+    failed: "No se pudo buscar este código. Prueba de nuevo.",
   },
   chat: {
     templateFields: "Completa la plantilla",

@@ -1339,6 +1339,20 @@ export type UiCopy = {
     busy: string;
     again: string;
   };
+  /** Codes read with the camera, a scanner or the keyboard. */
+  scan: {
+    label: string;
+    /** Before the first one: with a camera, and without. */
+    aim: string;
+    type: string;
+    /** This browser reads no codes. */
+    unsupported: string;
+    /** The box for a label that is torn. */
+    typed: string;
+    add: string;
+    /** What the application had to look up did not arrive. */
+    failed: string;
+  };
   /** A conversation: the thread of messages and the composer under it. */
   chat: {
     thread: string;
@@ -2553,6 +2567,15 @@ export const ENGLISH_COPY: UiCopy = {
     missing: "No camera was found on this device.",
     busy: "Another program is using it. Close it and try again.",
     again: "Try again",
+  },
+  scan: {
+    label: "Read codes",
+    aim: "Hold the code inside the frame.",
+    type: "Type the code or use the scanner.",
+    unsupported: "This browser does not read codes with the camera. Type it below.",
+    typed: "Code",
+    add: "Add",
+    failed: "This code could not be looked up. Try again.",
   },
   chat: {
     thread: "Conversation",

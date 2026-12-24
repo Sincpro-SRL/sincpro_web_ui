@@ -3,6 +3,8 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
+import { camaraDePrueba } from "../../support/camara";
+
 const meta = {
   title: "2 · Primitivas/Campos/Archivos · soltar o elegir",
   component: DropZone,
@@ -329,47 +331,6 @@ export const EnUnaLinea: Story = {
     }
   },
 };
-
-/* A camera that works in a test: what a canvas draws, as a stream. The desk's own camera is never
-   asked for. */
-function camaraDePrueba(respuesta: "da" | "niega") {
-  const dispositivos = navigator.mediaDevices;
-  const original = dispositivos.getUserMedia.bind(dispositivos);
-  const pistas: MediaStreamTrack[] = [];
-  dispositivos.getUserMedia = async () => {
-    if (respuesta === "niega") throw new DOMException("no", "NotAllowedError");
-    const lienzo = document.createElement("canvas");
-    lienzo.width = 320;
-    lienzo.height = 180;
-    const pincel = lienzo.getContext("2d")!;
-    let paso = 0;
-    const dibujar = () => {
-      pincel.fillStyle = "rgb(200, 30, 30)";
-      pincel.fillRect(0, 0, 320, 180);
-      pincel.fillStyle = "rgb(255, 255, 255)";
-      pincel.fillRect(paso % 300, 80, 20, 20);
-      paso += 5;
-    };
-    dibujar();
-    const reloj = setInterval(dibujar, 40);
-    const flujo = lienzo.captureStream(25);
-    for (const pista of flujo.getTracks()) {
-      pistas.push(pista);
-      const parar = pista.stop.bind(pista);
-      pista.stop = () => {
-        clearInterval(reloj);
-        parar();
-      };
-    }
-    return flujo;
-  };
-  return {
-    pistas,
-    devolver: () => {
-      dispositivos.getUserMedia = original;
-    },
-  };
-}
 
 function Recepcion({ camera }: { camera?: "photo" | "video" | "both" }) {
   const [archivos, setArchivos] = useState<File[]>([]);

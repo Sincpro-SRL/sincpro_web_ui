@@ -67,6 +67,13 @@ export {
   shownText,
   useFieldCopy,
 } from "@sincpro/web-ui/primitives/field/clipboard";
+/* Codes read with the camera; `useScanner` (foundations) hears a scanner that types. */
+export type { CodeReader } from "@sincpro/web-ui/primitives/field/codeReader";
+export {
+  CodeScanner,
+  type CodeScannerProps,
+  type ScanAnswer,
+} from "@sincpro/web-ui/primitives/field/CodeScanner";
 /* The camera: offered by `DropZone camera`, or on its own where a screen is only a photo. */
 export { type CameraMode, useCanCapture } from "@sincpro/web-ui/primitives/field/camera";
 export {
