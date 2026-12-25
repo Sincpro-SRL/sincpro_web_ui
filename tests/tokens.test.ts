@@ -377,7 +377,11 @@ test("fuera de tokens.css no hay un solo color escrito a mano", () => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       const path = join(dir, entry.name);
       if (entry.isDirectory()) walk(path);
-      else if (/\.(tsx?|css)$/.test(entry.name) && entry.name !== "tokens.css") {
+      /* `leaflet.css` is Leaflet's own stylesheet, copied as it is: its colours are Leaflet's. */
+      else if (
+        /\.(tsx?|css)$/.test(entry.name) &&
+        !["tokens.css", "leaflet.css"].includes(entry.name)
+      ) {
         /* A comment may quote a hex while explaining a decision; only code counts. */
         const text = readFileSync(path, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
         if (/#[0-9a-fA-F]{6}\b|rgba?\(/.test(text)) offenders.push(path.slice(root.length));
