@@ -194,10 +194,14 @@ export function StepFlow({
   return (
     /* `h-full`: the composer modal's body is a block with a height, not a flex column —
        filling it is what keeps the footer in sight while the step scrolls. */
-    <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col bg-surface text-ink">
+    <div
+      data-ui="step-flow"
+      className="flex h-full min-h-0 min-w-0 flex-1 flex-col bg-surface text-ink"
+    >
       {/* Where you are and what is left. A list, so a screen reader counts it. */}
       <ol
         aria-label={words.steps}
+        data-ui="step-flow.steps"
         className="flex min-w-0 shrink-0 flex-wrap items-center gap-x-1 gap-y-1 border-b border-line px-4 py-2.5"
       >
         {steps.map((s, i) => {
@@ -223,7 +227,13 @@ export function StepFlow({
             </>
           );
           return (
-            <li key={s.id} className="flex min-w-0 items-center gap-1">
+            <li
+              key={s.id}
+              data-ui="step-flow.step"
+              data-key={s.id}
+              data-state={state}
+              className="flex min-w-0 items-center gap-1"
+            >
               {i === 0 ? null : (
                 <ChevronRight
                   aria-hidden
@@ -264,6 +274,7 @@ export function StepFlow({
 
       <section
         aria-labelledby={headingId}
+        data-ui="step-flow.body"
         className="min-h-0 min-w-0 flex-1 overflow-y-auto px-4 py-4"
       >
         <p className="text-micro text-muted tabular-nums">{position}</p>
@@ -285,10 +296,14 @@ export function StepFlow({
         <div className="mt-4 flex min-w-0 flex-col gap-3">{step.children}</div>
       </section>
 
-      <footer className="flex min-w-0 shrink-0 flex-wrap items-center justify-end gap-2 border-t border-line bg-ground px-4 py-3 max-sm:safe-bottom">
+      <footer
+        data-ui="step-flow.actions"
+        className="flex min-w-0 shrink-0 flex-wrap items-center justify-end gap-2 border-t border-line bg-ground px-4 py-3 max-sm:safe-bottom"
+      >
         {step.blocked === undefined ? null : (
           <p
             id={blockedId}
+            data-ui="step-flow.blocked"
             className="mr-auto flex min-w-0 items-center gap-1.5 text-micro text-warn"
           >
             <CircleAlert aria-hidden className="size-(--size-icon-sm) shrink-0" />

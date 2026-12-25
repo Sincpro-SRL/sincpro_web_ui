@@ -48,8 +48,10 @@ const APPS = {
      a held file and of a clash took it to 156.0 (+0.1). Every record draws the first; the words
      live in the one copy table.
      157 → 158 the same day: a number field works out a sum and a date field takes one key (+0.4).
-     They are the fields every form writes with; the camera and the microphone are chunks. */
-  record: { code: `export { Record } from "@sincpro/web-ui";`, budget: 158 },
+     They are the fields every form writes with; the camera and the microphone are chunks.
+     158 → 159 the same day: main stood at 157.97, and a refused save heard by a screen reader is
+     54 bytes more. */
+  record: { code: `export { Record } from "@sincpro/web-ui";`, budget: 159 },
   list: { code: `export { List } from "@sincpro/web-ui";`, budget: 330 },
 } as const;
 type App = keyof typeof APPS;

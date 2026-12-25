@@ -1,6 +1,7 @@
 import {
   AppFrame,
   Block,
+  browserSeenGuides,
   Button,
   Guide,
   GuideSpot,
@@ -9,13 +10,16 @@ import {
   Metrics,
   NavigationTree,
   type NavItem,
+  type SeenGuides,
   Sidebar,
+  StepFlow,
   TopBar,
+  useGuide,
 } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { BookOpen, Compass, Landmark, LogOut, Users } from "lucide-react";
-import { useState } from "react";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { expect, spyOn, userEvent, waitFor, within } from "storybook/test";
 
 /**
  * Context: **la pantalla dice qué es cada cosa, donde está.** Un recorrido: el resto se apaga,
@@ -406,5 +410,408 @@ export const ALaMedida: Story = {
     const tarjeta = document.querySelector<HTMLElement>('[data-ui="guide.card"]')!;
     await expect(getComputedStyle(tarjeta).borderTopLeftRadius).toBe("0px");
     await userEvent.keyboard("{Escape}");
+  },
+};
+
+/* The frame's welcome and the tour of the screen inside it, both wanting to open. */
+function DosQueQuierenAbrirse() {
+  const [bienvenida, setBienvenida] = useState(true);
+  const [pantalla, setPantalla] = useState(true);
+  return (
+    <div className="flex flex-col items-start gap-4 bg-surface p-8">
+      <Guide
+        open={bienvenida}
+        label="Bienvenida"
+        steps={[{ id: "hola", title: "Bienvenida al portal", body: "Dónde está cada cosa." }]}
+        onClose={() => setBienvenida(false)}
+      />
+      <GuideSpot id="cifras">
+        <Metrics>
+          <Metric value={412} label="socios al día" />
+        </Metrics>
+      </GuideSpot>
+      <Guide
+        open={pantalla}
+        label="Las cifras"
+        steps={[
+          {
+            id: "cifras",
+            target: { spot: "cifras" },
+            title: "Tus cifras",
+            body: "Las de hoy.",
+          },
+        ]}
+        onClose={() => setPantalla(false)}
+      />
+    </div>
+  );
+}
+
+/** **Uno a la vez.** El marco da la bienvenida y la pantalla explica lo suyo: si los dos quieren
+ *  abrirse, el segundo espera a que se cierre el primero. */
+export const UnoALaVez: Story = {
+  name: "Uno a la vez · el segundo espera",
+  render: () => <DosQueQuierenAbrirse />,
+  play: async ({ canvasElement }) => {
+    const p = page(canvasElement);
+    const primero = await p.findByRole("dialog", { name: "Bienvenida" });
+    await waitFor(() =>
+      expect(within(primero).getByText("Dónde está cada cosa.")).toBeVisible(),
+    );
+    await expect(p.getAllByRole("dialog", { hidden: true })).toHaveLength(1);
+    await userEvent.click(within(primero).getByRole("button", { name: "Terminar" }));
+    const segundo = await p.findByRole("dialog", { name: "Las cifras" });
+    await waitFor(() => expect(within(segundo).getByText("Las de hoy.")).toBeVisible());
+    await expect(p.getAllByRole("dialog", { hidden: true })).toHaveLength(1);
+    await userEvent.click(within(segundo).getByRole("button", { name: "Terminar" }));
+    await waitFor(() => expect(p.queryByRole("dialog", { hidden: true })).toBeNull());
+  },
+};
+
+function Cifras({ persona }: { persona: string }) {
+  const vistos = useMemo(() => browserSeenGuides({ owner: persona }), [persona]);
+  const bienvenida = useGuide("bienvenida", { seen: vistos });
+  const cifras = useGuide("cifras", { seen: vistos, after: "bienvenida" });
+  return (
+    <div className="flex flex-col items-start gap-4">
+      <GuideSpot id="cifras">
+        <Metrics>
+          <Metric value={412} label="socios al día" />
+        </Metrics>
+      </GuideSpot>
+      <Button icon={Compass} onClick={cifras.start}>
+        Cómo funciona
+      </Button>
+      <Guide
+        open={bienvenida.open}
+        label="Bienvenida"
+        steps={[{ id: "hola", title: "Bienvenida al portal", body: "Dónde está cada cosa." }]}
+        onClose={bienvenida.close}
+      />
+      <Guide
+        open={cifras.open}
+        label="Las cifras"
+        steps={[
+          {
+            id: "cifras",
+            target: { spot: "cifras" },
+            title: "Tus cifras",
+            body: "Las de hoy.",
+          },
+        ]}
+        onClose={cifras.close}
+      />
+    </div>
+  );
+}
+
+function Entradas() {
+  const [persona, setPersona] = useState("ana");
+  const [visita, setVisita] = useState(1);
+  return (
+    <div className="flex flex-col items-start gap-4 bg-surface p-8">
+      <span className="flex gap-2">
+        <Button onClick={() => setVisita((n) => n + 1)}>Volver a entrar</Button>
+        <Button onClick={() => setPersona("luis")}>Entra Luis</Button>
+      </span>
+      <Cifras key={visita} persona={persona} />
+    </div>
+  );
+}
+
+/** **Solo la primera vez**, y cada vez que se pide. `useGuide` abre el recorrido a quien no lo vio
+ *  y lo recuerda por persona; el de la pantalla espera a la visita siguiente a la bienvenida
+ *  (`after`): dos seguidos son una clase. */
+export const SoloLaPrimeraVez: Story = {
+  name: "Solo la primera vez · y cuando se pide",
+  beforeEach: () => {
+    for (const key of Object.keys(window.localStorage))
+      if (key.startsWith("web-ui:guide:")) window.localStorage.removeItem(key);
+  },
+  render: () => <Entradas />,
+  play: async ({ canvasElement }) => {
+    const p = page(canvasElement);
+    const c = within(canvasElement);
+    const cerrar = async (nombre: string) => {
+      const recorrido = await p.findByRole("dialog", { name: nombre });
+      await userEvent.click(within(recorrido).getByRole("button", { name: "Terminar" }));
+      await waitFor(() => expect(p.queryByRole("dialog", { hidden: true })).toBeNull());
+    };
+    await cerrar("Bienvenida");
+    await userEvent.click(c.getByRole("button", { name: "Volver a entrar" }));
+    await cerrar("Las cifras");
+    /* Both seen: the next visit opens none, and the screen's comes back when it is asked. */
+    await userEvent.click(c.getByRole("button", { name: "Volver a entrar" }));
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    await expect(p.queryByRole("dialog", { hidden: true })).toBeNull();
+    await userEvent.click(c.getByRole("button", { name: "Cómo funciona" }));
+    await cerrar("Las cifras");
+    /* Somebody else on the same computer has seen nothing. */
+    await userEvent.click(c.getByRole("button", { name: "Entra Luis" }));
+    await cerrar("Bienvenida");
+  },
+};
+
+function SinSuPantalla() {
+  const vistos = useMemo(() => browserSeenGuides({ owner: "ana" }), []);
+  const cifras = useGuide("cifras", { seen: vistos });
+  const [cierre, setCierre] = useState("—");
+  const [cargadas, setCargadas] = useState(false);
+  const [visita, setVisita] = useState(1);
+  return (
+    <div className="flex flex-col items-start gap-4 bg-surface p-8">
+      <Button
+        onClick={() => {
+          setCargadas(true);
+          setVisita((n) => n + 1);
+        }}
+      >
+        Volver con las cifras
+      </Button>
+      <p className="font-mono text-micro text-muted" data-testid="cierre">
+        {cierre}
+      </p>
+      {cargadas ? (
+        <Cifras key={visita} persona="ana" />
+      ) : (
+        <Guide
+          open={cifras.open}
+          label="Las cifras"
+          steps={[
+            {
+              id: "cifras",
+              target: { spot: "cifras" },
+              title: "Tus cifras",
+              body: "Las de hoy.",
+            },
+          ]}
+          onClose={(reason) => {
+            setCierre(reason);
+            cifras.close(reason);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+/** **Nadie lo vio, no cuenta.** Si nada de lo que explica llegó a la pantalla, el recorrido se
+ *  cierra solo (`unseen`) y se vuelve a ofrecer en la visita siguiente. */
+export const NadieLoVio: Story = {
+  name: "Nadie lo vio · se ofrece de nuevo",
+  beforeEach: () => {
+    for (const key of Object.keys(window.localStorage))
+      if (key.startsWith("web-ui:guide:")) window.localStorage.removeItem(key);
+    browserSeenGuides({ owner: "ana" }).add("bienvenida");
+  },
+  render: () => <SinSuPantalla />,
+  play: async ({ canvasElement }) => {
+    const p = page(canvasElement);
+    const c = within(canvasElement);
+    await waitFor(() => expect(c.getByTestId("cierre")).toHaveTextContent("unseen"), {
+      timeout: 4000,
+    });
+    await userEvent.click(c.getByRole("button", { name: "Volver con las cifras" }));
+    await expect(await p.findByRole("dialog", { name: "Las cifras" })).toBeInTheDocument();
+  },
+};
+
+/** Un almacén de la aplicación, en su servidor: contesta cuando `answer` lo dice, con lo que sabía
+ *  al recibir la pregunta. */
+function remoteGuides() {
+  const kept = new Map<string, Set<string>>();
+  const waiting: (() => void)[] = [];
+  const guidesOf = (owner: string): SeenGuides => ({
+    has: (guide) => {
+      const known = kept.get(owner)?.has(guide) ?? false;
+      return new Promise((resolve) => waiting.push(() => resolve(known)));
+    },
+    add: async (guide) => {
+      kept.set(owner, (kept.get(owner) ?? new Set()).add(guide));
+    },
+  });
+  return {
+    guidesOf,
+    answer: () => {
+      for (const reply of waiting.splice(0)) reply();
+    },
+    seenBy: (owner: string) => [...(kept.get(owner) ?? [])].join(", "),
+  };
+}
+
+let remoto = remoteGuides();
+
+function ConSuAlmacen({ persona }: { persona: string }) {
+  const cifras = useGuide("cifras", {
+    seen: useMemo(() => remoto.guidesOf(persona), [persona]),
+  });
+  /* El último objetivo de Ana falla justo cuando entra Luis: lo que se cierra es lo de Ana. */
+  const anterior = useRef(persona);
+  useLayoutEffect(() => {
+    if (anterior.current !== persona) cifras.close("finish");
+    anterior.current = persona;
+  });
+  return (
+    <>
+      <Button onClick={cifras.start}>Cómo funciona</Button>
+      <Guide
+        open={cifras.open}
+        label="Las cifras"
+        steps={[{ id: "cifras", title: "Tus cifras", body: "Las de hoy." }]}
+        onClose={cifras.close}
+      />
+    </>
+  );
+}
+
+/** **Un almacén propio**, para que lo visto siga a la persona a otra computadora. Puede tardar: lo
+ *  que se cerró mientras contestaba no se abre de nuevo. Y lo que alguien recorrió queda a su
+ *  nombre, aunque ya haya entrado otro. */
+export const UnAlmacenQueTarda: Story = {
+  name: "Un almacén propio · que tarda en contestar",
+  beforeEach: () => {
+    remoto = remoteGuides();
+  },
+  render: function Render() {
+    const [persona, setPersona] = useState("ana");
+    return (
+      <div className="flex items-start gap-2 bg-surface p-8">
+        <Button onClick={() => setPersona("luis")}>Entra Luis</Button>
+        <ConSuAlmacen persona={persona} />
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const p = page(canvasElement);
+    const c = within(canvasElement);
+    const ninguno = () =>
+      waitFor(() => expect(p.queryByRole("dialog", { hidden: true })).toBeNull());
+    await userEvent.click(c.getByRole("button", { name: "Cómo funciona" }));
+    const pedido = await p.findByRole("dialog", { name: "Las cifras" });
+    await userEvent.click(within(pedido).getByRole("button", { name: "Terminar" }));
+    await ninguno();
+    await expect(remoto.seenBy("ana")).toBe("cifras");
+    remoto.answer();
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    await expect(p.queryByRole("dialog", { hidden: true })).toBeNull();
+
+    await userEvent.click(c.getByRole("button", { name: "Cómo funciona" }));
+    await p.findByRole("dialog", { name: "Las cifras" });
+    /* The veil takes the pointer: whoever comes in does it from elsewhere. */
+    c.getByRole("button", { name: "Entra Luis", hidden: true }).click();
+    await ninguno();
+    await expect(remoto.seenBy("luis")).toBe("");
+    remoto.answer();
+    await expect(await p.findByRole("dialog", { name: "Las cifras" })).toBeInTheDocument();
+  },
+};
+
+/** **Una parada que no termina de prepararse** no deja a las demás esperando: a los diez segundos
+ *  se salta, y el recorrido que venía detrás se abre. */
+export const UnaParadaQueNoTermina: Story = {
+  name: "Una parada que no termina de prepararse",
+  beforeEach: () => {
+    const wait = window.setTimeout.bind(window);
+    const clock = spyOn(window, "setTimeout").mockImplementation(((
+      run: () => void,
+      milliseconds?: number,
+    ) => wait(run, milliseconds === 10_000 ? 100 : milliseconds)) as typeof setTimeout);
+    return () => clock.mockRestore();
+  },
+  render: function Render() {
+    const [cierre, setCierre] = useState<string | null>(null);
+    return (
+      <div className="bg-surface p-8">
+        <p data-testid="cierre">{cierre ?? "—"}</p>
+        <Guide
+          open={cierre === null}
+          label="El que no llega"
+          steps={[
+            { id: "nunca", title: "Nunca", body: "…", before: () => new Promise(() => {}) },
+          ]}
+          onClose={setCierre}
+        />
+        <Guide
+          open
+          label="El de atrás"
+          steps={[{ id: "hola", title: "Acá estoy", body: "…" }]}
+          onClose={() => {}}
+        />
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const p = page(canvasElement);
+    await expect(await p.findByRole("dialog", { name: "El de atrás" })).toBeInTheDocument();
+    await expect(within(canvasElement).getByTestId("cierre")).toHaveTextContent("unseen");
+  },
+};
+
+/** **Un proceso de varios pasos** se explica por sus partes: la barra, un paso por su `id` y los
+ *  botones. Ninguna parada escribe un selector. */
+export const LosPasosDeUnProceso: Story = {
+  name: "Los pasos de un proceso · por su nombre",
+  render: function Render() {
+    const [abierto, setAbierto] = useState(true);
+    return (
+      <div className="max-w-2xl bg-surface p-8">
+        <StepFlow onFinish={() => {}}>
+          <StepFlow.Step id="meses" title="Meses">
+            <p className="text-meta text-ink">Qué meses se cobran.</p>
+          </StepFlow.Step>
+          <StepFlow.Step id="revisar" title="Revisar">
+            <p className="text-meta text-ink">Lo que se va a crear.</p>
+          </StepFlow.Step>
+        </StepFlow>
+        <Guide
+          open={abierto}
+          label="Cómo se cobran las cuotas"
+          steps={[
+            {
+              id: "pasos",
+              target: { part: "step-flow.steps" },
+              title: "Dos pasos",
+              body: "…",
+            },
+            {
+              id: "revisar",
+              target: { part: "step-flow.step", key: "revisar" },
+              title: "Se revisa antes",
+              body: "…",
+            },
+            {
+              id: "botones",
+              target: { part: "step-flow.actions" },
+              title: "Nada pasa hasta el final",
+              body: "…",
+            },
+          ]}
+          onClose={() => setAbierto(false)}
+        />
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const p = page(canvasElement);
+    /** The cut-out holds the element the step names, whole. */
+    const seRecorta = (selector: string) =>
+      waitFor(() => {
+        const hueco = rectOf('[data-ui="guide.spot"]');
+        const parte = rectOf(selector);
+        expect(
+          Math.abs(hueco.left + hueco.width / 2 - (parte.left + parte.width / 2)),
+        ).toBeLessThan(2);
+        expect(
+          Math.abs(hueco.top + hueco.height / 2 - (parte.top + parte.height / 2)),
+        ).toBeLessThan(2);
+      });
+    await p.findByRole("heading", { name: "Dos pasos" });
+    await seRecorta('[data-ui="step-flow.steps"]');
+    await userEvent.keyboard("{Enter}");
+    await p.findByRole("heading", { name: "Se revisa antes" });
+    await seRecorta('[data-ui="step-flow.step"][data-key="revisar"]');
+    await userEvent.keyboard("{Enter}");
+    await p.findByRole("heading", { name: "Nada pasa hasta el final" });
+    await seRecorta('[data-ui="step-flow.actions"]');
   },
 };

@@ -3,6 +3,7 @@
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { byDensity, useDensity } from "@sincpro/web-ui/foundations/density";
 import { Button } from "@sincpro/web-ui/primitives/button/Button";
+import { type Live, ROLE_OF_LIVE } from "@sincpro/web-ui/primitives/notice/live";
 import { AlertTriangle, Check, Copy, type LucideIcon, PackageX } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
@@ -345,11 +346,19 @@ export function ErrorCopy({ report }: { report: () => string }) {
   );
 }
 
+/**
+ * Something broke: what, in the backend's own sentence, and what to do about it.
+ *
+ * Context: it takes the place of what was being waited for, or answers what was pressed, so it is
+ * heard when it appears — the focus is still on the button, and nothing else says it failed. What
+ * is announced is the failure, not its buttons.
+ */
 export function Failed({
   heading,
   sentence,
   action,
   detail,
+  live = "assertive",
 }: {
   heading: string;
   sentence: string;
@@ -357,16 +366,21 @@ export function Failed({
   /** The technical text (an HTTP status, a server message, an id). Drawn in mono
    *  so it reads as data, and included in what «Copiar el error» copies. */
   detail?: string;
+  /** How a screen reader hears it. `off` where many can fail at once: a dashboard whose server
+   *  went down would say it once per tile. */
+  live?: Live;
 }) {
   return (
     <div className="rounded-control border border-bad/40 bg-bad/5 px-4 py-3">
-      <p className="text-body font-medium text-bad">{heading}</p>
-      <p className="mt-1.5 max-w-prose text-lead leading-relaxed text-ink">{sentence}</p>
-      {detail === undefined ? null : (
-        <p className="mt-2 max-w-prose font-mono text-micro break-words text-muted select-text">
-          {detail}
-        </p>
-      )}
+      <div role={ROLE_OF_LIVE[live]}>
+        <p className="text-body font-medium text-bad">{heading}</p>
+        <p className="mt-1.5 max-w-prose text-lead leading-relaxed text-ink">{sentence}</p>
+        {detail === undefined ? null : (
+          <p className="mt-2 max-w-prose font-mono text-micro break-words text-muted select-text">
+            {detail}
+          </p>
+        )}
+      </div>
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
         {action === undefined ? null : <div>{action}</div>}
         <ErrorCopy
