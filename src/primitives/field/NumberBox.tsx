@@ -92,10 +92,12 @@ export function NumberBox({
     if (!(input instanceof HTMLInputElement) || field === null) return;
     const { selectionStart, selectionEnd, value } = input;
     const isReplaced = value !== "" && selectionStart === 0 && selectionEnd === value.length;
+    // «Bs 5»: before the figure, not only before the first letter.
+    const isBefore = (selectionEnd ?? value.length) <= value.search(/\p{Nd}/u);
     // A percentage is held as 0,13 and written 13.
     const number = field.numberValue * (value.includes("%") ? 100 : 1);
     const written = Number.isNaN(number) ? "" : figures.format(number);
-    const text = sumOpenedBy(event.key, { written, isReplaced });
+    const text = sumOpenedBy(event.key, { written, isReplaced, isBefore });
     if (text === null) return;
     event.preventDefault();
     event.stopPropagation();

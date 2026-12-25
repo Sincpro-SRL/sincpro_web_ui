@@ -559,6 +559,27 @@ export const NotaDeVozSola: Story = {
   },
 };
 
+/** **Una página sin `https`** no tiene micrófono: se dice eso, y no que alguien lo negó. */
+export const PaginaSinCifrar: Story = {
+  name: "Una página sin https",
+  tags: ["!screen"],
+  args: { onFile: () => {} },
+  render: () => <VoiceCapture onCapture={() => {}} onClose={() => {}} />,
+  beforeEach: () => {
+    Object.defineProperty(navigator, "mediaDevices", {
+      value: undefined,
+      configurable: true,
+    });
+    return () => {
+      delete (navigator as { mediaDevices?: unknown }).mediaDevices;
+    };
+  },
+  play: async ({ canvasElement }) => {
+    const dicho = await within(canvasElement).findByText(/https/);
+    await expect(dicho).toBeVisible();
+  },
+};
+
 /**
  * **Pase lo que pase, el micrófono se apaga.** Un navegador que lo abre y no puede grabar lo dejaba
  * encendido, con «Detener» en la pantalla y nada que detener.

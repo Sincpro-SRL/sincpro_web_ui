@@ -838,3 +838,35 @@ export const Pedido: Story = {
     await expect(await c.findByText("Entrega en recepción")).toBeVisible();
   },
 };
+
+/** **Las líneas de un formulario**: Enter en la ventana de una línea guarda la línea, y no el
+ *  documento que la tiene. */
+export const DentroDeUnFormulario: Story = {
+  name: "Dentro de un formulario",
+  tags: ["!screen"],
+  render: function Render() {
+    const state = useLines(DRAFT_LINES);
+    const [guardado, setGuardado] = useState(0);
+    return (
+      <Sheet>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            setGuardado((veces) => veces + 1);
+          }}
+        >
+          <output aria-label="Documento guardado">{guardado}</output>
+          <LineItems {...state} {...severalProps} adding="editor" />
+        </form>
+      </Sheet>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getAllByRole("button", { name: "Editar la línea" })[0]!);
+    const ventana = await within(document.body).findByRole("dialog");
+    await userEvent.click(within(ventana).getByRole("button", { name: "Listo" }));
+    await waitFor(() => expect(ventana).not.toBeInTheDocument());
+    await expect(canvas.getByLabelText("Documento guardado")).toHaveTextContent("0");
+  },
+};

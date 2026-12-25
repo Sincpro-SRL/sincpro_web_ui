@@ -28,6 +28,8 @@ const NOISE = [
    * there every time («CRM · Oportunidad», run 41908089097) and failed `main`.
    */
   /The current testing environment is not configured to support act/,
+  /* What pdf.js writes besides answering that a file is no PDF: the story is about that answer. */
+  /InvalidPDFException/,
 ];
 
 let said: string[] = [];

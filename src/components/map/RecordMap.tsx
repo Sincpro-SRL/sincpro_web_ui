@@ -224,7 +224,10 @@ export function RecordMap<T>({
     };
     window.addEventListener("pointerup", onPointerUp);
 
-    void Promise.all([import("leaflet"), import("leaflet/dist/leaflet.css")])
+    void Promise.all([
+      import("leaflet"),
+      import("@sincpro/web-ui/components/map/leaflet.css"),
+    ])
       .then(([loaded]) => {
         if (cancelled || host.current === null) return;
         const L = loaded;

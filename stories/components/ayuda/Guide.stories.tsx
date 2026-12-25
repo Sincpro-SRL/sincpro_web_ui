@@ -815,3 +815,62 @@ export const LosPasosDeUnProceso: Story = {
     await seRecorta('[data-ui="step-flow.actions"]');
   },
 };
+
+/** Lo visto en la aplicación, escrito en el mismo dibujo: `owner` dice de quién es. */
+let vistas = new Set<string>();
+let preguntas = 0;
+
+function EscritoEnElDibujo({ persona }: { persona?: string }) {
+  const cifras = useGuide("cifras", {
+    seen:
+      persona === undefined
+        ? undefined
+        : {
+            owner: persona,
+            has: async (guide) => {
+              preguntas += 1;
+              return vistas.has(`${persona}:${guide}`);
+            },
+            add: (guide) => void vistas.add(`${persona}:${guide}`),
+          },
+  });
+  return (
+    <Guide
+      open={cifras.open}
+      label="Las cifras"
+      steps={[{ id: "cifras", title: "Tus cifras", body: "Las de hoy." }]}
+      onClose={cifras.close}
+    />
+  );
+}
+
+/** **El almacén escrito en el dibujo**: con `owner` es el mismo en cada uno, y se pregunta una vez
+ *  por persona. Mientras no se sabe quién es, nada se ofrece. */
+export const AlmacenEscritoEnElDibujo: Story = {
+  name: "Un almacén escrito en el dibujo",
+  tags: ["!screen"],
+  beforeEach: () => {
+    vistas = new Set();
+    preguntas = 0;
+  },
+  render: function Render() {
+    const [persona, setPersona] = useState<string>();
+    return (
+      <>
+        <Button onClick={() => setPersona("ana")}>Entra Ana</Button>
+        <EscritoEnElDibujo persona={persona} />
+      </>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const p = page(canvasElement);
+    await expect(p.queryByRole("dialog")).toBeNull();
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "Entra Ana" }));
+    const ventana = await p.findByRole("dialog", { name: "Las cifras" });
+    await userEvent.click(within(ventana).getByRole("button", { name: "Terminar" }));
+    await waitFor(() => expect(p.queryByRole("dialog", { hidden: true })).toBeNull());
+    await expect([...vistas]).toEqual(["ana:cifras"]);
+    /* Twice at most: StrictMode mounts it twice. */
+    await expect(preguntas).toBeLessThanOrEqual(2);
+  },
+};

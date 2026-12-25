@@ -71,6 +71,9 @@ export function useVoiceRecording({
     discard();
     const mine = turn.current;
     setElapsed(0);
+    /* A page without `https` has no `mediaDevices` at all: nobody refused anything. */
+    if (navigator.mediaDevices?.getUserMedia === undefined)
+      return setState({ is: "failed", why: "insecure" });
     setState({ is: "asking" });
     let stream: MediaStream;
     try {

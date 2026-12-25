@@ -256,6 +256,32 @@ test("una aplicación sin mapa se construye sin leaflet: sólo se nombra al carg
   assert.deepEqual(naming, []);
 });
 
+test("ni su hoja de estilos: el servidor de desarrollo la busca aunque nadie dibuje un mapa", () => {
+  // Inside an `import()` too: Vite keeps a stylesheet out of what it prepares, and then asks for
+  // it by name. An application without leaflet did not open one screen (`vite dev`).
+  const files = readdirSync(SRC, { recursive: true, encoding: "utf8" });
+  const naming = files
+    .filter((path) => /\.tsx?$/.test(path) && !path.endsWith(".d.ts"))
+    .filter((path) =>
+      /["']leaflet\/[^"']*\.css["']/.test(readFileSync(join(SRC, path), "utf8")),
+    );
+  assert.deepEqual(naming, []);
+
+  /* The one carried here is the package's, but for the rules that name its pictures. */
+  const rulesOf = (css: string) =>
+    css
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .split("}")
+      .filter((rule) => !rule.includes("url("))
+      .map((rule) => rule.replace(/[\s;"']/g, "").toLowerCase());
+  const theirs = readFileSync(
+    join(SRC, "..", "node_modules/leaflet/dist/leaflet.css"),
+    "utf8",
+  );
+  const ours = readFileSync(join(SRC, "components/map/leaflet.css"), "utf8");
+  assert.deepEqual(rulesOf(ours), rulesOf(theirs));
+});
+
 test("tokens.css importa sólo las fuentes y Tailwind: el CSS de una librería lo importa su componente", () => {
   const tokens = readFileSync(join(SRC, "tokens.css"), "utf8");
   const imports = [...tokens.matchAll(/^@import\s+"([^"]+)"/gm)].map((m) => m[1] ?? "");

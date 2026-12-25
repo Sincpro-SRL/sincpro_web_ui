@@ -134,7 +134,7 @@ export const SoloElTicket: Story = {
           footer={
             <Button
               role="primary"
-              onClick={() => printElement(ticket.current!, { title: "Ticket 0042" })}
+              onClick={() => printElement(ticket.current, { title: "Ticket 0042" })}
             >
               Imprimir
             </Button>
@@ -230,7 +230,7 @@ export const DesdeUnPopover: Story = {
           <div ref={etiqueta} className="p-3">
             Bulto 7 de 12 · Pasillo C
           </div>
-          <Button onClick={() => printElement(etiqueta.current!, { title: "Bulto 7" })}>
+          <Button onClick={() => printElement(etiqueta.current, { title: "Bulto 7" })}>
             Imprimir etiqueta
           </Button>
         </Popover>

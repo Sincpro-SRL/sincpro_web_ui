@@ -355,3 +355,33 @@ export const FotoArmadaPorElServidor: Story = {
     hueco.textContent = "La vista previa lo dijo.";
   },
 };
+
+/** **Un PDF que ya no está**: se dice ahí mismo, con la descarga al lado. Lo que lo rodea —el
+ *  registro, la fila— sigue en la pantalla. */
+export const PDFQueNoCarga: Story = {
+  name: "Un PDF que no carga",
+  tags: ["!screen"],
+  args: {
+    file: archivo({
+      name: "factura-0419.pdf",
+      url: "data:application/pdf;base64,bm8gZXMgdW4gUERG",
+      type: "application/pdf",
+    }),
+  },
+  render: (args) => (
+    <>
+      <p>Factura 0419</p>
+      <FilePreview {...args} />
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      await canvas.findByText("No se pudo mostrar el archivo.", undefined, {
+        timeout: 15000,
+      }),
+    ).toBeVisible();
+    await expect(canvas.getByText("Factura 0419")).toBeVisible();
+    await expect(canvas.getAllByRole("link", { name: "Descargar" })[0]).toBeVisible();
+  },
+};

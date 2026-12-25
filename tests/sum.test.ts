@@ -50,4 +50,8 @@ test("a sign goes on from the number in hand; a lone minus is a negative", () =>
   assert.equal(after("-", "1250", true), null);
   assert.equal(after("-", ""), null);
   assert.equal(after("*", ""), null);
+  // Written before the number, a minus is its sign.
+  const before = { written: "5", isReplaced: false, isBefore: true };
+  assert.equal(sumOpenedBy("-", before), null);
+  assert.equal(sumOpenedBy("*", before), "5*");
 });

@@ -828,6 +828,8 @@ export function LineItems<T>({
               id={formId}
               noValidate
               onSubmit={(e) => {
+                /* For React the window is inside the form that opened it: this is not its submit. */
+                e.stopPropagation();
                 e.preventDefault();
                 save();
               }}
