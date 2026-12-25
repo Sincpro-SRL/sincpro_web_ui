@@ -59,7 +59,8 @@ import { Dialog, Modal, ModalOverlay } from "react-aria-components";
  *  ── It never breaks on what is not there ─────────────────────────────
  *
  *  A step waits a moment for its target (after the application's `before()` — a navigation,
- *  a tab to open), and if it never appears the step is skipped in the direction of travel.
+ *  a tab to open), and if it never appears the step is skipped in the direction of travel. So
+ *  is one whose `before()` fails, or does not end in ten seconds.
  *  A tour written for a screen that changed loses a stop; it does not trap the person.
  *
  *  ── On a phone the sidebar is a drawer ──────────────────────────────
@@ -94,7 +95,7 @@ export type GuideStep = {
    *  default. */
   placement?: GuideSide;
   /** Runs before the step looks for its target: navigate, open a tab, expand a section. The
-   *  tour waits for it, then for the target to appear. */
+   *  tour waits for it — ten seconds at most —, then for the target to appear. */
   before?: () => void | Promise<void>;
 };
 
@@ -121,9 +122,26 @@ export type GuideProps = {
  *  stop that is not there is not a wait. */
 const WAIT_FOR_TARGET = 1500;
 
+/** How long a step's `before()` has: a navigation on a slow network. One that never ends would
+ *  keep an invisible tour open, and every other tour waiting behind it. */
+const WAIT_FOR_BEFORE = 10_000;
+
 const SPOT_PADDING = 0.375; // rem — the cut-out's air around the target (`p-1.5`)
 const CARD_GAP = 0.75; // rem — between the cut-out and the card
 const WINDOW_MARGIN = 1; // rem — the card never comes closer to the window's edge
+
+/** Refused when it takes longer than that. */
+async function within(milliseconds: number, work: void | Promise<void>): Promise<void> {
+  let timer = 0;
+  const late = new Promise<never>((_, refuse) => {
+    timer = window.setTimeout(() => refuse(new Error("It took too long.")), milliseconds);
+  });
+  try {
+    await Promise.race([work, late]);
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
 
 const nextFrame = () =>
   new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
@@ -328,7 +346,7 @@ export function Guide({
 
     void (async () => {
       try {
-        await step.before?.();
+        await within(WAIT_FOR_BEFORE, step.before?.());
       } catch {
         if (!cancelled) skip();
         return;

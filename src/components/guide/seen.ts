@@ -7,6 +7,9 @@
  *
  * Keep the object stable between renders (`useMemo`, or outside the component): another one is
  * another person, and is asked again.
+ *
+ * What `add` cannot keep is the store's own to try again: the tour closes at once, and never
+ * waits for it.
  */
 export type SeenGuides = {
   has: (guide: string) => boolean | Promise<boolean>;
@@ -24,14 +27,16 @@ const stores = new Map<string, SeenGuides>();
  *
  * Losing them — another browser, a cleared one — only shows a tour once more. A browser that
  * keeps nothing says every tour is seen: it is there when somebody asks, and never opens by
- * itself on every visit.
+ * itself on every visit. One that is full still remembers it until the page is left.
  */
 export function browserSeenGuides({ owner }: { owner: string }): SeenGuides {
   const known = stores.get(owner);
   if (known !== undefined) return known;
   const place = (guide: string) => `${PREFIX}${encodeURIComponent(owner)}:${guide}`;
+  const unkept = new Set<string>();
   const store: SeenGuides = {
     has: (guide) => {
+      if (unkept.has(guide)) return true;
       try {
         return globalThis.localStorage.getItem(place(guide)) !== null;
       } catch {
@@ -42,7 +47,7 @@ export function browserSeenGuides({ owner }: { owner: string }): SeenGuides {
       try {
         globalThis.localStorage.setItem(place(guide), new Date().toISOString());
       } catch {
-        /* Nothing to keep it in: `has` already says it is seen. */
+        unkept.add(guide);
       }
     },
   };

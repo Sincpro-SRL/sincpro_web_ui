@@ -10,6 +10,7 @@ import {
   Metrics,
   NavigationTree,
   type NavItem,
+  type SeenGuides,
   Sidebar,
   StepFlow,
   TopBar,
@@ -17,8 +18,8 @@ import {
 } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { BookOpen, Compass, Landmark, LogOut, Users } from "lucide-react";
-import { useMemo, useState } from "react";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { expect, spyOn, userEvent, waitFor, within } from "storybook/test";
 
 /**
  * Context: **la pantalla dice qué es cada cosa, donde está.** Un recorrido: el resto se apaga,
@@ -612,6 +613,137 @@ export const NadieLoVio: Story = {
     });
     await userEvent.click(c.getByRole("button", { name: "Volver con las cifras" }));
     await expect(await p.findByRole("dialog", { name: "Las cifras" })).toBeInTheDocument();
+  },
+};
+
+/** Un almacén de la aplicación, en su servidor: contesta cuando `answer` lo dice, con lo que sabía
+ *  al recibir la pregunta. */
+function remoteGuides() {
+  const kept = new Map<string, Set<string>>();
+  const waiting: (() => void)[] = [];
+  const guidesOf = (owner: string): SeenGuides => ({
+    has: (guide) => {
+      const known = kept.get(owner)?.has(guide) ?? false;
+      return new Promise((resolve) => waiting.push(() => resolve(known)));
+    },
+    add: async (guide) => {
+      kept.set(owner, (kept.get(owner) ?? new Set()).add(guide));
+    },
+  });
+  return {
+    guidesOf,
+    answer: () => {
+      for (const reply of waiting.splice(0)) reply();
+    },
+    seenBy: (owner: string) => [...(kept.get(owner) ?? [])].join(", "),
+  };
+}
+
+let remoto = remoteGuides();
+
+function ConSuAlmacen({ persona }: { persona: string }) {
+  const cifras = useGuide("cifras", {
+    seen: useMemo(() => remoto.guidesOf(persona), [persona]),
+  });
+  /* El último objetivo de Ana falla justo cuando entra Luis: lo que se cierra es lo de Ana. */
+  const anterior = useRef(persona);
+  useLayoutEffect(() => {
+    if (anterior.current !== persona) cifras.close("finish");
+    anterior.current = persona;
+  });
+  return (
+    <>
+      <Button onClick={cifras.start}>Cómo funciona</Button>
+      <Guide
+        open={cifras.open}
+        label="Las cifras"
+        steps={[{ id: "cifras", title: "Tus cifras", body: "Las de hoy." }]}
+        onClose={cifras.close}
+      />
+    </>
+  );
+}
+
+/** **Un almacén propio**, para que lo visto siga a la persona a otra computadora. Puede tardar: lo
+ *  que se cerró mientras contestaba no se abre de nuevo. Y lo que alguien recorrió queda a su
+ *  nombre, aunque ya haya entrado otro. */
+export const UnAlmacenQueTarda: Story = {
+  name: "Un almacén propio · que tarda en contestar",
+  beforeEach: () => {
+    remoto = remoteGuides();
+  },
+  render: function Render() {
+    const [persona, setPersona] = useState("ana");
+    return (
+      <div className="flex items-start gap-2 bg-surface p-8">
+        <Button onClick={() => setPersona("luis")}>Entra Luis</Button>
+        <ConSuAlmacen persona={persona} />
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const p = page(canvasElement);
+    const c = within(canvasElement);
+    const ninguno = () =>
+      waitFor(() => expect(p.queryByRole("dialog", { hidden: true })).toBeNull());
+    await userEvent.click(c.getByRole("button", { name: "Cómo funciona" }));
+    const pedido = await p.findByRole("dialog", { name: "Las cifras" });
+    await userEvent.click(within(pedido).getByRole("button", { name: "Terminar" }));
+    await ninguno();
+    await expect(remoto.seenBy("ana")).toBe("cifras");
+    remoto.answer();
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    await expect(p.queryByRole("dialog", { hidden: true })).toBeNull();
+
+    await userEvent.click(c.getByRole("button", { name: "Cómo funciona" }));
+    await p.findByRole("dialog", { name: "Las cifras" });
+    /* The veil takes the pointer: whoever comes in does it from elsewhere. */
+    c.getByRole("button", { name: "Entra Luis", hidden: true }).click();
+    await ninguno();
+    await expect(remoto.seenBy("luis")).toBe("");
+    remoto.answer();
+    await expect(await p.findByRole("dialog", { name: "Las cifras" })).toBeInTheDocument();
+  },
+};
+
+/** **Una parada que no termina de prepararse** no deja a las demás esperando: a los diez segundos
+ *  se salta, y el recorrido que venía detrás se abre. */
+export const UnaParadaQueNoTermina: Story = {
+  name: "Una parada que no termina de prepararse",
+  beforeEach: () => {
+    const wait = window.setTimeout.bind(window);
+    const clock = spyOn(window, "setTimeout").mockImplementation(((
+      run: () => void,
+      milliseconds?: number,
+    ) => wait(run, milliseconds === 10_000 ? 100 : milliseconds)) as typeof setTimeout);
+    return () => clock.mockRestore();
+  },
+  render: function Render() {
+    const [cierre, setCierre] = useState<string | null>(null);
+    return (
+      <div className="bg-surface p-8">
+        <p data-testid="cierre">{cierre ?? "—"}</p>
+        <Guide
+          open={cierre === null}
+          label="El que no llega"
+          steps={[
+            { id: "nunca", title: "Nunca", body: "…", before: () => new Promise(() => {}) },
+          ]}
+          onClose={setCierre}
+        />
+        <Guide
+          open
+          label="El de atrás"
+          steps={[{ id: "hola", title: "Acá estoy", body: "…" }]}
+          onClose={() => {}}
+        />
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const p = page(canvasElement);
+    await expect(await p.findByRole("dialog", { name: "El de atrás" })).toBeInTheDocument();
+    await expect(within(canvasElement).getByTestId("cierre")).toHaveTextContent("unseen");
   },
 };
 

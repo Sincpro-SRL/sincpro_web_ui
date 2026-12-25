@@ -5,6 +5,7 @@ import type { Tone } from "@sincpro/web-ui/foundations/types";
 import { Button } from "@sincpro/web-ui/primitives/button/Button";
 import { Sparkline } from "@sincpro/web-ui/primitives/chart/Sparkline";
 import { Hint } from "@sincpro/web-ui/primitives/hint/Hint";
+import type { Live } from "@sincpro/web-ui/primitives/notice/live";
 import { Failed } from "@sincpro/web-ui/primitives/notice/Notice";
 import { MetricChange, type MetricProps } from "@sincpro/web-ui/primitives/value/Metric";
 import type { LucideIcon } from "lucide-react";
@@ -72,9 +73,11 @@ const READY: BoardState = { status: "ready" };
 function Failure({
   heading,
   state,
+  live,
 }: {
   heading: string;
   state: Extract<BoardState, { status: "failed" }>;
+  live?: Live;
 }) {
   const copy = useUiCopy();
   return (
@@ -82,7 +85,7 @@ function Failure({
       heading={heading}
       sentence={state.sentence}
       detail={state.detail}
-      live="off"
+      live={live}
       action={
         state.onRetry === undefined ? undefined : (
           <Button role="secondary" size="sm" onClick={state.onRetry}>
@@ -278,7 +281,11 @@ export function BoardTile({
         </div>
       ) : state.status === "failed" ? (
         <div className="flex min-h-(--size-tile-body) flex-col justify-center">
-          <Failure heading={fillCopy(copy.board.tileFailed, { title })} state={state} />
+          <Failure
+            heading={fillCopy(copy.board.tileFailed, { title })}
+            state={state}
+            live="off"
+          />
         </div>
       ) : (
         children
@@ -385,7 +392,11 @@ export function BoardStat({
           that skips a level loses a screen reader's outline. Its size is the label's. */}
       <TileHeading title={label} icon={icon} hint={hint} tone={tone} size="label" />
       {state.status === "failed" ? (
-        <Failure heading={fillCopy(copy.board.tileFailed, { title: label })} state={state} />
+        <Failure
+          heading={fillCopy(copy.board.tileFailed, { title: label })}
+          state={state}
+          live="off"
+        />
       ) : (
         /* The figure first: when it and its trend do not fit side by side the trend goes under
            it (wraps), and the lead figure (`hero`) takes its big step only in a tile that holds

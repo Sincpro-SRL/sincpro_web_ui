@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 
-import { Guide, GuideSpot, placeCard, selectorOf } from "@sincpro/web-ui";
+import { browserSeenGuides, Guide, GuideSpot, placeCard, selectorOf } from "@sincpro/web-ui";
 import { renderToStaticMarkup } from "react-dom/server";
-import { test } from "vitest";
+import { afterEach, test, vi } from "vitest";
 
 /**
  * Context: a guided tour (#40). Where the card goes is pure and held here, with the selectors
@@ -109,4 +109,20 @@ test("closed, a tour draws nothing — and on the server it never opens", () => 
   );
   /* It opens after it has looked at the screen, which a server has not. */
   assert.equal(renderToStaticMarkup(<Guide steps={steps} open onClose={() => {}} />), "");
+});
+
+afterEach(() => vi.unstubAllGlobals());
+
+test("a browser with no room left does not offer again a tour just seen", async () => {
+  vi.stubGlobal("localStorage", {
+    getItem: () => null,
+    setItem: () => {
+      throw new Error("QuotaExceededError");
+    },
+  });
+  const seen = browserSeenGuides({ owner: "somebody-with-a-full-browser" });
+  assert.equal(await seen.has("welcome"), false);
+  await seen.add("welcome");
+  assert.equal(await seen.has("welcome"), true);
+  assert.equal(await seen.has("another"), false);
 });

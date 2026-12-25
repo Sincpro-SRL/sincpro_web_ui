@@ -796,7 +796,8 @@ be pointed at:
   in `GuideSpot` or carrying `data-guide` (`{ spot }`), a selector, or a function returning an
   element. A step without one is centred.
 - **`before()`** runs first — navigate, open a tab — and the step waits for its target to appear.
-  A target that never appears is skipped; the tour does not break when the screen changes.
+  A target that never appears is skipped, and so is a stop whose `before()` fails or takes more
+  than ten seconds; the tour does not break when the screen changes.
 - **On a phone**, a stop inside the frame's sidebar opens its drawer, and the next stop outside
   closes it. Render the `Guide` inside the `AppFrame`.
 - **One at a time.** The frame has its welcome and a screen its own tour: when both are open, the
@@ -824,6 +825,7 @@ const tour = useGuide("generate-dues", {
   screen — it is not, and it is offered on the next visit.
 - To follow the person to another computer, hand it a store of your own: `SeenGuides` is
   `{ has(guide), add(guide) }`, and either may answer a promise. Keep it stable between renders.
+  The tour closes without waiting for `add`: what could not be written is the store's to try again.
 
 #### A conversation you compose: chat, chatter and threads
 

@@ -2,7 +2,10 @@
 
 import type { GuideCloseReason } from "@sincpro/web-ui/components/guide/Guide";
 import type { SeenGuides } from "@sincpro/web-ui/components/guide/seen";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+
+/** A tour that is open, and who for: what closes it is written under them, whoever is here now. */
+type Run = { readonly id: string; readonly seen: SeenGuides; readonly isAsked: boolean };
 
 /**
  * A tour that opens by itself for whoever has not seen it, and again whenever it is asked for.
@@ -43,35 +46,39 @@ export function useGuide(
   /** `Guide`'s `onClose`. */
   close: (reason: GuideCloseReason) => void;
 } {
-  const [offered, setOffered] = useState(false);
-  const [asked, setAsked] = useState(false);
+  const [run, setRun] = useState<Run | null>(null);
+  /* Closed while the store was still answering whether to offer it: that answer is old. */
+  const isClosed = useRef(false);
 
   /* Asked once, on arrival: a welcome closed a minute ago does not open this one on top of it. */
   useEffect(() => {
     let isCurrent = true;
+    isClosed.current = false;
     const offer = async () => {
       const isNext = after === undefined || (await seen.has(after));
-      if (isNext && !(await seen.has(id)) && isCurrent) setOffered(true);
+      if (!isNext || (await seen.has(id)) || !isCurrent || isClosed.current) return;
+      setRun((open) => open ?? { id, seen, isAsked: false });
     };
     /* A store that does not answer: the tour is there to be asked for, and not forced. */
     offer().catch(() => undefined);
     return () => {
       isCurrent = false;
-      setOffered(false);
-      setAsked(false);
+      setRun(null);
     };
   }, [id, after, seen]);
 
-  const start = useCallback(() => setAsked(true), []);
+  const start = useCallback(() => setRun({ id, seen, isAsked: true }), [id, seen]);
   const close = useCallback(
     (reason: GuideCloseReason) => {
-      setOffered(false);
-      setAsked(false);
+      isClosed.current = true;
+      setRun(null);
       if (reason === "unseen") return;
-      const remember = async () => seen.add(id);
+      const { id: walked, seen: store } = run ?? { id, seen };
+      const remember = async () => store.add(walked);
       remember().catch(() => undefined);
     },
-    [id, seen],
+    [id, seen, run],
   );
-  return { open: asked || (offered && ready), start, close };
+  const isTheirs = run !== null && run.id === id && run.seen === seen;
+  return { open: isTheirs && (run.isAsked || ready), start, close };
 }
