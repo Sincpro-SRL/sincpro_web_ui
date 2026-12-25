@@ -11,8 +11,8 @@ users, numbers that must be legible, and screens that are always about _records_
 ## A UI that evolves — a method that holds
 
 `@sincpro/web-ui` **will keep changing.** Its look, the set of components and their props grow
-and get corrected as real screens ask for them. It is `0.x`: a minor release may break an API,
-and each release says what changed in
+and get corrected as real screens ask for them. Only a major release breaks an API, and each
+release says what changed in
 [GitHub Releases](https://github.com/Sincpro-SRL/sincpro_web_ui/releases).
 
 What does not change is **how the components are managed** — and that is what this project is
