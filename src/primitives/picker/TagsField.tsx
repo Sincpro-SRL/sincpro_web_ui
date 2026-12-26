@@ -16,6 +16,7 @@ import {
   withoutTag,
   withTag,
 } from "@sincpro/web-ui/primitives/picker/tagChoices";
+import { useOpensOnArrival } from "@sincpro/web-ui/primitives/picker/useOpensOnArrival";
 import { type TagItem, Tags } from "@sincpro/web-ui/primitives/tag/Tags";
 import { Avatar } from "@sincpro/web-ui/primitives/value/Person";
 import { Plus, Search } from "lucide-react";
@@ -223,6 +224,7 @@ function EditableTagsField({
   const boxRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState<number | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const arrival = useOpensOnArrival();
   /* The value after an `await` is the one of THEN, not the one of the render that started
      creating: a tag removed meanwhile must not come back. */
   const latest = useRef(value);
@@ -252,6 +254,7 @@ function EditableTagsField({
     const typed = text;
     setText("");
     if (chosen === BROWSE) {
+      arrival.left();
       onBrowseAll?.(typed);
       return;
     }
@@ -324,7 +327,7 @@ function EditableTagsField({
         /* Arriving at the field shows what can still be added, the way a many2one opens its
            list on focus. With every tag chosen and no text there is nothing to show, and the
            list stays closed. */
-        menuTrigger="focus"
+        menuTrigger={arrival.menuTrigger}
         onOpenChange={(isOpen) => {
           if (isOpen) setWidth(boxRef.current?.getBoundingClientRect().width ?? null);
         }}
@@ -334,6 +337,7 @@ function EditableTagsField({
       >
         <TagInput
           inputRef={inputRef}
+          onArrive={arrival.arrived}
           placeholder={
             value.length === 0 ? (placeholder ?? copy.inlineEdit.addTag) : undefined
           }
@@ -429,6 +433,7 @@ function EditableTagsField({
  *  marked an option — Enter with nothing marked takes the first match. */
 function TagInput({
   inputRef,
+  onArrive,
   placeholder,
   firstKey,
   onTake,
@@ -436,6 +441,7 @@ function TagInput({
   empty,
 }: {
   inputRef: RefObject<HTMLInputElement | null>;
+  onArrive: () => void;
   placeholder: string | undefined;
   firstKey: string | null;
   onTake: (key: Key) => void;
@@ -471,6 +477,7 @@ function TagInput({
     <Input
       ref={inputRef}
       placeholder={placeholder}
+      onFocus={onArrive}
       onKeyDownCapture={onKeyDown}
       className="h-(--size-control-sm) min-w-0 flex-1 bg-transparent px-1 text-meta text-ink outline-0 placeholder:text-muted disabled:cursor-not-allowed"
     />

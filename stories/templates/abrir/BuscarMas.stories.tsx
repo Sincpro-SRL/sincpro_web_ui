@@ -502,6 +502,17 @@ function Page() {
   );
 }
 
+/** The window gave the focus back, and the field's own list stays closed: nothing covers what comes
+ *  next. Arriving at the field again opens it, as always. */
+async function answeredAndClosed(field: HTMLElement) {
+  await waitFor(() => expect(within(document.body).queryByRole("dialog")).toBeNull());
+  await waitFor(() => expect(field).toHaveFocus());
+  await expect(field).toHaveAttribute("aria-expanded", "false");
+  field.blur();
+  await userEvent.click(field);
+  await waitFor(() => expect(field).toHaveAttribute("aria-expanded", "true"));
+}
+
 /** **many2one.** Escribí «ferre» en el cliente y elegí «Buscar más…»: la lista de clientes se
  *  abre como modal, ya buscando lo escrito. Un clic elige y cierra; el cliente elegido se abre
  *  en modal con el botón del campo, o en otro lado con «Abrir en…». */
@@ -523,6 +534,7 @@ export const UnoDeLaLista: Story = {
     ).toHaveLength(0);
     await userEvent.click(dialog.getByText("Ferretería El Progreso"));
     await waitFor(() => expect(field).toHaveValue("Ferretería El Progreso"));
+    await answeredAndClosed(field);
   },
 };
 
@@ -550,5 +562,6 @@ export const VariosParaAgregar: Story = {
     await waitFor(() =>
       expect(canvas.getByText("Licencia de usuario adicional")).toBeVisible(),
     );
+    await answeredAndClosed(input);
   },
 };

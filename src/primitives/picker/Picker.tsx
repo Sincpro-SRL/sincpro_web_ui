@@ -14,6 +14,7 @@ import { ReadValue } from "@sincpro/web-ui/primitives/field/Field";
 import { Menu } from "@sincpro/web-ui/primitives/menu/Menu";
 import { Popover } from "@sincpro/web-ui/primitives/overlay/Popover";
 import { MatchedText } from "@sincpro/web-ui/primitives/picker/MatchedText";
+import { useOpensOnArrival } from "@sincpro/web-ui/primitives/picker/useOpensOnArrival";
 import { Avatar } from "@sincpro/web-ui/primitives/value/Person";
 import type { LucideIcon } from "lucide-react";
 import {
@@ -382,10 +383,12 @@ function EditablePicker({
       onSearch(next);
     }
   };
+  const arrival = useOpensOnArrival();
   const [shownFor, setShownFor] = useState(chosenName);
   if (!open && shownFor !== chosenName) {
     setShownFor(chosenName);
     setText(chosenName);
+    arrival.named();
   }
 
   const searched = onSearch !== undefined;
@@ -442,6 +445,7 @@ function EditablePicker({
       closeList.current?.();
       setText(chosenName);
       setQuery("");
+      if (next !== CREATE) arrival.left();
       if (next === BROWSE_ALL) onBrowseAll?.(asked);
       if (next === CREATE_EDIT) onCreateAndEdit?.(asked.trim());
       if (next === CREATE && onCreate !== undefined) {
@@ -495,7 +499,7 @@ function EditablePicker({
       }}
       /* Opening on focus is what a many2one does: you arrive at the field to choose, and
          the options are the answer before the first letter. */
-      menuTrigger="focus"
+      menuTrigger={arrival.menuTrigger}
       /* An empty list stays open to SAY it is empty (or loading) instead of vanishing. */
       allowsEmptyCollection
       isInvalid={invalid}
@@ -521,6 +525,7 @@ function EditablePicker({
              ARRIVING: React Aria hands the focus back to the input while the list is open,
              and selecting again then would swallow every second letter. */
           onFocus={(event) => {
+            arrival.arrived();
             if (!open) event.currentTarget.select();
           }}
           onKeyDown={(event) => {
