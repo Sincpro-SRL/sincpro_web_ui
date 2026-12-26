@@ -5,13 +5,14 @@
  * Where an application keeps the tours a person has seen: this browser (`browserSeenGuides`), or
  * a store of its own when they must follow the person to another computer.
  *
- * Keep the object stable between renders (`useMemo`, or outside the component): another one is
- * another person, and is asked again.
+ * `owner` says whose it is: another one is another person, and is asked again. Without it the
+ * object says so, and has to be the same between renders (`useMemo`, or outside the component).
  *
  * What `add` cannot keep is the store's own to try again: the tour closes at once, and never
  * waits for it.
  */
 export type SeenGuides = {
+  owner?: string;
   has: (guide: string) => boolean | Promise<boolean>;
   add: (guide: string) => void | Promise<void>;
 };
@@ -35,6 +36,7 @@ export function browserSeenGuides({ owner }: { owner: string }): SeenGuides {
   const place = (guide: string) => `${PREFIX}${encodeURIComponent(owner)}:${guide}`;
   const unkept = new Set<string>();
   const store: SeenGuides = {
+    owner,
     has: (guide) => {
       if (unkept.has(guide)) return true;
       try {

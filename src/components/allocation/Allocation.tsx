@@ -33,7 +33,8 @@ export type AllocationProps = {
   onChange?: (value: Allocated) => void;
   /** How the figures are written: `{ style: "currency", currency: "BOB" }`. */
   format?: Intl.NumberFormatOptions;
-  /** The cents of the currency. Two by default; none for a quantity of whole things. */
+  /** The cents of the currency. The ones `format` writes, and two without it; none for a quantity
+   *  of whole things. */
   decimals?: number;
   /** The ways offered, `order` by default: a payment closes invoices, a freight is shared by
    *  `weight`. */
@@ -65,7 +66,7 @@ export function Allocation({
   value,
   onChange,
   format,
-  decimals = 2,
+  decimals: givenDecimals,
   spread = ["order"],
   headers = {},
   leftNote,
@@ -75,6 +76,7 @@ export function Allocation({
   const words = copy.allocation;
   const id = useId();
   const read = useFormMode(mode) === "read" || onChange === undefined;
+  const decimals = givenDecimals ?? centsOf(format, copy.locale);
   const figures = { minimumFractionDigits: decimals, maximumFractionDigits: decimals };
   const written = new Intl.NumberFormat(copy.locale, { ...figures, ...format });
   // The column is a narrow one of figures: what they are is said beside it, empty or not.
@@ -276,3 +278,13 @@ export function Allocation({
 const HEAD = "border-b border-line-strong px-2 py-1.5 font-semibold text-ink";
 const CELL = "border-b border-line px-2 py-1.5 align-middle";
 const WIDE = "hidden @lg/allocation:table-cell";
+
+/** The cents a format writes: the ones it asks for, or its currency's — none in Chilean pesos. */
+function centsOf(format: Intl.NumberFormatOptions | undefined, locale: string): number {
+  const says =
+    format?.style === "currency" ||
+    format?.minimumFractionDigits !== undefined ||
+    format?.maximumFractionDigits !== undefined;
+  if (!says) return 2;
+  return new Intl.NumberFormat(locale, format).resolvedOptions().maximumFractionDigits ?? 2;
+}

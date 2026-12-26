@@ -152,9 +152,14 @@ export function printOnly(element: Element): () => void {
  * ticket, a sheet of labels.
  *
  * `title` is what the sheet's header says and the name of the file when it is saved as a PDF —
- * «FAC-2026-0012» and not the name of the application.
+ * «FAC-2026-0012» and not the name of the application. Nothing on the page — a `ref` not drawn
+ * yet — prints nothing.
  */
-export function printElement(element: Element, options: { title?: string } = {}): void {
+export function printElement(
+  element: Element | null,
+  options: { title?: string } = {},
+): void {
+  if (element === null) return;
   release();
   const unmark = printOnly(element);
   const title = document.title;

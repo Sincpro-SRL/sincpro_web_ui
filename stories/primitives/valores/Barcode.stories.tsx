@@ -96,7 +96,7 @@ export const HojaDeEtiquetas: Story = {
         <div>
           <Button
             role="primary"
-            onClick={() => printElement(hoja.current!, { title: "Etiquetas pasillo A" })}
+            onClick={() => printElement(hoja.current, { title: "Etiquetas pasillo A" })}
           >
             Imprimir etiquetas
           </Button>

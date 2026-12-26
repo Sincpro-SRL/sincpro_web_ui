@@ -228,3 +228,41 @@ export const YaRegistrado: Story = {
     await expect(angosta!.scrollWidth).toBeLessThanOrEqual(angosta!.clientWidth);
   },
 };
+
+/** **Una moneda sin centavos**: los que escribe `format` son los que se reparten. */
+export const SinCentavos: Story = {
+  name: "Una moneda sin centavos",
+  tags: ["!screen"],
+  args: { amount: 1000, items: LINEAS, value: {} },
+  render: function Render() {
+    const [partes, setPartes] = useState<Allocated>({});
+    return (
+      <div className="max-w-2xl">
+        <Allocation
+          amount={1000}
+          items={LINEAS}
+          value={partes}
+          onChange={setPartes}
+          spread={["weight"]}
+          format={{ style: "currency", currency: "CLP" }}
+        />
+        <Allocation
+          amount={1000}
+          items={LINEAS}
+          value={{}}
+          mode="read"
+          format={{ maximumFractionDigits: 0 }}
+        />
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "Repartir en proporción" }));
+    const valores = canvas
+      .getAllByRole("textbox")
+      .map((caja) => Number((caja as HTMLInputElement).value.replace(".", "")));
+    await expect(valores.every(Number.isInteger)).toBe(true);
+    await expect(valores.reduce((suma, valor) => suma + valor, 0)).toBe(1000);
+  },
+};

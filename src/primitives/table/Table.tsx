@@ -13,7 +13,7 @@ import {
 } from "@sincpro/web-ui/primitives/table/sorting";
 import type { CellPlace } from "@sincpro/web-ui/primitives/table/useColumnLayout";
 import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react";
-import { createContext, type ReactNode, useContext } from "react";
+import { createContext, type MouseEventHandler, type ReactNode, useContext } from "react";
 
 /* ==================================================================== *
  *  TABLE — the way this product shows N records.
@@ -265,7 +265,7 @@ export function Tr({
   line,
 }: {
   children: ReactNode;
-  onClick?: () => void;
+  onClick?: MouseEventHandler<HTMLTableRowElement>;
   selected?: boolean;
   /** Set by a table that draws only the rows in view (`useRowWindow`). */
   windowed?: WindowedRow;

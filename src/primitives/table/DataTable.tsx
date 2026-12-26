@@ -1292,7 +1292,15 @@ export function DataTable<T extends object>({
               key={id}
               windowed={windowed}
               selected={selected?.has(id) === true}
-              onClick={onRowClick === undefined ? undefined : () => onRowClick(original)}
+              onClick={
+                onRowClick === undefined
+                  ? undefined
+                  : (event) => {
+                      /* For React, a window opened from a cell is inside the row. */
+                      if (event.currentTarget.contains(event.target as Node))
+                        onRowClick(original);
+                    }
+              }
               rowId={reorder.on ? id : undefined}
               line={reorder.on ? reorder.line(id) : undefined}
             >

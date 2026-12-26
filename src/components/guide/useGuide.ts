@@ -5,7 +5,12 @@ import type { SeenGuides } from "@sincpro/web-ui/components/guide/seen";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 /** A tour that is open, and who for: what closes it is written under them, whoever is here now. */
-type Run = { readonly id: string; readonly seen: SeenGuides; readonly isAsked: boolean };
+type Run = {
+  readonly id: string;
+  readonly whose: string | SeenGuides | undefined;
+  readonly seen: SeenGuides | undefined;
+  readonly isAsked: boolean;
+};
 
 /**
  * A tour that opens by itself for whoever has not seen it, and again whenever it is asked for.
@@ -33,7 +38,8 @@ export function useGuide(
     after,
     ready = true,
   }: {
-    seen: SeenGuides;
+    /** What this person saw. `undefined` while nobody is known: then it is not offered. */
+    seen: SeenGuides | undefined;
     /** The tour that goes first: the welcome of the frame this screen is in. */
     after?: string;
     /** Whether the screen it walks is there: false while it loads, or while nobody is known. */
@@ -50,14 +56,24 @@ export function useGuide(
   /* Closed while the store was still answering whether to offer it: that answer is old. */
   const isClosed = useRef(false);
 
+  /* Whose it is, and not which object: a store written in the render is another one every time,
+     and asking each of them never ends. */
+  const whose = seen?.owner ?? seen;
+  const store = useRef(seen);
+  useEffect(() => {
+    store.current = seen;
+  });
+
   /* Asked once, on arrival: a welcome closed a minute ago does not open this one on top of it. */
   useEffect(() => {
+    const asked = store.current;
+    if (whose === undefined || asked === undefined) return;
     let isCurrent = true;
     isClosed.current = false;
     const offer = async () => {
-      const isNext = after === undefined || (await seen.has(after));
-      if (!isNext || (await seen.has(id)) || !isCurrent || isClosed.current) return;
-      setRun((open) => open ?? { id, seen, isAsked: false });
+      const isNext = after === undefined || (await asked.has(after));
+      if (!isNext || (await asked.has(id)) || !isCurrent || isClosed.current) return;
+      setRun((open) => open ?? { id, whose, seen: asked, isAsked: false });
     };
     /* A store that does not answer: the tour is there to be asked for, and not forced. */
     offer().catch(() => undefined);
@@ -65,20 +81,23 @@ export function useGuide(
       isCurrent = false;
       setRun(null);
     };
-  }, [id, after, seen]);
+  }, [id, after, whose]);
 
-  const start = useCallback(() => setRun({ id, seen, isAsked: true }), [id, seen]);
+  const start = useCallback(
+    () => setRun({ id, whose, seen: store.current, isAsked: true }),
+    [id, whose],
+  );
   const close = useCallback(
     (reason: GuideCloseReason) => {
       isClosed.current = true;
       setRun(null);
       if (reason === "unseen") return;
-      const { id: walked, seen: store } = run ?? { id, seen };
-      const remember = async () => store.add(walked);
+      const { id: walked, seen: theirs } = run ?? { id, seen: store.current };
+      const remember = async () => theirs?.add(walked);
       remember().catch(() => undefined);
     },
-    [id, seen, run],
+    [id, run],
   );
-  const isTheirs = run !== null && run.id === id && run.seen === seen;
+  const isTheirs = run !== null && run.id === id && run.whose === whose;
   return { open: isTheirs && (run.isAsked || ready), start, close };
 }

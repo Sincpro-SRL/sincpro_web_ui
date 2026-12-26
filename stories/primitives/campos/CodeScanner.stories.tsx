@@ -421,3 +421,47 @@ export const UnaVentanaEncima: Story = {
     );
   },
 };
+
+/** **Dentro del formulario de un registro**: Enter es del código, y no guarda el registro. */
+export const DentroDeUnFormulario: Story = {
+  name: "Dentro de un formulario",
+  tags: ["!screen"],
+  args: { onScan: () => {} },
+  render: function Render() {
+    const [abierta, setAbierta] = useState(false);
+    const [guardado, setGuardado] = useState(0);
+    return (
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          setGuardado((veces) => veces + 1);
+        }}
+      >
+        <output aria-label="Guardado">{guardado}</output>
+        <Button onClick={() => setAbierta(true)}>Leer códigos</Button>
+        <Dialog open={abierta} onClose={() => setAbierta(false)} title="Leer códigos">
+          <CodeScanner
+            reader={async () => null}
+            onScan={(codigo) => ({ text: `Encontrado: ${codigo}` })}
+          />
+        </Dialog>
+      </form>
+    );
+  },
+  beforeEach: () => camaraDePrueba("niega").devolver,
+  play: async ({ canvasElement }) => {
+    await userEvent.click(
+      within(canvasElement).getByRole("button", { name: "Leer códigos" }),
+    );
+    const ventana = within(await within(document.body).findByRole("dialog"));
+    await userEvent.type(
+      await ventana.findByRole("textbox", { name: "Código" }),
+      "A-01{Enter}",
+    );
+    await waitFor(() => expect(ventana.getByText("Encontrado: A-01")).toBeVisible());
+    await expect(ventana.getByRole("textbox", { name: "Código" })).toHaveValue("");
+    await expect(canvasElement.querySelector("[aria-label='Guardado']")).toHaveTextContent(
+      "0",
+    );
+  },
+};

@@ -108,6 +108,12 @@ export function CodeScanner({
     },
     [sound, words],
   );
+  const takeTyped = () => {
+    const code = text.trim();
+    if (code === "") return;
+    take(code);
+    setText("");
+  };
   useScanner(take);
 
   const answer = said?.answer ?? null;
@@ -160,14 +166,18 @@ export function CodeScanner({
           </>
         )}
       </p>
-      <form
+      {/* A group and not a form: it is written inside a record's form, and Enter here is the
+          code's and not the record's. */}
+      <div
+        role="group"
+        aria-label={words.typed}
         className="flex min-w-0 items-end gap-2"
-        onSubmit={(event) => {
+        onKeyDown={(event) => {
+          const typing = (event.target as HTMLElement).tagName === "INPUT";
+          if (event.key !== "Enter" || !typing || event.nativeEvent.isComposing) return;
           event.preventDefault();
-          const code = text.trim();
-          if (code === "") return;
-          take(code);
-          setText("");
+          event.stopPropagation();
+          takeTyped();
         }}
       >
         <span className="min-w-0 flex-1">
@@ -175,13 +185,13 @@ export function CodeScanner({
             <TextInput value={text} onChange={setText} />
           </Field>
         </span>
-        <Button type="submit" disabled={text.trim() === ""}>
+        <Button onClick={takeTyped} disabled={text.trim() === ""}>
           {words.add}
         </Button>
         {films || onClose === undefined ? null : (
           <IconButton icon={X} label={copy.camera.close} onClick={onClose} />
         )}
-      </form>
+      </div>
     </div>
   );
 }

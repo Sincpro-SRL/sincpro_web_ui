@@ -273,6 +273,9 @@ export default function PdfPreview({ url, workerUrl }: PdfPreviewProps) {
         <div className="flex min-h-full w-full justify-center">
           <Document
             file={url}
+            /* With its Suspense, react-pdf throws what fails while drawing: a dead link took the
+               whole screen down instead of being said here. */
+            suspense={false}
             loading={<p className="text-meta text-muted">{copy.preview.loading}</p>}
             onLoadSuccess={(pdf) => {
               setTotal(pdf.numPages);

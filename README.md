@@ -11,8 +11,8 @@ users, numbers that must be legible, and screens that are always about _records_
 ## A UI that evolves — a method that holds
 
 `@sincpro/web-ui` **will keep changing.** Its look, the set of components and their props grow
-and get corrected as real screens ask for them. It is `0.x`: a minor release may break an API,
-and each release says what changed in
+and get corrected as real screens ask for them. Only a major release breaks an API, and each
+release says what changed in
 [GitHub Releases](https://github.com/Sincpro-SRL/sincpro_web_ui/releases).
 
 What does not change is **how the components are managed** — and that is what this project is
@@ -824,8 +824,10 @@ const tour = useGuide("generate-dues", {
 - Finished, skipped or left with Escape, it is seen. Closed as `unseen` — none of its stops was on
   screen — it is not, and it is offered on the next visit.
 - To follow the person to another computer, hand it a store of your own: `SeenGuides` is
-  `{ has(guide), add(guide) }`, and either may answer a promise. Keep it stable between renders.
-  The tour closes without waiting for `add`: what could not be written is the store's to try again.
+  `{ owner, has(guide), add(guide) }`, and either function may answer a promise. `owner` — who saw
+  them — lets you write it in the render; without it, keep the object stable (`useMemo`). The tour
+  closes without waiting for `add`: what could not be written is the store's to try again.
+- `seen: undefined`, while nobody is known, offers nothing.
 
 #### A conversation you compose: chat, chatter and threads
 

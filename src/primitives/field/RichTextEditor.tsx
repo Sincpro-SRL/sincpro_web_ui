@@ -175,6 +175,8 @@ function LinkForm({ editor, close }: { editor: Editor; close: () => void }) {
     <form
       className="flex w-72 max-w-full flex-col gap-2"
       onSubmit={(event) => {
+        /* For React the window is inside the form that opened it: this is not its submit. */
+        event.stopPropagation();
         event.preventDefault();
         apply();
       }}
@@ -245,6 +247,8 @@ function VideoForm({
     <form
       className="flex w-72 max-w-full flex-col gap-2"
       onSubmit={(event) => {
+        /* For React the window is inside the form that opened it: this is not its submit. */
+        event.stopPropagation();
         event.preventDefault();
         apply();
       }}

@@ -97,15 +97,19 @@ export function readSum(text: string, locale: string): number | null {
 
 /**
  * The sum a key opens over the number in hand, or `null` when the key only types: a sign after a
- * number goes on from it, «(» and «=» start one. «-» with everything selected, or nothing
- * written, is the sign of a negative.
+ * number goes on from it, «(» and «=» start one. «-» before the number, with everything
+ * selected, or with nothing written, is the sign of a negative.
  */
 export function sumOpenedBy(
   key: string,
-  { written, isReplaced }: { written: string; isReplaced: boolean },
+  {
+    written,
+    isReplaced,
+    isBefore = false,
+  }: { written: string; isReplaced: boolean; isBefore?: boolean },
 ): string | null {
   if (key === "=") return "";
   if (key === "(") return "(";
   if (key === ")" || SIGNS[key] === undefined || written === "") return null;
-  return SIGNS[key] === "-" && isReplaced ? null : `${written}${key}`;
+  return SIGNS[key] === "-" && (isReplaced || isBefore) ? null : `${written}${key}`;
 }

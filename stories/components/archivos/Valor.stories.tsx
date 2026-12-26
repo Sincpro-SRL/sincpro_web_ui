@@ -425,3 +425,57 @@ export const FotoQueNoSeDibuja: Story = {
     await expect(within(canvasElement).getByText("IMG_4083.heic")).toBeVisible();
   },
 };
+
+/** **La ventana de una fila no es la fila**: lo que se aprieta en ella no abre el registro que
+ *  está detrás. */
+export const LaVentanaDeUnaFila: Story = {
+  name: "La ventana de una fila",
+  tags: ["!screen"],
+  args: { file: null },
+  render: function Render() {
+    const [abiertos, setAbiertos] = useState(0);
+    const [visto, setVisto] = useState<AttachmentFile | null>(null);
+    return (
+      <>
+        <output aria-label="Registros abiertos">{abiertos}</output>
+        <List<Organo>
+          items={ORGANOS.slice(0, 1)}
+          keyOf={(o) => o.id}
+          onOpen={() => setAbiertos((veces) => veces + 1)}
+        >
+          <List.Table<Organo>
+            columns={[
+              { id: "nombre", header: "Órgano", value: (o) => o.nombre },
+              {
+                id: "foto",
+                header: "Foto general",
+                value: (o) => o.foto?.name ?? "",
+                cell: (o) => (
+                  <>
+                    <FileValue file={o.foto} onOpen={setVisto} />
+                    <FilePreviewDialog file={visto} onClose={() => setVisto(null)} />
+                  </>
+                ),
+              },
+            ]}
+          />
+        </List>
+      </>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const abiertos = canvasElement.querySelector("[aria-label='Registros abiertos']");
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "Directorio 2026–2028.jpg" }),
+    );
+    const ventana = await within(document.body).findByRole("dialog");
+    await userEvent.click(within(ventana).getByRole("img", { name: /Directorio/ }));
+    await expect(abiertos).toHaveTextContent("0");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(ventana).not.toBeInTheDocument());
+    await expect(abiertos).toHaveTextContent("0");
+    await userEvent.click(canvas.getByText(ORGANOS[0]!.nombre));
+    await expect(abiertos).toHaveTextContent("1");
+  },
+};

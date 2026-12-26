@@ -465,6 +465,15 @@ export const HacerLaCuenta: Story = {
       await expect(valores().cantidad).toBe("");
       await userEvent.type(campo("Unidades"), "288");
     });
+    await step("un menos delante del número es su signo", async () => {
+      const descuento = campo("Descuento") as HTMLInputElement;
+      await userEvent.clear(descuento);
+      await userEvent.type(descuento, "5");
+      descuento.setSelectionRange(0, 0);
+      await userEvent.keyboard("-");
+      await userEvent.tab();
+      await expect(valores().descuento).toBe(-0.05);
+    });
     await step("un menos con todo seleccionado sigue siendo un negativo", async () => {
       const unidades = campo("Unidades");
       await userEvent.tripleClick(unidades);
