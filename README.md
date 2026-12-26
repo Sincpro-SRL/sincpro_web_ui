@@ -64,8 +64,9 @@ does not belong here: that is domain, and it lives in the application.
 The full set — hierarchy, one primary action, color that means something, progressive
 disclosure, undo over confirm… — each with the piece that applies it and the check that
 enforces it, is in
-[`docs/PRINCIPLES.md`](https://github.com/Sincpro-SRL/sincpro_web_ui/blob/main/docs/PRINCIPLES.md)
-(in Spanish).
+[`docs/PRINCIPLES.md`](https://github.com/Sincpro-SRL/sincpro_web_ui/blob/main/docs/PRINCIPLES.md).
+What a prop is called and hands back, and what to write now after a major, is in
+[`docs/API.md`](https://github.com/Sincpro-SRL/sincpro_web_ui/blob/main/docs/API.md).
 
 ## Using it
 
@@ -458,7 +459,7 @@ For the photos, the videos and the recordings of a record:
   address are told apart by it.
 
   ```tsx
-  const [file, setFile] = useState<OpenedFile | null>(null);
+  const [file, setFile] = useState<PreviewFile | null>(null);
 
   <Attachments files={files} onOpen={setFile} />
   <FilePreviewDialog
@@ -1010,13 +1011,16 @@ gives it back to its content, and from the keyboard it is Alt + ← / → on the
 ```tsx
 <List.Table
   columns={columns}
-  columnLayout={view.columns} // { order?, widths?, pinned? }
+  columnLayout={view.columns} // { order?, widths?, pinned?, hidden?, shown? }
   onColumnLayoutChange={(columns) => saveView({ columns })}
 />
 ```
 
 The layout says only what the person changed, so it can be saved for months: a column the code adds
-later appears beside the one it was declared after, and one that is gone is ignored. `DataTable`
+later appears beside the one it was declared after, and one that is gone is ignored. Which ones they
+took off or brought is in it too, so this pair is all there is to keep. `visibleColumnIds` is another
+thing: the SCREEN saying exactly which columns are drawn, whoever looks. With `arrangeable={false}`
+the same pair keeps only which ones, and nothing is moved nor widened. `DataTable`
 takes the same two props, and `arrangeColumns`, `moveColumn`, `pinColumn` and `resizeColumn`
 are the plain functions behind it.
 
@@ -1070,6 +1074,22 @@ is the application's, with `readNumber` and `readDate` for what a spreadsheet sh
 `readNumber("Bs. 1.450,50", "es-BO")` is `1450.5` and `readNumber("SRV-001", "es-BO")` is `null`: a
 code is not a price.
 
+**When the lines are only a list.** `LineItems` says what the person did, one handler per gesture:
+the ones given are the ones offered. An owner that keeps nothing but the list writes them all with
+`lineEdits`, and after the spread the one that does more:
+
+```tsx
+const [lines, setLines] = useState<readonly Line[]>(order.lines);
+
+<LineItems
+  lines={lines}
+  getLineId={(line) => line.key}
+  {...lineEdits(setLines, (line) => line.key)}
+  onRemove={(key) => askThenRemove(key)}
+  …
+/>;
+```
+
 **The same as above.** Ctrl/⌘ + D in a cell takes the value of the line over it, where the column
 says how: `fill: (row, above) => ({ ...row, warehouse: above.warehouse })`. A column without `fill`
 —a code— is never repeated, and a section in the middle is not a line.
@@ -1093,7 +1113,10 @@ is —in all, or to one row over its `limit`— turns red and is said, never cut
 
 `spread={["weight"]}` offers the share by weight in place of filling in order. `spreadInOrder`,
 `spreadByWeight` and `allocationLeft` are plain functions, to the cent, for the server that receives
-the same payment by an API. Whether it can be saved with something left is the application's rule.
+the same payment by an API. `allocationProblems(amount, items, parts)` is what is wrong before it is
+saved —more than there is, more than one's limit, a negative part, a part of an invoice that left the
+list—, each with its `id` and by how much. Whether it can be saved with something left is the
+application's rule.
 
 `amountInWords(5120.5, { locale: "es-BO", unit: "bolivianos" })` is «cinco mil ciento veinte 50/100
 bolivianos», for a receipt or a cheque. Spanish and English.

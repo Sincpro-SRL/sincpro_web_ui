@@ -408,7 +408,7 @@ export const MesesYPeriodos: Story = {
   },
 };
 
-const alVaciar = fn();
+const alCambiar = fn();
 
 /** **La grilla abierta**: el tramo elegido, el mes en curso y los que no se pueden elegir. */
 export const GrillaDeMeses: Story = {
@@ -418,8 +418,8 @@ export const GrillaDeMeses: Story = {
         aria-label="Meses"
         /* Como los guarda un servidor que no tiene meses: el primer día de cada uno. */
         value={{ start: "2026-04-01", end: "2026-08-01" }}
-        onChange={() => {}}
-        onClear={alVaciar}
+        onChange={alCambiar}
+        clearable
         today="2026-10"
         max="2026-11"
       />
@@ -433,6 +433,6 @@ export const GrillaDeMeses: Story = {
     /* Lo que el borde dice a la vista, dicho; y se puede dejar vacío. */
     within(document.body).getByRole("option", { name: "oct 2026, el mes en curso" });
     await userEvent.click(within(document.body).getByRole("button", { name: "Quitar" }));
-    await expect(alVaciar).toHaveBeenCalled();
+    await expect(alCambiar).toHaveBeenLastCalledWith(null);
   },
 };

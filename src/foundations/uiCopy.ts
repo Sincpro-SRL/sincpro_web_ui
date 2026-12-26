@@ -744,7 +744,7 @@ export type UiCopy = {
     /** Where a many2one's record opens (`OpenTarget`), on its buttons and its menu. */
     openIn: { modal: string; peek: string; page: string; side: string; window: string };
     openMore: string;
-    /** The button that empties the choice, when the field may be empty (`Picker onClear`). */
+    /** The button that empties the choice, when the field may be empty (`Picker clearable`). */
     clear: string;
   };
   cell: {

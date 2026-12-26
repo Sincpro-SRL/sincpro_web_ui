@@ -16,13 +16,13 @@ export type Partner = {
   /** The characters only — the control draws the separators. */
   nit: string;
   bankAccount: string;
-  creditLimit: number | "";
+  creditLimit: number | null;
   currency: string;
   /** The colour of its card on the board. */
   color: string;
   /** Hours, as a timesheet sums them: 8.5 is «8:30». */
-  hoursPerDay: number | "";
-  responseTime: number | "";
+  hoursPerDay: number | null;
+  responseTime: number | null;
   cardNumber: string;
   cardExpiry: string;
   cardCode: string;

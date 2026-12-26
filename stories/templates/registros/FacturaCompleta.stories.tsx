@@ -303,7 +303,7 @@ function lineColumns(editable: boolean, openProduct: (name: string, to: OpenTarg
                 aria-label="Cantidad"
                 value={l.quantity}
                 min={0}
-                onChange={(v) => set({ ...l, quantity: v === "" ? 0 : v })}
+                onChange={(v) => set({ ...l, quantity: v ?? 0 })}
               />
             ),
           }
@@ -342,7 +342,7 @@ function lineColumns(editable: boolean, openProduct: (name: string, to: OpenTarg
                 value={l.discount}
                 min={0}
                 max={100}
-                onChange={(v) => set({ ...l, discount: v === "" ? 0 : v })}
+                onChange={(v) => set({ ...l, discount: v ?? 0 })}
               />
             ),
           }
@@ -1190,13 +1190,13 @@ function Payment({ api }: ViewProps) {
   const toast = useToast();
   const customer = customerCard(CUSTOMER_TAX_ID);
   const [due] = useState(balance);
-  const [amount, setAmount] = useState<number | "">(due);
+  const [amount, setAmount] = useState<number | null>(due);
   const [journal, setJournal] = useState(JOURNALS[0]!.value);
   const [date, setDate] = useState<string | null>("2026-10-30");
   useEffect(() => api.setTitle("Registrar pago"), [api]);
   useEffect(() => api.setDirty(amount !== due), [api, amount, due]);
   const register = () => {
-    const paid = amount === "" ? 0 : amount;
+    const paid = amount ?? 0;
     receipts += 1;
     const id = `r${receipts}`;
     receive({
@@ -1252,7 +1252,7 @@ function Payment({ api }: ViewProps) {
               role="primary"
               size="sm"
               icon={CreditCard}
-              disabled={amount === "" || amount <= 0}
+              disabled={amount === null || amount <= 0}
               onClick={register}
             >
               Registrar pago

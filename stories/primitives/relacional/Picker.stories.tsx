@@ -557,26 +557,23 @@ export const OpcionPropia: Story = {
 };
 
 /**
- * **Se puede dejar vacío.** Con `onClear`, un campo que puede quedar sin elegir tiene la × al
+ * **Se puede dejar vacío.** Con `clearable`, un campo que puede quedar sin elegir tiene la × al
  * lado del nombre, y borrar el nombre y salir también lo vacía — «ninguno» sin una opción falsa
- * en la lista. Sin `onClear` (un campo obligatorio) la elección se cambia, nunca se quita.
+ * en la lista —: `onChange` recibe `null`, por la misma puerta que cualquier elección, así que
+ * quien guarda lo que recibe ya guarda «ninguno». Sin `clearable` (un campo obligatorio) la
+ * elección se cambia, nunca se quita.
  */
 export const SePuedeDejarVacio: Story = {
   args: { items: ALMACENES },
   render: function Render() {
-    const [almacen, setAlmacen] = useState<string | undefined>(ALMACENES[0]!.id);
+    const [almacen, setAlmacen] = useState<string | null>(ALMACENES[0]!.id);
     return (
       <div className="flex max-w-md flex-col gap-2 rounded-box border border-line bg-surface p-4">
         <Field label="Almacén de origen">
-          <Picker
-            items={ALMACENES}
-            value={almacen}
-            onChange={setAlmacen}
-            onClear={() => setAlmacen(undefined)}
-          />
+          <Picker items={ALMACENES} value={almacen} onChange={setAlmacen} clearable />
         </Field>
         <p className="text-meta">
-          {almacen === undefined ? "Ninguno elegido" : `Elegido: ${almacen}`}
+          {almacen === null ? "Ninguno elegido" : `Elegido: ${almacen}`}
         </p>
       </div>
     );

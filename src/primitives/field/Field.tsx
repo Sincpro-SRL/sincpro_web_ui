@@ -688,8 +688,9 @@ export function NumberInput({
   mode,
   "aria-label": ariaLabel,
 }: ControlProps & {
-  value: number | "";
-  onChange?: (next: number | "") => void;
+  /** `null` is the empty box: a number nobody gave, never a zero. */
+  value: number | null;
+  onChange?: (next: number | null) => void;
   min?: number;
   max?: number;
   step?: number;
@@ -726,7 +727,7 @@ export function NumberInput({
     return (
       <ReadValue
         value={
-          value === "" ? null : (
+          value === null ? null : (
             <span className="tabular-nums">
               {read(value)}
               {unitLabel === undefined ? "" : ` ${unitLabel}`}
@@ -743,11 +744,11 @@ export function NumberInput({
         id={id}
         aria-labelledby={labelledBy}
         aria-label={nameOf(labelledBy, ariaLabel, placeholder)}
-        value={value === "" ? Number.NaN : value}
+        value={value ?? Number.NaN}
         onChange={(next) =>
           onChange?.(
             Number.isNaN(next)
-              ? ""
+              ? null
               : rounding === undefined
                 ? next
                 : roundTo(next, rounding.increment, rounding.method),

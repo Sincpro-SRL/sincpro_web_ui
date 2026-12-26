@@ -65,10 +65,10 @@ function useKinds(): Kind[] {
     "Entregar por la puerta lateral.\nLlamar antes de llegar.",
   );
   const [nit, setNit] = useState("4587123018");
-  const [qty, setQty] = useState<number | "">(12);
-  const [money, setMoney] = useState<number | "">(1650);
-  const [share, setShare] = useState<number | "">(0.13);
-  const [hours, setHours] = useState<number | "">(2.5);
+  const [qty, setQty] = useState<number | null>(12);
+  const [money, setMoney] = useState<number | null>(1650);
+  const [share, setShare] = useState<number | null>(0.13);
+  const [hours, setHours] = useState<number | null>(2.5);
   const [day, setDay] = useState<string | null>("2026-11-19");
   const [when, setWhen] = useState<string | null>("2026-11-19T15:30");
   const [yes, setYes] = useState(true);

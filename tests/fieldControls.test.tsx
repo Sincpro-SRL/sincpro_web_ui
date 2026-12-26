@@ -19,7 +19,7 @@ import { test } from "vitest";
  * Context: the text controls are React Aria's, so typing, the arrow keys and the list's
  * keyboard are React Aria's to test (and are driven in a browser in the stories). What is
  * ours: numbers written in the copy's locale and not the browser's, the plain-value
- * contract (`number | ""`, the option's `value` string), and read mode drawing TEXT.
+ * contract (`number | null`, the option's `value` string), and read mode drawing TEXT.
  */
 
 function spanish(children: ReactNode): string {
@@ -55,7 +55,7 @@ test("`format` writes the number as money or a percentage", () => {
 });
 
 test("an empty number is an empty field, never «NaN»", () => {
-  const html = spanish(<NumberInput value="" />);
+  const html = spanish(<NumberInput value={null} />);
   assert.equal(inputValue(html), "");
   assert.doesNotMatch(html, /NaN/);
 });

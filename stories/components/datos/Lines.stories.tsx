@@ -3,6 +3,7 @@ import {
   CellInline,
   CellStack,
   Dialog,
+  lineEdits,
   LineItems,
   NumberInput,
   type PastedLine,
@@ -28,7 +29,6 @@ import {
   lineTotals,
   MANY_LINES,
   PRODUCT_ITEMS,
-  restoreAt,
 } from "../../support/erp-lines";
 
 /**
@@ -77,24 +77,7 @@ const CONTEXT = { kind: "factura", label: "Borrador · Distribuidora Andina S.R.
 /** The lines a story owns, with every callback wired the way a record wires them. */
 function useLines(initial: readonly InvoiceLine[]) {
   const [lines, setLines] = useState<readonly InvoiceLine[]>(initial);
-  return {
-    lines,
-    onChange: (id: string, next: InvoiceLine) =>
-      setLines((all) => all.map((l) => (l.id === id ? next : l))),
-    onAdd: (line: InvoiceLine) => setLines((all) => [...all, line]),
-    onRemove: (id: string) => setLines((all) => all.filter((l) => l.id !== id)),
-    onRestore: (line: InvoiceLine, index: number) =>
-      setLines((all) => restoreAt(all, line, index)),
-    /* The line goes in front of `before`, or to the end: the document's own order. */
-    onReorder: (id: string, before: string | null) =>
-      setLines((all) => {
-        const moving = all.find((l) => l.id === id);
-        if (moving === undefined) return all;
-        const rest = all.filter((l) => l.id !== id);
-        const at = before === null ? rest.length : rest.findIndex((l) => l.id === before);
-        return [...rest.slice(0, at), moving, ...rest.slice(at)];
-      }),
-  };
+  return { lines, ...lineEdits(setLines, (line) => line.id) };
 }
 
 /**
@@ -563,10 +546,7 @@ export const ConSecciones: Story = {
           getLineId={(r) => r.id}
           lineLabel={(r) => r.texto || "línea nueva"}
           adding="inline"
-          onChange={(id, next) => setLines((all) => all.map((r) => (r.id === id ? next : r)))}
-          onAdd={(r) => setLines((all) => [...all, r])}
-          onRemove={(id) => setLines((all) => all.filter((r) => r.id !== id))}
-          onRestore={(r, index) => setLines((all) => restoreAt(all, r, index))}
+          {...lineEdits(setLines, (r) => r.id)}
           newLine={nuevo("line")}
           structure={{
             kind: (r) => r.tipo,
@@ -606,7 +586,7 @@ export const ConSecciones: Story = {
                   aria-label="Cantidad"
                   value={r.cantidad}
                   min={0}
-                  onChange={(v) => set({ ...r, cantidad: v === "" ? 0 : v })}
+                  onChange={(v) => set({ ...r, cantidad: v ?? 0 })}
                 />
               ),
             },
@@ -663,10 +643,6 @@ export const Pedido: Story = {
           getLineId={(r) => r.id}
           addLabel="Agregar producto"
           newLine={next}
-          onRemove={(id) => setLines((all) => all.filter((row) => row.id !== id))}
-          onRestore={(line, index) =>
-            setLines((all) => [...all.slice(0, index), line, ...all.slice(index)])
-          }
           totals={[
             {
               label: "Total",
@@ -675,8 +651,7 @@ export const Pedido: Story = {
             },
           ]}
           adding="inline"
-          onAdd={(row) => setLines((all) => [...all, row])}
-          onChange={(id, row) => setLines((all) => all.map((r) => (r.id === id ? row : r)))}
+          {...lineEdits(setLines, (row) => row.id)}
           structure={{
             kind: (r) => r.tipo,
             text: (r) => r.texto,
@@ -755,7 +730,7 @@ export const Pedido: Story = {
                 <NumberInput
                   aria-label="Cantidad"
                   value={r.cantidad}
-                  onChange={(n) => set({ ...r, cantidad: n === "" ? 0 : n })}
+                  onChange={(n) => set({ ...r, cantidad: n ?? 0 })}
                 />
               ),
             },

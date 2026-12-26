@@ -97,7 +97,7 @@ export const AdjuntarFactura: Story = {
                 : null
             }
             onFile={onFile}
-            onRetry={() => setEstado({ kind: "idle" })}
+            onChooseAnother={() => setEstado({ kind: "idle" })}
           />
         </Field>
         {estado.kind === "done" ? (
@@ -138,7 +138,7 @@ export const Estados: Story = {
           label="Soltá acá la planilla de inventario"
           error="La fila 418 tiene «12,5,0» en la columna «cantidad»: no es un número. Corregila y volvé a subir la planilla."
           onFile={() => {}}
-          onRetry={() => {}}
+          onChooseAnother={() => {}}
         />
       </div>
     </div>
@@ -297,7 +297,7 @@ export const ElRechazadoNoEsElQueTiene: Story = {
         error="El archivo pesa más de 5 MB."
         onFile={() => {}}
         onCancel={() => {}}
-        onRetry={() => {}}
+        onChooseAnother={() => {}}
       />
     </div>
   ),

@@ -10,6 +10,8 @@ export {
   allocatedTotal,
   type AllocationItem,
   allocationLeft,
+  type AllocationProblem,
+  allocationProblems,
   spreadByWeight,
   spreadInOrder,
 } from "@sincpro/web-ui/components/allocation/spread";

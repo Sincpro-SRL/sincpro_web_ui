@@ -24,6 +24,7 @@ import {
   FormActions,
   FormSection,
   hasNamed,
+  lineEdits,
   LineItems,
   List,
   type ListPresent,
@@ -826,11 +827,8 @@ function InvoiceLines({
       adding="inline"
       getLineId={(l) => l.id}
       lineLabel={(l) => l.product || "línea nueva"}
-      onChange={(id, next) => set((now) => now.map((l) => (l.id === id ? next : l)))}
-      onAdd={(line) => set((now) => [...now, line])}
+      {...lineEdits(set, (line) => line.id)}
       newLine={blankLine}
-      onRemove={(id) => set((now) => now.filter((l) => l.id !== id))}
-      onRestore={(line, index) => set((now) => restoreAt(now, line, index))}
       totals={lineTotals(lines)}
       onOpenLine={editable && onOpenLine !== undefined ? onOpenLine : undefined}
     />
@@ -1162,7 +1160,7 @@ function NewInvoice({ api }: ViewProps) {
   const { lines, change } = useLines(NEW_KEY);
   const [customer, setCustomer] = useState("");
   const [salesperson, setSalesperson] = useState<string>(SALESPERSON_OPTIONS[0]!.value);
-  const [days, setDays] = useState<number | "">(30);
+  const [days, setDays] = useState<number | null>(30);
   const [issued, setIssued] = useState<string | null>("2026-10-30");
   const [reference, setReference] = useState("");
   const [page, setPage] = useState("lineas");
@@ -1258,7 +1256,7 @@ type Proposal = "idle" | "working" | "ready";
 function AssistedInvoice({ api }: ViewProps) {
   const crumbs = useCrumbs(api);
   const { lines, set: setLines, change } = useLines(ASSISTED_INVOICE.number);
-  const [days, setDays] = useState<number | "">(ASSISTED_INVOICE.termDays);
+  const [days, setDays] = useState<number | null>(ASSISTED_INVOICE.termDays);
   const [termOpen, setTermOpen] = useState(true);
   const [termSet, setTermSet] = useState(false);
   const [proposal, setProposal] = useState<Proposal>("idle");

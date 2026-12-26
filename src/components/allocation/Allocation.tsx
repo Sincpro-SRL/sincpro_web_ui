@@ -58,7 +58,7 @@ export type AllocationProps = {
  *  silence — of the whole, and of one row over its own limit: which one to lower is the
  *  person's decision, and a limit that went down since it was saved is seen. The value is every part by its id,
  *  counted in whole cents (`spread.ts`); whether it can be saved with something left is the
- *  application's rule — `allocationLeft` answers how much.
+ *  application's rule — `allocationLeft` answers how much, `allocationProblems` what is wrong.
  * ==================================================================== */
 export function Allocation({
   amount,
@@ -239,13 +239,13 @@ export function Allocation({
                         <span className="w-28 shrink-0 @lg/allocation:w-36">
                           <NumberInput
                             aria-label={`${headers.given ?? words.given}, ${item.label}`}
-                            value={given === 0 ? "" : given}
+                            value={given === 0 ? null : given}
                             min={0}
                             invalid={over}
                             describedBy={over ? overId : undefined}
                             format={figures}
                             placeholder={nothing}
-                            onChange={(next) => give(item.id, next === "" ? 0 : next)}
+                            onChange={(next) => give(item.id, next ?? 0)}
                           />
                         </span>
                       </span>

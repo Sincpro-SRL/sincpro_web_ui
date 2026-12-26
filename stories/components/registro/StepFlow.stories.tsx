@@ -182,7 +182,7 @@ export const Terminando: Story = {
 export const UnNumeroYUnClic: Story = {
   name: "Un número y un clic · el botón retenido no pierde el clic",
   render: function Render() {
-    const [percent, setPercent] = useState<number | "">("");
+    const [percent, setPercent] = useState<number | null>(null);
     return (
       <Host>
         <StepFlow onFinish={() => {}}>
@@ -190,7 +190,7 @@ export const UnNumeroYUnClic: Story = {
             id="discount"
             title="El descuento"
             blocked={
-              percent === "" || percent <= 0 ? "Escribe cuánto se descuenta." : undefined
+              percent === null || percent <= 0 ? "Escribe cuánto se descuenta." : undefined
             }
           >
             <Field label="Porcentaje">

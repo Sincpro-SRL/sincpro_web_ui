@@ -229,13 +229,15 @@ type RowsProps<T> = {
 
 type TableProps<T extends object> = {
   columns: readonly DataColumn<T>[];
-  /** Which ones are on screen. Required ones stay even if omitted. */
+  /** EXACTLY which ones are on screen, when the screen decides it. Required ones stay even if
+   *  omitted. What each person hides or brings is in `columnLayout`. */
   visibleColumnIds?: readonly string[];
   onVisibleColumnIdsChange?: (ids: readonly string[]) => void;
   /** The person makes the columns theirs: their order and which ones stay at the left, in the
    *  columns panel; their widths, dragging the edge of a header. The list remembers it while it
    *  is mounted; with `onColumnLayoutChange` the application keeps it — with the saved view —
-   *  and gives it back in `columnLayout`, which alone is an arrangement nobody changes. */
+   *  and gives it back in `columnLayout`, which alone is an arrangement nobody changes. `false`
+   *  with `onColumnLayoutChange`: only which ones are on screen. */
   arrangeable?: boolean;
   columnLayout?: ColumnLayout;
   onColumnLayoutChange?: (next: ColumnLayout) => void;

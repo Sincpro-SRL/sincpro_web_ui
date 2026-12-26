@@ -306,7 +306,7 @@ export const ElegirEnUnFormulario: StoryObj = {
             items={CATEGORIAS}
             value={categoria}
             onChange={setCategoria}
-            onClear={() => setCategoria(null)}
+            clearable
           />
         </Field>
         <FormModeProvider value="read">
@@ -374,7 +374,7 @@ export const UnaQueYaNoEsta: StoryObj = {
             value={cuenta}
             valueLabel="9.9 Gastos varios (archivada)"
             onChange={setCuenta}
-            onClear={() => setCuenta(null)}
+            clearable
             path={false}
           />
         </Field>

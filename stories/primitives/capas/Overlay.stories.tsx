@@ -154,8 +154,8 @@ export const TooltipAMano: Story = {
  *  se tapa. «Aplicar» lo cierra; Escape o un click afuera también. */
 export const FiltrarPorMonto: Story = {
   render: function Render() {
-    const [desde, setDesde] = useState<number | "">("");
-    const [hasta, setHasta] = useState<number | "">("");
+    const [desde, setDesde] = useState<number | null>(null);
+    const [hasta, setHasta] = useState<number | null>(null);
     const [filtro, setFiltro] = useState<string>("sin filtro");
     return (
       <Box>
@@ -170,7 +170,9 @@ export const FiltrarPorMonto: Story = {
           >
             {(close) => {
               const aplicar = () => {
-                setFiltro(`${desde === "" ? "…" : desde} – ${hasta === "" ? "…" : hasta} Bs`);
+                setFiltro(
+                  `${desde === null ? "…" : desde} – ${hasta === null ? "…" : hasta} Bs`,
+                );
                 close();
               };
               return (
@@ -188,7 +190,7 @@ export const FiltrarPorMonto: Story = {
                     <Field
                       label="Hasta"
                       error={
-                        desde !== "" && hasta !== "" && hasta < desde
+                        desde !== null && hasta !== null && hasta < desde
                           ? "Menor que «desde»."
                           : undefined
                       }
@@ -201,8 +203,8 @@ export const FiltrarPorMonto: Story = {
                       size="sm"
                       role="ghost"
                       onClick={() => {
-                        setDesde("");
-                        setHasta("");
+                        setDesde(null);
+                        setHasta(null);
                         setFiltro("sin filtro");
                         close();
                       }}

@@ -49,7 +49,7 @@ function Card({ children }: { children: ReactNode }) {
 export const SugerenciaEnUnCampo: Story = {
   name: "Sugerencia en un campo",
   render: function Render() {
-    const [days, setDays] = useState<number | "">(ASSISTED_INVOICE.termDays);
+    const [days, setDays] = useState<number | null>(ASSISTED_INVOICE.termDays);
     const [open, setOpen] = useState(true);
     return (
       <Card>
@@ -85,7 +85,7 @@ export const SugerenciaEnUnCampo: Story = {
 export const Trabajando: Story = {
   render: function Render() {
     const [working, setWorking] = useState(true);
-    const [days, setDays] = useState<number | "">(15);
+    const [days, setDays] = useState<number | null>(15);
     return (
       <Card>
         <Field label="Plazo de pago">

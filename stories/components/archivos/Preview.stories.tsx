@@ -1,10 +1,4 @@
-import {
-  Button,
-  FilePreview,
-  type OpenedFile,
-  type PreviewFile,
-  ToastProvider,
-} from "@sincpro/web-ui";
+import { Button, FilePreview, type PreviewFile, ToastProvider } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
@@ -296,7 +290,7 @@ export const PasarAlSiguiente: Story = {
   args: { file: archivo({ name: "falta.txt", url: "data:invalid" }) },
   render: function Render() {
     const [cual, setCual] = useState(0);
-    const archivos: readonly OpenedFile[] = [
+    const archivos: readonly PreviewFile[] = [
       { name: "falta.txt", url: "/no-existe-en-ningun-lado.txt?x=1", type: "text/plain" },
       { name: "nota.txt", url: "data:text/plain,Entregar%20el%20jueves", type: "text/plain" },
       { name: "Reglamento.pdf" },

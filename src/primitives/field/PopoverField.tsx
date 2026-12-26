@@ -28,8 +28,6 @@ export type PopoverControl = {
   "aria-label"?: string;
   /** Forces the mode. By default it inherits the form's: in read mode it draws the value. */
   mode?: FormMode;
-  /** Leaves the field empty. Without it —an obligatory field— the choice changes, never goes. */
-  onClear?: () => void;
 };
 
 /**
@@ -42,6 +40,7 @@ export type PopoverControl = {
  */
 export function PopoverField({
   control,
+  onClear,
   shown,
   text,
   placeholder,
@@ -50,6 +49,8 @@ export function PopoverField({
   children,
 }: {
   control: PopoverControl;
+  /** Leaves the field empty (`clearerOf`). Without it, the choice changes and never goes. */
+  onClear: (() => void) | undefined;
   /** What is chosen, as the box draws it; `null` when nothing is. */
   shown: ReactNode;
   /** The same, as text: what the read mode says. */
@@ -66,7 +67,6 @@ export function PopoverField({
   const [open, setOpen] = useState(false);
   if (useFormMode(control.mode) === "read") return <ReadValue value={text} />;
   const empty = shown === null;
-  const { onClear } = control;
   return (
     <AriaLocale>
       <DialogTrigger isOpen={open} onOpenChange={setOpen}>

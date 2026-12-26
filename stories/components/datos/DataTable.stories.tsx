@@ -425,7 +425,7 @@ export const Inventario: Story = {
     const [rows, setRows] = useState(() =>
       PRODUCTS.filter((p) => p.category === "Equipos" || p.category === "Insumos"),
     );
-    const [editing, setEditing] = useState<{ id: string; stock: number | "" }>();
+    const [editing, setEditing] = useState<{ id: string; stock: number | null }>();
     const [opened, setOpened] = useState("");
     return (
       <div className="flex flex-col gap-2 bg-surface p-4">
@@ -466,10 +466,10 @@ export const Inventario: Story = {
                         <IconButton
                           icon={Check}
                           label="Aplicar ajuste"
-                          disabled={editing.stock === ""}
+                          disabled={editing.stock === null}
                           onClick={() => {
                             const stock = editing.stock;
-                            if (stock === "") return;
+                            if (stock === null) return;
                             setRows((all) =>
                               all.map((r) => (r.id === p.id ? { ...r, stock } : r)),
                             );

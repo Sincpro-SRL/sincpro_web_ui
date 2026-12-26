@@ -13,6 +13,8 @@ export { ColumnsMenu } from "@sincpro/web-ui/components/listing/ColumnsMenu";
 export {
   type ColumnSpec,
   defaultVisibleIds,
+  laidOutIds,
+  layoutShowing,
   reconcileVisible,
   specsFromColumns,
   toggleColumn,

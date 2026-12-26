@@ -48,9 +48,7 @@ const COLUMNAS: EditColumn<Linea>[] = [
       <NumberInput
         aria-label="Cantidad"
         value={linea.cantidad}
-        onChange={(cantidad) =>
-          cambiar({ ...linea, cantidad: cantidad === "" ? 0 : cantidad })
-        }
+        onChange={(cantidad) => cambiar({ ...linea, cantidad: cantidad ?? 0 })}
       />
     ),
     fill: (linea, arriba) => ({ ...linea, cantidad: arriba.cantidad }),

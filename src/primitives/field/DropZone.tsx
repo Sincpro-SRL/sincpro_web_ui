@@ -111,8 +111,9 @@ type DropZoneCommon = {
   /** Takes the file back: «Cancelar» while it is on its way, «Quitar» once the zone holds it.
    *  With neither there is nothing to cancel, and no button. */
   onCancel?: () => void;
-  /** After a refusal: back to choosing — «Probá con otro». */
-  onRetry?: () => void;
+  /** After a refusal of the file itself — its type, its size —: back to choosing, «Probá con
+   *  otro». The same file again is `onSendAgain`. */
+  onChooseAnother?: () => void;
   /** After a failure that was not the file's — the network —: the SAME file again. */
   onSendAgain?: () => void;
   id?: string;
@@ -149,7 +150,7 @@ export function DropZone(props: DropZoneProps) {
     camera = false,
     microphone = false,
     onCancel,
-    onRetry,
+    onChooseAnother,
     onSendAgain,
     id: ownId,
     describedBy: ownDescribedBy,
@@ -437,8 +438,8 @@ export function DropZone(props: DropZoneProps) {
               <Button role="ghost" onClick={onSendAgain}>
                 {copy.field.sendAgain}
               </Button>
-            ) : onRetry === undefined ? undefined : (
-              <Button role="ghost" onClick={onRetry}>
+            ) : onChooseAnother === undefined ? undefined : (
+              <Button role="ghost" onClick={onChooseAnother}>
                 {copy.field.tryAnother}
               </Button>
             )

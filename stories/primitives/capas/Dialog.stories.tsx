@@ -67,7 +67,7 @@ export const RegistrarPago: Story = {
   render: function Render() {
     const saldo = Math.round(subtotalOf(OVERDUE) * 100) / 100;
     const [open, setOpen] = useState(true);
-    const [monto, setMonto] = useState<number | "">(saldo);
+    const [monto, setMonto] = useState<number | null>(saldo);
     const [fecha, setFecha] = useState<string | null>("2026-10-30");
     const [metodo, setMetodo] = useState("transfer");
     const [referencia, setReferencia] = useState("");
@@ -168,9 +168,9 @@ export const RegistrarPagoEnElTelefono: Story = {
 export const ConError: Story = {
   render: function Render() {
     const [open, setOpen] = useState(true);
-    const [descuento, setDescuento] = useState<number | "">(120);
+    const [descuento, setDescuento] = useState<number | null>(120);
     const line = POSTED.lines[0]!;
-    const fuera = descuento !== "" && (descuento < 0 || descuento > 100);
+    const fuera = descuento !== null && (descuento < 0 || descuento > 100);
 
     return (
       <>

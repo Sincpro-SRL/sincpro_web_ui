@@ -3,7 +3,6 @@ export {
   FilePreview,
   FilePreviewDialog,
   type FilePreviewProps,
-  type OpenedFile,
   type PreviewFile,
 } from "@sincpro/web-ui/components/preview/FilePreview";
 export {

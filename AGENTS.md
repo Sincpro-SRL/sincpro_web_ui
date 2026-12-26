@@ -14,6 +14,9 @@ idea; this file is how to keep it.
   depend on — the four levels, the three tiers inside the primitives, and the plan of the
   refactor in progress.
 
+- Read [`docs/API.md`](./docs/API.md) before adding or changing a prop: what it is called, what it
+  hands back, when a published one may break. `tests/apiStandards.test.ts` holds it.
+
 - Read `stories/Estilo.mdx` («Nuestro estilo»): how things OPEN — a row goes to the page, 👁 to
   the peek, a many2one to a modal by default with «Abrir en…» for the rest, never a modal over a
   modal, choosers are `List onChoose`. Inside the composer workspace every modal is a composer
