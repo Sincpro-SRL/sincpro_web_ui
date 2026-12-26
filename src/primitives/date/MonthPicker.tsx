@@ -1,6 +1,7 @@
 "use client";
 
 import { DateFormatter } from "@internationalized/date";
+import { choiceOf, type Clearable } from "@sincpro/web-ui/foundations/clearable";
 import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { focusRing, tv } from "@sincpro/web-ui/foundations/variants";
 import {
@@ -285,17 +286,20 @@ function limitsOf({ min, max, today }: Shared) {
 }
 
 /** One month: an accounting period, a payroll. The value is `YYYY-MM`. */
-export function MonthPicker({
+export function MonthPicker<MayBeEmpty extends boolean = false>({
   value,
   onChange,
+  clearable,
   ...control
-}: Shared & { value: string | null; onChange?: (next: string) => void }) {
+}: Shared & { value: string | null } & Clearable<string, MayBeEmpty>) {
+  const { choose, clear } = choiceOf<string>({ clearable, onChange });
   const copy = useUiCopy();
   const words = useMonthWords();
   const month = monthIn(value);
   return (
     <PopoverField
       control={control}
+      onClear={clear}
       shown={month === null ? null : <span className="truncate">{words.long(month)}</span>}
       text={month === null ? "" : words.long(month)}
       placeholder={control.placeholder ?? copy.calendar.chooseMonth}
@@ -306,7 +310,7 @@ export function MonthPicker({
           value={month === null ? null : { start: month, end: month }}
           {...limitsOf(control)}
           onPress={(next) => {
-            onChange?.(next);
+            choose?.(next);
             close();
           }}
         />
@@ -317,14 +321,13 @@ export function MonthPicker({
 
 /** A span of months: a quarter, a year to date, the months a report compares. Both ends are
  *  included. */
-export function MonthRangePicker({
+export function MonthRangePicker<MayBeEmpty extends boolean = false>({
   value: given,
   onChange,
+  clearable,
   ...control
-}: Shared & {
-  value: MonthRangeValue | null;
-  onChange?: (next: MonthRangeValue) => void;
-}) {
+}: Shared & { value: MonthRangeValue | null } & Clearable<MonthRangeValue, MayBeEmpty>) {
+  const { choose, clear } = choiceOf<MonthRangeValue>({ clearable, onChange });
   const copy = useUiCopy();
   const words = useMonthWords();
   const [start, end] = [monthIn(given?.start), monthIn(given?.end)];
@@ -332,13 +335,14 @@ export function MonthRangePicker({
   return (
     <PopoverField
       control={control}
+      onClear={clear}
       shown={value === null ? null : <span className="truncate">{words.span(value)}</span>}
       text={value === null ? "" : words.span(value)}
       placeholder={control.placeholder ?? copy.calendar.chooseMonth}
       icon={CalendarRange}
     >
       {(close) => (
-        <SpanGrid value={value} onChange={onChange} close={close} control={control} />
+        <SpanGrid value={value} onChange={choose} close={close} control={control} />
       )}
     </PopoverField>
   );

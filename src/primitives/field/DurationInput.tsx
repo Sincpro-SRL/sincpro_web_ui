@@ -35,9 +35,9 @@ export function DurationInput({
   step = 15,
   "aria-label": ariaLabel,
 }: ControlProps & {
-  /** Hours: 8.5 is «8:30». `""` is the empty field. */
-  value: number | "";
-  onChange?: (hours: number | "") => void;
+  /** Hours: 8.5 is «8:30». `null` is the empty field. */
+  value: number | null;
+  onChange?: (hours: number | null) => void;
   placeholder?: string;
   /** Minutes the arrow keys add or take. */
   step?: number;
@@ -50,13 +50,13 @@ export function DurationInput({
   });
   /** What is being typed; `null` when the box just shows the value. */
   const [draft, setDraft] = useState<string | null>(null);
-  const shown = value === "" ? "" : formatDuration(value);
+  const shown = value === null ? "" : formatDuration(value);
 
   if (useFormMode(mode) === "read") {
     return (
       <ReadValue
         value={
-          value === "" ? null : (
+          value === null ? null : (
             <span className="tabular-nums">
               {shown} {copy.field.hours}
             </span>
@@ -70,7 +70,10 @@ export function DurationInput({
     if (draft === null) return;
     const parsed = parseDuration(draft);
     setDraft(null);
-    if (parsed !== null && parsed !== value) onChange?.(parsed);
+    // `null` from the text is «that is not a duration»: the last good value stays.
+    if (parsed === null) return;
+    const hours = parsed === "" ? null : parsed;
+    if (hours !== value) onChange?.(hours);
   };
 
   const arrows = (event: KeyboardEvent<HTMLInputElement>) => {

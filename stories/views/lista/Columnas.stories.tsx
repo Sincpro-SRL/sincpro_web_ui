@@ -71,8 +71,9 @@ async function arrastrar(borde: HTMLElement, pixeles: number) {
  * la vista. El ancho se cambia arrastrando el borde del encabezado; un doble clic lo devuelve al
  * de su contenido, y desde el teclado es Alt + ← / → en el asa del panel.
  *
- * Lo que cambió es un valor (`columnLayout`): la aplicación lo guarda con la vista y lo vuelve a
- * dar. Sólo dice lo que la persona cambió, así que una columna nueva aparece igual en su lugar.
+ * Lo que cambió es un valor (`columnLayout`) —el orden, los anchos, las fijas, las que escondió y
+ * las que trajo—: la aplicación lo guarda con la vista y lo vuelve a dar. Sólo dice lo que la
+ * persona cambió, así que una columna nueva aparece igual en su lugar.
  */
 export const ArmarLasColumnas: Story = {
   render: function Render() {
@@ -158,6 +159,11 @@ export const ArmarLasColumnas: Story = {
     await waitFor(() => expect(encabezados(canvasElement)[0]).toBe(primera!.header));
     await expect(guardado().pinned).toEqual([primera!.id]);
 
+    /* Esconder una la saca de la tabla y queda dicho en el mismo valor, sin las demás. */
+    await userEvent.click(panel.getByRole("checkbox", { name: "Mostrar fecha" }));
+    await waitFor(() => expect(encabezados(canvasElement)).not.toContain("fecha"));
+    await expect(guardado().hidden).toEqual(["date"]);
+
     /* Y todo vuelve a como el código las escribió. */
     await userEvent.click(
       panel.getByRole("button", { name: "Volver a las columnas originales" }),
@@ -166,6 +172,50 @@ export const ArmarLasColumnas: Story = {
     await expect(guardado()).toEqual({});
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
+  },
+};
+
+/**
+ * **Elegir cuáles, sin moverlas** (`arrangeable={false}`). Una lista chica dentro de un registro no
+ * se arma: se esconde lo que estorba. Lo que se guarda es el mismo valor, con menos cosas que decir.
+ */
+export const SoloCualesSeVen: Story = {
+  render: function Render() {
+    const [layout, setLayout] = useState<ColumnLayout>({});
+    return (
+      <div className="flex min-h-dvh flex-col bg-ground">
+        <List items={ITEMS} keyOf={(item) => item.id} present="table" onOpen={() => {}}>
+          <List.Bar>
+            <List.Identity title="Pedidos" />
+          </List.Bar>
+          <List.Rows row={filaDe} />
+          <List.Table
+            columns={COLUMNAS}
+            arrangeable={false}
+            columnLayout={layout}
+            onColumnLayoutChange={setLayout}
+          />
+        </List>
+        <output aria-label="Lo que se guarda" className="px-4 py-2 text-meta text-muted">
+          {JSON.stringify(layout)}
+        </output>
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const body = within(document.body);
+    await userEvent.click(canvas.getByRole("button", { name: "columnas" }));
+    await userEvent.click(await body.findByRole("menuitem", { name: "fecha" }));
+    await waitFor(() => expect(encabezados(canvasElement)).not.toContain("fecha"));
+    await expect(canvas.getByLabelText("Lo que se guarda")).toHaveTextContent(
+      '{"hidden":["date"]}',
+    );
+    /* Ni el panel ofrece moverlas, ni el encabezado un borde que arrastrar. */
+    await expect(body.queryByRole("button", { name: /^Mover / })).toBeNull();
+    await expect(
+      canvasElement.querySelector('[data-ui="table"] thead [role="separator"]'),
+    ).toBeNull();
   },
 };
 
@@ -230,7 +280,8 @@ export const ConColumnasFijas: Story = {
 
 const VISTAS: Readonly<Record<string, ColumnLayout>> = {
   "La mía": { order: ["customer", "name", "salesperson"] },
-  "Cierre del mes": { order: ["salesperson", "name", "customer"] },
+  /* Guardada sin la fecha: las que se agreguen después aparecen igual. */
+  "Cierre del mes": { order: ["salesperson", "name", "customer"], hidden: ["date"] },
 };
 
 /**
@@ -281,5 +332,6 @@ export const OtraVistaGuardada: Story = {
 
     await userEvent.click(canvas.getByRole("button", { name: "Cierre del mes" }));
     await waitFor(() => expect(primeras()[0]).toBe("vendedor"));
+    await expect(encabezados(canvasElement)).not.toContain("fecha");
   },
 };

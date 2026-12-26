@@ -22,6 +22,10 @@ export type ColumnLayout = {
   readonly widths?: Readonly<Record<string, number>>;
   /** The ones that stay at the left while the rest scrolls. */
   readonly pinned?: readonly string[];
+  /** Optional ones the person took off the screen. */
+  readonly hidden?: readonly string[];
+  /** Optional ones the code starts without (`defaultHidden`) and the person brought. */
+  readonly shown?: readonly string[];
 };
 
 /** Under this a column says nothing; over it, one column is the screen. */
@@ -42,6 +46,8 @@ export function isArranged(layout: ColumnLayout | undefined): boolean {
     layout !== undefined &&
     ((layout.order?.length ?? 0) > 0 ||
       (layout.pinned?.length ?? 0) > 0 ||
+      (layout.hidden?.length ?? 0) > 0 ||
+      (layout.shown?.length ?? 0) > 0 ||
       Object.keys(layout.widths ?? {}).length > 0)
   );
 }

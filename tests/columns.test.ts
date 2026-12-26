@@ -6,6 +6,7 @@ import {
   reconcileVisible,
   toggleColumn,
 } from "@sincpro/web-ui/components/listing/columns";
+import { laidOutIds, layoutShowing } from "@sincpro/web-ui/components/listing/columnSpecs";
 import { toggleCollapsed } from "@sincpro/web-ui/components/listing/tree";
 import { test } from "vitest";
 
@@ -55,4 +56,27 @@ test("unknown ids drop out; new required ids come in", () => {
 test("collapsing a branch is a toggle of its key", () => {
   assert.deepEqual(toggleCollapsed([], "uploaded"), ["uploaded"]);
   assert.deepEqual(toggleCollapsed(["uploaded"], "uploaded"), []);
+});
+
+test("the layout says what a person hid and brought, never the whole list", () => {
+  assert.deepEqual(laidOutIds(COLUMNS, undefined), defaultVisibleIds(COLUMNS));
+  const layout = layoutShowing(COLUMNS, { pinned: ["name"] }, ["name", "rows", "size"]);
+  assert.deepEqual(layout, { pinned: ["name"], hidden: ["origin"], shown: ["size"] });
+  assert.deepEqual(laidOutIds(COLUMNS, layout), ["name", "rows", "size"]);
+  /* Back as it was: nothing is kept. */
+  assert.deepEqual(layoutShowing(COLUMNS, layout, defaultVisibleIds(COLUMNS)), {
+    pinned: ["name"],
+  });
+});
+
+test("a column added after the view was saved is on screen, and a gone one is ignored", () => {
+  const saved = layoutShowing(COLUMNS, undefined, ["name", "rows"]);
+  const later = [
+    ...COLUMNS.filter((column) => column.id !== "rows"),
+    { id: "owner", label: "owner", optional: true },
+  ];
+  assert.deepEqual(laidOutIds(later, saved), ["name", "owner"]);
+  /* A column that became required comes back, whatever was saved. */
+  const required = COLUMNS.map((column) => ({ ...column, optional: false }));
+  assert.deepEqual(laidOutIds(required, saved), ["name", "origin", "rows", "size"]);
 });

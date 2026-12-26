@@ -375,7 +375,7 @@ export const ListaEditable: Story = {
           id: `t${siguiente}`,
           nombre: "",
           aplica: "ventas",
-          porcentaje: "",
+          porcentaje: null,
           cuenta: "",
         });
         setSiguiente((n) => n + 1);
@@ -447,7 +447,7 @@ export const ListaEditable: Story = {
                   header: "%",
                   numeric: true,
                   width: 120,
-                  value: (t: Tasa) => (t.porcentaje === "" ? null : t.porcentaje),
+                  value: (t: Tasa) => (t.porcentaje === null ? null : t.porcentaje),
                   input: (t: Tasa, set: (next: Tasa) => void) => (
                     <NumberInput
                       aria-label="Porcentaje"
@@ -578,7 +578,7 @@ export const OrdenadaAMano: Story = {
                   header: "%",
                   numeric: true,
                   width: 120,
-                  value: (t: Tasa) => (t.porcentaje === "" ? null : t.porcentaje),
+                  value: (t: Tasa) => (t.porcentaje === null ? null : t.porcentaje),
                 },
               ]}
             />

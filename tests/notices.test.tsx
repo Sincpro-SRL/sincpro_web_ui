@@ -51,7 +51,7 @@ test("while it uploads the zone draws the bar and no button", () => {
 
 test("an unreadable file is a sentence with the way to try another", () => {
   const html = renderToStaticMarkup(
-    <DropZone error="No es un PDF." onFile={() => {}} onRetry={() => {}} />,
+    <DropZone error="No es un PDF." onFile={() => {}} onChooseAnother={() => {}} />,
   );
   assert.match(html, /No es un PDF\./);
   assert.match(html, /Try another/i);

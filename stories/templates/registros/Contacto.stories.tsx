@@ -81,8 +81,8 @@ const MENU = (
 
 const partnerRef: ResourceRef = { domain: "contactos", kind: "contacto", id: "san-gabriel" };
 
-const money = (value: number | "", currency: string) =>
-  value === ""
+const money = (value: number | null, currency: string) =>
+  value === null
     ? "—"
     : new Intl.NumberFormat("es-BO", { style: "currency", currency }).format(value);
 

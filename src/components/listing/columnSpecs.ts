@@ -5,6 +5,8 @@
  * component — the page that reads the person's columns from a cookie — computes the same set.
  */
 
+import type { ColumnLayout } from "@sincpro/web-ui/primitives/table/columnLayout";
+
 export type ColumnSpec = {
   id: string;
   label: string;
@@ -42,6 +44,42 @@ export function reconcileVisible(
   }
   if (visible.size === 0) visible.add(columns[0]!.id);
   return columns.filter((column) => visible.has(column.id)).map((column) => column.id);
+}
+
+/**
+ * The columns on screen in the person's layout: the ones the code starts with, without the ones
+ * they took off and with the ones they brought.
+ *
+ * Context: which columns were visible was kept as the whole list, beside the layout. A column the
+ * code added next month was not in the list, so whoever had saved a view never saw it — and an
+ * application that kept only the layout lost what was hidden. What a person arranged is said as
+ * what they CHANGED (docs/API.md), like their order and their widths.
+ */
+export function laidOutIds(
+  columns: readonly ColumnSpec[],
+  layout: ColumnLayout | undefined,
+): string[] {
+  const hidden = new Set(layout?.hidden ?? []);
+  const wanted = [...defaultVisibleIds(columns).filter((id) => !hidden.has(id))];
+  return reconcileVisible(columns, [...wanted, ...(layout?.shown ?? [])]);
+}
+
+/** The layout with these columns on screen: only what differs from the ones the code starts with. */
+export function layoutShowing(
+  columns: readonly ColumnSpec[],
+  layout: ColumnLayout | undefined,
+  visibleIds: readonly string[],
+): ColumnLayout {
+  const { hidden: _hidden, shown: _shown, ...rest } = layout ?? {};
+  const visible = new Set(reconcileVisible(columns, visibleIds));
+  const first = new Set(defaultVisibleIds(columns));
+  const hidden = [...first].filter((id) => !visible.has(id));
+  const shown = [...visible].filter((id) => !first.has(id));
+  return {
+    ...rest,
+    ...(hidden.length === 0 ? {} : { hidden }),
+    ...(shown.length === 0 ? {} : { shown }),
+  };
 }
 
 export function toggleColumn(

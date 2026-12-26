@@ -1,7 +1,7 @@
 import {
   type Allocated,
   Allocation,
-  allocationLeft,
+  allocationProblems,
   type AllocationRow,
   Button,
   Field,
@@ -20,7 +20,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
  * monto. «Todo» le da a una lo que le falta, o lo que queda. Lo que queda está siempre a la
  * vista; si se da más de lo que hay, se dice y no se corta en silencio.
  *
- * El valor es cada parte por su id. `spreadInOrder`, `spreadByWeight` y `allocationLeft` son
+ * El valor es cada parte por su id. `spreadInOrder`, `spreadByWeight` y `allocationProblems` son
  * funciones simples: un servidor reparte igual, y si se puede guardar con algo sin dueño lo
  * decide la aplicación.
  */
@@ -48,16 +48,16 @@ const texto = (nodo: Element) => (nodo.textContent ?? "").replace(/\s/g, " ");
 export const UnPagoSobreFacturas: Story = {
   args: { amount: 5000, items: FACTURAS, value: {} },
   render: function Render() {
-    const [monto, setMonto] = useState<number | "">(5000);
+    const [monto, setMonto] = useState<number | null>(5000);
     const [partes, setPartes] = useState<Allocated>({});
-    const queda = allocationLeft(monto === "" ? 0 : monto, partes);
+    const problemas = allocationProblems(monto ?? 0, FACTURAS, partes);
     return (
       <div className="flex max-w-3xl flex-col gap-4 rounded-box border border-line bg-surface p-4">
         <Field label="Monto recibido">
           <NumberInput value={monto} onChange={setMonto} format={BOLIVIANOS} min={0} />
         </Field>
         <Allocation
-          amount={monto === "" ? 0 : monto}
+          amount={monto ?? 0}
           items={FACTURAS}
           value={partes}
           onChange={setPartes}
@@ -66,7 +66,10 @@ export const UnPagoSobreFacturas: Story = {
           leftNote="a favor del cliente"
         />
         <div>
-          <Button role="primary" disabled={queda < 0 || Object.keys(partes).length === 0}>
+          <Button
+            role="primary"
+            disabled={problemas.length > 0 || Object.keys(partes).length === 0}
+          >
             Registrar el pago
           </Button>
         </div>

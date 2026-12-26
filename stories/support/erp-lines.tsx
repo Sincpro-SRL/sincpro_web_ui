@@ -167,7 +167,7 @@ export function lineColumns({
           aria-label="Cantidad"
           value={l.quantity}
           min={0}
-          onChange={(v) => set({ ...l, quantity: v === "" ? 0 : v })}
+          onChange={(v) => set({ ...l, quantity: v ?? 0 })}
         />
       ),
     },
@@ -194,7 +194,7 @@ export function lineColumns({
           value={l.discount}
           min={0}
           max={100}
-          onChange={(v) => set({ ...l, discount: v === "" ? 0 : v })}
+          onChange={(v) => set({ ...l, discount: v ?? 0 })}
         />
       ),
     },
@@ -240,7 +240,7 @@ export function lineEditor(
         <NumberInput
           value={draft.quantity}
           min={0}
-          onChange={(v) => set({ ...draft, quantity: v === "" ? 0 : v })}
+          onChange={(v) => set({ ...draft, quantity: v ?? 0 })}
         />
       </Field>
       <Field label="Precio unitario" hint="Sale del producto; cambialo sólo para esta venta.">
@@ -249,7 +249,7 @@ export function lineEditor(
           min={0}
           format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }}
           unit="Bs."
-          onChange={(v) => set({ ...draft, unitPrice: v === "" ? 0 : v })}
+          onChange={(v) => set({ ...draft, unitPrice: v ?? 0 })}
         />
       </Field>
       <Field label="Descuento">
@@ -258,7 +258,7 @@ export function lineEditor(
           min={0}
           max={100}
           unit="%"
-          onChange={(v) => set({ ...draft, discount: v === "" ? 0 : v })}
+          onChange={(v) => set({ ...draft, discount: v ?? 0 })}
         />
       </Field>
       <Field label="Importe">

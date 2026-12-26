@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   allocatedTotal,
   allocationLeft,
+  allocationProblems,
   spreadByWeight,
   spreadInOrder,
 } from "@sincpro/web-ui/components/allocation/spread";
@@ -78,5 +79,35 @@ test("whatever the amounts, the parts add up and respect the limits", () => {
       Math.min(Math.round(amount * 100), room),
     );
     for (const one of items) assert.ok((allocated[one.id] ?? 0) <= one.limit);
+  }
+});
+
+test("what is wrong with a spread is said, by which one and by how much", () => {
+  assert.deepEqual(allocationProblems(500, invoices, { a: 300, b: 200 }), []);
+  /* Something left is not a problem: whether it may be is the application's. */
+  assert.deepEqual(allocationProblems(500, invoices, { a: 300 }), []);
+  assert.deepEqual(allocationProblems(400, invoices, { a: 300, b: 200 }), [
+    { kind: "over-amount", by: 100 },
+  ]);
+  assert.deepEqual(allocationProblems(500, invoices, { a: 300.1 }), [
+    { kind: "over-limit", id: "a", by: 0.1 },
+  ]);
+  /* A negative part makes room for another one that takes too much. */
+  assert.deepEqual(allocationProblems(300, invoices, { a: -50, b: 350 }), [
+    { kind: "negative", id: "a" },
+  ]);
+  /* An invoice paid meanwhile left the list, and its part still counts. */
+  assert.deepEqual(allocationProblems(500, invoices, { gone: 100, a: 300 }), [
+    { kind: "unlisted", id: "gone" },
+  ]);
+});
+
+test("both ways of spreading leave nothing wrong", () => {
+  for (const amount of [0, 0.01, 299.99, 870.5, 5000]) {
+    for (const allocated of [
+      spreadInOrder(amount, invoices),
+      spreadByWeight(amount, invoices, (one) => one.limit),
+    ])
+      assert.deepEqual(allocationProblems(amount, invoices, allocated), []);
   }
 });

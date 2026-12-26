@@ -217,7 +217,7 @@ export const Hoja: Story = {
  */
 export const PorPartes: Story = {
   render: function Render() {
-    const [monto, setMonto] = useState<number | "">(4520);
+    const [monto, setMonto] = useState<number | null>(4520);
     const [fecha, setFecha] = useState<string | null>("2026-10-30");
     const [metodo, setMetodo] = useState("transferencia");
     const [banco, setBanco] = useState("Banco Mercantil Santa Cruz");
@@ -303,7 +303,7 @@ export const ConPaginas: Story = {
     const [page, setPage] = useState("general");
     const [nombre, setNombre] = useState("Soporte mensual (plan estándar)");
     const [vendible, setVendible] = useState(false);
-    const [precio, setPrecio] = useState<number | "">(1800);
+    const [precio, setPrecio] = useState<number | null>(1800);
 
     return (
       <Marco>
@@ -520,7 +520,7 @@ export const MirarYEditar: Story = {
     const [editando, setEditando] = useState(false);
     const [nombre, setNombre] = useState("Capacitación presencial (por hora)");
     const [unidad, setUnidad] = useState("hora");
-    const [precio, setPrecio] = useState<number | "">(420);
+    const [precio, setPrecio] = useState<number | null>(420);
 
     return (
       <Marco>

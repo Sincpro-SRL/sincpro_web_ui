@@ -1,6 +1,9 @@
 "use client";
 
-import { formatFileSize } from "@sincpro/web-ui/components/attachments/files";
+import {
+  type AttachmentFile,
+  formatFileSize,
+} from "@sincpro/web-ui/components/attachments/files";
 import type { MediaPlayerProps } from "@sincpro/web-ui/components/media/MediaPlayer";
 import { usePlaysAlone } from "@sincpro/web-ui/components/media/onePlaying";
 import { ImageView } from "@sincpro/web-ui/components/preview/ImageView";
@@ -79,37 +82,24 @@ const MAX_TEXT_BYTES = 1_000_000;
 export type { OfficeKind, PreviewKind };
 export { officeKind, previewKind };
 
-export type PreviewFile = {
-  /** The file name as saved: it picks the kind together with `type`. */
-  name: string;
-  /** Where the file downloads from. */
-  url: string;
-  /** The MIME type, when the server knows it. */
-  type?: string;
-  /** In bytes. Written for the locale in the header. */
-  size?: number;
-  /** A video's still, shown before it plays — the server's thumbnail. */
-  poster?: string;
-  /** Of a recording: the minutes somebody named, what was said, the subtitles. Any of them draws
-   *  `MediaPlayer` instead of the bare player. */
-  moments?: MediaPlayerProps["moments"];
-  transcript?: MediaPlayerProps["transcript"];
-  transcriptBy?: MediaPlayerProps["transcriptBy"];
-  captions?: MediaPlayerProps["captions"];
-};
+/**
+ * A file as it is looked at: a record's `AttachmentFile` as it comes, or one described on the
+ * spot, in the same words. Its `name` and `type` pick how it is drawn. Without a `url` there is
+ * nothing to draw nor to download, and the preview says so; the `thumbnail` of a video is its
+ * still, before it plays; the `id` tells it from another with the same address.
+ *
+ * What a preview adds is what somebody worked on a recording: the minutes they named, what was
+ * said, the subtitles. Any of them draws `MediaPlayer` instead of the bare player.
+ */
+export type PreviewFile = Partial<Pick<AttachmentFile, "id">> &
+  Pick<AttachmentFile, "name" | "type" | "size" | "url" | "thumbnail"> &
+  Pick<MediaPlayerProps, "moments" | "transcript" | "transcriptBy" | "captions">;
 
-/** A file asked for from a list, a field or a cell: a record's attachment (`AttachmentFile`) as
- *  it comes, or one with its preview's own (`PreviewFile`). Without a `url` there is nothing to
- *  draw nor to download, and the preview says so; its `thumbnail` is the still of a video. Its
- *  `id` tells it from another with the same address. */
-export type OpenedFile = Omit<PreviewFile, "url"> & {
-  id?: string;
-  url?: string;
-  thumbnail?: string;
-};
+/** One with something to draw. */
+type DrawableFile = PreviewFile & { url: string };
 
 export type FilePreviewProps = {
-  file: OpenedFile;
+  file: PreviewFile;
   /** The pdf.js worker, when the application serves it itself. */
   pdfWorkerUrl?: string;
   /** On a recording: «Anotar en 0:42» (`MediaPlayer onAddMoment`). */
@@ -118,13 +108,13 @@ export type FilePreviewProps = {
 };
 
 /** What a file is, under its name: «PDF · 1,2 MB». */
-function useFileKind(file: OpenedFile): string {
+function useFileKind(file: PreviewFile): string {
   const copy = useUiCopy();
   const size = file.size === undefined ? "" : ` · ${formatFileSize(file.size, copy.locale)}`;
   return `${copy.preview.kind[previewKind(file.name, file.type)]}${size}`;
 }
 
-function DownloadFile({ file }: { file: OpenedFile }) {
+function DownloadFile({ file }: { file: PreviewFile }) {
   const copy = useUiCopy();
   if (file.url === undefined) return null;
   return (
@@ -173,7 +163,7 @@ export function FilePreview(props: FilePreviewProps) {
  * photos of a delivery — «3 / 10», the arrows, Alt+P and Alt+N. It stops at the last one: who
  * checks papers has to know there are no more.
  */
-export function FilePreviewDialog<File extends OpenedFile = OpenedFile>({
+export function FilePreviewDialog<File extends PreviewFile = PreviewFile>({
   file,
   files,
   onOpen,
@@ -221,7 +211,7 @@ export function FilePreviewDialog<File extends OpenedFile = OpenedFile>({
 /** Where a file is in a list made again on each render: itself, else the one with its id. By its
  *  address only without one: the same photo given twice is two files, and the arrow went back to
  *  the first for ever. */
-function placeOf(file: OpenedFile, files: readonly OpenedFile[]): number {
+function placeOf(file: PreviewFile, files: readonly PreviewFile[]): number {
   const at = files.indexOf(file);
   if (at >= 0) return at;
   return files.findIndex((one) =>
@@ -296,15 +286,10 @@ function PreviewWindow({
 
 /** The file on its ground. Keyed by where it is: the failure, the text, the turn or the note half
  *  written of one are not the next one's. */
-function Sheet({ file: { id, url, thumbnail, ...about }, ...rest }: FilePreviewProps) {
+function Sheet({ file, ...rest }: FilePreviewProps) {
+  const { id, url } = file;
   if (url === undefined) return <Unsupported />;
-  return (
-    <DrawnFile
-      key={`${id ?? ""} ${url}`}
-      {...rest}
-      file={{ poster: thumbnail, ...about, url }}
-    />
-  );
+  return <DrawnFile key={`${id ?? ""} ${url}`} {...rest} file={{ ...file, url }} />;
 }
 
 function DrawnFile({
@@ -312,7 +297,7 @@ function DrawnFile({
   pdfWorkerUrl,
   onAddMoment,
   onRemoveMoment,
-}: Omit<FilePreviewProps, "file"> & { file: PreviewFile }) {
+}: Omit<FilePreviewProps, "file"> & { file: DrawableFile }) {
   const copy = useUiCopy();
   const kind = previewKind(file.name, file.type);
   return (
@@ -330,7 +315,7 @@ function DrawnFile({
             src={file.url}
             name={file.name}
             kind={kind}
-            poster={file.poster}
+            poster={file.thumbnail}
             moments={file.moments}
             transcript={file.transcript}
             transcriptBy={file.transcriptBy}
@@ -358,7 +343,7 @@ function Body({
   pdfWorkerUrl,
 }: {
   kind: PreviewKind;
-  file: PreviewFile;
+  file: DrawableFile;
   pdfWorkerUrl?: string;
 }) {
   const copy = useUiCopy();
@@ -380,7 +365,7 @@ function Body({
 /* The browser's own players: their controls are keyboard- and screen-reader-ready in every
    engine, and a hand-made bar would be one more thing to get wrong. `preload="metadata"`: the
    length and the first frame, not the whole file, until the person presses play. */
-function VideoPreview({ file }: { file: PreviewFile }) {
+function VideoPreview({ file }: { file: DrawableFile }) {
   const copy = useUiCopy();
   const alone = usePlaysAlone<HTMLVideoElement>();
   return (
@@ -388,7 +373,7 @@ function VideoPreview({ file }: { file: PreviewFile }) {
       {...alone}
       data-ui="file-preview.video"
       src={file.url}
-      poster={file.poster}
+      poster={file.thumbnail}
       controls
       playsInline
       preload="metadata"
@@ -400,7 +385,7 @@ function VideoPreview({ file }: { file: PreviewFile }) {
   );
 }
 
-function AudioPreview({ file }: { file: PreviewFile }) {
+function AudioPreview({ file }: { file: DrawableFile }) {
   const copy = useUiCopy();
   const alone = usePlaysAlone<HTMLAudioElement>();
   return (
@@ -430,7 +415,7 @@ const OFFICE_ICON: Record<OfficeKind, LucideIcon> = {
    its page breaks, its fonts. The card says WHICH program it is for — an icon and a word,
    never only a colour — and opens it in a tab of its own, where the browser hands it to its
    program or keeps it; the download stays in the header, once. */
-function OfficeCard({ file }: { file: PreviewFile }) {
+function OfficeCard({ file }: { file: DrawableFile }) {
   const copy = useUiCopy();
   const family = officeKind(file.name, file.type) ?? "doc";
   const Icon = OFFICE_ICON[family];
@@ -459,7 +444,7 @@ function OfficeCard({ file }: { file: PreviewFile }) {
   );
 }
 
-function TextPreview({ kind, file }: { kind: "markdown" | "text"; file: PreviewFile }) {
+function TextPreview({ kind, file }: { kind: "markdown" | "text"; file: DrawableFile }) {
   const copy = useUiCopy();
   const [text, setText] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);

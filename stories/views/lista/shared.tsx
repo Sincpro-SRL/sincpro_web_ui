@@ -493,7 +493,7 @@ export type Tasa = {
   id: string;
   nombre: string;
   aplica: string;
-  porcentaje: number | "";
+  porcentaje: number | null;
   cuenta: string;
 };
 

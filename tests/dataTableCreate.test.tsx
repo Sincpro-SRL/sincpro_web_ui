@@ -14,7 +14,7 @@ import { test } from "vitest";
  * list still shows the table when its first record is being written.
  */
 
-type Tasa = { id: string; nombre: string; porcentaje: number | "" };
+type Tasa = { id: string; nombre: string; porcentaje: number | null };
 
 const COLUMNS: DataColumn<Tasa>[] = [
   {
@@ -54,7 +54,7 @@ test("without a draft, «add» sits under the table and there is no row being wr
 });
 
 test("the draft row draws the columns' inputs, and only those, below the data", () => {
-  const html = draw({ id: "", nombre: "IT", porcentaje: "" });
+  const html = draw({ id: "", nombre: "IT", porcentaje: null });
   assert.equal(html.match(/data-edit/g)?.length, 1, "one column declared an input");
   assert.match(html, /aria-label="Nombre"[^>]*value="IT"/);
   assert.ok(html.indexOf(">IVA<") < html.indexOf('aria-label="Nombre"'), "below the data");
@@ -84,7 +84,7 @@ test("an empty list writing its first record shows the table, not the empty sent
       />,
     );
   assert.match(list(null), /Todavía no hay tasas\./);
-  const writing = list({ id: "", nombre: "", porcentaje: "" });
+  const writing = list({ id: "", nombre: "", porcentaje: null });
   assert.doesNotMatch(writing, /Todavía no hay tasas\./);
   assert.match(writing, /aria-label="Nombre"/);
 });

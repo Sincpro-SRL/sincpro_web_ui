@@ -169,15 +169,16 @@ function RecordValue({
           ...(one.meta === undefined ? {} : { meta: one.meta }),
         }))}
         loading={found.loading && found.options.length === 0}
-        value={chosen === undefined ? undefined : String(chosen.id)}
+        value={chosen === undefined ? null : String(chosen.id)}
         valueLabel={chosen === undefined ? undefined : shown(chosen)}
         onSearch={found.search}
         onBrowseAll={browse === undefined ? undefined : (text: string) => browse(text, false)}
+        clearable
         onChange={(id) => {
+          if (id === null) return onValues([]);
           const one = found.options.find((each) => String(each.id) === id);
           if (one !== undefined) onValues([one]);
         }}
-        onClear={() => onValues([])}
       />
     </span>
   );

@@ -4,6 +4,8 @@ import {
   type ColumnSpec,
   defaultVisibleIds,
   isRequiredColumn,
+  laidOutIds,
+  layoutShowing,
   reconcileVisible,
   toggleColumn,
   visibleColumns,
@@ -15,7 +17,7 @@ import {
   pinColumn,
   resizeColumn,
 } from "@sincpro/web-ui/primitives/table/columnLayout";
-import { useCallback, useState } from "react";
+import { useState } from "react";
 
 /**
  * Which FIELDS of a set are on screen.
@@ -68,7 +70,7 @@ export type ColumnControl = {
 const AS_DECLARED: ColumnLayout = {};
 
 /* The spec and the rules over it — `defaultVisibleIds`, `reconcileVisible`, `toggleColumn`,
-   `visibleColumns` — are plain (`columnSpecs.ts`), without the directive, so a server
+   `laidOutIds`, `visibleColumns` — are plain (`columnSpecs.ts`), without the directive, so a server
    component reads them; re-exported so every path that read them here keeps reading them. */
 export type { ColumnSpec };
 export {
@@ -86,9 +88,14 @@ function sameSet(a: readonly string[], b: readonly string[]): boolean {
 export function useColumnControl(
   columns: readonly ColumnSpec[],
   options: {
+    /** The screen says EXACTLY which are on screen, and keeps it (`onVisibleIdsChange`); alone it
+     *  is a fixed choice, and nothing offers to change it. To keep what a person changed — with
+     *  everything else they arranged — it is the `layout`'s. */
     visibleIds?: readonly string[];
     onVisibleIdsChange?: (ids: readonly string[]) => void;
-    /** The person may also order the columns, fix some at the left and change their widths. */
+    /** The person may also order the columns, fix some at the left and change their widths. With
+     *  `onLayoutChange` they may, unless it says `false`: then the layout keeps only which ones
+     *  they hid and brought. */
     arrangeable?: boolean;
     /** How they left them, when the application keeps it (with a saved view). Alone it is a
      *  fixed arrangement; with `arrangeable` and no `onLayoutChange`, where each one starts. */
@@ -96,27 +103,6 @@ export function useColumnControl(
     onLayoutChange?: (next: ColumnLayout) => void;
   } = {},
 ): ColumnControl {
-  const signature = columns.map((column) => column.id).join("\0");
-  const [owned, setOwned] = useState(() => defaultVisibleIds(columns));
-  const [seen, setSeen] = useState(signature);
-
-  const controlled = options.onVisibleIdsChange !== undefined;
-  if (signature !== seen) {
-    setSeen(signature);
-    if (!controlled) setOwned(defaultVisibleIds(columns));
-  }
-
-  const raw = controlled ? (options.visibleIds ?? defaultVisibleIds(columns)) : owned;
-  const visibleIds = reconcileVisible(columns, raw);
-  const setVisible = controlled ? options.onVisibleIdsChange! : setOwned;
-
-  const toggle = useCallback(
-    (id: string) => {
-      setVisible(toggleColumn(columns, visibleIds, id));
-    },
-    [columns, visibleIds, setVisible],
-  );
-
   const [ownLayout, setOwnLayout] = useState<ColumnLayout>(options.layout ?? AS_DECLARED);
   /* Another arrangement handed over —another saved view— starts over; the same one written
      again in the next render does not take away what the person moved. */
@@ -129,25 +115,42 @@ export function useColumnControl(
   const layout =
     options.onLayoutChange === undefined ? ownLayout : (options.layout ?? AS_DECLARED);
   const setLayout = options.onLayoutChange ?? setOwnLayout;
-  const arrangeable = options.arrangeable === true || options.onLayoutChange !== undefined;
+  const arrangeable = options.arrangeable ?? options.onLayoutChange !== undefined;
 
-  const optional = columns.filter((column) => column.optional === true);
-  const required = columns.filter((column) => isRequiredColumn(column));
+  const { onVisibleIdsChange } = options;
+  const fixed = options.visibleIds !== undefined && onVisibleIdsChange === undefined;
+  const isScreens = fixed || onVisibleIdsChange !== undefined;
+  const visibleIds = isScreens
+    ? reconcileVisible(columns, options.visibleIds ?? defaultVisibleIds(columns))
+    : laidOutIds(columns, layout);
+  const toggle = (id: string) => {
+    if (fixed) return;
+    const next = toggleColumn(columns, visibleIds, id);
+    if (onVisibleIdsChange === undefined) setLayout(layoutShowing(columns, layout, next));
+    else onVisibleIdsChange(next);
+  };
+
+  /* The ones the screen fixed are its own: none may leave, and none left out is offered. */
+  const declared = fixed ? columns.filter(({ id }) => visibleIds.includes(id)) : columns;
+  const mayLeave = (column: ColumnSpec) => !fixed && !isRequiredColumn(column);
+  const optional = declared.filter(mayLeave);
+  const required = declared.filter((column) => !mayLeave(column));
 
   return {
     visibleIds,
     isVisible: (id) => visibleIds.includes(id),
     isRequired: (id) => {
       const column = columns.find((one) => one.id === id);
-      return column === undefined ? true : isRequiredColumn(column);
+      return column === undefined || !mayLeave(column);
     },
     toggle,
     optional,
     required,
     hasOptional: optional.length > 0,
     changed:
-      !sameSet(visibleIds, defaultVisibleIds(columns)) || (arrangeable && isArranged(layout)),
-    columns,
+      (!fixed && !sameSet(visibleIds, defaultVisibleIds(columns))) ||
+      (arrangeable && isArranged(layout)),
+    columns: declared,
     layout: arrangeable ? layout : options.layout,
     ...(arrangeable
       ? {
@@ -159,7 +162,7 @@ export function useColumnControl(
             resize: (id, width) => setLayout(resizeColumn(layout, id, width)),
             reset: () => {
               setLayout(AS_DECLARED);
-              setVisible(defaultVisibleIds(columns));
+              onVisibleIdsChange?.(defaultVisibleIds(columns));
             },
           },
         }

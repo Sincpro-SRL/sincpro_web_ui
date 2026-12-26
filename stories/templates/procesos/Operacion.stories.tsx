@@ -79,7 +79,7 @@ type Line = {
   number: string;
   customer: string;
   balance: number;
-  amount: number | "";
+  amount: number | null;
 };
 
 const dueOf = (invoice: Invoice) => subtotalOf(invoice) + taxOf(invoice);
@@ -215,8 +215,8 @@ const LINE_COLUMNS: readonly LineItemColumn<Line>[] = [
   {
     id: "amount",
     header: "a pagar",
-    value: (l) => (l.amount === "" ? 0 : l.amount),
-    cell: (l) => bs(l.amount === "" ? 0 : l.amount),
+    value: (l) => l.amount ?? 0,
+    cell: (l) => bs(l.amount ?? 0),
     numeric: true,
     edit: (l, set) => (
       <NumberInput
@@ -246,7 +246,7 @@ function RegisterPayment({ resource, api }: ViewProps) {
   );
   const [method, setMethod] = useState<string>(PAYMENT_METHODS[0].value);
   const [date, setDate] = useState<string | null>("2026-11-03");
-  const total = lines.reduce((sum, l) => sum + (l.amount === "" ? 0 : l.amount), 0);
+  const total = lines.reduce((sum, l) => sum + (l.amount ?? 0), 0);
   const customers = new Set(lines.map((l) => l.customer)).size;
   useEffect(() => api.setTitle("Registrar pago"), [api]);
   useEffect(() => api.setDirty(true), [api]);
@@ -255,7 +255,7 @@ function RegisterPayment({ resource, api }: ViewProps) {
     api.setDirty(false);
     api.answer(
       lines
-        .filter((l) => l.amount !== "" && l.amount > 0)
+        .filter((l) => l.amount !== null && l.amount > 0)
         .map((l) => ({ invoice: l.id, amount: l.amount as number })),
     );
   };

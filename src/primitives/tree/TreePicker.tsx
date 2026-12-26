@@ -1,5 +1,6 @@
 "use client";
 
+import { choiceOf, type Clearable } from "@sincpro/web-ui/foundations/clearable";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { SearchField } from "@sincpro/web-ui/primitives/choice/SearchField";
 import {
@@ -24,11 +25,12 @@ import { type KeyboardEvent, useEffect, useRef, useState } from "react";
  * The hierarchy comes whole. One that lives on the server and does not fit a page is a `Picker`
  * with the path as its line of detail.
  */
-export function TreePicker({
+export function TreePicker<MayBeEmpty extends boolean = false>({
   items,
   value,
   valueLabel,
   onChange,
+  clearable,
   path = true,
   searchFrom = 8,
   ...control
@@ -39,13 +41,13 @@ export function TreePicker({
   /** What it is called, for one that is no longer in `items`: a posted document keeps the
    *  account that was archived since, and an empty box would say it had none. */
   valueLabel?: string;
-  onChange?: (id: string) => void;
   /** Whether the box says the groups it hangs from. `false` when the label already does, as a
    *  code does («1.1.02 Bancos»). */
   path?: boolean;
   /** The search shows up from this many records: eight are read, not searched. */
   searchFrom?: number;
-}) {
+} & Clearable<string, MayBeEmpty>) {
+  const { choose, clear } = choiceOf<string>({ clearable, onChange });
   const copy = useUiCopy();
   const trail = value === null ? [] : treePath(items, value);
   const chosen = trail.at(-1);
@@ -54,6 +56,7 @@ export function TreePicker({
   return (
     <PopoverField
       control={control}
+      onClear={clear}
       shown={
         name === undefined ? null : (
           <>
@@ -81,7 +84,7 @@ export function TreePicker({
           open={trail.slice(0, -1).map((one) => one.id)}
           searches={count(items) >= searchFrom}
           onPick={(id) => {
-            if (id !== value) onChange?.(id);
+            if (id !== value) choose?.(id);
             close();
           }}
         />

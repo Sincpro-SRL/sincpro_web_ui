@@ -106,7 +106,7 @@ function AltaDeCliente() {
   const [tipo, setTipo] = useState("empresa");
   const [ciudad, setCiudad] = useState("Santa Cruz de la Sierra");
   const [plazo, setPlazo] = useState("30");
-  const [limite, setLimite] = useState<number | "">(25000);
+  const [limite, setLimite] = useState<number | null>(25000);
   const [notas, setNotas] = useState("");
   const [bloquear, setBloquear] = useState(true);
 
@@ -188,7 +188,7 @@ export const Todos_los_controles: Story = {
 export const Directo: Story = {
   render: function Render() {
     const [cliente, setCliente] = useState("");
-    const [plazo, setPlazo] = useState<number | "">(30);
+    const [plazo, setPlazo] = useState<number | null>(30);
     const [moneda, setMoneda] = useState("BOB");
     return (
       <Card>
@@ -218,7 +218,7 @@ export const Directo: Story = {
  *  está mirando otra parte de la pantalla. */
 export const ConError: Story = {
   render: function Render() {
-    const [monto, setMonto] = useState<number | "">(5000);
+    const [monto, setMonto] = useState<number | null>(5000);
     const [banco, setBanco] = useState("");
     const saldo = 4520;
     return (
@@ -228,7 +228,7 @@ export const ConError: Story = {
             label="Monto del pago"
             hint="Lo que entró a la cuenta, no lo que dice la factura."
             error={
-              monto !== "" && monto > saldo
+              monto !== null && monto > saldo
                 ? "No puede superar el saldo de la factura FAC/2026/0118: Bs 4.520,00."
                 : undefined
             }
@@ -313,10 +313,10 @@ export const ConNota: Story = {
  *  aplicación: nunca un texto. */
 export const Numeros: Story = {
   render: function Render() {
-    const [precio, setPrecio] = useState<number | "">(1234.56);
-    const [descuento, setDescuento] = useState<number | "">(0.1);
-    const [cantidad, setCantidad] = useState<number | "">(12);
-    const [peso, setPeso] = useState<number | "">("");
+    const [precio, setPrecio] = useState<number | null>(1234.56);
+    const [descuento, setDescuento] = useState<number | null>(0.1);
+    const [cantidad, setCantidad] = useState<number | null>(12);
+    const [peso, setPeso] = useState<number | null>(null);
     return (
       <Card>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -369,9 +369,9 @@ export const Numeros: Story = {
  *  Escape deja el número como estaba. */
 export const HacerLaCuenta: Story = {
   render: function Render() {
-    const [precio, setPrecio] = useState<number | "">(1250);
-    const [descuento, setDescuento] = useState<number | "">(0.1);
-    const [cantidad, setCantidad] = useState<number | "">("");
+    const [precio, setPrecio] = useState<number | null>(1250);
+    const [descuento, setDescuento] = useState<number | null>(0.1);
+    const [cantidad, setCantidad] = useState<number | null>(null);
     return (
       <Card>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -462,7 +462,7 @@ export const HacerLaCuenta: Story = {
       await userEvent.type(campo("Unidades"), "+");
       await userEvent.clear(campo("Unidades"));
       await userEvent.tab();
-      await expect(valores().cantidad).toBe("");
+      await expect(valores().cantidad).toBe(null);
       await userEvent.type(campo("Unidades"), "288");
     });
     await step("un menos delante del número es su signo", async () => {
@@ -526,9 +526,9 @@ export const MirarYEditar: Story = {
     const [codigo, setCodigo] = useState("LIC-ODOO-USR");
     const [unidad, setUnidad] = useState("licencia");
     const [categoria, setCategoria] = useState("licencias");
-    const [precio, setPrecio] = useState<number | "">(350);
-    const [costo, setCosto] = useState<number | "">(212.4);
-    const [minimo, setMinimo] = useState<number | "">(0);
+    const [precio, setPrecio] = useState<number | null>(350);
+    const [costo, setCosto] = useState<number | null>(212.4);
+    const [minimo, setMinimo] = useState<number | null>(0);
     const [almacen, setAlmacen] = useState("LPZ");
     const [vendible, setVendible] = useState(true);
     const [descripcion, setDescripcion] = useState(
@@ -719,7 +719,7 @@ export const DosDisposiciones: Story = {
 
 function EdicionEnLaHoja() {
   const [mode, setMode] = useState<FormMode>("read");
-  const [plazo, setPlazo] = useState<number | "">(30);
+  const [plazo, setPlazo] = useState<number | null>(30);
   const [referencia, setReferencia] = useState("OC-2026-0457");
   const [moneda, setMoneda] = useState("BOB");
 
@@ -941,7 +941,7 @@ export const CopiarSinEntrar: Story = {
   render: function Render() {
     const [cliente, setCliente] = useState("c1");
     const [referencia, setReferencia] = useState("OC-CSG-2026-0412");
-    const [monto, setMonto] = useState<number | "">(31490);
+    const [monto, setMonto] = useState<number | null>(31490);
     return (
       <div className="bg-ground p-8">
         <div className="max-w-(--container-sheet) rounded-box border border-line bg-surface p-6">
@@ -1241,8 +1241,8 @@ export const Duraciones: Story = {
     await expect(horas).toHaveValue("8:00");
   },
   render: function Render() {
-    const [horas, setHoras] = useState<number | "">(8.5);
-    const [estimado, setEstimado] = useState<number | "">("");
+    const [horas, setHoras] = useState<number | null>(8.5);
+    const [estimado, setEstimado] = useState<number | null>(null);
     return (
       <Card>
         <div className="grid gap-4 sm:grid-cols-3">
@@ -1288,11 +1288,11 @@ export const UnidadYRedondeo: Story = {
     await expect(canvas.getByTestId("valores")).toHaveTextContent('"unidad":"t"');
   },
   render: function Render() {
-    const [peso, setPeso] = useState<number | "">(1250);
+    const [peso, setPeso] = useState<number | null>(1250);
     const [unidad, setUnidad] = useState("kg");
-    const [monto, setMonto] = useState<number | "">(500);
+    const [monto, setMonto] = useState<number | null>(500);
     const [moneda, setMoneda] = useState("BOB");
-    const [efectivo, setEfectivo] = useState<number | "">(12.1);
+    const [efectivo, setEfectivo] = useState<number | null>(12.1);
     return (
       <Card>
         <div className="grid gap-4 sm:grid-cols-3">

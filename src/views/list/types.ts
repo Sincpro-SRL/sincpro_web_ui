@@ -329,14 +329,16 @@ export type ListViewProps<T extends object> = {
   rowHeader?: { name: string; meta?: string; tags?: string };
   /** The table presentation. With this, `present="table"` draws a `DataTable`. */
   columns?: readonly DataColumn<T>[];
-  /** Which table columns are on screen. Required columns stay even if omitted.
-   *  Owned by the view when omitted — catalog filters must not reset them. */
+  /** EXACTLY which table columns are on screen, when the screen decides it: a column added later
+   *  is not among them. Required columns stay even if omitted. What each person hides or brings is
+   *  kept by the list, or by the application in `columnLayout`. */
   visibleColumnIds?: readonly string[];
   onVisibleColumnIdsChange?: (ids: readonly string[]) => void;
   /** The person makes the columns theirs: their order and which ones stay at the left, in the
    *  columns panel; their widths, dragging the edge of a header. The list remembers it while it
    *  is mounted; with `onColumnLayoutChange` the application keeps it — with the saved view —
-   *  and gives it back in `columnLayout`, which alone is an arrangement nobody changes. */
+   *  and gives it back in `columnLayout`, which alone is an arrangement nobody changes. `false`
+   *  with `onColumnLayoutChange`: only which ones are on screen. */
   arrangeable?: boolean;
   columnLayout?: ColumnLayout;
   onColumnLayoutChange?: (next: ColumnLayout) => void;

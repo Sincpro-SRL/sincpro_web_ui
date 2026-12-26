@@ -413,17 +413,10 @@ export function LineItems<T>({
       })),
     [columns],
   );
-  /* `visibleColumnIds` alone is a fixed choice, the way a controlled input without
-     `onChange` is: the owner said which columns, and the menu cannot change them. */
-  const columnControl = useColumnControl(
-    specs,
-    visibleColumnIds === undefined && onVisibleColumnIdsChange === undefined
-      ? {}
-      : {
-          ...(visibleColumnIds === undefined ? {} : { visibleIds: visibleColumnIds }),
-          onVisibleIdsChange: onVisibleColumnIdsChange ?? (() => {}),
-        },
-  );
+  const columnControl = useColumnControl(specs, {
+    visibleIds: visibleColumnIds,
+    onVisibleIdsChange: onVisibleColumnIdsChange,
+  });
   const onScreen = columns.filter((c) => columnControl.isVisible(c.id));
 
   useEffect(() => {

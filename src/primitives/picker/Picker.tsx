@@ -1,6 +1,7 @@
 "use client";
 
 import { AriaLocale } from "@sincpro/web-ui/foundations/aria";
+import { choiceOf, type Clearable } from "@sincpro/web-ui/foundations/clearable";
 import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { controlName, useFieldIds } from "@sincpro/web-ui/foundations/form";
 import { type FormMode, useFormMode } from "@sincpro/web-ui/foundations/form";
@@ -230,17 +231,11 @@ const option = tv({
   compoundVariants: [{ isFocused: true, isHovered: true, class: "bg-ui-option-active" }],
 });
 
-export type PickerProps = {
+type PickerSettings = {
   id?: string;
   items: readonly PickerItem[];
-  value?: string;
-  onChange?: (id: string) => void;
-  /**
-   * The field may be empty: a × beside the chosen name empties it, and so does erasing the name
-   * and leaving the field — the way a person says «none». Without it the choice can only be
-   * changed, never removed (a required field).
-   */
-  onClear?: () => void;
+  /** The id of the chosen one; `null` — or nothing — when none is. */
+  value?: string | null;
   /**
    * The options are SEARCHED by whoever gives them — the server's literal search — and this
    * hears what is typed (and `""` when the list starts over). With it the picker filters
@@ -306,16 +301,24 @@ export type PickerProps = {
   mode?: FormMode;
 };
 
-export function Picker({ mode, ...props }: PickerProps) {
+/** With `clearable`, a × beside the chosen name empties it, and so does erasing the name and
+ *  leaving the field — the way a person says «none» —: `onChange(null)`. */
+export type PickerProps<MayBeEmpty extends boolean = false> = PickerSettings &
+  Clearable<string, MayBeEmpty>;
+
+export function Picker<MayBeEmpty extends boolean = false>({
+  mode,
+  ...props
+}: PickerProps<MayBeEmpty>) {
   if (useFormMode(mode) === "read") {
     const name = props.items.find((i) => i.id === props.value)?.name ?? props.valueLabel;
-    return <ReadValue value={props.value === undefined ? null : (name ?? null)} />;
+    return <ReadValue value={(props.value ?? null) === null ? null : (name ?? null)} />;
   }
   /* The filter reads the locale from React Aria's context, so the box that provides it has
      to be ABOVE the component that asks for it. */
   return (
     <AriaLocale>
-      <EditablePicker {...props} />
+      <EditablePicker {...props} {...choiceOf<string>(props)} />
     </AriaLocale>
   );
 }
@@ -323,9 +326,7 @@ export function Picker({ mode, ...props }: PickerProps) {
 function EditablePicker({
   id: ownId,
   items,
-  value,
-  onChange,
-  onClear,
+  value: given,
   onSearch,
   valueLabel,
   placeholder,
@@ -345,7 +346,10 @@ function EditablePicker({
   invalid: ownInvalid,
   disabled = false,
   "aria-label": ariaLabel,
-}: Omit<PickerProps, "mode">) {
+  choose,
+  clear,
+}: Omit<PickerSettings, "mode"> & ReturnType<typeof choiceOf<string>>) {
+  const value = given ?? undefined;
   const { id, labelledBy, describedBy, invalid } = useFieldIds({
     id: ownId,
     describedBy: ownDescribedBy,
@@ -444,13 +448,13 @@ function EditablePicker({
         /* The field keeps the new name from now on, not the old one until the record exists:
            a controlled text that changes while the input has focus reopens the list. */
         setText(asked.trim());
-        void Promise.resolve(onCreate(asked.trim())).then((created) => onChange?.(created));
+        void Promise.resolve(onCreate(asked.trim())).then((created) => choose?.(created));
       }
       return;
     }
     setText(items.find((i) => i.id === next)?.name ?? "");
     setQuery("");
-    if (next !== value) onChange?.(next);
+    if (next !== value) choose?.(next);
   };
 
   return (
@@ -477,13 +481,13 @@ function EditablePicker({
           // empty. Only then: a field passed through whose name is not known yet shows no text
           // too, and Escape means «leave it as it was».
           if (
-            onClear !== undefined &&
+            clear !== undefined &&
             erased.current &&
             value !== undefined &&
             value !== "" &&
             text.trim() === ""
           )
-            onClear();
+            clear();
           else setText(chosenName);
           erased.current = false;
           setQuery("");
@@ -560,7 +564,7 @@ function EditablePicker({
             )}
           </>
         ) : null}
-        {onClear === undefined || value === undefined || value === "" || disabled ? null : (
+        {clear === undefined || value === undefined || value === "" || disabled ? null : (
           <IconButton
             icon={X}
             label={copy.picker.clear}
@@ -568,7 +572,7 @@ function EditablePicker({
             onClick={() => {
               setText("");
               setQuery("");
-              onClear();
+              clear();
             }}
           />
         )}

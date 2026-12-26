@@ -473,7 +473,7 @@ function EntryView({ api }: ViewProps) {
             : l.open >= 0
               ? { min: 0, max: l.open }
               : { min: l.open, max: 0 })}
-          onChange={(v) => set({ ...l, amount: v === "" ? 0 : v })}
+          onChange={(v) => set({ ...l, amount: v ?? 0 })}
         />
       ),
     },

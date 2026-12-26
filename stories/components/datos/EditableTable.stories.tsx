@@ -31,8 +31,8 @@ interface Linea {
   producto: string;
   unidad: string;
   entrega: string;
-  cantidad: number | "";
-  descuento: number | "";
+  cantidad: number | null;
+  descuento: number | null;
   urgente: boolean;
 }
 
@@ -66,8 +66,8 @@ const linea = (
   id: string,
   producto: string,
   entrega: string,
-  cantidad: number | "",
-  descuento: number | "",
+  cantidad: number | null,
+  descuento: number | null,
   urgente = false,
 ): Linea => ({
   id,
@@ -80,10 +80,10 @@ const linea = (
 });
 
 const INICIAL: Linea[] = [
-  linea("1", "Implementación Odoo — módulo de ventas", "programada", 1, ""),
+  linea("1", "Implementación Odoo — módulo de ventas", "programada", 1, null),
   linea("2", "Licencia de usuario adicional", "inmediata", 12, 10, true),
   linea("3", "Capacitación presencial (por hora)", "contra_pedido", 16, 5),
-  linea("4", "Soporte mensual (plan estándar)", "inmediata", 12, ""),
+  linea("4", "Soporte mensual (plan estándar)", "inmediata", 12, null),
 ];
 
 const meta: Meta<typeof EditableTable> = {
@@ -170,7 +170,7 @@ export const Lineas: Story = {
         header: "cantidad",
         width: 120,
         numeric: true,
-        render: (l) => (l.cantidad === "" ? vacio : l.cantidad.toLocaleString("es-BO")),
+        render: (l) => (l.cantidad === null ? vacio : l.cantidad.toLocaleString("es-BO")),
         edit: (l, set) => (
           <NumberInput
             aria-label="Cantidad"
@@ -185,7 +185,7 @@ export const Lineas: Story = {
         header: "descuento %",
         width: 130,
         numeric: true,
-        render: (l) => (l.descuento === "" ? vacio : `${l.descuento} %`),
+        render: (l) => (l.descuento === null ? vacio : `${l.descuento} %`),
         edit: (l, set) => (
           <NumberInput
             aria-label="Descuento %"
@@ -208,8 +208,8 @@ export const Lineas: Story = {
       },
     ];
 
-    const unidades = lines.reduce((a, l) => a + (l.cantidad === "" ? 0 : l.cantidad), 0);
-    const conDescuento = lines.filter((l) => l.descuento !== "" && l.descuento > 0).length;
+    const unidades = lines.reduce((a, l) => a + (l.cantidad ?? 0), 0);
+    const conDescuento = lines.filter((l) => l.descuento !== null && l.descuento > 0).length;
 
     return (
       <div className="flex flex-col gap-4 bg-ground p-8">
@@ -232,7 +232,7 @@ export const Lineas: Story = {
             onRemove={(id) => setLineas((prev) => prev.filter((l) => l.id !== id))}
             onAdd={() => {
               const id = String(siguiente);
-              setLineas((prev) => [...prev, linea(id, "", "inmediata", 1, "")]);
+              setLineas((prev) => [...prev, linea(id, "", "inmediata", 1, null)]);
               setSiguiente((n) => n + 1);
               return id;
             }}
@@ -284,7 +284,7 @@ export const Congelada: Story = {
         header: "cantidad",
         width: 120,
         numeric: true,
-        render: (l) => (l.cantidad === "" ? vacio : l.cantidad.toLocaleString("es-BO")),
+        render: (l) => (l.cantidad === null ? vacio : l.cantidad.toLocaleString("es-BO")),
       },
     ];
     return (
@@ -311,7 +311,7 @@ export const Agrupada: Story = {
     const [lines, setLineas] = useState<Linea[]>([
       ...INICIAL,
       linea("5", "Desarrollo a medida (por hora)", "programada", 40, 7.5, true),
-      linea("6", "Consultoría ISO 9001 — diagnóstico", "programada", 1, ""),
+      linea("6", "Consultoría ISO 9001 — diagnóstico", "programada", 1, null),
     ]);
 
     const COLUMNS: EditColumn<Linea>[] = [
@@ -335,7 +335,7 @@ export const Agrupada: Story = {
         width: 120,
         numeric: true,
         render: (l) =>
-          l.cantidad === "" ? <span className="text-muted">—</span> : l.cantidad,
+          l.cantidad === null ? <span className="text-muted">—</span> : l.cantidad,
       },
       {
         id: "descuento",
@@ -343,7 +343,7 @@ export const Agrupada: Story = {
         width: 180,
         numeric: true,
         render: (l) =>
-          l.descuento === "" ? <span className="text-muted">—</span> : `${l.descuento} %`,
+          l.descuento === null ? <span className="text-muted">—</span> : `${l.descuento} %`,
       },
     ];
 
@@ -401,7 +401,7 @@ export const ConAltoPropio: Story = {
       Array.from({ length: 24 }, (_, i) => {
         const producto = PRODUCT_NAMES[i % PRODUCT_NAMES.length] ?? "";
         const entrega = ENTREGAS[i % ENTREGAS.length]?.value ?? "inmediata";
-        return linea(String(i + 1), producto, entrega, (i * 7) % 40, i % 5 === 0 ? 5 : "");
+        return linea(String(i + 1), producto, entrega, (i * 7) % 40, i % 5 === 0 ? 5 : null);
       }),
     );
 
@@ -433,7 +433,7 @@ export const ConAltoPropio: Story = {
         header: "cantidad",
         width: 140,
         numeric: true,
-        render: (l) => (l.cantidad === "" ? vacio : l.cantidad.toLocaleString("es-BO")),
+        render: (l) => (l.cantidad === null ? vacio : l.cantidad.toLocaleString("es-BO")),
         edit: (l, set) => (
           <NumberInput
             aria-label="Cantidad"
@@ -523,7 +523,7 @@ export const EnElTelefono: Story = {
         header: "cantidad",
         numeric: true,
         stack: "amount",
-        render: (l) => (l.cantidad === "" ? vacio : l.cantidad.toLocaleString("es-BO")),
+        render: (l) => (l.cantidad === null ? vacio : l.cantidad.toLocaleString("es-BO")),
         edit: (l, set) => (
           <NumberInput
             aria-label="Cantidad"
@@ -537,9 +537,9 @@ export const EnElTelefono: Story = {
         id: "descuento",
         header: "descuento %",
         numeric: true,
-        render: (l) => (l.descuento === "" ? vacio : `${l.descuento} %`),
+        render: (l) => (l.descuento === null ? vacio : `${l.descuento} %`),
         brief: (l) =>
-          l.descuento === "" || l.descuento === 0
+          l.descuento === null || l.descuento === 0
             ? null
             : `desc. ${l.descuento.toLocaleString("es-BO")} %`,
         edit: (l, set) => (
@@ -567,7 +567,7 @@ export const EnElTelefono: Story = {
             onRemove={(id) => setLineas((prev) => prev.filter((l) => l.id !== id))}
             onAdd={() => {
               const id = String(siguiente);
-              setLineas((prev) => [...prev, linea(id, "", "inmediata", 1, "")]);
+              setLineas((prev) => [...prev, linea(id, "", "inmediata", 1, null)]);
               setSiguiente((n) => n + 1);
               return id;
             }}
@@ -586,7 +586,7 @@ interface Cobro {
   etiquetas: string[];
   vendedor: string | null;
   vence: string | null;
-  monto: number | "";
+  monto: number | null;
   referencia: string;
 }
 
@@ -701,7 +701,7 @@ export const TodosLosCampos: Story = {
         header: "monto Bs.",
         width: 140,
         numeric: true,
-        render: (c) => (c.monto === "" ? vacio : c.monto.toLocaleString("es-BO")),
+        render: (c) => (c.monto === null ? vacio : c.monto.toLocaleString("es-BO")),
         edit: (c, set) => (
           <NumberInput
             aria-label="Monto"
@@ -749,7 +749,7 @@ export const TodosLosCampos: Story = {
                   etiquetas: [],
                   vendedor: null,
                   vence: null,
-                  monto: "",
+                  monto: null,
                   referencia: "",
                 },
               ]);
@@ -775,8 +775,8 @@ type Renglon = {
   stock: number;
   servicio: boolean;
   entregada: boolean;
-  cantidad: number | "";
-  descuento: number | "";
+  cantidad: number | null;
+  descuento: number | null;
 };
 
 const RENGLONES: Renglon[] = [
@@ -787,7 +787,7 @@ const RENGLONES: Renglon[] = [
     servicio: false,
     entregada: false,
     cantidad: 4,
-    descuento: "",
+    descuento: null,
   },
   {
     id: "2",
@@ -814,7 +814,7 @@ const RENGLONES: Renglon[] = [
     servicio: true,
     entregada: false,
     cantidad: 3,
-    descuento: "",
+    descuento: null,
   },
 ];
 
@@ -824,7 +824,7 @@ function estadoDe(r: Renglon, columna: string): EditCellState | null {
     return {
       required: true,
       error:
-        r.cantidad === ""
+        r.cantidad === null
           ? "Poné una cantidad."
           : !r.servicio && r.cantidad > r.stock
             ? `Hay ${r.stock} en stock: bajá la cantidad o programá la entrega.`
@@ -834,7 +834,7 @@ function estadoDe(r: Renglon, columna: string): EditCellState | null {
   if (columna === "descuento") {
     /* A service has no discount line here: the cell is not there on that row. */
     if (r.servicio) return { hidden: true };
-    return r.descuento !== "" && r.descuento > 15
+    return r.descuento !== null && r.descuento > 15
       ? {
           flag: {
             tone: "warn",
@@ -860,7 +860,7 @@ function estadoDe(r: Renglon, columna: string): EditCellState | null {
 export const EstadoPorCelda: Story = {
   render: function Render() {
     const [renglones, setRenglones] = useState(RENGLONES);
-    const numero = (v: number | "") => (v === "" ? vacio : v.toLocaleString("es-BO"));
+    const numero = (v: number | null) => (v === null ? vacio : v.toLocaleString("es-BO"));
     return (
       <div className="flex flex-col gap-4 bg-ground p-8">
         <div className="max-w-[60rem] overflow-clip rounded-box border border-line bg-surface">
@@ -905,7 +905,7 @@ export const EstadoPorCelda: Story = {
                 header: "descuento %",
                 width: 150,
                 numeric: true,
-                render: (r) => (r.descuento === "" ? vacio : `${r.descuento} %`),
+                render: (r) => (r.descuento === null ? vacio : `${r.descuento} %`),
                 edit: (r, set) => (
                   <NumberInput
                     aria-label="Descuento %"
@@ -965,7 +965,7 @@ const MUCHAS: Renglon[] = Array.from({ length: 2000 }, (_, i) => ({
   servicio: false,
   entregada: false,
   cantidad: (i % 9) + 1,
-  descuento: "",
+  descuento: null,
 }));
 
 /**
@@ -1006,7 +1006,7 @@ export const IrAUnaLineaLejana: Story = {
                 header: "cantidad",
                 width: 150,
                 numeric: true,
-                render: (r) => (r.cantidad === "" ? vacio : r.cantidad),
+                render: (r) => (r.cantidad === null ? vacio : r.cantidad),
               },
             ]}
           />
@@ -1061,7 +1061,7 @@ export const DosMilLineas: Story = {
                 header: "cantidad",
                 width: 150,
                 numeric: true,
-                render: (r) => (r.cantidad === "" ? vacio : r.cantidad),
+                render: (r) => (r.cantidad === null ? vacio : r.cantidad),
                 edit: (r, set) => (
                   <NumberInput
                     aria-label="Cantidad"
@@ -1344,8 +1344,10 @@ export const RellenarHaciaAbajo: Story = {
             edit: (row, set) => (
               <NumberInput
                 aria-label="Precio"
-                value={row.price === "" ? "" : Number(row.price)}
-                onChange={(price) => set({ ...row, price: String(price) })}
+                value={row.price === "" ? null : Number(row.price)}
+                onChange={(price) =>
+                  set({ ...row, price: price === null ? "" : String(price) })
+                }
               />
             ),
           },

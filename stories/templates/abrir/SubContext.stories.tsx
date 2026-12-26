@@ -428,18 +428,18 @@ function Supplier({ api, resource }: ViewProps) {
 function Payment({ api }: ViewProps) {
   const { paid, setPaid } = useSales();
   const toast = useToast();
-  const [amount, setAmount] = useState<number | "">(ORDER.balance - paid);
+  const [amount, setAmount] = useState<number | null>(ORDER.balance - paid);
   const [method, setMethod] = useState<string>(PAYMENT_METHODS[0].value);
   const [date, setDate] = useState<string | null>("2026-10-30");
   useEffect(() => api.setTitle("Registrar pago"), [api]);
   useEffect(() => api.setDirty(amount !== ORDER.balance - paid), [api, amount, paid]);
   const register = () => {
     const before = paid;
-    setPaid(before + (amount === "" ? 0 : amount));
+    setPaid(before + (amount ?? 0));
     api.setDirty(false);
     api.close();
     toast.show({
-      message: `Se registró el pago de ${bs(amount === "" ? 0 : amount)}.`,
+      message: `Se registró el pago de ${bs(amount ?? 0)}.`,
       tone: "good",
       action: { label: "Deshacer", onSelect: () => setPaid(before) },
     });
@@ -483,7 +483,7 @@ function Payment({ api }: ViewProps) {
               role="primary"
               size="sm"
               icon={CreditCard}
-              disabled={amount === "" || amount <= 0}
+              disabled={amount === null || amount <= 0}
               onClick={register}
             >
               Registrar pago

@@ -265,14 +265,8 @@ export function ListView<T extends object>({
 
   const columnSpecs = useMemo(() => specsFromColumns(columns ?? [], false), [columns]);
   const columnControl = useColumnControl(columnSpecs, {
-    ...(visibleColumnIds === undefined ? {} : { visibleIds: visibleColumnIds }),
-    /* The name has to be the one `useColumnControl` reads. It said
-       `onVisibleColumnIdsChange` —the name of the prop HERE— and the hook looks for
-       `onVisibleIdsChange`, so it never entered controlled mode: the list
-       silently ignored the columns it was given. */
-    ...(onVisibleColumnIdsChange === undefined
-      ? {}
-      : { onVisibleIdsChange: onVisibleColumnIdsChange }),
+    visibleIds: visibleColumnIds,
+    onVisibleIdsChange: onVisibleColumnIdsChange,
     arrangeable,
     layout: columnLayout,
     onLayoutChange: onColumnLayoutChange,

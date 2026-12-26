@@ -4,6 +4,8 @@
    surface — comes from modules without `"use client"`, so a server component reads it
    (`tests/serverBoundary.test.ts`). */
 export { type CopyCatalog, createCopy } from "@sincpro/web-ui/foundations/catalog";
+/* A CHOICE that may be left empty: one contract for every control that chooses. */
+export type { Clearable } from "@sincpro/web-ui/foundations/clearable";
 export { UiCopyProvider, useUiCopy } from "@sincpro/web-ui/foundations/copy";
 export { type CopyOverride, mergeCopyOver } from "@sincpro/web-ui/foundations/copyStore";
 export { DensityProvider, useDensity } from "@sincpro/web-ui/foundations/density";
