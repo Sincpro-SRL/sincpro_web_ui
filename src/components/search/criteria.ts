@@ -211,6 +211,21 @@ export function at(
   return here.kind === "join" ? at(here.of, rest) : undefined;
 }
 
+/** The group with that id and where it is now — the place of a group changes as soon as something
+ *  before it is removed, its id does not. */
+export function joinWithId(
+  all: readonly SearchCriteria[],
+  id: string,
+): { path: CriteriaPath; join: Extract<SearchCriteria, { kind: "join" }> } | undefined {
+  for (const [index, one] of all.entries()) {
+    if (one.kind !== "join") continue;
+    if (one.id === id) return { path: [index], join: one };
+    const inside = joinWithId(one.of, id);
+    if (inside !== undefined) return { ...inside, path: [index, ...inside.path] };
+  }
+  return undefined;
+}
+
 /** The same tree with one instance changed. Returning a new one and not touching the
  *  old one is what allows comparing before and after —and undoing. */
 export function replaceAt(

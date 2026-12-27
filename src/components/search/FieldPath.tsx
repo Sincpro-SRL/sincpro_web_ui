@@ -2,6 +2,7 @@
 
 import { useSearchSettings } from "@sincpro/web-ui/components/search/context";
 import { fieldIcon, fieldKind } from "@sincpro/web-ui/components/search/fieldIcon";
+import { fold } from "@sincpro/web-ui/components/search/fold";
 import {
   type FieldDefinition,
   fieldLabel,
@@ -260,13 +261,6 @@ type Level =
   | { status: "loading" }
   | { status: "ready"; model: ModelDefinition }
   | { status: "failed"; error: string };
-
-function fold(text: string): string {
-  return text
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLocaleLowerCase();
-}
 
 function Levels({
   models,
