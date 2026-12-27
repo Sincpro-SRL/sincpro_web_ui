@@ -34,6 +34,19 @@ test("una ranura declara y no dibuja", () => {
   assert.equal(slotOf<Name>(<span />), undefined);
 });
 
+/* La parte conserva el tipo del componente, genérico incluido; y nombrada por sus props, como se
+   escribía antes, sigue compilando. */
+test("una ranura guarda el genérico, y también se nombra por sus props", () => {
+  type FilasProps<Fila> = { filas: readonly Fila[]; nombre: (fila: Fila) => string };
+  const Filas = slot("uno", <Fila,>(_props: FilasProps<Fila>): ReactNode => null);
+  const PorProps = slot<"dos", { valor: number }>("dos", ({ valor }) => valor);
+
+  assert.equal(slotOf<Name>(<Filas filas={[7]} nombre={(fila) => fila.toFixed(2)} />), "uno");
+  assert.equal(slotOf<Name>(<PorProps valor={1} />), "dos");
+  // @ts-expect-error la parte pide el número que dice su tipo
+  assert.equal(slotOf<Name>(<PorProps valor="1" />), "dos");
+});
+
 /* Un `<>…</>` en el medio —lo que escribe cualquiera que ponga dos ranuras bajo
    un condicional— escondería lo que tiene adentro. */
 test("los fragmentos no esconden ranuras", () => {

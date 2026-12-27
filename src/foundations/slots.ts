@@ -50,7 +50,16 @@ export type Slotted<Name extends string> = { __slot?: Name };
 export function slot<Name extends string, Component extends (props: never) => ReactNode>(
   name: Name,
   component: Component,
-): Component & Slotted<Name> {
+): Component & Slotted<Name>;
+/** Named by its props, `slot<"rows", RowsProps>(…)`, as it was before it kept the component's type. */
+export function slot<Name extends string, Props>(
+  name: Name,
+  component: (props: Props) => ReactNode,
+): ((props: Props) => ReactNode) & Slotted<Name>;
+export function slot(
+  name: string,
+  component: (props: never) => ReactNode,
+): ((props: never) => ReactNode) & Slotted<string> {
   return Object.assign(component, { __slot: name });
 }
 

@@ -27,6 +27,7 @@ function drawn(present: "rows" | "pivot" | "report") {
         {
           id: "amount",
           header: "Amount",
+          numeric: true,
           value: (sale) => {
             asked.report += 1;
             return sale.amount;
@@ -56,7 +57,9 @@ function drawn(present: "rows" | "pivot" | "report") {
 
 test("a face works out what it needs when it is the one shown", () => {
   assert.ok(drawn("pivot").asked.pivot > 0);
-  assert.match(drawn("report").html, /30/);
+  const report = drawn("report");
+  assert.ok(report.asked.report > 0);
+  assert.match(report.html, />30\.00</); // the total's cell, not a class that happens to say 30
 });
 
 test("the rows fold no pivot", () => {
