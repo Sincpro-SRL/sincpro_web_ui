@@ -401,7 +401,7 @@ function namedGroupChip(
       ? undefined
       : asked.length === 1
         ? asked[0]
-        : { any: asked as BuiltFilter[] };
+        : { any: asked };
   return {
     id: `named:${group}`,
     kind: "filter",

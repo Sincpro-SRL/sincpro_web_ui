@@ -131,4 +131,4 @@ export { PatternInput } from "@sincpro/web-ui/primitives/field/PatternInput";
 export { SignatureInput } from "@sincpro/web-ui/primitives/field/SignatureInput";
 export { Suggest, type SuggestProps } from "@sincpro/web-ui/primitives/field/Suggest";
 /* A note that belongs to one field: a card in the record's margin, or a flag by its label. */
-export { type FieldNote } from "@sincpro/web-ui/primitives/field/note";
+export type { FieldNote } from "@sincpro/web-ui/primitives/field/note";

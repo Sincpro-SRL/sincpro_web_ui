@@ -3,7 +3,7 @@ export { AppFrame } from "@sincpro/web-ui/components/shell/AppFrame";
 /* The page's margin and reading width, for a page that is not a Record or a List. */
 export { Page } from "@sincpro/web-ui/components/shell/Page";
 /* A product's mark: an image's URL, or an inline <svg> that paints with the tokens. */
-export { type BrandLogo } from "@sincpro/web-ui/components/shell/brandMark";
+export type { BrandLogo } from "@sincpro/web-ui/components/shell/brandMark";
 /* The whole chrome in one column, for a back office with no bar on top. */
 export {
   Sidebar,

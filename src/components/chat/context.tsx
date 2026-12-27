@@ -238,7 +238,7 @@ export function useChatScope(own: ChatConfig): ChatContextValue {
             return inherited?.(...args);
           },
         ]),
-      ) as unknown as Required<ChatCallbacks>,
+      ) as Required<ChatCallbacks>,
     [],
   );
 

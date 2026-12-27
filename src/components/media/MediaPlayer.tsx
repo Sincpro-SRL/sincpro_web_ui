@@ -127,9 +127,9 @@ export function MediaPlayer({
   const [speed, setSpeed] = useState(1);
   const kind =
     givenKind ??
-    ([attachmentKind(name, type), attachmentKind(src)].find(
+    [attachmentKind(name, type), attachmentKind(src)].find(
       (one) => one === "audio" || one === "video",
-    ) as "audio" | "video" | undefined) ??
+    ) ??
     "video";
   useOnePlaying(media);
 

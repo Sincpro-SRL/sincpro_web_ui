@@ -7,7 +7,7 @@ const PREFIX = "web-ui:draft:";
 function storage(): Storage | undefined {
   try {
     /* `globalThis`: on a server there is no storage, and nothing is kept. */
-    return (globalThis as { localStorage?: Storage }).localStorage;
+    return globalThis.localStorage;
   } catch {
     /* Private mode, a blocked storage: drafts are simply not kept. */
     return undefined;

@@ -86,12 +86,8 @@ function amountFormat(locale: string) {
   return new Intl.NumberFormat(locale, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-    /* The assertion is because of the type definitions, not because of the
-       engine: `"always"` is ES2023 and TypeScript's `lib` still declares
-       `useGrouping` as a boolean. The runtime understands it, and a boolean here
-       is not enough — `true` still leaves four-digit numbers without a
-       separator. */
-    useGrouping: "always" as unknown as boolean,
+    /* `true` is not enough: it still leaves four-digit numbers without a separator. */
+    useGrouping: "always",
   });
 }
 

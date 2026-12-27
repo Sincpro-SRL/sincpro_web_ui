@@ -23,6 +23,7 @@ import { MessageQuote } from "@sincpro/web-ui/components/chat/Quote";
 import { MessageReactions } from "@sincpro/web-ui/components/chat/Reactions";
 import { previewKind } from "@sincpro/web-ui/components/preview/previewKind";
 import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { lazyComponent } from "@sincpro/web-ui/foundations/lazyComponent";
 import { cn } from "@sincpro/web-ui/foundations/variants";
 import { Button } from "@sincpro/web-ui/primitives/button/Button";
 import { Tag } from "@sincpro/web-ui/primitives/tag/Tag";
@@ -33,7 +34,7 @@ import {
   richTextPlain,
 } from "@sincpro/web-ui/primitives/value/richTextPlain";
 import { AlertCircle, CheckCheck, Lock, Pin } from "lucide-react";
-import { lazy, type ReactNode, Suspense } from "react";
+import { type ReactNode, Suspense } from "react";
 
 /* ==================================================================== *
  *  A MESSAGE, IN PARTS — one row the chat and the record's activity share.
@@ -79,34 +80,24 @@ import { lazy, type ReactNode, Suspense } from "react";
 
 /* DOMPurify rides with the HTML reader. A thread of plain messages must not pay for it; the
    chunk arrives when a message is actually HTML. */
-const EditBox = lazy(() =>
-  import("@sincpro/web-ui/components/chat/MessageEdit").then((module) => ({
-    default: module.EditBox,
-  })),
+const EditBox = lazyComponent(() =>
+  import("@sincpro/web-ui/components/chat/MessageEdit").then((one) => one.EditBox),
 );
 
 /* What only some messages carry arrives with the first one that does: the cards, the
    players. A thread of plain words never downloads them. */
-const MessageBlocks = lazy(() =>
-  import("@sincpro/web-ui/components/chat/BlockCards").then((module) => ({
-    default: module.MessageBlocks,
-  })),
+const MessageBlocks = lazyComponent(() =>
+  import("@sincpro/web-ui/components/chat/BlockCards").then((one) => one.MessageBlocks),
 );
-const VoiceNote = lazy(() =>
-  import("@sincpro/web-ui/components/chat/VoiceNote").then((module) => ({
-    default: module.VoiceNote,
-  })),
+const VoiceNote = lazyComponent(() =>
+  import("@sincpro/web-ui/components/chat/VoiceNote").then((one) => one.VoiceNote),
 );
-const VideoClip = lazy(() =>
-  import("@sincpro/web-ui/components/chat/VideoClip").then((module) => ({
-    default: module.VideoClip,
-  })),
+const VideoClip = lazyComponent(() =>
+  import("@sincpro/web-ui/components/chat/VideoClip").then((one) => one.VideoClip),
 );
 
-const RichHtml = lazy(() =>
-  import("@sincpro/web-ui/primitives/value/RichText").then((module) => ({
-    default: module.RichTextValue,
-  })),
+const RichHtml = lazyComponent(() =>
+  import("@sincpro/web-ui/primitives/value/RichText").then((one) => one.RichTextValue),
 );
 
 function isActive(message: AnyMessage) {
@@ -529,10 +520,8 @@ function Thread() {
 
 /* The floating bar is not seen until the message is hovered or focused, and it brings the
    menu, the emoji picker and the undo notice: it arrives on its own, after the words. */
-const LazyActions = lazy(() =>
-  import("@sincpro/web-ui/components/chat/MessageActions").then((module) => ({
-    default: module.MessageActions,
-  })),
+const LazyActions = lazyComponent(() =>
+  import("@sincpro/web-ui/components/chat/MessageActions").then((one) => one.MessageActions),
 );
 
 function Actions() {

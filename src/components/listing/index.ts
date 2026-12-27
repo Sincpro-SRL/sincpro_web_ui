@@ -62,7 +62,7 @@ export {
   nudgeMapPoint,
   type RecordMapProps,
 } from "@sincpro/web-ui/components/listing/map";
-export { type ModelCellKind } from "@sincpro/web-ui/components/listing/modelCells";
+export type { ModelCellKind } from "@sincpro/web-ui/components/listing/modelCells";
 export {
   type ClaimedField,
   claimedFields,

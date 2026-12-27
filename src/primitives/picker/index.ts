@@ -9,5 +9,5 @@ export {
 /* What was searched, marked: so an option of your own (`renderOption`) says it like the others do. */
 export { MatchedText } from "@sincpro/web-ui/primitives/picker/MatchedText";
 /* The many2many: the chosen chips plus an input that adds the next one. */
-export { type TagOption } from "@sincpro/web-ui/primitives/picker/tagChoices";
+export type { TagOption } from "@sincpro/web-ui/primitives/picker/tagChoices";
 export { TagsField, type TagsFieldProps } from "@sincpro/web-ui/primitives/picker/TagsField";

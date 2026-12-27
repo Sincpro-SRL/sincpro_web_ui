@@ -1,9 +1,6 @@
 "use client";
 
-import type { RecordCalendar as EagerCalendar } from "@sincpro/web-ui/components/calendar/RecordCalendar";
-import type { RecordGantt as EagerGantt } from "@sincpro/web-ui/components/gantt/RecordGantt";
 import { BoardColumns } from "@sincpro/web-ui/components/listing/BoardColumns";
-import type { ChartExplorer as EagerChart } from "@sincpro/web-ui/components/listing/ChartExplorer";
 import { useColumnControl, visibleColumns } from "@sincpro/web-ui/components/listing/columns";
 import {
   ColumnsMenu,
@@ -48,6 +45,7 @@ import {
   pilesFoot,
   pilesOf,
 } from "@sincpro/web-ui/foundations/grouping";
+import { lazyComponent } from "@sincpro/web-ui/foundations/lazyComponent";
 import { type Pivot, pivotFrom, pivotIsEmpty } from "@sincpro/web-ui/foundations/pivot";
 import { bySurface, useSurface } from "@sincpro/web-ui/foundations/surface";
 import { useViewStyle } from "@sincpro/web-ui/foundations/viewStyle";
@@ -97,38 +95,25 @@ import {
   Table2,
   X,
 } from "lucide-react";
-import {
-  Fragment,
-  lazy,
-  type ReactNode,
-  Suspense,
-  useCallback,
-  useEffect,
-  useMemo,
-} from "react";
+import { Fragment, type ReactNode, Suspense, useCallback, useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
 
 /* The calendar (FullCalendar) and the gantt (SVAR) are each about a third of a list's weight,
    and most lists never show either face. Each is its own chunk, fetched the first time its
-   face is SHOWN. `lazy` erases the generic, so the eager signature is put back: the props
-   are checked exactly as before. */
-const RecordCalendar = lazy(() =>
-  import("@sincpro/web-ui/components/calendar/RecordCalendar").then((module) => ({
-    default: module.RecordCalendar,
-  })),
-) as unknown as typeof EagerCalendar;
-const RecordGantt = lazy(() =>
-  import("@sincpro/web-ui/components/gantt/RecordGantt").then((module) => ({
-    default: module.RecordGantt,
-  })),
-) as unknown as typeof EagerGantt;
+   face is SHOWN. */
+const RecordCalendar = lazyComponent(() =>
+  import("@sincpro/web-ui/components/calendar/RecordCalendar").then(
+    (one) => one.RecordCalendar,
+  ),
+);
+const RecordGantt = lazyComponent(() =>
+  import("@sincpro/web-ui/components/gantt/RecordGantt").then((one) => one.RecordGantt),
+);
 /* The chart (Recharts) is its own chunk too: a list that is never drawn as a chart never
    downloads it. */
-const ChartExplorer = lazy(() =>
-  import("@sincpro/web-ui/components/listing/ChartExplorer").then((module) => ({
-    default: module.ChartExplorer,
-  })),
-) as unknown as typeof EagerChart;
+const ChartExplorer = lazyComponent(() =>
+  import("@sincpro/web-ui/components/listing/ChartExplorer").then((one) => one.ChartExplorer),
+);
 
 /**
  * THE DRAWING of a list. **The door is `List`**, which is written as a tree and

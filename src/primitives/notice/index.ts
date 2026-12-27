@@ -4,7 +4,7 @@
 export { Banner, type BannerProps } from "@sincpro/web-ui/primitives/notice/Banner";
 export { Callout, type CalloutProps } from "@sincpro/web-ui/primitives/notice/Callout";
 export { Flag, type FlagProps, type FlagTone } from "@sincpro/web-ui/primitives/notice/Flag";
-export { type Live } from "@sincpro/web-ui/primitives/notice/live";
+export type { Live } from "@sincpro/web-ui/primitives/notice/live";
 export {
   Empty,
   type EmptyProps,
@@ -22,4 +22,4 @@ export {
   useToast,
   useToastIfAny,
 } from "@sincpro/web-ui/primitives/notice/Toast";
-export { type NoticeTone } from "@sincpro/web-ui/primitives/notice/tones";
+export type { NoticeTone } from "@sincpro/web-ui/primitives/notice/tones";

@@ -523,7 +523,7 @@ function ConditionRow({
     const nextHops = found.slice(0, -1).map((step, at) => ({
       field: step.name,
       /* Changing the final field does not reset the chip of a relation that remains in the path. */
-      match: hops[at]?.field === step.name ? hops[at]!.match : ("any" as ThroughMatch),
+      match: hops[at]?.field === step.name ? hops[at]!.match : "any",
     }));
     const name = next[next.length - 1] ?? "";
     /* The relation ITSELF was chosen —«Cliente», not «Cliente > Nombre»—: the rule asks

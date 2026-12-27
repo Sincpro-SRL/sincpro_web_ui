@@ -164,7 +164,7 @@ export function RecordNoticeIndicator({
      what blocks the record is the blocking band, not this chip. */
   const order = ["bad", "warn", "info", "good"] as const;
   const worst = order.find((t) => all.some((n) => (n.tone ?? "info") === t)) ?? "info";
-  const tone = (worst === "bad" ? "warn" : worst) as "warn" | "info" | "good";
+  const tone = worst === "bad" ? "warn" : worst;
   const Icon = ICON[tone];
   const count = fillCopy(all.length === 1 ? copy.record.noticeOne : copy.record.noticeMany, {
     count: all.length.toLocaleString(copy.locale),

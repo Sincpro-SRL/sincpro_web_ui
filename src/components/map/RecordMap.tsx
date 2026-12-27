@@ -190,7 +190,7 @@ export function RecordMap<T>({
         (one) => latest.current.set.keyOf(one) === id,
       );
       if (item === undefined) return;
-      const next = map.mouseEventToLatLng(event as unknown as MouseEvent);
+      const next = map.mouseEventToLatLng(event);
       move(item, { lat: next.lat, lng: next.lng });
       dragId.current = null;
     };
@@ -296,7 +296,7 @@ export function RecordMap<T>({
       if (route.path.length < 2) continue;
       const tone = route.tone ?? "neutral";
       const line = L.polyline(
-        route.path.map((point) => [point.lat, point.lng] as [number, number]),
+        route.path.map((point) => [point.lat, point.lng]),
         {
           color: strokeOf(paint, tone),
           weight: 3,
@@ -347,7 +347,7 @@ export function RecordMap<T>({
     if (fitted.current === "" && clusters.length > 0) {
       fitted.current = "fitted";
       const bounds = L.latLngBounds(
-        clusters.map((cluster) => [cluster.at.lat, cluster.at.lng] as [number, number]),
+        clusters.map((cluster) => [cluster.at.lat, cluster.at.lng]),
       );
       map.fitBounds(bounds.pad(0.2), { maxZoom: 16 });
     }

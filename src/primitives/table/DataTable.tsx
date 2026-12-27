@@ -807,7 +807,7 @@ export function DataTable<T extends object>({
       ),
     ],
     [columns, helper, levels],
-  ) as unknown as ColumnDef<typeof FEATURES, T, unknown>[];
+  ) as ColumnDef<typeof FEATURES, T, unknown>[];
   /* The assertion, and why it is safe: `ColumnDef` is INVARIANT in its value
      type (`in out TValue`), so an array of columns with concrete values is not
      assignable to the one of `unknown` even though each one on its own is. The

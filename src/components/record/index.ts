@@ -37,7 +37,7 @@ export { RecordRibbon } from "@sincpro/web-ui/components/record/RecordRibbon";
 export { RecordSkeleton } from "@sincpro/web-ui/components/record/RecordSkeleton";
 export { SmartButton, SmartButtons } from "@sincpro/web-ui/components/record/SmartButtons";
 /* The stages, and the piece a phone draws them with. */
-export { type Stage } from "@sincpro/web-ui/components/record/stage";
+export type { Stage } from "@sincpro/web-ui/components/record/stage";
 export { StageStrip } from "@sincpro/web-ui/components/record/StageStrip";
 export {
   type StageState,
