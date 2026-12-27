@@ -1,5 +1,6 @@
 "use client";
 
+import { NavigationLookContext } from "@sincpro/web-ui/components/navigation/look";
 import { HeaderSlotContext } from "@sincpro/web-ui/components/shell/headerSlot";
 import { SidebarDrawerContext } from "@sincpro/web-ui/components/shell/sidebarDrawer";
 import { TopBar } from "@sincpro/web-ui/components/shell/TopBar";
@@ -88,6 +89,10 @@ import { Dialog as AriaDialog, Modal, ModalOverlay } from "react-aria-components
  *  the phone alone (`narrowMenu`, a bare `TopBar` by default). Following a link
  *  in it closes it: the person went where they were going.
  *
+ *  With `phoneMenu="tiles"` that same content takes the whole screen and its
+ *  `NavigationTree` draws itself in squares, as the home of a phone: a list of
+ *  30 px rows is a desk's menu, and the drawer only made it narrower.
+ *
  *  ── In the brand's colour: `sidebarSurface="chrome"` ────────────────
  *
  *  The frame paints the column (and the drawer), so the frame is told which
@@ -135,15 +140,18 @@ function SidebarDrawerPanel({
   open,
   onClose,
   surface,
+  menu,
   children,
 }: {
   id: string;
   open: boolean;
   onClose: () => void;
   surface: Surface;
+  menu: PhoneMenu;
   children: ReactNode;
 }) {
   const copy = useUiCopy();
+  const tiles = menu === "tiles";
   return (
     <ModalOverlay
       isOpen={open}
@@ -159,7 +167,7 @@ function SidebarDrawerPanel({
     >
       <Modal
         className={({ isEntering, isExiting }) =>
-          `fixed inset-y-0 start-0 flex w-(--container-drawer) flex-col border-e shadow-window outline-0 transition-[translate] duration-(--duration-panel) ease-(--ease-out) ${bySurface(
+          `fixed inset-y-0 start-0 flex flex-col shadow-window outline-0 transition-[translate] duration-(--duration-panel) ease-(--ease-out) ${tiles ? "w-full" : "w-(--container-drawer) border-e"} ${bySurface(
             surface,
             "border-line-strong bg-ground",
             "border-chrome-edge bg-chrome",
@@ -173,14 +181,20 @@ function SidebarDrawerPanel({
             className="flex min-h-0 flex-1 flex-col outline-0"
           >
             <SurfaceProvider value={surface}>
-              <div className="flex shrink-0 justify-end px-2 pt-2">
+              {/* In squares the brand and the × share the first line: the screen is for the
+                  places, not for a row with one button. */}
+              <div
+                className={`flex shrink-0 justify-end px-2 pt-2 ${tiles ? "absolute end-0 top-0 z-10" : ""}`}
+              >
                 <IconButton icon={X} label={copy.shell.close} onClick={onClose} />
               </div>
               <div
                 className="flex min-h-0 flex-1 flex-col overflow-y-auto"
                 onClickCapture={closeOnLink(onClose)}
               >
-                {children}
+                <NavigationLookContext value={tiles ? "tiles" : "tree"}>
+                  {children}
+                </NavigationLookContext>
               </div>
             </SurfaceProvider>
           </AriaDialog>
@@ -189,6 +203,10 @@ function SidebarDrawerPanel({
     </ModalOverlay>
   );
 }
+
+/** What the sidebar is on a phone: the same column in a `drawer`, or the whole screen with its
+ *  places in squares, as a phone's home. */
+export type PhoneMenu = "drawer" | "tiles";
 
 export function AppFrame({
   /** A notice about the whole application — a `Banner` — above the bar, edge to edge. It
@@ -210,6 +228,9 @@ export function AppFrame({
   /** The surface of the sidebar and its drawer. `chrome` wears the brand's colour — for the
    *  sidebar as the application's chrome (no `menu`). `canvas` by default. */
   sidebarSurface = "canvas",
+  /** What the sidebar is on a phone: a `drawer` with the same column (the default), or `tiles`:
+   *  the whole screen, its `NavigationTree` drawn in squares. */
+  phoneMenu = "drawer",
   /** Who scrolls. `page` (the default): the whole page, with the bars stuck on top. `view`:
    *  the frame is the window's height and the view scrolls inside itself — a workspace. */
   scroll = "page",
@@ -221,6 +242,7 @@ export function AppFrame({
   sidebar?: ReactNode;
   narrowMenu?: ReactNode;
   sidebarSurface?: Surface;
+  phoneMenu?: PhoneMenu;
   scroll?: "page" | "view";
   children: ReactNode;
 }) {
@@ -369,6 +391,7 @@ export function AppFrame({
             open={drawerOpen}
             onClose={() => setDrawerOpen(false)}
             surface={sidebarSurface}
+            menu={phoneMenu}
           >
             {sidebar}
           </SidebarDrawerPanel>

@@ -41,3 +41,9 @@ export {
   type StatusDisplay,
   type StatusLook,
 } from "@sincpro/web-ui/components/record/StatusBar";
+/* The state of something with its reasons: approved, by whom, when, and what follows. */
+export {
+  StatusCard,
+  type StatusCardFact,
+  type StatusCardProps,
+} from "@sincpro/web-ui/components/record/StatusCard";

@@ -9,6 +9,9 @@ import { type ReactNode, useId, useState } from "react";
 export type PortalNavItem = {
   key: string;
   label: string;
+  /** Its name in one word, for a phone's bar (`BottomBar`): «Pagar» for «Mis mensualidades».
+   *  Everywhere else it is `label`. */
+  short?: string;
   /** A real address: the menu works server-rendered, before and without JS. */
   href: string;
   icon?: LucideIcon;

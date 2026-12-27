@@ -1,5 +1,8 @@
 "use client";
 
+import { NavigationLookContext } from "@sincpro/web-ui/components/navigation/look";
+import { NavigationTiles } from "@sincpro/web-ui/components/navigation/NavigationTiles";
+import type { NavItem } from "@sincpro/web-ui/components/navigation/navItem";
 import { AriaLocale } from "@sincpro/web-ui/foundations/aria";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { useSurface } from "@sincpro/web-ui/foundations/surface";
@@ -7,8 +10,8 @@ import type { Surface } from "@sincpro/web-ui/foundations/types";
 import { focusRing, tv } from "@sincpro/web-ui/foundations/variants";
 import { Count } from "@sincpro/web-ui/primitives/tag/Count";
 import { Tag } from "@sincpro/web-ui/primitives/tag/Tag";
-import { ChevronRight, type LucideIcon } from "lucide-react";
-import { type CSSProperties, type ReactNode, useMemo } from "react";
+import { ChevronRight } from "lucide-react";
+import { type CSSProperties, type ReactNode, use, useMemo } from "react";
 import {
   Button as AriaButton,
   Link,
@@ -58,21 +61,6 @@ import {
  *  ink. The pairs are the ones the `TopBar` already uses on the same navy, so a
  *  bar and a sidebar of one product mark «here» the same way.
  * ==================================================================== */
-
-/** One entry of the sidebar. With `children` it is a module that opens and closes; without,
- *  it is a screen you go to. */
-export interface NavItem {
-  id: string;
-  label: string;
-  icon?: LucideIcon;
-  /** What is waiting there: drafts, overdue, to approve. Zero is not drawn — a «0» beside
-   *  every quiet screen is a column of noise the eye has to read to learn nothing. */
-  count?: number;
-  /** A word about the place itself, not about what waits there: «Gratis en beta», «Configurar».
-   *  Quiet, at the end of the row; a `count` says how many, this says what kind. */
-  badge?: string;
-  children?: readonly NavItem[];
-}
 
 const row = tv({
   extend: focusRing,
@@ -150,14 +138,26 @@ function pathTo(items: readonly NavItem[], id: string | undefined): string[] {
  * Context: the modules on the way to `current` start open even when `defaultExpanded` does
  * not name them. A sidebar that loads with the current screen folded away answers «where am
  * I» with a closed module, and that is the whole question it exists for.
+ *
+ * Inside a frame whose phone menu is squares (`AppFrame phoneMenu="tiles"`) it draws itself as
+ * `NavigationTiles`: one menu, written once, and each place draws it as its room asks.
  */
-export function NavigationTree({
-  items,
-  current,
-  onNavigate,
-  defaultExpanded = [],
-  label,
-}: {
+export function NavigationTree(props: NavigationTreeProps) {
+  if (use(NavigationLookContext) === "tiles") {
+    const { items, current, onNavigate, label } = props;
+    return (
+      <NavigationTiles
+        items={items}
+        current={current}
+        onNavigate={onNavigate}
+        label={label}
+      />
+    );
+  }
+  return <Tree {...props} />;
+}
+
+export type NavigationTreeProps = {
   items: readonly NavItem[];
   /** The id of the screen on view. */
   current?: string;
@@ -167,7 +167,15 @@ export function NavigationTree({
   defaultExpanded?: readonly string[];
   /** The accessible name of the tree. By default, the copy table's name for a module's menus. */
   label?: string;
-}) {
+};
+
+function Tree({
+  items,
+  current,
+  onNavigate,
+  defaultExpanded = [],
+  label,
+}: NavigationTreeProps) {
   const copy = useUiCopy();
   const surface = useSurface();
   const expanded = useMemo(

@@ -17,6 +17,8 @@ const INK: Record<Tone, { canvas: string; chrome: string }> = {
   accent: { canvas: "text-accent", chrome: "text-chrome-accent" },
 };
 
+const WHOLE = "@max-handheld/dock:whitespace-normal @max-handheld/dock:text-pretty";
+
 /**
  * The pill's sentence: a dot of its tone (or its icon), the text, and the help under it.
  *
@@ -34,8 +36,11 @@ const INK: Record<Tone, { canvas: string; chrome: string }> = {
 export function DockMessage({
   moment,
   detailId,
+  whole = false,
 }: {
   moment: DockMoment | undefined;
+  /** It has a line of its own in a narrow dock: there it is written whole, never cut. */
+  whole?: boolean;
   /** The help's id, for the button it explains (Save names why it is off). */
   detailId?: string;
 }) {
@@ -72,7 +77,7 @@ export function DockMessage({
           <Entero text={moment.text} detail={moment.detail}>
             <span
               data-ui="dock.text"
-              className={`truncate text-meta font-medium ${surface === "chrome" ? "text-chrome-ink" : "text-ink"}`}
+              className={`truncate text-meta font-medium ${whole ? WHOLE : ""} ${surface === "chrome" ? "text-chrome-ink" : "text-ink"}`}
             >
               {moment.text}
             </span>
@@ -80,7 +85,7 @@ export function DockMessage({
               <span
                 id={detailId}
                 data-ui="dock.detail"
-                className={`truncate text-micro ${surface === "chrome" ? "text-chrome-muted" : "text-muted"}`}
+                className={`truncate text-micro ${whole ? WHOLE : ""} ${surface === "chrome" ? "text-chrome-muted" : "text-muted"}`}
               >
                 {moment.detail}
               </span>

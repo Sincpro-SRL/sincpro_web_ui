@@ -1376,7 +1376,10 @@ export function DataTable<T extends object>({
                 );
               })}
               {rowActions === undefined ? null : (
-                <RowActions actions={rowActions(original)} />
+                <RowActions
+                  actions={rowActions(original)}
+                  pressed={onRowClick !== undefined}
+                />
               )}
             </Tr>,
           ];

@@ -1,11 +1,12 @@
 "use client";
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useHandheld } from "@sincpro/web-ui/foundations/handheld";
 import { useSurface } from "@sincpro/web-ui/foundations/surface";
 import type { Surface } from "@sincpro/web-ui/foundations/types";
 import { focusRing, tv } from "@sincpro/web-ui/foundations/variants";
 import { Menu } from "@sincpro/web-ui/primitives/menu/Menu";
-import { ChevronRight, MoreHorizontal } from "lucide-react";
+import { ChevronLeft, ChevronRight, MoreHorizontal } from "lucide-react";
 import { Breadcrumb as AriaBreadcrumb, Breadcrumbs, Link } from "react-aria-components";
 
 /* ---------------------------------------------------------------- *
@@ -76,12 +77,18 @@ const crumbStyles = tv({
  *
  * Folding and truncating are not the same and that is why both exist: one removes
  * CRUMBS and the other removes LETTERS.
+ *
+ * **On a phone, the way back** (`onPhone="back"`): «‹ Pagos», one press to the place it was opened
+ * from, as every application on that phone says it. A trail wrapped in three lines there, and its
+ * last crumb repeated the name the sheet opens with. Only for a trail whose last crumb is written
+ * right under it — elsewhere it is the one thing saying where one is.
  */
 export function Breadcrumb({
   crumbs,
   surface: surfaceProp,
   size = "md",
   folded = 3,
+  onPhone = "trail",
 }: {
   crumbs: readonly Crumb[];
   surface?: Surface;
@@ -90,9 +97,12 @@ export function Breadcrumb({
   /** From how many crumbs the middle folds. Below this every crumb is drawn:
    *  folding two crumbs hides half the trail to save one chevron. */
   folded?: number;
+  /** What a phone draws: the `trail`, or only the way `back` to the crumb before the last. */
+  onPhone?: "trail" | "back";
 }) {
   const copy = useUiCopy();
   const surface = useSurface(surfaceProp);
+  const handheld = useHandheld();
   const edge = surface === "chrome" ? "text-chrome-muted/50" : "text-line-strong";
 
   /* The first and the last always; the middle goes to the menu when there are too many. */
@@ -107,6 +117,24 @@ export function Breadcrumb({
   const last = crumbs[crumbs.length - 1];
   const name =
     last === undefined ? copy.record.location : `${copy.record.location}: ${last.label}`;
+  const parent = crumbs[crumbs.length - 2];
+  if (handheld && onPhone === "back" && parent !== undefined)
+    return (
+      <nav aria-label={name} data-on-phone="back" className="flex min-w-0">
+        <Link
+          isDisabled={parent.onClick === undefined}
+          onPress={parent.onClick}
+          className={({ isFocusVisible }) =>
+            `-ml-1.5 flex min-h-(--size-control-md) min-w-0 cursor-pointer items-center gap-0.5 rounded-control pr-2 text-body font-medium outline-0 ${
+              surface === "chrome" ? "text-chrome-link" : "text-primary"
+            } ${isFocusVisible ? "outline-2 outline-primary" : ""}`
+          }
+        >
+          <ChevronLeft aria-hidden strokeWidth={2} className="size-5 shrink-0" />
+          <span className="truncate">{parent.label}</span>
+        </Link>
+      </nav>
+    );
   return (
     <nav aria-label={name} className="flex min-w-0">
       <Breadcrumbs

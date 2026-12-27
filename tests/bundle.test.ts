@@ -50,8 +50,12 @@ const APPS = {
      157 → 158 the same day: a number field works out a sum and a date field takes one key (+0.4).
      They are the fields every form writes with; the camera and the microphone are chunks.
      158 → 159 the same day: main stood at 157.97, and a refused save heard by a screen reader is
-     54 bytes more. */
-  record: { code: `export { Record } from "@sincpro/web-ui";`, budget: 159 },
+     54 bytes more.
+     159 → 160 on 2026-12-27: a record on a phone (+1.2) — the way back beside the pager, the
+     counters in one line, the stages across the screen each with its name, a row's ways in one
+     menu. It is the head and the rows of every record; the new pieces of the round (the state
+     card, the settlement, the squares) are not in it. */
+  record: { code: `export { Record } from "@sincpro/web-ui";`, budget: 160 },
   list: { code: `export { List } from "@sincpro/web-ui";`, budget: 330 },
 } as const;
 type App = keyof typeof APPS;

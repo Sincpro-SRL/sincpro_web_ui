@@ -380,7 +380,7 @@ The parts: `button`, `icon-button`, `control`, `popover`, `menu`, `menu.trigger`
 `search.rule` (with `data-kind` and `data-depth`), `search.rule.field`, `search.rule.operator`,
 `search.rule.value`, `field-path` (with `data-depth`), `field-path.option` (with `data-kind`),
 `search-entry`, `search-entry.keys`, `table`, `table.pile`, `list.pile`, `pile.pager`, `reload`, `yes-no`,
-`cell-inline`, `cell-inline.after`, `table.head`, `table.grip`, `table.column-edge`, `table.branch`, `columns-panel`, `month-grid`, `tree-picker`, `barcode`, `code-scanner`, `allocation`, `allocation.left`, `allocation.row`, `form-list`, `form-list.item`,
+`cell-inline`, `cell-inline.after`, `table.head`, `table.grip`, `table.column-edge`, `table.branch`, `columns-panel`, `month-grid`, `tree-picker`, `barcode`, `code-scanner`, `allocation`, `allocation.left`, `allocation.row`, `settlement` (with `data-balance`), `settlement.from`, `settlement.to`, `settlement.document` (with `data-key`), `settlement.sum`, `settlement.more`, `status-card` (with `data-tone`), `status-card.label`, `status-card.figure`, `status-card.detail`, `form-list`, `form-list.item`,
 `form-problems`, `copyable.secret`, `row.actions`, `row.ways`, `topbar`, `topbar.brand`, `topbar.menus`, `topbar.actions`, `topbar.user`,
 `frame`, `frame.banner`, `frame.bar`, `frame.sidebar`, `frame.main`, `banner`, `banner.action`,
 `inbox`, `inbox.item` (with `data-unread`), `kbd`, `plans`, `plan` (with `data-highlight`, `data-current`), `plan.highlight`, `plan.price`,
@@ -395,7 +395,7 @@ The parts: `button`, `icon-button`, `control`, `popover`, `menu`, `menu.trigger`
 `file-preview.image`, `file-preview.image-room` (with `data-turn`), `media-player` (with `data-kind`), `media-player.moments`,
 `media-player.transcript`, `camera` (with `data-state`), `sidebar`, `sidebar.brand`,
 `sidebar.user`, `sidebar.me` (the person at the foot, `account="menu"`), `sidebar.search`,
-`sidebar.nav`, `sidebar.account`, `navigation`, `navigation.item`, `menu.header`, `tabs` (with
+`sidebar.nav`, `sidebar.account`, `navigation`, `navigation.item`, `navigation-tiles`, `navigation-tiles.back`, `bottom-bar`, `menu.header`, `tabs` (with
 `data-look`), `tabs.tab`, `dirty.blocked`, `dirty.bar`, `field`, `field.label`, `form.section`,
 `form.group`, `form.card`, `form.index`, `dock`, `dock.pill`, `dock.bare`, `dock.message` (with `data-tone`), `dock.sentence` (a button with the whole of it in a tooltip, when cut), `dock.text`, `dock.detail`,
 `setup`, `setup.step`, `setup.reason`, `setup.preview`, `page`, `pager`, `pagination`, `smart`, `guide`, `guide.veil`, `guide.spot`, `guide.card`,
@@ -438,7 +438,8 @@ For a public site and a member portal (server-rendered, as in Next.js): `Carouse
 turns, a news strip — scroll-snap, `slidesPerView` by width, autoplay that stops on hover, focus
 and «reduce motion»), the stories (`StoryBar` of `StoryRing`s and the full-screen `StoryViewer`),
 `NotificationBell` with a `NotificationPanel` in any header, `PortalNav` (a portal's menu with
-real links, folded into one button on a phone), and `CheckField` — a yes/no row that lines up in
+real links, folded into one button on a phone), `BottomBar` (the same sections as the bar of a
+phone's application: four places under the thumb and the rest in squares behind «Menú»), and `CheckField` — a yes/no row that lines up in
 `FormSection columns` and is the «settings» row. `FilePreview` plays video and audio with the
 browser's own players and shows Word, Excel and PowerPoint as an «abrir o descargar» card.
 
@@ -664,7 +665,8 @@ pill of pills, the actions' shape — the modern style's), `steps`, `progress` a
 stage can carry an `icon`, an `activeIcon` (worn when it is the current or the chosen one:
 ○ → ◉), a `hint` (said when pointed at) and a `count` (how many are there, in a list grouped by
 stage). `display` says what a stage shows — `auto` (the default: every name where there is
-room, on a phone only the current one's), `both`, `label`, `icon` (the name said to a screen
+room; on a phone the whole width as a segmented bar, each name under its segment, and past four
+stages the current one with «2/6»), `both`, `label`, `icon` (the name said to a screen
 reader and on hover) or `current` (the icons, and the current stage's name) —, and
 `renderStage` draws a stage your way inside the system's segment, which keeps the order, the
 paint, the focus and the names. `Record.Status look` picks one; all side by side in
@@ -1120,6 +1122,57 @@ application's rule.
 
 `amountInWords(5120.5, { locale: "es-BO", unit: "bolivianos" })` is «cinco mil ciento veinte 50/100
 bolivianos», for a receipt or a cheque. Spanish and English.
+
+### What paid what
+
+`Settlement` draws a payment and what it pays, or an invoice and the payments that closed it: what
+pays, an arrow, what is paid. It is the SAME picture from both ends — `current` marks the document
+the reader is on, the others open —, so going from a payment to one of its dues changes the mark
+and not the drawing.
+
+```tsx
+<Settlement
+  from={{ title: "Payment", documents: [payment], empty: "No payment yet" }}
+  to={{ title: "Dues it pays", documents: dues }} // { id, label, detail?, amount, state?, icon?, onOpen? }
+  current={due.id}
+  format={{ style: "currency", currency: "BOB" }}
+/>
+```
+
+An `amount` is a number or the decimal text a service sends («25.00»); everything is added in whole
+cents. What does not match is said: «Left to apply» when more was given than taken, «Still to pay»
+when less. A side that holds only a page of its documents says how many there are (`count`): the rest
+is written, and no balance is worked out from a part unless the service's `total` comes with it. On a
+phone one side goes under the other and every document is a row the thumb presses.
+
+### A state with its reasons
+
+`StatusCard` is a state as a widget: the word first («Approved»), who put it there and when, the
+figure it is about, what else is known of it (`facts`), why (`detail`) and what to do (`action`).
+Only the word is needed, so it is composed where the state is the subject: a payment's review, an
+order's, a delivery's. A `Tag` is the same state in one line, `StatusBar` the whole way.
+
+```tsx
+<StatusCard
+  title="Review"
+  label="Approved"
+  tone="good"
+  by="Ana Gutiérrez"
+  at="27/12/2026 11:45"
+  figure="Bs 50.00"
+  facts={[{ label: "Receipt", value: "No. 0010" }]}
+/>
+```
+
+### A phone's menu
+
+- **`AppFrame phoneMenu="tiles"`** — the sidebar takes the whole screen of a phone and its
+  `NavigationTree` draws itself in squares, three across; a module opens in place, like a folder,
+  and what waits inside it is on its square. The menu is written once: a screen the tree writes as
+  a word alone says its square's picture with `tileIcon`. `"drawer"` (the default) keeps the column.
+- **`NavigationTiles`** — those squares anywhere: an application's home page.
+- **`BottomBar`** — a portal's bar, stuck to the bottom of a phone; from `sm` up it is not drawn. A
+  place says its one-word name for it with `short`; past twelve places «Menú» keeps their headings.
 
 ### A form inside a form, and what is wrong in it
 

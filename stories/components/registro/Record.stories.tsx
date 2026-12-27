@@ -460,10 +460,10 @@ export const EstadoSegmentado: Story = {
 };
 
 /**
- * **El estado en el teléfono** — `display="auto"`, el de siempre: donde hay lugar cada etapa
- * dice su nombre; en el teléfono, sólo la actual, y las otras su ícono o su número. Los nombres
- * se le siguen diciendo al lector de pantalla. Cuatro nombres no entran en el ancho de un
- * teléfono; cuatro marcas y un nombre, sí.
+ * **El estado en el teléfono** — `display="auto"`, el de siempre: una barra por tramos, a todo
+ * el ancho, con el nombre de cada etapa debajo del suyo. Antes eran marcas y un solo nombre, y
+ * «1 2 Pagada» no decía qué eran el 1 y el 2. Pasadas las cuatro etapas los nombres no entran:
+ * queda la actual y cuánto va.
  */
 export const EstadoEnElTelefono: Story = {
   name: "Estado · en el teléfono",
@@ -496,24 +496,23 @@ export const EstadoEnElTelefono: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(window.innerWidth).toBe(390);
-    const [numbers, icons] = canvas.getAllByRole("list", { name: "Estado" });
-    // The current stage says its name; the others are said, not seen.
-    await expect(within(numbers!).getByText("Publicada")).toBeVisible();
-    await expect(getComputedStyle(within(numbers!).getByText("Borrador")).position).toBe(
-      "absolute",
+    const [four, three] = canvas.getAllByRole("list", { name: "Estado" });
+    // Every stage says its name, the current one marked: no number to work out.
+    for (const name of ["Borrador", "Publicada", "Enviada al SIAT", "Pagada"])
+      await expect(within(four!).getByText(name)).toBeVisible();
+    await expect(within(four!).queryByText("4")).toBeNull();
+    await expect(three!.querySelector("[aria-current='step']")!.textContent).toBe(
+      "En camino",
     );
-    await expect(within(numbers!).getByText("4")).toBeVisible();
-    await expect(getComputedStyle(within(icons!).getByText("Entregado")).position).toBe(
-      "absolute",
-    );
-    // Everything fits the phone's width.
-    await expect(numbers!.getBoundingClientRect().right).toBeLessThanOrEqual(390);
+    // It takes the phone's width, and no more.
+    await expect(three!.getBoundingClientRect().width).toBeGreaterThan(300);
+    await expect(four!.getBoundingClientRect().right).toBeLessThanOrEqual(390);
   },
 };
 
 /**
- * **Seis etapas y dos botones, en el teléfono.** Cuatro marcas y un nombre entran al lado de las
- * acciones; seis las tapaban. Pasadas las cuatro, el teléfono dice dónde está y cuánto va
+ * **Seis etapas y dos botones, en el teléfono.** El estado tiene su propio renglón, bajo las
+ * acciones. Pasadas las cuatro etapas, el teléfono dice dónde está y cuánto va
  * —«Factura 2/6»—, y las demás se le siguen diciendo al lector de pantalla.
  */
 export const SeisEtapasEnElTelefono: Story = {
@@ -549,7 +548,11 @@ export const SeisEtapasEnElTelefono: Story = {
     await expect(within(state).getByText("2/6")).toBeVisible();
     await expect(within(state).getAllByRole("listitem")).toHaveLength(6);
     const buttons = c.getByRole("button", { name: "Anular" }).getBoundingClientRect();
-    await expect(state.getBoundingClientRect().left).toBeGreaterThanOrEqual(buttons.right);
+    // Its own line, whole: beside the buttons «Factura» had no room.
+    await expect(state.getBoundingClientRect().top).toBeGreaterThanOrEqual(buttons.bottom);
+    await expect(
+      within(state).getByText("Factura").getBoundingClientRect().height,
+    ).toBeLessThan(24);
     await expect(state.getBoundingClientRect().right).toBeLessThanOrEqual(390);
   },
 };

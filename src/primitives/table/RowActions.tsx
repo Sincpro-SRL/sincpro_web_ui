@@ -1,6 +1,7 @@
 "use client";
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useHandheld } from "@sincpro/web-ui/foundations/handheld";
 import { useViewStyle } from "@sincpro/web-ui/foundations/viewStyle";
 import { IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import { Menu } from "@sincpro/web-ui/primitives/menu/Menu";
@@ -98,16 +99,25 @@ function WayButton({ way, pill }: { way: RowAction; pill: boolean }) {
 export function RowActionButtons({
   actions,
   /** How many stay visible before the rest fall into the `⋯`. */
-  inline = 2,
+  inline: inlineProp = 2,
+  pressed = false,
 }: {
   actions: readonly RowAction[];
   inline?: number;
+  /** The row itself answers a press: on a phone it is the way in, and the buttons that say the
+   *  same are not drawn. */
+  pressed?: boolean;
 }) {
   const copy = useUiCopy();
   const pill = useViewStyle() === "modern";
+  /* On a phone the row is the button. Four icons of a finger's width took half of it — the
+     amount was cut to make room for three ways of opening the same record — and with no hover
+     nothing says what an icon does: what is done to the record waits, named, in one `⋯`. */
+  const handheld = useHandheld();
+  const inline = handheld ? 0 : inlineProp;
   if (actions.length === 0) return null;
   /* The ways in are never folded into ⋯: each is one press away. The rest share `inline`. */
-  const ways = actions.filter((a) => a.way === true);
+  const ways = handheld && pressed ? [] : actions.filter((a) => a.way === true);
   const done = actions.filter((a) => a.way !== true);
   /* With only one left over there is no `⋯`: a menu with a single item is one
      extra click to reach the same button. */
@@ -174,9 +184,12 @@ export function RowActions({
   actions,
   /** How many stay visible before the rest fall into the `⋯`. */
   inline = 2,
+  pressed,
 }: {
   actions: readonly RowAction[];
   inline?: number;
+  /** The row itself answers a press (`onRowClick`). */
+  pressed?: boolean;
 }) {
   const wash = useRowWash();
   if (actions.length === 0) return <td className={`w-0 border-b border-line ${wash}`} />;
@@ -187,7 +200,7 @@ export function RowActions({
       className={`w-0 border-b border-line py-1 pr-2 pl-1 align-middle whitespace-nowrap ${wash}`}
     >
       <div className="opacity-0 transition-opacity duration-(--duration-instant) group-hover/row:opacity-100 focus-within:opacity-100 touch:opacity-100">
-        <RowActionButtons actions={actions} inline={inline} />
+        <RowActionButtons actions={actions} inline={inline} pressed={pressed} />
       </div>
     </td>
   );

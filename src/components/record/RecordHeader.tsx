@@ -18,6 +18,7 @@ import {
 import { isPrimary, ThumbBar, thumbPlan } from "@sincpro/web-ui/components/record/ThumbBar";
 import { byDensity, useDensity } from "@sincpro/web-ui/foundations/density";
 import { useFormStyle } from "@sincpro/web-ui/foundations/form";
+import { useHandheld } from "@sincpro/web-ui/foundations/handheld";
 import { SurfaceProvider } from "@sincpro/web-ui/foundations/surface";
 import type { Surface, Tone } from "@sincpro/web-ui/foundations/types";
 import { useViewStyle, type ViewStyle } from "@sincpro/web-ui/foundations/viewStyle";
@@ -65,6 +66,10 @@ import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } fro
    copies saying the same thing — the day a third surface appeared, one would
    get updated and the other would not, and nothing would catch it. */
 export type { Surface };
+
+/** On a phone the counters are ONE line that scrolls, edge to edge: wrapped, they took three rows
+ *  before the record's name. */
+const PHONE_COUNTERS = "scroll-quiet -mx-3 flex min-w-0 items-center gap-2 px-3";
 
 export function RecordHeader({
   crumbs,
@@ -175,6 +180,7 @@ export function RecordHeader({
   children?: ReactNode;
 }) {
   const d = useDensity();
+  const handheld = useHandheld();
   /* The «settings» and «sections» form styles (`FormStyleProvider`): Save and Discard float
      at the bottom (`DirtyBar`) instead of taking the rail and the thumb bar, and the record has
      no white sheet of its own — its sections are the cards, on the ground. */
@@ -298,6 +304,14 @@ export function RecordHeader({
         ? "mx-auto w-full max-w-(--container-record)"
         : "mx-auto w-full max-w-(--container-sheet)";
 
+  const counters =
+    smart === undefined && indicator === undefined ? null : (
+      <>
+        {smart}
+        {indicator}
+      </>
+    );
+
   const identity = (
     <div
       className={`flex flex-col ${byDensity(d, "gap-2.5 px-4 pt-3.5", "gap-2 px-0 pt-0")}`}
@@ -331,11 +345,13 @@ export function RecordHeader({
               {!withIdentity ? null : (
                 /* `display`, not `title`: the record's name is the entry point of the
                    screen. At the title size (19 px over a 13 px body, 1.46:1) nothing on
-                   the sheet stood out and the eye had nowhere to start. */
+                   the sheet stood out and the eye had nowhere to start. On a phone it takes
+                   the lines it needs, at the title size: cut, «Carlos Eduardo Rocha …» was nobody's
+                   name, and whole at the display one a company's took five lines. */
                 <h1
                   ref={nameRef}
                   tabIndex={-1}
-                  className="min-w-0 truncate text-display font-semibold text-ink outline-0"
+                  className="min-w-0 text-title font-semibold wrap-anywhere text-ink outline-0 sm:truncate sm:text-display"
                 >
                   {title}
                 </h1>
@@ -403,9 +419,17 @@ export function RecordHeader({
                     beside the state they read as the record's. The actions float
                     (`Record.Dock`). */}
                     <Line
+                      /* On a phone the way back is short: it shares its line with the pager. */
+                      asks={handheld ? "0" : undefined}
+                      wholeEnd={handheld}
                       start={
                         crumbs === undefined || crumbs.length === 0 ? null : (
-                          <Breadcrumb crumbs={crumbs} surface={railSurface} size="lg" />
+                          <Breadcrumb
+                            crumbs={crumbs}
+                            surface={railSurface}
+                            size="lg"
+                            onPhone="back"
+                          />
                         )
                       }
                       end={pager}
@@ -426,14 +450,19 @@ export function RecordHeader({
                             <SavedMark saved={saved} />
                           </div>
                         )}
-                        {smart === undefined && indicator === undefined ? null : (
-                          <div className="flex min-w-0 flex-wrap items-center gap-2">
-                            {smart}
-                            {indicator}
+                        {counters === null ? null : (
+                          <div
+                            className={
+                              handheld
+                                ? PHONE_COUNTERS
+                                : "flex min-w-0 flex-wrap items-center gap-2"
+                            }
+                          >
+                            {counters}
                           </div>
                         )}
                         {status === undefined ? null : (
-                          <div className="ml-auto flex shrink-0 flex-col items-end gap-1.5">
+                          <div className="ml-auto flex shrink-0 flex-col items-end gap-1.5 max-sm:w-full max-sm:items-stretch">
                             {status}
                           </div>
                         )}
@@ -454,24 +483,30 @@ export function RecordHeader({
               inside its half; what does not fit in the line drops to the next
               row. See `primitives/block/Line.tsx`. */}
                     <Line
+                      /* On a phone: the way back and the pager on one line, the counters on
+                         the next, which scrolls. */
+                      asks={handheld ? "0" : undefined}
+                      wholeEnd={handheld}
                       start={
                         crumbs === undefined || crumbs.length === 0 ? null : (
-                          <Breadcrumb crumbs={crumbs} surface={railSurface} />
+                          <Breadcrumb crumbs={crumbs} surface={railSurface} onPhone="back" />
                         )
                       }
                       center={
                         /* The notices' indicator rides with the counters: both are about the
                      record and both open something; neither is my position in front of
-                     it. The line wraps on a phone, so it is never pushed out of reach. */
-                        smart === undefined && indicator === undefined ? undefined : (
+                     it. */
+                        handheld || counters === null ? undefined : (
                           <div className="flex min-w-0 flex-wrap items-center justify-center gap-2">
-                            {smart}
-                            {indicator}
+                            {counters}
                           </div>
                         )
                       }
                       end={pager}
                     />
+                    {handheld && counters !== null ? (
+                      <div className={PHONE_COUNTERS}>{counters}</div>
+                    ) : null}
 
                     {railActions_ === undefined &&
                     status === undefined &&
@@ -481,7 +516,7 @@ export function RecordHeader({
                left edge, the history and the state stuck to the right one. No
                `flex-wrap`: wrapping split the row in two and the state ended up
                below the actions, which is another hierarchy. */
-                      <div className="flex min-w-0 items-start gap-x-4">
+                      <div className="flex min-w-0 items-start gap-x-4 max-sm:flex-wrap max-sm:gap-y-2">
                         {/* The actions are NEVER clipped: they are the only thing in this
                   row that produces something, and a button cut in half is a
                   button that does not get pressed. What gives way is the state. */}
@@ -516,7 +551,7 @@ export function RecordHeader({
                           </div>
                         )}
                         {status === undefined ? null : (
-                          <div className="ml-auto flex min-w-0 flex-col items-end gap-1.5">
+                          <div className="ml-auto flex min-w-0 flex-col items-end gap-1.5 max-sm:basis-full max-sm:items-stretch">
                             {status}
                           </div>
                         )}

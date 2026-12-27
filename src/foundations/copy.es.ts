@@ -655,6 +655,13 @@ export const SPANISH_COPY: UiCopyOverride = {
     remove: "Quitar {name}",
   },
   formProblems: { one: "Una cosa por corregir", many: "{count} cosas por corregir" },
+  settlement: {
+    here: "Estás aquí",
+    total: "Total",
+    left: "Sin aplicar",
+    due: "Falta pagar",
+    more: "Y {count} más",
+  },
   allocation: {
     label: "Repartir {amount}",
     amount: "A repartir",
@@ -788,6 +795,7 @@ export const SPANISH_COPY: UiCopyOverride = {
   },
   notifications: { today: "Hoy", before: "Anteriores", more: "Ver más" },
   portalNav: { label: "Mi portal" },
+  navigation: { back: "Volver", menu: "Menú" },
   inbox: {
     label: "Notificaciones",
     unread: "Sin leer",

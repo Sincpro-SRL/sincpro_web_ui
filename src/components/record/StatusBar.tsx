@@ -2,6 +2,7 @@
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { byDensity, useDensity } from "@sincpro/web-ui/foundations/density";
+import { useHandheld } from "@sincpro/web-ui/foundations/handheld";
 import { useSurface } from "@sincpro/web-ui/foundations/surface";
 import type { Surface } from "@sincpro/web-ui/foundations/types";
 import { cn, focusRing, tv } from "@sincpro/web-ui/foundations/variants";
@@ -165,10 +166,10 @@ export type StatusLook = "track" | "segmented" | "steps" | "progress" | "pill";
 /**
  * What each stage shows:
  *
- *     auto     `both` where there is room, `current` on a phone (side by side, below `sm`):
- *              four names do not fit in a phone's width, four marks and one name do. Past
- *              four stages the phone shows the current one and how far it is, «Factura 2/6».
- *              The default.
+ *     auto     `both` where there is room. On a phone, the whole width as a segmented bar: up to
+ *              four stages, each with its name under its segment; past four, the current one and
+ *              how far it is, «Factura 2/6», over the bar. It was a mark per stage and one name,
+ *              and read as «1 2 Pagada»: two numbers nobody could place. The default.
  *     both     its icon (when it has one) and its name, always.
  *     label    the names only — no icon, no check.
  *     icon     the icons only; the name is said to a screen reader and on hover. A stage with
@@ -189,6 +190,93 @@ export interface StageState {
   /** It is the one being looked at (chosen), when the stages can be chosen. */
   viewed: boolean;
   index: number;
+}
+
+/** The most stages whose names fit side by side under their segments on a phone. */
+const NAMED_ON_PHONE = 4;
+
+/** The stages across a phone: a segment each, filled up to where the record is, and the names
+ *  under them — or, when they are too many to be read, the current one over the bar. */
+function PhoneStages({
+  stages,
+  at,
+  failed,
+  chrome,
+  label,
+  locale,
+}: {
+  stages: readonly Stage[];
+  at: number;
+  failed: boolean;
+  chrome: boolean;
+  label: string;
+  locale: string;
+}) {
+  const named = stages.length <= NAMED_ON_PHONE;
+  const reached = chrome ? "bg-chrome-link" : "bg-primary";
+  const fell = chrome ? "bg-chrome-bad" : "bg-danger";
+  const ahead = chrome ? "bg-chrome-ink/15" : "bg-ink/10";
+  const ink = chrome ? "text-chrome-ink" : "text-ink";
+  const muted = chrome ? "text-chrome-muted" : "text-muted";
+  return (
+    <ol
+      aria-label={label}
+      data-look="phone"
+      className="grid w-full min-w-0 gap-x-1.5 gap-y-1"
+      style={{ gridTemplateColumns: `repeat(${stages.length}, minmax(0, 1fr))` }}
+    >
+      {stages.map((stage, i) => {
+        const here = i === at;
+        const Icon = here && failed ? CircleAlert : i < at ? Check : null;
+        const name = (
+          <>
+            {Icon === null ? null : (
+              <Icon
+                aria-hidden
+                strokeWidth={2.5}
+                className={`mt-0.5 size-(--size-icon-sm) shrink-0 ${here && failed ? (chrome ? "text-chrome-bad" : "text-danger") : ""}`}
+              />
+            )}
+            <span className="min-w-0 wrap-break-word hyphens-auto">{stage.label}</span>
+          </>
+        );
+        return (
+          <li
+            key={stage.id}
+            aria-current={here ? "step" : undefined}
+            data-failed={here && failed ? true : undefined}
+            className="contents"
+          >
+            <span
+              aria-hidden
+              style={{ gridRow: named ? 1 : 2, gridColumn: i + 1 }}
+              className={`h-1.5 rounded-pill ${here && failed ? fell : i <= at ? reached : ahead}`}
+            />
+            {named ? (
+              <span
+                style={{ gridRow: 2, gridColumn: i + 1 }}
+                className={`flex min-w-0 items-start gap-1 text-micro ${here ? `font-semibold ${ink}` : muted}`}
+              >
+                {name}
+              </span>
+            ) : here ? (
+              <span
+                style={{ gridRow: 1, gridColumn: "1 / -1" }}
+                className={`flex min-w-0 items-baseline justify-between gap-3 text-meta font-semibold ${ink}`}
+              >
+                <span className="flex min-w-0 items-start gap-1">{name}</span>
+                <span className={`shrink-0 font-normal tabular-nums ${muted}`}>
+                  {`${(at + 1).toLocaleString(locale)}/${stages.length.toLocaleString(locale)}`}
+                </span>
+              </span>
+            ) : (
+              <span className="sr-only">{stage.label}</span>
+            )}
+          </li>
+        );
+      })}
+    </ol>
+  );
 }
 
 export function StatusBar({
@@ -249,6 +337,28 @@ export function StatusBar({
     if (i === at) return "current";
     return at >= 0 && i < at ? "done" : "next";
   }
+
+  const handheld = useHandheld();
+  const onPhone =
+    handheld &&
+    display === "auto" &&
+    !stacked &&
+    !selectable &&
+    /* Out of its stages, few names are still read; many have no «where» to say. */
+    (at >= 0 || stages.length <= NAMED_ON_PHONE) &&
+    renderStage === undefined &&
+    (look === "track" || look === "segmented");
+  if (onPhone)
+    return (
+      <PhoneStages
+        stages={stages}
+        at={at}
+        failed={failed}
+        chrome={surface === "chrome"}
+        label={copy.record.status}
+        locale={copy.locale}
+      />
+    );
 
   /** The icon a stage wears now: its `activeIcon` when it is current or looked at. */
   function iconOf(stage: Stage, step: "done" | "current" | "next", viewed: boolean) {
