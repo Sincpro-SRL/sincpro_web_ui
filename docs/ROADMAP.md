@@ -458,3 +458,23 @@ the key leaves the stack, the next record at that position takes its place,
 or the last remaining record. Pass `index` to control the position instead.
 Each action can set `busy` while a command runs or `disabled` when unavailable.
 Both apply to the button and its shortcut. The application owns command state.
+
+## The code read as a whole (2026-12-27, SP-2026-2690)
+
+The package was measured as one piece of software. Nothing here changes what an application writes:
+every public name stays, with the same type.
+
+- **Three pieces were one function each**: `ListView` (970 lines), `SearchBar` (1779) and
+  `RecordHeader` (577). Each is a frame now, over hooks and parts of its own. The most branched function
+  of each went from 218, 105 and 95 branches to 37, 33 and 33.
+- **A list at rest worked for faces nobody saw**: as rows it folded its pivot and summed its report on every
+  render. A face works when it is the one shown.
+- **The search bar's open group was lost** (fixed, story «El grupo abierto no se pierde»): kept by its place,
+  it closed when a piece before it was removed, and a list changed from outside lost the next question.
+- **The new header draws what the old one did**: the same HTML in 25,920 combinations of what decides it.
+- **Assertions**: `slot()` and `lazyComponent` keep a component's generic, so the sixteen parts of `List`
+  and the lazy pieces are checked as what they are; another 23 assertions the compiler no longer needed
+  are gone, and ten barrels load no module for a type. Lint holds both in `src/`.
+
+**Left, in the order they would pay:** `LineItems`, `Record` and `DropZone` are the most branched pieces
+left; `EditableTable` (1242 lines) and `DataTable` (924) the longest.

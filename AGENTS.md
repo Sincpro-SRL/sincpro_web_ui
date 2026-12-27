@@ -82,8 +82,9 @@ idea; this file is how to keep it.
   not the value. It goes in a module of its own without the directive (`button/classes.ts`,
   `value/format.ts`), the family barrel exports it from there, and nothing without the
   directive calls into a client module (`tests/serverBoundary.test.ts`).
-- **An application ships what it uses.** A heavy library is reached with `lazy(import())`
-  (`tests/heavyChunks.test.ts`); its stylesheet is imported by the component that draws it,
+- **An application ships what it uses.** A heavy library is reached with
+  `lazyComponent(() => import(…))` (`foundations/lazyComponent`, `tests/heavyChunks.test.ts`) —
+  never `lazy` by hand: it erases a component's generic; its stylesheet is imported by the component that draws it,
   never by `tokens.css`; and a `Button`, a form, a `Record` and a `List` keep a first-load
   budget (`tests/bundle.test.ts`). What only a browser can draw (a canvas) renders after
   hydration — `useSyncExternalStore`, as `RecordGantt` does — so server rendering matches.
@@ -104,7 +105,17 @@ idea; this file is how to keep it.
 - Form controls take their wiring from `Field`: write `<Field label="…"><TextInput … /></Field>`.
   A new control reads `useFieldIds({ id, describedBy, invalid })` so it works the same way.
 - Compound pieces are written as a tree with `slot()` (`foundations/slots.ts`), the way
-  `Record.*` and `List.*` are: if it is not written, it is not there.
+  `Record.*` and `List.*` are: if it is not written, it is not there. A part keeps its generic:
+  `slot` answers the very component it is given, so no assertion puts it back.
+- **The compiler is never turned off.** `value as unknown as X` does not pass lint in `src/`: annotate,
+  or assert once. A type is re-exported as one (`export type { … } from`), or its module loads for
+  nothing.
+- **A big piece is a frame.** `ListView`, `SearchBar` and `RecordHeader` decide once what every part
+  needs — a hook with a name (`useListDock`, `useSearchOffer`, `useDockPlace`) — and each part draws
+  in a component of its own, internal. A new face of a list is a component `ListBody` chooses; a new
+  key of the bar, a step of `searchKeys`. None goes back into the frame.
+- **What is not on screen is not worked out.** A face of a list computes in its own component, so at
+  rest it costs nothing (`tests/listFacesAtRest.test.tsx`): rows used to fold the pivot too.
 - A component an application may want to look different reads its look from `--ui-*` tokens
   (`tokens.css`, `@theme inline`, each falling back to the system's token) and names its root
   and parts with `data-ui` (plus its variant: `data-emphasis`, `data-size`, `data-tone`). A new
@@ -120,6 +131,9 @@ idea; this file is how to keep it.
 
 ## Known traps
 
+- **What points at a piece of a list is kept by its id, never by its place.** A place stops being true
+  when something before it goes: the search bar's open group did, and the next question landed outside
+  it or was lost. Where it is now comes from the list, on each render (`joinWithId`).
 - **`overflow-hidden` around a `List` inside `AppFrame`** makes the card a scroll container,
   and the sticky list bar sticks inside it — pushed down by the application bar, covering the
   metrics. Use `overflow-clip`: it rounds the corners the same and does not break `sticky`.
