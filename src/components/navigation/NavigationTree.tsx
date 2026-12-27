@@ -1,7 +1,5 @@
 "use client";
 
-import { NavigationLookContext } from "@sincpro/web-ui/components/navigation/look";
-import { NavigationTiles } from "@sincpro/web-ui/components/navigation/NavigationTiles";
 import type { NavItem } from "@sincpro/web-ui/components/navigation/navItem";
 import { AriaLocale } from "@sincpro/web-ui/foundations/aria";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
@@ -11,7 +9,7 @@ import { focusRing, tv } from "@sincpro/web-ui/foundations/variants";
 import { Count } from "@sincpro/web-ui/primitives/tag/Count";
 import { Tag } from "@sincpro/web-ui/primitives/tag/Tag";
 import { ChevronRight } from "lucide-react";
-import { type CSSProperties, type ReactNode, use, useMemo } from "react";
+import { type CSSProperties, type ReactNode, useMemo } from "react";
 import {
   Button as AriaButton,
   Link,
@@ -138,26 +136,14 @@ function pathTo(items: readonly NavItem[], id: string | undefined): string[] {
  * Context: the modules on the way to `current` start open even when `defaultExpanded` does
  * not name them. A sidebar that loads with the current screen folded away answers «where am
  * I» with a closed module, and that is the whole question it exists for.
- *
- * Inside a frame whose phone menu is squares (`AppFrame phoneMenu="tiles"`) it draws itself as
- * `NavigationTiles`: one menu, written once, and each place draws it as its room asks.
  */
-export function NavigationTree(props: NavigationTreeProps) {
-  if (use(NavigationLookContext) === "tiles") {
-    const { items, current, onNavigate, label } = props;
-    return (
-      <NavigationTiles
-        items={items}
-        current={current}
-        onNavigate={onNavigate}
-        label={label}
-      />
-    );
-  }
-  return <Tree {...props} />;
-}
-
-export type NavigationTreeProps = {
+export function NavigationTree({
+  items,
+  current,
+  onNavigate,
+  defaultExpanded = [],
+  label,
+}: {
   items: readonly NavItem[];
   /** The id of the screen on view. */
   current?: string;
@@ -167,15 +153,7 @@ export type NavigationTreeProps = {
   defaultExpanded?: readonly string[];
   /** The accessible name of the tree. By default, the copy table's name for a module's menus. */
   label?: string;
-};
-
-function Tree({
-  items,
-  current,
-  onNavigate,
-  defaultExpanded = [],
-  label,
-}: NavigationTreeProps) {
+}) {
   const copy = useUiCopy();
   const surface = useSurface();
   const expanded = useMemo(

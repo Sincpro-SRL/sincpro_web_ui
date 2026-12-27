@@ -1,9 +1,13 @@
 import {
   AppFrame,
   BottomBar,
+  Button,
+  ByScreen,
   NavigationTiles,
   NavigationTree,
   type NavItem,
+  PortalNav,
+  type PortalNavLink,
   type PortalNavSection,
   Sidebar,
   TopBar,
@@ -27,11 +31,12 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 /**
  * **El menú como una aplicación del teléfono.** Dos formas, según quién entra:
  *
- * - **Cuadritos** (`AppFrame phoneMenu="tiles"`), para un back office con muchos lugares: el
- *   menú ocupa la pantalla y cada módulo se abre ahí mismo, como una carpeta. Es el MISMO
- *   `NavigationTree` del escritorio: se escribe una vez.
+ * - **Cuadritos** (`AppFrame phoneMenu={<NavigationTiles …/>}`), para un back office con muchos
+ *   lugares: el menú ocupa la pantalla y cada módulo se abre ahí mismo, como una carpeta. Los
+ *   lugares son los MISMOS `items` del escritorio: se escriben una vez. En `phoneMenu` va lo que
+ *   la aplicación quiera; sin él, el menú del costado se abre en un cajón.
  * - **Barra inferior** (`BottomBar`), para un portal: los cuatro lugares a los que se viene,
- *   bajo el pulgar, y el resto en «Menú».
+ *   bajo el pulgar, y el resto en «Menú». Dónde va lo dice la página, con `ByScreen`.
  */
 const meta: Meta = {
   title: "3 · Componentes/Shell/Menú del teléfono · cuadritos y barra",
@@ -64,13 +69,19 @@ const MARCA = { label: "Colegio de Contadores", icon: Landmark };
 
 function BackOffice() {
   const [actual, setActual] = useState("cuotas.pagos");
+  const lugares = { items: MODULOS, current: actual, onNavigate: setActual };
+  const cuenta = { brand: MARCA, user: { name: "Ana Gutiérrez" } };
   return (
     <AppFrame
-      phoneMenu="tiles"
       narrowMenu={<TopBar app={MARCA} />}
       sidebar={
-        <Sidebar brand={MARCA} user={{ name: "Ana Gutiérrez" }}>
-          <NavigationTree items={MODULOS} current={actual} onNavigate={setActual} />
+        <Sidebar {...cuenta}>
+          <NavigationTree {...lugares} />
+        </Sidebar>
+      }
+      phoneMenu={
+        <Sidebar {...cuenta}>
+          <NavigationTiles {...lugares} />
         </Sidebar>
       }
     >
@@ -109,6 +120,47 @@ export const Cuadritos: Story = {
       expect(page.queryByRole("dialog", { name: "Navegación" })).toBeNull(),
     );
     await expect(canvas.getByTestId("pantalla").textContent).toBe("cuotas.lista");
+  },
+};
+
+/** **Un menú propio en el teléfono**: `phoneMenu` recibe cualquier componente. Seguir un enlace
+ *  suyo cierra el menú, igual que con los del sistema. */
+export const MenuPropio: Story = {
+  name: "Back office · un menú propio",
+  globals: TELEFONO,
+  render: () => (
+    <AppFrame
+      sidebar={<NavigationTree items={MODULOS} />}
+      phoneMenu={
+        <div className="flex flex-col gap-3 p-6 pt-14">
+          <Button role="primary" onClick={() => {}}>
+            Cobrar una cuota
+          </Button>
+          <a href="#socios" target="_self" className="text-body text-primary">
+            Buscar un socio
+          </a>
+        </div>
+      }
+    >
+      <p className="p-4 text-body">Inicio</p>
+    </AppFrame>
+  ),
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body);
+    await userEvent.click(page.getByRole("button", { name: "Abrir la navegación" }));
+    const menu = await page.findByRole("dialog", { name: "Navegación" });
+    await waitFor(() =>
+      expect(within(menu).getByRole("button", { name: "Cobrar una cuota" })).toBeVisible(),
+    );
+    // The sidebar of the desktop is not drawn in it.
+    await expect(within(menu).queryByText("Socios")).toBeNull();
+    await waitFor(() =>
+      expect(Math.round(menu.getBoundingClientRect().width)).toBe(window.innerWidth),
+    );
+    await userEvent.click(within(menu).getByRole("link", { name: "Buscar un socio" }));
+    await waitFor(() =>
+      expect(page.queryByRole("dialog", { name: "Navegación" })).toBeNull(),
+    );
   },
 };
 
@@ -153,12 +205,20 @@ const PORTAL: readonly PortalNavSection[] = [
   },
 ];
 
-/** **Barra inferior de un portal**: cuatro lugares y «Menú», pegada al borde de abajo. */
-export const BarraInferior: Story = {
-  name: "Portal · barra inferior",
-  globals: TELEFONO,
-  render: () => (
+/* Storybook opens links in the parent page (`<base target>`): here, in their own. */
+const enSuPagina = (link: PortalNavLink) => <a {...link} target="_self" />;
+
+/** The places are written once; the page says who draws them on each screen. */
+function Portal() {
+  return (
     <div className="flex min-h-dvh flex-col bg-ground">
+      <ByScreen
+        desktop={
+          <aside className="w-60 p-4">
+            <PortalNav sections={PORTAL} current="cuotas" renderLink={enSuPagina} />
+          </aside>
+        }
+      />
       <div className="flex flex-col gap-3 p-4">
         {Array.from({ length: 20 }, (_, i) => (
           <p key={i} className="rounded-box border border-line bg-surface p-4 text-body">
@@ -166,15 +226,35 @@ export const BarraInferior: Story = {
           </p>
         ))}
       </div>
-      <BottomBar
-        sections={PORTAL}
-        shown={["inicio", "cuotas", "cursos", "avisos"]}
-        current="cuotas"
-        /* Storybook opens links in the parent page (`<base target>`): here, in their own. */
-        renderLink={(link) => <a {...link} target="_self" />}
+      <ByScreen
+        phone={
+          <BottomBar
+            sections={PORTAL}
+            shown={["inicio", "cuotas", "cursos", "avisos"]}
+            current="cuotas"
+            renderLink={enSuPagina}
+          />
+        }
       />
     </div>
-  ),
+  );
+}
+
+/** **El mismo portal en el escritorio**: su menú al costado, y ninguna barra. */
+export const PortalEnElEscritorio: Story = {
+  name: "Portal · en el escritorio",
+  render: () => <Portal />,
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector("[data-ui='portal-nav']")).toBeVisible();
+    await expect(canvasElement.querySelector("[data-ui='bottom-bar']")).toBeNull();
+  },
+};
+
+/** **Barra inferior de un portal**: cuatro lugares y «Menú», pegada al borde de abajo. */
+export const BarraInferior: Story = {
+  name: "Portal · barra inferior",
+  globals: TELEFONO,
+  render: () => <Portal />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const page = within(canvasElement.ownerDocument.body);

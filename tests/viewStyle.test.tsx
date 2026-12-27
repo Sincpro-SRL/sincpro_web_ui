@@ -72,7 +72,7 @@ test("the segmented state is a pill of pills, the current one filled", () => {
   const html = renderToStaticMarkup(
     <StatusBar stages={STAGES} current="posted" look="segmented" layout="trail" />,
   );
-  assert.match(html, /^<ol[^>]*rounded-pill/);
+  assert.match(html, /<ol[^>]*rounded-pill/);
   assert.equal(html.match(/<li[^>]*rounded-pill/g)?.length, 3);
   assert.match(html, /aria-current="step"[^>]*class="[^"]*bg-primary/);
 });
@@ -114,9 +114,9 @@ test("renderStage draws inside the system's segment, told where the stage is", (
   assert.match(html, /aria-current="step"[^>]*>1:Publicada:current/);
 });
 
-test("by default the names are seen where there is room, and on a phone only the current one's", () => {
+test("stages that can be chosen say on a phone the current one's name, the rest where there is room", () => {
   const html = renderToStaticMarkup(
-    <StatusBar stages={STAGES} current="posted" layout="trail" />,
+    <StatusBar stages={STAGES} current="posted" layout="trail" onSelect={() => {}} />,
   );
   // Borrador and Pagada: said on a phone, seen on a desk; Publicada always seen.
   assert.equal(html.match(/max-sm:sr-only[^"]*">(Borrador|Pagada)</g)?.length, 2);

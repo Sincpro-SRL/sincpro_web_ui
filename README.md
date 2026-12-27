@@ -395,7 +395,7 @@ The parts: `button`, `icon-button`, `control`, `popover`, `menu`, `menu.trigger`
 `file-preview.image`, `file-preview.image-room` (with `data-turn`), `media-player` (with `data-kind`), `media-player.moments`,
 `media-player.transcript`, `camera` (with `data-state`), `sidebar`, `sidebar.brand`,
 `sidebar.user`, `sidebar.me` (the person at the foot, `account="menu"`), `sidebar.search`,
-`sidebar.nav`, `sidebar.account`, `navigation`, `navigation.item`, `navigation-tiles`, `navigation-tiles.back`, `bottom-bar`, `menu.header`, `tabs` (with
+`sidebar.nav`, `sidebar.account`, `navigation`, `navigation.item`, `navigation-tiles`, `navigation-tiles.back`, `bottom-bar`, `back-link`, `menu.header`, `tabs` (with
 `data-look`), `tabs.tab`, `dirty.blocked`, `dirty.bar`, `field`, `field.label`, `form.section`,
 `form.group`, `form.card`, `form.index`, `dock`, `dock.pill`, `dock.bare`, `dock.message` (with `data-tone`), `dock.sentence` (a button with the whole of it in a tooltip, when cut), `dock.text`, `dock.detail`,
 `setup`, `setup.step`, `setup.reason`, `setup.preview`, `page`, `pager`, `pagination`, `smart`, `guide`, `guide.veil`, `guide.spot`, `guide.card`,
@@ -439,8 +439,8 @@ turns, a news strip — scroll-snap, `slidesPerView` by width, autoplay that sto
 and «reduce motion»), the stories (`StoryBar` of `StoryRing`s and the full-screen `StoryViewer`),
 `NotificationBell` with a `NotificationPanel` in any header, `PortalNav` (a portal's menu with
 real links, folded into one button on a phone), `BottomBar` (the same sections as the bar of a
-phone's application: four places under the thumb and the rest in squares behind «Menú»), and `CheckField` — a yes/no row that lines up in
-`FormSection columns` and is the «settings» row. `FilePreview` plays video and audio with the
+phone's application: four places under the thumb and the rest in squares behind «Menú»), and
+`CheckField` — a yes/no row that lines up in `FormSection columns` and is the «settings» row. `FilePreview` plays video and audio with the
 browser's own players and shows Word, Excel and PowerPoint as an «abrir o descargar» card.
 
 For the photos, the videos and the recordings of a record:
@@ -665,8 +665,8 @@ pill of pills, the actions' shape — the modern style's), `steps`, `progress` a
 stage can carry an `icon`, an `activeIcon` (worn when it is the current or the chosen one:
 ○ → ◉), a `hint` (said when pointed at) and a `count` (how many are there, in a list grouped by
 stage). `display` says what a stage shows — `auto` (the default: every name where there is
-room; on a phone the whole width as a segmented bar, each name under its segment, and past four
-stages the current one with «2/6»), `both`, `label`, `icon` (the name said to a screen
+room; on a phone a `StageStrip`: the whole width, each name under its segment, and past four stages
+the current one with «2/6»), `both`, `label`, `icon` (the name said to a screen
 reader and on hover) or `current` (the icons, and the current stage's name) —, and
 `renderStage` draws a stage your way inside the system's segment, which keeps the order, the
 paint, the focus and the names. `Record.Status look` picks one; all side by side in
@@ -1164,15 +1164,65 @@ order's, a delivery's. A `Tag` is the same state in one line, `StatusBar` the wh
 />
 ```
 
-### A phone's menu
+### A phone and a desktop
 
-- **`AppFrame phoneMenu="tiles"`** — the sidebar takes the whole screen of a phone and its
-  `NavigationTree` draws itself in squares, three across; a module opens in place, like a folder,
-  and what waits inside it is on its square. The menu is written once: a screen the tree writes as
-  a word alone says its square's picture with `tileIcon`. `"drawer"` (the default) keeps the column.
-- **`NavigationTiles`** — those squares anywhere: an application's home page.
-- **`BottomBar`** — a portal's bar, stuck to the bottom of a phone; from `sm` up it is not drawn. A
-  place says its one-word name for it with `short`; past twelve places «Menú» keeps their headings.
+One question decides how a screen answers to its width: **is it another piece, or the same one with
+less room?**
+
+- **Another piece** — a desktop's side list is squares on a phone. A condition, in sight:
+
+  ```tsx
+  const screen = useScreen(); // "phone" | "desktop"
+  return screen === "phone" ? (
+    <NavigationTiles items={menu} />
+  ) : (
+    <NavigationTree items={menu} />
+  );
+  ```
+
+  The data and the actions are written once; what changes is who draws them, and either side may be a
+  component of the application's own.
+
+- **The same piece with less room** — two sides that go one under the other, columns that become one.
+  Nothing to write: the piece arranges itself with CSS and looks at its own room, so it is right in a
+  narrow panel of a desktop too.
+
+**A page the server writes** —a portal, a shop— does not know the window yet, and `useScreen()`
+answers `desktop` there. `ByScreen` writes both and the classes show one from the first paint; once
+React takes over only that one stays:
+
+```tsx
+<ByScreen
+  phone={<BottomBar sections={places} current={here} />}
+  desktop={<PortalNav sections={places} current={here} />}
+/>
+```
+
+**The menu of a back office** has its place in the frame. `phoneMenu` is what a phone opens in place
+of the `sidebar`, on the whole screen; without it the sidebar itself opens in a drawer:
+
+```tsx
+<AppFrame
+  sidebar={<NavigationTree items={menu} current={here} onNavigate={go} />}
+  phoneMenu={<NavigationTiles items={menu} current={here} onNavigate={go} />}
+/>
+```
+
+- **`NavigationTiles`** — squares, three across; a module opens in place, like a folder, and what
+  waits inside it is on its square. A place written as a word alone says its picture with `tileIcon`.
+- **`BottomBar`** — a portal's bar, stuck to the bottom of the page. A place says its one-word name
+  for it with `short`; past twelve places «Menú» keeps their headings.
+
+What a phone is, is said in one place (`foundations/screen`: under 40rem, Tailwind's `sm`), and
+`make doctor` refuses a second one. These are the pieces that become another one by themselves, and
+how a screen says otherwise:
+
+| Piece                                | On a phone                                           | To say otherwise                                             |
+| ------------------------------------ | ---------------------------------------------------- | ------------------------------------------------------------ |
+| `StatusBar`                          | `StageStrip`: a segment per stage, its name under it | any `display` but `auto`; `renderStage` keeps the bar        |
+| A record's trail                     | `BackLink`: «‹ Payments»                             | `Breadcrumb` or `BackLink` anywhere of the application's own |
+| A row's buttons (`RowActionButtons`) | all in one `⋯`; the row itself opens the record      | `inline={2}`: that many, on every screen                     |
+| `Dialog`                             | a sheet from the bottom, not dragged                 | —                                                            |
 
 ### A form inside a form, and what is wrong in it
 

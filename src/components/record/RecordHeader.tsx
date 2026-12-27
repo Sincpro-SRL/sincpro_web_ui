@@ -7,6 +7,7 @@ import {
   DockHostContext,
   type RecordDockProps,
 } from "@sincpro/web-ui/components/record/ActionDock";
+import { BackLink } from "@sincpro/web-ui/components/record/BackLink";
 import { Breadcrumb, type Crumb } from "@sincpro/web-ui/components/record/Breadcrumb";
 import {
   DirtyActions,
@@ -16,9 +17,9 @@ import {
   useJustSaved,
 } from "@sincpro/web-ui/components/record/DirtyActions";
 import { isPrimary, ThumbBar, thumbPlan } from "@sincpro/web-ui/components/record/ThumbBar";
+import { ByScreen } from "@sincpro/web-ui/foundations/ByScreen";
 import { byDensity, useDensity } from "@sincpro/web-ui/foundations/density";
 import { useFormStyle } from "@sincpro/web-ui/foundations/form";
-import { useHandheld } from "@sincpro/web-ui/foundations/handheld";
 import { SurfaceProvider } from "@sincpro/web-ui/foundations/surface";
 import type { Surface, Tone } from "@sincpro/web-ui/foundations/types";
 import { useViewStyle, type ViewStyle } from "@sincpro/web-ui/foundations/viewStyle";
@@ -67,9 +68,10 @@ import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } fro
    get updated and the other would not, and nothing would catch it. */
 export type { Surface };
 
-/** On a phone the counters are ONE line that scrolls, edge to edge: wrapped, they took three rows
- *  before the record's name. */
-const PHONE_COUNTERS = "scroll-quiet -mx-3 flex min-w-0 items-center gap-2 px-3";
+/** The counters wrap where there is room. On a phone they are ONE line that scrolls, edge to edge:
+ *  wrapped, they took three rows before the record's name. */
+const COUNTERS =
+  "flex min-w-0 flex-wrap items-center gap-2 max-sm:scroll-quiet max-sm:-mx-3 max-sm:flex-nowrap max-sm:px-3";
 
 export function RecordHeader({
   crumbs,
@@ -180,7 +182,6 @@ export function RecordHeader({
   children?: ReactNode;
 }) {
   const d = useDensity();
-  const handheld = useHandheld();
   /* The «settings» and «sections» form styles (`FormStyleProvider`): Save and Discard float
      at the bottom (`DirtyBar`) instead of taking the rail and the thumb bar, and the record has
      no white sheet of its own — its sections are the cards, on the ground. */
@@ -311,6 +312,16 @@ export function RecordHeader({
         {indicator}
       </>
     );
+  /* Where I am: the trail. On a phone, the way back alone — short, it shares its line with the
+     pager — when there is somewhere to go back to. */
+  const trailOf = (size?: "lg") => {
+    if (crumbs === undefined || crumbs.length === 0) return null;
+    const trail = <Breadcrumb crumbs={crumbs} surface={railSurface} size={size} />;
+    if (crumbs.length === 1) return trail;
+    return (
+      <ByScreen phone={<BackLink crumbs={crumbs} surface={railSurface} />} desktop={trail} />
+    );
+  };
 
   const identity = (
     <div
@@ -418,22 +429,7 @@ export function RecordHeader({
                     end. Under the trail on its own line the counters read as one more crumb;
                     beside the state they read as the record's. The actions float
                     (`Record.Dock`). */}
-                    <Line
-                      /* On a phone the way back is short: it shares its line with the pager. */
-                      asks={handheld ? "0" : undefined}
-                      wholeEnd={handheld}
-                      start={
-                        crumbs === undefined || crumbs.length === 0 ? null : (
-                          <Breadcrumb
-                            crumbs={crumbs}
-                            surface={railSurface}
-                            size="lg"
-                            onPhone="back"
-                          />
-                        )
-                      }
-                      end={pager}
-                    />
+                    <Line centerBelow start={trailOf("lg")} end={pager} />
                     {smart === undefined &&
                     indicator === undefined &&
                     status === undefined &&
@@ -451,15 +447,7 @@ export function RecordHeader({
                           </div>
                         )}
                         {counters === null ? null : (
-                          <div
-                            className={
-                              handheld
-                                ? PHONE_COUNTERS
-                                : "flex min-w-0 flex-wrap items-center gap-2"
-                            }
-                          >
-                            {counters}
-                          </div>
+                          <div className={COUNTERS}>{counters}</div>
                         )}
                         {status === undefined ? null : (
                           <div className="ml-auto flex shrink-0 flex-col items-end gap-1.5 max-sm:w-full max-sm:items-stretch">
@@ -485,28 +473,22 @@ export function RecordHeader({
                     <Line
                       /* On a phone: the way back and the pager on one line, the counters on
                          the next, which scrolls. */
-                      asks={handheld ? "0" : undefined}
-                      wholeEnd={handheld}
-                      start={
-                        crumbs === undefined || crumbs.length === 0 ? null : (
-                          <Breadcrumb crumbs={crumbs} surface={railSurface} onPhone="back" />
-                        )
-                      }
+                      centerBelow
+                      start={trailOf()}
                       center={
                         /* The notices' indicator rides with the counters: both are about the
                      record and both open something; neither is my position in front of
                      it. */
-                        handheld || counters === null ? undefined : (
-                          <div className="flex min-w-0 flex-wrap items-center justify-center gap-2">
+                        counters === null ? undefined : (
+                          <div
+                            className={`${COUNTERS} justify-center max-sm:flex-1 max-sm:justify-start`}
+                          >
                             {counters}
                           </div>
                         )
                       }
                       end={pager}
                     />
-                    {handheld && counters !== null ? (
-                      <div className={PHONE_COUNTERS}>{counters}</div>
-                    ) : null}
 
                     {railActions_ === undefined &&
                     status === undefined &&

@@ -1,11 +1,10 @@
 "use client";
 
-import { NavigationLookContext } from "@sincpro/web-ui/components/navigation/look";
 import { HeaderSlotContext } from "@sincpro/web-ui/components/shell/headerSlot";
 import { SidebarDrawerContext } from "@sincpro/web-ui/components/shell/sidebarDrawer";
 import { TopBar } from "@sincpro/web-ui/components/shell/TopBar";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { HANDHELD_WIDTH } from "@sincpro/web-ui/foundations/layout";
+import { useScreen } from "@sincpro/web-ui/foundations/screen";
 import { ShortcutScope } from "@sincpro/web-ui/foundations/ShortcutScope";
 import { stickyReset, stickyTop, useStickyLayer } from "@sincpro/web-ui/foundations/sticky";
 import { bySurface, SurfaceProvider } from "@sincpro/web-ui/foundations/surface";
@@ -89,9 +88,10 @@ import { Dialog as AriaDialog, Modal, ModalOverlay } from "react-aria-components
  *  the phone alone (`narrowMenu`, a bare `TopBar` by default). Following a link
  *  in it closes it: the person went where they were going.
  *
- *  With `phoneMenu="tiles"` that same content takes the whole screen and its
- *  `NavigationTree` draws itself in squares, as the home of a phone: a list of
- *  30 px rows is a desk's menu, and the drawer only made it narrower.
+ *  A phone may have a menu of its own, `phoneMenu`: it takes the whole screen
+ *  in place of the drawer, and is whatever the application hands over — its
+ *  same places as squares (`NavigationTiles`), as a phone's home. A list of
+ *  30 px rows is a desk's menu, and the drawer only makes it narrower.
  *
  *  ── In the brand's colour: `sidebarSurface="chrome"` ────────────────
  *
@@ -140,18 +140,18 @@ function SidebarDrawerPanel({
   open,
   onClose,
   surface,
-  menu,
+  whole,
   children,
 }: {
   id: string;
   open: boolean;
   onClose: () => void;
   surface: Surface;
-  menu: PhoneMenu;
+  /** The whole screen, for a phone's own menu; the drawer's width, for the sidebar's column. */
+  whole: boolean;
   children: ReactNode;
 }) {
   const copy = useUiCopy();
-  const tiles = menu === "tiles";
   return (
     <ModalOverlay
       isOpen={open}
@@ -167,7 +167,7 @@ function SidebarDrawerPanel({
     >
       <Modal
         className={({ isEntering, isExiting }) =>
-          `fixed inset-y-0 start-0 flex flex-col shadow-window outline-0 transition-[translate] duration-(--duration-panel) ease-(--ease-out) ${tiles ? "w-full" : "w-(--container-drawer) border-e"} ${bySurface(
+          `fixed inset-y-0 start-0 flex flex-col shadow-window outline-0 transition-[translate] duration-(--duration-panel) ease-(--ease-out) ${whole ? "w-full" : "w-(--container-drawer) border-e"} ${bySurface(
             surface,
             "border-line-strong bg-ground",
             "border-chrome-edge bg-chrome",
@@ -181,10 +181,10 @@ function SidebarDrawerPanel({
             className="flex min-h-0 flex-1 flex-col outline-0"
           >
             <SurfaceProvider value={surface}>
-              {/* In squares the brand and the × share the first line: the screen is for the
+              {/* On the whole screen the brand and the × share the first line: it is for the
                   places, not for a row with one button. */}
               <div
-                className={`flex shrink-0 justify-end px-2 pt-2 ${tiles ? "absolute end-0 top-0 z-10" : ""}`}
+                className={`flex shrink-0 justify-end px-2 pt-2 ${whole ? "absolute end-0 top-0 z-10" : ""}`}
               >
                 <IconButton icon={X} label={copy.shell.close} onClick={onClose} />
               </div>
@@ -192,9 +192,7 @@ function SidebarDrawerPanel({
                 className="flex min-h-0 flex-1 flex-col overflow-y-auto"
                 onClickCapture={closeOnLink(onClose)}
               >
-                <NavigationLookContext value={tiles ? "tiles" : "tree"}>
-                  {children}
-                </NavigationLookContext>
+                {children}
               </div>
             </SurfaceProvider>
           </AriaDialog>
@@ -203,10 +201,6 @@ function SidebarDrawerPanel({
     </ModalOverlay>
   );
 }
-
-/** What the sidebar is on a phone: the same column in a `drawer`, or the whole screen with its
- *  places in squares, as a phone's home. */
-export type PhoneMenu = "drawer" | "tiles";
 
 export function AppFrame({
   /** A notice about the whole application — a `Banner` — above the bar, edge to edge. It
@@ -228,9 +222,10 @@ export function AppFrame({
   /** The surface of the sidebar and its drawer. `chrome` wears the brand's colour — for the
    *  sidebar as the application's chrome (no `menu`). `canvas` by default. */
   sidebarSurface = "canvas",
-  /** What the sidebar is on a phone: a `drawer` with the same column (the default), or `tiles`:
-   *  the whole screen, its `NavigationTree` drawn in squares. */
-  phoneMenu = "drawer",
+  /** What a phone opens in place of the `sidebar`, on the whole screen: the same places as
+   *  squares (`<NavigationTiles items={menu} />`), or a menu of the application's own. Without it,
+   *  the sidebar itself in a drawer. */
+  phoneMenu,
   /** Who scrolls. `page` (the default): the whole page, with the bars stuck on top. `view`:
    *  the frame is the window's height and the view scrolls inside itself — a workspace. */
   scroll = "page",
@@ -242,7 +237,7 @@ export function AppFrame({
   sidebar?: ReactNode;
   narrowMenu?: ReactNode;
   sidebarSurface?: Surface;
-  phoneMenu?: PhoneMenu;
+  phoneMenu?: ReactNode;
   scroll?: "page" | "view";
   children: ReactNode;
 }) {
@@ -272,16 +267,10 @@ export function AppFrame({
   /* A window widened past the phone while the drawer was open (a tablet turned): the
      sidebar is back beside the view, and a modal drawer left open would keep the page inert
      behind a panel CSS has already hidden. */
+  const screen = useScreen();
   useEffect(() => {
-    if (!drawerOpen) return;
-    const wide = window.matchMedia(`(min-width: ${HANDHELD_WIDTH}px)`);
-    const close = () => {
-      if (wide.matches) setDrawerOpen(false);
-    };
-    close();
-    wide.addEventListener("change", close);
-    return () => wide.removeEventListener("change", close);
-  }, [drawerOpen]);
+    if (drawerOpen && screen === "desktop") setDrawerOpen(false);
+  }, [drawerOpen, screen]);
 
   /* With no `menu` the sidebar is the chrome: on a wide screen nothing is on top of it, and
      on a phone a bar appears to open it. */
@@ -391,9 +380,9 @@ export function AppFrame({
             open={drawerOpen}
             onClose={() => setDrawerOpen(false)}
             surface={sidebarSurface}
-            menu={phoneMenu}
+            whole={phoneMenu !== undefined}
           >
-            {sidebar}
+            {phoneMenu ?? sidebar}
           </SidebarDrawerPanel>
         )}
       </div>

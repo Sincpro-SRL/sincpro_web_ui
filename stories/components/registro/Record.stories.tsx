@@ -8,6 +8,7 @@ import {
   SmartButton,
   SmartButtons,
   type Stage,
+  StageStrip,
   StatusBar,
   type StatusDisplay,
   type StatusLook,
@@ -507,6 +508,36 @@ export const EstadoEnElTelefono: Story = {
     // It takes the phone's width, and no more.
     await expect(three!.getBoundingClientRect().width).toBeGreaterThan(300);
     await expect(four!.getBoundingClientRect().right).toBeLessThanOrEqual(390);
+  },
+};
+
+/**
+ * **Los tramos, donde la aplicación los quiera.** En el teléfono `StatusBar` los dibuja solo;
+ * `StageStrip` es la misma pieza a mano, con las mismas etapas: en una tarjeta angosta del
+ * escritorio, por ejemplo. Y al revés: `display="both"` deja la barra de siempre en el teléfono.
+ */
+export const LosTramosAMano: Story = {
+  name: "Estado · los tramos a mano",
+  args: { stages: STAGES, current: "sale" },
+  render: () => (
+    <div className="max-w-sm rounded-box border border-line bg-surface p-4">
+      <StageStrip
+        stages={[
+          { id: "ready", label: "Preparado" },
+          { id: "transit", label: "En camino" },
+          { id: "delivered", label: "Entregado" },
+        ]}
+        current="transit"
+        failed
+      />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const tramos = within(canvasElement).getByRole("list", { name: "Estado" });
+    await expect(within(tramos).getByText("Entregado")).toBeVisible();
+    const actual = tramos.querySelector("[aria-current='step']")!;
+    await expect(actual).toHaveTextContent("En camino");
+    await expect(actual).toHaveAttribute("data-failed", "true");
   },
 };
 

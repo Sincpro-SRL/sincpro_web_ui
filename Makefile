@@ -66,6 +66,9 @@ doctor:
 	if $(SCAN) 'from "$(PACKAGE)/views/' src/components | $(NOT_COMMENT); then \
 		echo >&2 "✘ a component importing a view — move what both need down into components/"; found=1; \
 	fi; \
+	if $(SCAN) 'matchMedia\([^)]*width|innerWidth *[<>]' src | $(NOT_COMMENT); then \
+		echo >&2 "✘ the window's width asked by hand — what a phone is, foundations/screen says (useScreen, ByScreen)"; found=1; \
+	fi; \
 	if [ "$$found" = "1" ]; then exit 1; fi; \
 	echo "✓ no traps found"
 

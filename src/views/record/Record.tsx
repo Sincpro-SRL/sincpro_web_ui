@@ -26,11 +26,8 @@ import {
 import { RecordRibbon } from "@sincpro/web-ui/components/record/RecordRibbon";
 import { RecordSkeleton } from "@sincpro/web-ui/components/record/RecordSkeleton";
 import { SmartButton, SmartButtons } from "@sincpro/web-ui/components/record/SmartButtons";
-import {
-  type Stage,
-  StatusBar,
-  type StatusLook,
-} from "@sincpro/web-ui/components/record/StatusBar";
+import type { Stage } from "@sincpro/web-ui/components/record/stage";
+import { StatusBar, type StatusLook } from "@sincpro/web-ui/components/record/StatusBar";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { byDensity, useDensity } from "@sincpro/web-ui/foundations/density";
 import { useFormStyle } from "@sincpro/web-ui/foundations/form";

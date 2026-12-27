@@ -44,8 +44,8 @@ const ONE_SCREEN = 12;
  * application on their phone has.
  *
  * It is stuck to the bottom as the LAST thing of the page, so it reserves its own room and never
- * covers the end; from `sm` up it is not there, the page has its side menu. Its places are links
- * (`href`), written by the server.
+ * covers the end. Its places are links (`href`), written by the server. It does not decide where it
+ * is drawn, the page says it: `<ByScreen phone={<BottomBar … />} desktop={<PortalNav … />} />`.
  */
 export function BottomBar({
   sections,
@@ -81,7 +81,7 @@ export function BottomBar({
     if ((event.target as Element).closest("a[href]") !== null) setOpen(false);
   };
   return (
-    <div data-ui="bottom-bar" className="sticky bottom-0 z-30 mt-auto sm:hidden print:hidden">
+    <div data-ui="bottom-bar" className="sticky bottom-0 z-30 mt-auto print:hidden">
       <nav
         aria-label={label ?? copy.portalNav.label}
         className="grid auto-cols-fr grid-flow-col border-t border-line-strong bg-surface px-1 pt-1 safe-bottom"

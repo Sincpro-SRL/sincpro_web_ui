@@ -37,8 +37,12 @@ export type NavigationTilesProps = {
  * Context: on a phone the menu was the desk's tree in a drawer — rows of 30 px, modules folded
  * behind a chevron as wide as a finger. The thumb knows another drawing: a grid of squares, each
  * with its picture, and a folder that opens where it was. It takes the tree's `items`, `current`
- * and `onNavigate`, so an application writes its menu once: `NavigationTree` draws itself like
- * this inside a frame whose phone menu is `tiles`.
+ * and `onNavigate`, so an application writes its menu once and says who draws it on each screen:
+ *
+ *     <AppFrame
+ *       sidebar={<NavigationTree items={menu} />}
+ *       phoneMenu={<NavigationTiles items={menu} />}
+ *     />
  *
  * What waits inside a folded module is on its square, or nobody would open it to find out. Every
  * square of a screen is a link, `#<id>`, as the tree's rows: it opens in another tab, and
