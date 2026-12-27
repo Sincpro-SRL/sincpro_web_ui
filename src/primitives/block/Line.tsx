@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 /* ==================================================================== *
  *  THE THREE-ZONE LINE — and why the centre is centred against the LINE.
@@ -32,6 +32,10 @@ import type { ReactNode } from "react";
  *  to the next row, with the pager behind it. It is what a list row does,
  *  and for the same reason: a threshold does not know whether the line carries three
  *  counters or nine.
+ *
+ *  A phone is the exception a band may ask for (`centerBelow`): both sides are short there —a
+ *  way back and a pager— and stay on the first line, with the centre whole under them. It is
+ *  CSS, so a server writes it right.
  * ==================================================================== */
 
 export function Line({
@@ -49,6 +53,9 @@ export function Line({
   /** The end is controls that do not shrink: it never gets narrower than them, and the start
    *  gives the room up. Without it a half smaller than its buttons drew them OVER the centre. */
   wholeEnd = false,
+  /** On a phone the two sides share the first line, whatever they ask for, and the centre takes
+   *  the whole line under them. */
+  centerBelow = false,
   gap = "gap-x-4 gap-y-2",
   align = "items-center",
 }: {
@@ -58,16 +65,22 @@ export function Line({
   asks?: string;
   centerAsks?: string;
   wholeEnd?: boolean;
+  centerBelow?: boolean;
   gap?: string;
   align?: string;
 }) {
   return (
-    <div className={`flex min-w-0 flex-wrap ${align} ${gap}`}>
+    <div
+      className={`flex min-w-0 flex-wrap ${align} ${gap}`}
+      style={{ "--line-asks": asks, "--line-center-asks": centerAsks } as CSSProperties}
+    >
       {/* The three zones are ALWAYS drawn, even empty. A half that
           disappears when there is no pager moves the centre, and then the
           centre depends again on what is beside it — which is the problem
           this solves. */}
-      <div className="flex min-w-0 flex-1 items-center" style={{ flexBasis: asks }}>
+      <div
+        className={`flex min-w-0 flex-1 basis-(--line-asks) items-center ${centerBelow ? "max-sm:basis-0" : ""}`}
+      >
         {start}
       </div>
       {/* The centre does NOT grow. If it did, what is left over would be split in three and
@@ -76,14 +89,20 @@ export function Line({
           equal halves. Shrinking does: in a narrow line the field shrinks
           before it overflows. */}
       <div
-        className="flex min-w-0 shrink items-center justify-center"
-        style={{ flexBasis: centerAsks, flexGrow: 0 }}
+        className={`flex min-w-0 shrink grow-0 basis-(--line-center-asks) items-center justify-center ${
+          !centerBelow
+            ? ""
+            : center === undefined
+              ? "max-sm:hidden"
+              : "max-sm:order-last max-sm:basis-full"
+        }`}
       >
         {center}
       </div>
       <div
-        className={`flex flex-1 items-center justify-end ${wholeEnd ? "min-w-fit" : "min-w-0"}`}
-        style={{ flexBasis: asks }}
+        className={`flex flex-1 basis-(--line-asks) items-center justify-end ${wholeEnd ? "min-w-fit" : "min-w-0"} ${
+          centerBelow ? "max-sm:min-w-fit max-sm:basis-0" : ""
+        }`}
       >
         {end}
       </div>

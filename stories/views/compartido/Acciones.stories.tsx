@@ -605,9 +605,9 @@ export const ElMomento: Story = {
 const OBSERVACION_LARGA =
   "Debe presentar su título en provisión nacional legalizado y el certificado de antecedentes del colegio de origen";
 
-function MomentoLargo() {
+function MomentoLargo({ angosto = false }: { angosto?: boolean }) {
   return (
-    <div className="mx-auto min-h-dvh max-w-sm bg-ground">
+    <div className={`mx-auto min-h-dvh bg-ground ${angosto ? "max-w-sm" : "max-w-3xl"}`}>
       <ViewStyleProvider value="modern">
         <Record
           identity={{ icon: Users, title: "Ana Gutiérrez", subtitle: "Matrícula 4.512" }}
@@ -642,8 +642,8 @@ function MomentoLargo() {
 }
 
 /**
- * **La frase cortada se lee entera** (#103). En una píldora angosta la frase y su ayuda se
- * cortan antes que los botones; entonces la frase se vuelve un botón: al pasar el puntero o
+ * **La frase cortada se lee entera** (#103). Al lado de los botones, la frase y su ayuda se
+ * cortan antes que ellos; entonces la frase se vuelve un botón: al pasar el puntero o
  * llegar con el teclado un `Tooltip` dice las dos enteras, y tocarla lo deja abierto — en un
  * celular nada «pasa por encima». Si nada se corta, nada cambia: ni tooltip ni una parada más
  * del Tab.
@@ -664,6 +664,25 @@ export const LaFraseCortada: Story = {
     // A second press puts it away.
     await userEvent.click(frase);
     await waitFor(() => expect(within(document.body).queryByRole("tooltip")).toBeNull());
+  },
+};
+
+/**
+ * **En angosto la frase tiene su renglón.** En un teléfono o un panel la frase va arriba, entera,
+ * y los botones debajo: al lado de ellos quedaba «Observ…», que no dice nada.
+ */
+export const LaFraseEnAngosto: Story = {
+  render: () => <MomentoLargo angosto />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const frase = canvasElement.querySelector<HTMLElement>('[data-ui="dock.sentence"]')!;
+    const boton = canvas.getByRole("button", { name: "Levantar observación" });
+    await waitFor(() => expect(frase).toBeVisible());
+    // Nothing is cut, so there is nothing to press to read it.
+    await expect(frase.tagName).toBe("SPAN");
+    await expect(frase.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      boton.getBoundingClientRect().top,
+    );
   },
 };
 

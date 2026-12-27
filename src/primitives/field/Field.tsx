@@ -187,6 +187,7 @@ export function Field({
   const copy = useUiCopy();
   const settings = useFormStyle() === "settings";
   const copies = useFieldCopy() && copyAs !== false;
+  const read = useFormMode(mode) === "read";
   const shown = useRef<HTMLDivElement>(null);
   const auto = useId();
   const id = htmlFor ?? auto;
@@ -247,6 +248,7 @@ export function Field({
           label={label}
           scope={shown}
           value={typeof copyAs === "string" ? copyAs : undefined}
+          read={read}
         />
       ) : null}
     </>
@@ -452,6 +454,7 @@ export function DataField({
           label={label}
           scope={shown}
           value={typeof copyAs === "string" ? copyAs : undefined}
+          read
         />
       ) : null}
     </>
@@ -541,7 +544,10 @@ export function ReadValue({ value, mono = false }: { value: ReactNode; mono?: bo
   const empty = value === undefined || value === null || value === "";
   return (
     <span
-      className={`flex min-h-(--size-control-md) min-w-0 items-center text-meta ${
+      /* As tall as its control, so a form does not jump when it is opened to write — but on a
+         touch screen a control is as tall as a finger, and what is only read is not pressed: a
+         record of six facts took a screen and a half. */
+      className={`flex min-h-(--size-control-md) min-w-0 items-center text-meta touch:min-h-0 touch:py-1 ${
         empty ? "text-muted italic" : "text-ink"
       } ${mono ? "font-mono tabular-nums" : ""}`}
     >

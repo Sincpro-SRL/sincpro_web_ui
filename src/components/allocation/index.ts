@@ -15,3 +15,10 @@ export {
   spreadByWeight,
   spreadInOrder,
 } from "@sincpro/web-ui/components/allocation/spread";
+/* What pays and what it pays, the same picture from both ends. */
+export {
+  Settlement,
+  type SettlementDocument,
+  type SettlementProps,
+  type SettlementSide,
+} from "@sincpro/web-ui/components/allocation/Settlement";

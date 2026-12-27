@@ -1,8 +1,8 @@
 "use client";
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { HANDHELD_WIDTH } from "@sincpro/web-ui/foundations/layout";
 import { usePrintTarget } from "@sincpro/web-ui/foundations/print";
+import { screenNow } from "@sincpro/web-ui/foundations/screen";
 import { ShortcutScope } from "@sincpro/web-ui/foundations/ShortcutScope";
 import { cn, tv } from "@sincpro/web-ui/foundations/variants";
 import { Button, IconButton } from "@sincpro/web-ui/primitives/button/Button";
@@ -256,8 +256,8 @@ export function Dialog({
   const drag = (event: PointerEvent<HTMLElement>) => {
     if (event.button !== 0 || event.pointerType === "touch") return;
     if ((event.target as HTMLElement).closest("button, a, input") !== null) return;
-    /* Below it the window is a bottom sheet, and a sheet is not dragged around. */
-    if (window.innerWidth < HANDHELD_WIDTH) return;
+    /* On a phone the window is a bottom sheet, and a sheet is not dragged around. */
+    if (screenNow() === "phone") return;
     const from = { x: event.clientX - offset.x, y: event.clientY - offset.y };
     /* Never further than half the screen from the centre: the header — the only handle — has
        to stay where a pointer can reach it. */

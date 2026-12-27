@@ -43,11 +43,15 @@ function Trail({
   return (
     <>
       {actions}
+      {/* On a phone the row is the way in, and the only one drawn: copy, 👁 and ↗ beside a row
+          that opens with a press left a third of the width to its name. */}
       {copyAs === false ? null : (
-        <CopyButton
-          value={copyAs ?? name}
-          label={fillCopy(copy.copyable.field, { label: name })}
-        />
+        <span className="inline-flex max-sm:hidden">
+          <CopyButton
+            value={copyAs ?? name}
+            label={fillCopy(copy.copyable.field, { label: name })}
+          />
+        </span>
       )}
       {/* The two ways in, said with their icon: 👁 looks without leaving the list, ↗ goes to
               the record. The row's body already peeks, but a click nobody announces is a
@@ -61,7 +65,7 @@ function Trail({
           }}
           title={copy.list.peek}
           aria-label={`${copy.list.peek}: ${name}`}
-          className={ICON_BUTTON}
+          className={`${ICON_BUTTON} max-sm:hidden`}
         >
           <Eye className="size-(--size-icon-sm)" strokeWidth={2} />
         </button>
@@ -75,7 +79,7 @@ function Trail({
           }}
           title={openAs}
           aria-label={`${openAs}: ${name}`}
-          className={ICON_BUTTON}
+          className={`${ICON_BUTTON} max-sm:hidden`}
         >
           <SquareArrowOutUpRight className="size-(--size-icon-sm)" strokeWidth={2} />
         </button>

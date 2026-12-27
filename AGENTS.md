@@ -68,6 +68,13 @@ idea; this file is how to keep it.
 - **A control speaks the contract in `foundations/form`** (`useFieldIds`, `useFormMode`), not
   `Field`'s family: a value that reads differently in read mode, and an application's own
   control, connect the same way.
+- **A phone is asked about in one place.** Another piece on a phone → a condition in sight, with
+  `useScreen()`; on a page a server may write, `ByScreen`. The same piece with less room → CSS
+  (`max-sm:`, or a container query), never a hook. No prop takes a value per width (`{ base, lg }`),
+  no context changes a child's drawing from above, and no piece hides itself by the window: who
+  writes the screen sees which piece is drawn where. `make doctor` refuses a second `matchMedia`
+  of the width. A piece that changes by itself is in the README's table, with the way to say
+  otherwise.
 - **Client boundary.** A module with hooks, context, event handlers or `document`/`window`
   starts with `"use client";` (`tests/clientBoundary.test.ts`). Pure logic stays without it —
   and a public helper that draws nothing (a class builder, a formatter, a constant) never lives

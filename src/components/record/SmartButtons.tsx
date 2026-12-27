@@ -108,7 +108,11 @@ export function SmartButton({
 export function SmartButtons({ children }: { children: ReactNode }) {
   const surface = useSurface();
   if (surface !== "chrome") {
-    return <div className="flex flex-wrap items-stretch gap-1.5">{children}</div>;
+    return (
+      <div className="flex flex-wrap items-stretch gap-1.5 max-sm:shrink-0 max-sm:flex-nowrap">
+        {children}
+      </div>
+    );
   }
   const items = Children.toArray(children);
   return (

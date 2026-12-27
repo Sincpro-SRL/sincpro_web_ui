@@ -1,5 +1,8 @@
 "use client";
 
+import { NAMED_STAGES, type Stage } from "@sincpro/web-ui/components/record/stage";
+import { StageStrip } from "@sincpro/web-ui/components/record/StageStrip";
+import { ByScreen } from "@sincpro/web-ui/foundations/ByScreen";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { byDensity, useDensity } from "@sincpro/web-ui/foundations/density";
 import { useSurface } from "@sincpro/web-ui/foundations/surface";
@@ -7,29 +10,13 @@ import type { Surface } from "@sincpro/web-ui/foundations/types";
 import { cn, focusRing, tv } from "@sincpro/web-ui/foundations/variants";
 import { MenuList } from "@sincpro/web-ui/primitives/menu/Menu";
 import { Popover } from "@sincpro/web-ui/primitives/overlay/Popover";
-import { Check, ChevronDown, CircleAlert, type LucideIcon } from "lucide-react";
+import { Check, ChevronDown, CircleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button as AriaButton, MenuTrigger, Radio, RadioGroup } from "react-aria-components";
 
 /* ---------------------------------------------------------------- *
  *  THE STATE · 1 · the stage bar
  * ---------------------------------------------------------------- */
-
-export interface Stage {
-  id: string;
-  label: string;
-  /** Drawn before its name in every widget — a truck for «En camino», a seal for «Firmada».
-   *  On the failed stage the alert takes its place: a failure is never hidden behind an icon. */
-  icon?: LucideIcon;
-  /** The icon it wears when it is the CURRENT stage — or the one being looked at, when they
-   *  can be chosen —: `Circle` → `CircleDot`, an outline → its filled twin. Absent, `icon`. */
-  activeIcon?: LucideIcon;
-  /** What the stage means, said when it is pointed at: «Publicada en el SIAT, ya no se edita». */
-  hint?: string;
-  /** How many are there — in a list grouped by stage, «Por cobrar 12». Zero is drawn: it is an
-   *  answer too. */
-  count?: number;
-}
 
 /** The track the stages sit in. Same rail as the other grouped controls on each
  *  surface: a tinted well with a hairline, and on the chrome TRANSLUCENT —ink at 8 %
@@ -165,10 +152,9 @@ export type StatusLook = "track" | "segmented" | "steps" | "progress" | "pill";
 /**
  * What each stage shows:
  *
- *     auto     `both` where there is room, `current` on a phone (side by side, below `sm`):
- *              four names do not fit in a phone's width, four marks and one name do. Past
- *              four stages the phone shows the current one and how far it is, «Factura 2/6».
- *              The default.
+ *     auto     `both` on a desktop; on a phone, a `StageStrip`: the whole width, each stage's
+ *              name under its segment. The default. Any other `display` is the same piece on
+ *              both screens.
  *     both     its icon (when it has one) and its name, always.
  *     label    the names only — no icon, no check.
  *     icon     the icons only; the name is said to a screen reader and on hover. A stage with
@@ -240,10 +226,16 @@ export function StatusBar({
   const shape = layout ?? byDensity(d, "trail", "stacked");
   const stacked = shape === "stacked";
   const selectable = onSelect !== undefined;
-  /* Four marks and a name fit beside the actions of a phone; six covered them. Past four, a
-     phone shows where it is and how far — «Factura 2/6» — and the rest is still said. A record on
-     none of them is nowhere to fold to. */
-  const folds = display === "auto" && !stacked && !selectable && at >= 0 && stages.length > 4;
+  /* Stages drawn by the application are not a phone's `StageStrip`: they stay in the bar. Past
+     four they covered the actions there, so a phone shows where it is and how far —«Factura 2/6»—
+     and the rest is still said. A record on none of them is nowhere to fold to. */
+  const folds =
+    renderStage !== undefined &&
+    display === "auto" &&
+    !stacked &&
+    !selectable &&
+    at >= 0 &&
+    stages.length > NAMED_STAGES;
 
   function stepOf(i: number): "done" | "current" | "next" {
     if (i === at) return "current";
@@ -711,7 +703,7 @@ export function StatusBar({
   }
 
   if (!selectable) {
-    return (
+    const bar = (
       <ol aria-label={copy.record.status} className={track}>
         {stages.map((stage, i) => {
           const step = stepOf(i);
@@ -742,6 +734,24 @@ export function StatusBar({
           );
         })}
       </ol>
+    );
+    /* The one place where a phone gets another piece by itself: whoever writes `display` or
+       `renderStage` said what each stage shows, and keeps it. */
+    const strips =
+      display === "auto" &&
+      renderStage === undefined &&
+      !stacked &&
+      /* Out of its stages, few names are still read; many have no «where» to say. */
+      (at >= 0 || stages.length <= NAMED_STAGES);
+    return strips ? (
+      <ByScreen
+        phone={
+          <StageStrip stages={stages} current={current} failed={failed} surface={surface} />
+        }
+        desktop={bar}
+      />
+    ) : (
+      bar
     );
   }
 

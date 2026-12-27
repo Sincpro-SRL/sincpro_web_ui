@@ -242,7 +242,12 @@ export function Metrics({ children, label, ordered = false }: MetricsProps) {
   const group = label === undefined ? {} : { role: "group", "aria-label": label };
   if (!ordered)
     return (
-      <div {...group} className="flex min-w-0 flex-wrap items-stretch gap-2">
+      /* On a phone, two columns: each box as wide as its own words made a ragged wall. The one
+         left alone takes the row. */
+      <div
+        {...group}
+        className="flex min-w-0 flex-wrap items-stretch gap-2 max-sm:grid max-sm:grid-cols-2 max-sm:*:min-w-0 max-sm:*:last:odd:col-span-2"
+      >
         {children}
       </div>
     );

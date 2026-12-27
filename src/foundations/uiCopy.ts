@@ -964,6 +964,18 @@ export type UiCopy = {
   /** What has to be corrected, together. `{count}` is how many. */
   formProblems: { one: string; many: string };
   /** One amount over several things: a payment over invoices, a freight over lines. */
+  /** What pays and what it pays (`Settlement`). */
+  settlement: {
+    /** Under the document the reader is on. */
+    here: string;
+    total: string;
+    /** What was paid and settles nothing yet. */
+    left: string;
+    /** What the payments did not cover. */
+    due: string;
+    /** Under a page of documents: `{count}` is how many are not drawn. */
+    more: string;
+  };
   allocation: {
     /** `{amount}` is what is spread. */
     label: string;
@@ -1159,6 +1171,13 @@ export type UiCopy = {
   /** A portal's side menu (`PortalNav`). */
   portalNav: {
     label: string;
+  };
+  /** The places of an application on a phone (`NavigationTiles`, `BottomBar`). */
+  navigation: {
+    /** Said before the folder it leaves: «Volver: Pagos y cuotas». */
+    back: string;
+    /** The last button of the bar, which opens every place. */
+    menu: string;
   };
   inbox: {
     label: string;
@@ -2409,6 +2428,13 @@ export const ENGLISH_COPY: UiCopy = {
     remove: "Remove {name}",
   },
   formProblems: { one: "One thing to correct", many: "{count} things to correct" },
+  settlement: {
+    here: "You are here",
+    total: "Total",
+    left: "Left to apply",
+    due: "Still to pay",
+    more: "And {count} more",
+  },
   allocation: {
     label: "Spread {amount}",
     amount: "To spread",
@@ -2542,6 +2568,7 @@ export const ENGLISH_COPY: UiCopy = {
   },
   notifications: { today: "Today", before: "Earlier", more: "See more" },
   portalNav: { label: "My portal" },
+  navigation: { back: "Back", menu: "Menu" },
   inbox: {
     label: "Notifications",
     unread: "Unread",

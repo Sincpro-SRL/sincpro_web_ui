@@ -81,6 +81,10 @@ export {
   pointerAttributes,
   POINTERS,
 } from "@sincpro/web-ui/foundations/pointer";
+/* THE SCREEN — a phone or a desktop, asked in one place: the condition of a view that draws
+   another piece on a phone, and the same said to a server, which writes both. */
+export { ByScreen } from "@sincpro/web-ui/foundations/ByScreen";
+export { type ScreenSize, useScreen } from "@sincpro/web-ui/foundations/screen";
 /* THE THEME — light, dark or the operating system's. The palettes live in `tokens.css`; this
    only writes `data-theme`. */
 export { SurfaceProvider, useSurface } from "@sincpro/web-ui/foundations/surface";

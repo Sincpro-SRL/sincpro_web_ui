@@ -7,6 +7,7 @@ import {
   DockHostContext,
   type RecordDockProps,
 } from "@sincpro/web-ui/components/record/ActionDock";
+import { BackLink } from "@sincpro/web-ui/components/record/BackLink";
 import { Breadcrumb, type Crumb } from "@sincpro/web-ui/components/record/Breadcrumb";
 import {
   DirtyActions,
@@ -16,6 +17,7 @@ import {
   useJustSaved,
 } from "@sincpro/web-ui/components/record/DirtyActions";
 import { isPrimary, ThumbBar, thumbPlan } from "@sincpro/web-ui/components/record/ThumbBar";
+import { ByScreen } from "@sincpro/web-ui/foundations/ByScreen";
 import { byDensity, useDensity } from "@sincpro/web-ui/foundations/density";
 import { useFormStyle } from "@sincpro/web-ui/foundations/form";
 import { SurfaceProvider } from "@sincpro/web-ui/foundations/surface";
@@ -65,6 +67,11 @@ import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } fro
    copies saying the same thing — the day a third surface appeared, one would
    get updated and the other would not, and nothing would catch it. */
 export type { Surface };
+
+/** The counters wrap where there is room. On a phone they are ONE line that scrolls, edge to edge:
+ *  wrapped, they took three rows before the record's name. */
+const COUNTERS =
+  "flex min-w-0 flex-wrap items-center gap-2 max-sm:scroll-quiet max-sm:-mx-3 max-sm:flex-nowrap max-sm:px-3";
 
 export function RecordHeader({
   crumbs,
@@ -298,6 +305,24 @@ export function RecordHeader({
         ? "mx-auto w-full max-w-(--container-record)"
         : "mx-auto w-full max-w-(--container-sheet)";
 
+  const counters =
+    smart === undefined && indicator === undefined ? null : (
+      <>
+        {smart}
+        {indicator}
+      </>
+    );
+  /* Where I am: the trail. On a phone, the way back alone — short, it shares its line with the
+     pager — when there is somewhere to go back to. */
+  const trailOf = (size?: "lg") => {
+    if (crumbs === undefined || crumbs.length === 0) return null;
+    const trail = <Breadcrumb crumbs={crumbs} surface={railSurface} size={size} />;
+    if (crumbs.length === 1) return trail;
+    return (
+      <ByScreen phone={<BackLink crumbs={crumbs} surface={railSurface} />} desktop={trail} />
+    );
+  };
+
   const identity = (
     <div
       className={`flex flex-col ${byDensity(d, "gap-2.5 px-4 pt-3.5", "gap-2 px-0 pt-0")}`}
@@ -331,11 +356,13 @@ export function RecordHeader({
               {!withIdentity ? null : (
                 /* `display`, not `title`: the record's name is the entry point of the
                    screen. At the title size (19 px over a 13 px body, 1.46:1) nothing on
-                   the sheet stood out and the eye had nowhere to start. */
+                   the sheet stood out and the eye had nowhere to start. On a phone it takes
+                   the lines it needs, at the title size: cut, «Carlos Eduardo Rocha …» was nobody's
+                   name, and whole at the display one a company's took five lines. */
                 <h1
                   ref={nameRef}
                   tabIndex={-1}
-                  className="min-w-0 truncate text-display font-semibold text-ink outline-0"
+                  className="min-w-0 text-title font-semibold wrap-anywhere text-ink outline-0 sm:truncate sm:text-display"
                 >
                   {title}
                 </h1>
@@ -402,14 +429,7 @@ export function RecordHeader({
                     end. Under the trail on its own line the counters read as one more crumb;
                     beside the state they read as the record's. The actions float
                     (`Record.Dock`). */}
-                    <Line
-                      start={
-                        crumbs === undefined || crumbs.length === 0 ? null : (
-                          <Breadcrumb crumbs={crumbs} surface={railSurface} size="lg" />
-                        )
-                      }
-                      end={pager}
-                    />
+                    <Line centerBelow start={trailOf("lg")} end={pager} />
                     {smart === undefined &&
                     indicator === undefined &&
                     status === undefined &&
@@ -426,14 +446,11 @@ export function RecordHeader({
                             <SavedMark saved={saved} />
                           </div>
                         )}
-                        {smart === undefined && indicator === undefined ? null : (
-                          <div className="flex min-w-0 flex-wrap items-center gap-2">
-                            {smart}
-                            {indicator}
-                          </div>
+                        {counters === null ? null : (
+                          <div className={COUNTERS}>{counters}</div>
                         )}
                         {status === undefined ? null : (
-                          <div className="ml-auto flex shrink-0 flex-col items-end gap-1.5">
+                          <div className="ml-auto flex shrink-0 flex-col items-end gap-1.5 max-sm:w-full max-sm:items-stretch">
                             {status}
                           </div>
                         )}
@@ -454,19 +471,19 @@ export function RecordHeader({
               inside its half; what does not fit in the line drops to the next
               row. See `primitives/block/Line.tsx`. */}
                     <Line
-                      start={
-                        crumbs === undefined || crumbs.length === 0 ? null : (
-                          <Breadcrumb crumbs={crumbs} surface={railSurface} />
-                        )
-                      }
+                      /* On a phone: the way back and the pager on one line, the counters on
+                         the next, which scrolls. */
+                      centerBelow
+                      start={trailOf()}
                       center={
                         /* The notices' indicator rides with the counters: both are about the
                      record and both open something; neither is my position in front of
-                     it. The line wraps on a phone, so it is never pushed out of reach. */
-                        smart === undefined && indicator === undefined ? undefined : (
-                          <div className="flex min-w-0 flex-wrap items-center justify-center gap-2">
-                            {smart}
-                            {indicator}
+                     it. */
+                        counters === null ? undefined : (
+                          <div
+                            className={`${COUNTERS} justify-center max-sm:flex-1 max-sm:justify-start`}
+                          >
+                            {counters}
                           </div>
                         )
                       }
@@ -481,7 +498,7 @@ export function RecordHeader({
                left edge, the history and the state stuck to the right one. No
                `flex-wrap`: wrapping split the row in two and the state ended up
                below the actions, which is another hierarchy. */
-                      <div className="flex min-w-0 items-start gap-x-4">
+                      <div className="flex min-w-0 items-start gap-x-4 max-sm:flex-wrap max-sm:gap-y-2">
                         {/* The actions are NEVER clipped: they are the only thing in this
                   row that produces something, and a button cut in half is a
                   button that does not get pressed. What gives way is the state. */}
@@ -516,7 +533,7 @@ export function RecordHeader({
                           </div>
                         )}
                         {status === undefined ? null : (
-                          <div className="ml-auto flex min-w-0 flex-col items-end gap-1.5">
+                          <div className="ml-auto flex min-w-0 flex-col items-end gap-1.5 max-sm:basis-full max-sm:items-stretch">
                             {status}
                           </div>
                         )}

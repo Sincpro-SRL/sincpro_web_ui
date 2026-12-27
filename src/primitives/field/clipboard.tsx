@@ -13,8 +13,10 @@ import { createContext, type ReactNode, type RefObject, useContext } from "react
  *  many2one is a link that OPENS when pressed, a date is three segments, a
  *  number field holds its value in an input. So every `Field` and `DataField`
  *  carries a small copy button next to its label, in read mode and in edit
- *  mode alike, revealed by the pointer or when the field holds the focus
- *  (always shown on a touch screen, where there is no hover). The button is
+ *  mode alike, revealed by the pointer or when the field holds the focus. On a
+ *  touch screen there is no hover: a value that is READ shows it always, and a
+ *  field being written only while it holds the focus — an icon beside every
+ *  label of a form, the password's of a sign-in included, was noise. The button is
  *  not a tab stop: Tab walks the controls — the input, the picker, the link —
  *  and a click on the button copies. A stop on every label turns a form of
  *  twelve fields into twenty-four presses.
@@ -82,17 +84,20 @@ export function FieldCopy({
   label,
   scope,
   value,
+  read,
 }: {
   label: string;
   scope: RefObject<HTMLElement | null>;
   /** What to copy instead of what is seen. */
   value?: string;
+  /** The value is being read, not written: under a finger the button is always seen. */
+  read: boolean;
 }) {
   const ui = useUiCopy();
   return (
     <span
       data-copy-skip=""
-      className="inline-flex shrink-0 opacity-0 transition-opacity duration-(--duration-instant) group-hover/field:opacity-100 group-focus-within/field:opacity-100 touch:opacity-100"
+      className={`inline-flex shrink-0 opacity-0 transition-opacity duration-(--duration-instant) group-hover/field:opacity-100 group-focus-within/field:opacity-100 ${read ? "touch:opacity-100" : ""}`}
     >
       {/* Not a tab stop: the control beside it already is. A click still copies. */}
       <CopyButton

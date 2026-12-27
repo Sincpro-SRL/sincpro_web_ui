@@ -40,6 +40,10 @@ const STAGES: Stage[] = [
 
 const html = (node: Parameters<typeof renderToStaticMarkup>[0]) => renderToStaticMarkup(node);
 
+/* El servidor escribe también lo del teléfono (`ByScreen`); aquí, la pieza del escritorio. */
+const enEscritorio = (node: Parameters<typeof renderToStaticMarkup>[0]) =>
+  html(node).replace(/^.*<div class="contents max-sm:hidden">(.*)<\/div>$/, "$1");
+
 /* ---------------------------------------------------------------- *
  *  El rastro
  * ---------------------------------------------------------------- */
@@ -106,7 +110,7 @@ test("apilada no esconde ninguna etapa", () => {
 });
 
 test("acostada es un solo riel, y también están las cuatro", () => {
-  const out = html(<StatusBar stages={STAGES} current="generando" layout="trail" />);
+  const out = enEscritorio(<StatusBar stages={STAGES} current="generando" layout="trail" />);
   for (const stage of STAGES) assert.ok(out.includes(stage.label), stage.label);
   assert.ok(!out.includes("stage-arrow"), "recortar cada etapa la separa del riel");
   assert.equal(out.split("bg-primary").length - 1, 1, "la actual es el ÚNICO tramo lleno");
@@ -116,7 +120,9 @@ test("acostada es un solo riel, y también están las cuatro", () => {
    actual llena, lo que viene apagado—. Lo que cambia es la dirección. */
 test("acostada y apilada pintan las etapas con las mismas tres pinturas", () => {
   for (const layout of ["trail", "stacked"] as const) {
-    const out = html(<StatusBar stages={STAGES} current="generando" layout={layout} />);
+    const out = enEscritorio(
+      <StatusBar stages={STAGES} current="generando" layout={layout} />,
+    );
     assert.equal(out.split("bg-primary text-surface").length - 1, 1, layout);
     assert.equal(out.split("lucide-check").length - 1, 2, `${layout}: dos etapas hechas`);
     assert.equal(out.split("text-muted").length - 1, 1, `${layout}: una por venir`);
@@ -124,7 +130,7 @@ test("acostada y apilada pintan las etapas con las mismas tres pinturas", () => 
 });
 
 test("sin onSelect es una lista y la actual dice que es el paso actual", () => {
-  const out = html(<StatusBar stages={STAGES} current="generando" />);
+  const out = enEscritorio(<StatusBar stages={STAGES} current="generando" />);
   assert.ok(out.startsWith("<ol"));
   assert.ok(!out.includes('role="radiogroup"'));
   assert.ok(!out.includes("<button"));
@@ -134,7 +140,7 @@ test("sin onSelect es una lista y la actual dice que es el paso actual", () => {
 
 /* Falló: la actual se pinta en peligro Y lleva una marca — el color solo no alcanza. */
 test("fallada, la etapa actual se pinta en peligro y lleva su marca", () => {
-  const canvas = html(<StatusBar stages={STAGES} current="generando" failed />);
+  const canvas = enEscritorio(<StatusBar stages={STAGES} current="generando" failed />);
   assert.ok(canvas.includes("bg-danger"));
   assert.ok(!canvas.includes("bg-primary"));
   assert.ok(canvas.includes('data-failed="true"'));
@@ -191,15 +197,27 @@ test("apilada y elegible, las flechas van de arriba hacia abajo", () => {
    paginador mueve el centro, que es justo lo que esto resuelve. */
 test("la línea reserva sus dos mitades aunque una esté vacía", () => {
   const out = html(<Line start={<span>migas</span>} center={<span>contadores</span>} />);
-  const halves = out.split("flex-basis:var(--container-trail)").length - 1;
-  assert.equal(halves, 2);
+  assert.ok(out.includes("--line-asks:var(--container-trail)"));
+  assert.equal(out.split("basis-(--line-asks)").length - 1, 2);
 });
 
 test("los dos lados piden lo MISMO, que es lo que centra el centro", () => {
   const out = html(
     <Line asks="10rem" start={<span>a</span>} center={<span>b</span>} end={<span>c</span>} />,
   );
-  assert.equal(out.split("flex-basis:10rem").length - 1, 2);
+  assert.ok(out.includes("--line-asks:10rem"));
+  assert.equal(out.split("basis-(--line-asks)").length - 1, 2);
+});
+
+/* En un teléfono los dos lados comparten el renglón y el centro va entero debajo; un centro que
+   no hay no deja un renglón vacío. */
+test("con centerBelow el centro baja en el teléfono, y si no hay centro no queda su hueco", () => {
+  const con = html(<Line centerBelow start={<a>a</a>} center={<b>b</b>} end={<i>c</i>} />);
+  assert.match(con, /max-sm:order-last max-sm:basis-full"><b>/);
+  assert.equal(con.split("max-sm:basis-0").length - 1, 2);
+  const sin = html(<Line centerBelow start={<a>a</a>} end={<i>c</i>} />);
+  assert.doesNotMatch(sin, /max-sm:basis-full/);
+  assert.match(sin, /max-sm:hidden"><\/div>/);
 });
 
 /* En el cromo los tres contadores son un grupo: un borde, y el que no lleva a

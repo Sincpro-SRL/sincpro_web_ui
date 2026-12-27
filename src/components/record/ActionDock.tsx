@@ -236,6 +236,7 @@ function Pill({
   // Fit the actual translated controls, including the selection lead. A panel
   // can be narrower than the window. Retry the full layout when it grows.
   const ref = useRef<HTMLDivElement>(null);
+  const buttons = useRef<HTMLDivElement>(null);
   const maximum = Math.max(0, Math.min(visible, actions.length));
   const [limit, setLimit] = useState(maximum);
   const editing = dirty !== undefined;
@@ -258,10 +259,15 @@ function Pill({
   }, [signature, maximum, editing]);
   const plan = dockPlan(actions, limit, limit < maximum);
   useLayoutEffect(() => {
-    const pill = ref.current;
-    if (pill && !editing && limit > 0 && pill.scrollWidth > pill.clientWidth + 1)
-      setLimit(Math.max(0, limit - 1));
+    if (editing || limit === 0) return;
+    const cut = [ref.current, buttons.current].some(
+      (row) => row !== null && row.scrollWidth > row.clientWidth + 1,
+    );
+    if (cut) setLimit(Math.max(0, limit - 1));
   }, [editing, limit, signature, lead, moment]);
+  /* In a narrow dock the sentence takes a line of its own, over the buttons: beside them it was
+     cut to «Comprob…», the one thing of the pill that says why it is there. */
+  const stacked = !editing && (saved === true || moment !== undefined);
   return (
     <SurfaceProvider value={look}>
       <div
@@ -270,7 +276,7 @@ function Pill({
         ref={ref}
         data-ui="dock.pill"
         style={PILL}
-        className={`pointer-events-auto flex max-w-full min-w-0 items-center justify-center gap-1 p-1.5 shadow-float *:shrink-0 ${limit === 0 && !editing ? "flex-wrap rounded-box" : pillShapeOf(dirty)} ${
+        className={`pointer-events-auto flex max-w-full min-w-0 items-center justify-center gap-1 p-1.5 shadow-float *:shrink-0 ${limit === 0 && !editing ? "flex-wrap rounded-box" : pillShapeOf(dirty)} ${stacked ? "@max-handheld/dock:flex-col @max-handheld/dock:items-stretch @max-handheld/dock:rounded-box @max-handheld/dock:pt-2.5" : ""} ${
           look === "chrome"
             ? "border border-chrome-edge bg-chrome"
             : "border border-line bg-surface"
@@ -292,37 +298,43 @@ function Pill({
           <>
             {/* «Guardado» takes the sentence's place for a moment, then the state again. */}
             <DockMessage
+              whole
               moment={
                 saved === true
                   ? { text: copy.record.saved, tone: "good", icon: Check }
                   : moment
               }
             />
-            {lead}
-            {plan.shown.map((action) =>
-              action.items === undefined ? (
-                <DockButton key={action.id} action={action} role="ghost" surface={look} />
-              ) : (
-                <Menu
-                  key={action.id}
-                  role="ghost"
-                  surface={look}
-                  label={action.label}
-                  icon={action.icon}
-                  groups={[{ options: action.items.map((one) => dockOption(one, label_)) }]}
-                />
-              ),
-            )}
-            <MoreActions
-              sections={dockSections(plan, actions)}
-              grouping={grouping}
-              keys={label_}
-              surface={look}
-              offset={PILL_EDGE}
-            />
-            {plan.primary === undefined ? null : (
-              <DockButton action={plan.primary} role="primary" surface={look} />
-            )}
+            <div
+              ref={buttons}
+              className={`flex max-w-full min-w-0 items-center justify-center gap-1 *:shrink-0 ${limit === 0 ? "flex-wrap" : ""}`}
+            >
+              {lead}
+              {plan.shown.map((action) =>
+                action.items === undefined ? (
+                  <DockButton key={action.id} action={action} role="ghost" surface={look} />
+                ) : (
+                  <Menu
+                    key={action.id}
+                    role="ghost"
+                    surface={look}
+                    label={action.label}
+                    icon={action.icon}
+                    groups={[{ options: action.items.map((one) => dockOption(one, label_)) }]}
+                  />
+                ),
+              )}
+              <MoreActions
+                sections={dockSections(plan, actions)}
+                grouping={grouping}
+                keys={label_}
+                surface={look}
+                offset={PILL_EDGE}
+              />
+              {plan.primary === undefined ? null : (
+                <DockButton action={plan.primary} role="primary" surface={look} />
+              )}
+            </div>
           </>
         )}
       </div>
