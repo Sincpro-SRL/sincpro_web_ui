@@ -16,6 +16,11 @@
 const FIGURE =
   /^\(?\s*[-−+]?\s*(?:\p{Sc}\p{L}{1,3}\.?|\p{L}{1,3}(?:\.|\s|(?=\p{Sc})))?\s*\p{Sc}?\s*[-−+]?\s*(\d[\d.,'’\s]*|[.,]\d+)\s*(?:%|\p{Sc}|(?<=\s)\p{L}{1,3}\.?)?\s*[-−]?\s*\)?$/u;
 
+/* The dash of a price is no minus: it belongs to the currency — «Bs.- 20» — or says that there are
+   no cents — «20.-», «20,- €». Read as one, the price was stored negative and nothing said so. */
+const DASH_OF_CURRENCY = /(?<=\p{L}\.)[-−–—]+/u;
+const NO_CENTS = /(?<=\d)[.,][-−–—]+(?!\d)/u;
+
 const SPACED = /^[1-9]\d{0,2}(['’\s])\d{3}(?:\1\d{3})*(?:[.,]\d*)?$/;
 
 /** Whether the parts between marks are thousands: three figures each, and never a zero first —
@@ -29,6 +34,7 @@ const areGroups = (parts: readonly string[]) =>
  *     readNumber("Bs. 1.450,50", "es-BO")  ->  1450.5
  *     readNumber("1,450.50", "es-BO")      ->  1450.5   (both marks: the last one is the decimal)
  *     readNumber("(320,5)", "es-BO")       ->  -320.5
+ *     readNumber("Bs.- 20", "es-BO")       ->  20       (the dash of a price is no minus)
  *     readNumber("0.125", "es-BO")         ->  0.125    (a thousand never starts with a zero)
  *     readNumber("SRV-001", "es-BO")       ->  null
  *
@@ -36,16 +42,25 @@ const areGroups = (parts: readonly string[]) =>
  * Spanish, one and a half in English — unless what follows cannot be a group («2.5»).
  */
 export function readNumber(text: string, locale: string): number | null {
-  const said = text.trim();
+  const said = text.replace(DASH_OF_CURRENCY, " ").replace(NO_CENTS, " ").trim();
   const found = FIGURE.exec(said);
   if (found === null) return null;
   const figure = found[1]!.trim();
   /* A space or an apostrophe is only ever between thousands: «10 20» is two figures. */
   if (/['’\s]/.test(figure) && !SPACED.test(figure)) return null;
-  const plain = withoutGroups(figure.replace(/['’\s]/g, ""), decimalMark(locale));
+  const marked = figure.replace(/['’\s]/g, "");
+  const plain = NO_CENTS.test(text)
+    ? wholeOf(marked)
+    : withoutGroups(marked, decimalMark(locale));
   if (plain === null) return null;
   const negative = /[-−]/.test(said) || (said.startsWith("(") && said.endsWith(")"));
   return negative ? -Number(plain) : Number(plain);
+}
+
+/** A figure that has no decimals: its marks, all the same one, are between thousands. */
+function wholeOf(figure: string): string | null {
+  const groups = figure.split(/[.,]/.exec(figure)?.[0] ?? ".");
+  return groups.length === 1 || areGroups(groups) ? groups.join("") : null;
 }
 
 function decimalMark(locale: string): string {
