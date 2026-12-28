@@ -1142,10 +1142,10 @@
     estree-walker "^2.0.2"
     picomatch "^4.0.2"
 
-"@sincpro/web-composer@^1.4.0":
-  version "1.4.0"
-  resolved "https://registry.yarnpkg.com/@sincpro/web-composer/-/web-composer-1.4.0.tgz#a33159db227ae161349050547105522c0703d024"
-  integrity sha512-GtjieuTOEPEqhpV3d0F9a1ZzxQUiTeECzzxkoN9V/+jx/GV3D+Kfx7zqLWl/dt9WQ9vV46BZvr6dol2j1PVM7g==
+"@sincpro/web-composer@^1.10.1":
+  version "1.10.1"
+  resolved "https://registry.yarnpkg.com/@sincpro/web-composer/-/web-composer-1.10.1.tgz#014da44cc59909241a6829ce4aabf2c95051aa47"
+  integrity sha512-oVWy4KAKW3VB/qEtPuLG5uxSwzINJ5UW2se8Ja51qYCoHJ2KmZgnRoSYmk1dwQmT+WsHFaXoK8ZzFn9Lw/R+dg==
   dependencies:
     "@atlaskit/pragmatic-drag-and-drop" "^4.0.0"
 
