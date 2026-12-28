@@ -2,19 +2,19 @@
 
 import { AriaLocale } from "@sincpro/web-ui/foundations/aria";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { byDensity, useDensity } from "@sincpro/web-ui/foundations/density";
+import { useDensity } from "@sincpro/web-ui/foundations/density";
 import {
+  type ControlProps,
   type FieldIds,
   FieldIdsContext,
-  useFieldIds,
-} from "@sincpro/web-ui/foundations/form";
-import {
-  controlName,
   type FormMode,
   FormModeProvider,
+  useControl,
   useFormMode,
   useFormStyle,
 } from "@sincpro/web-ui/foundations/form";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
+import { byDensity } from "@sincpro/web-ui/foundations/pickBy";
 import {
   controlTriggerStyles,
   FieldGroup,
@@ -122,6 +122,8 @@ function SettingsLabel({
   );
 }
 
+/** A control with its label, its hint and what is wrong with it, wired so a screen reader says
+ *  the three. */
 export function Field({
   label,
   hint,
@@ -183,7 +185,7 @@ export function Field({
    *  field. */
   copy?: string | false;
 }) {
-  const d = useDensity();
+  const density = useDensity();
   const copy = useUiCopy();
   const settings = useFormStyle() === "settings";
   const copies = useFieldCopy() && copyAs !== false;
@@ -385,7 +387,7 @@ export function Field({
   return (
     <div
       data-field-name={fieldName}
-      className={`group/field flex min-w-0 flex-col ${byDensity(d, "gap-1", "gap-0.5")}`}
+      className={`group/field flex min-w-0 flex-col ${byDensity(density, "gap-1", "gap-0.5")}`}
     >
       <div className="flex min-w-0 items-center gap-2">
         {labelNode}
@@ -434,7 +436,7 @@ export function DataField({
   /** The copy button by the label, as `Field`'s: on by default for a value that is there. */
   copy?: string | false;
 }) {
-  const d = useDensity();
+  const density = useDensity();
   const settings = useFormStyle() === "settings";
   const shown = useRef<HTMLSpanElement>(null);
   const allowed = useFieldCopy() && copyAs !== false;
@@ -523,7 +525,9 @@ export function DataField({
   }
 
   return (
-    <div className={`group/field flex min-w-0 flex-col ${byDensity(d, "gap-1", "gap-0.5")}`}>
+    <div
+      className={`group/field flex min-w-0 flex-col ${byDensity(density, "gap-1", "gap-0.5")}`}
+    >
       <div className="flex min-w-0 items-center gap-2">
         {labelNode}
         {action === undefined ? null : <span className="ml-auto shrink-0">{action}</span>}
@@ -556,41 +560,6 @@ export function ReadValue({ value, mono = false }: { value: ReactNode; mono?: bo
   );
 }
 
-/* `controlClasses` is a plain function (`classes.ts`), without the directive, so a server
-   component reads it; re-exported so every path that read it here keeps reading it. */
-export { controlClasses };
-
-/** What every text control shares: the field's wiring, overridable prop by prop. Exported for
- *  the family's other controls (`PasswordInput`, `CardNumberInput`), not from the barrel. */
-export type ControlProps = {
-  id?: string;
-  describedBy?: string;
-  invalid?: boolean;
-  disabled?: boolean;
-  /** Forces the mode. By default it inherits the form's: in read mode it draws the value. */
-  mode?: FormMode;
-  /** The name of the control when it is NOT inside a `Field` — a cell of an editable table,
-   *  the box of a message. Inside a field the field's label names it and this is IGNORED
-   *  (`controlName`): with both, the control was read twice. */
-  "aria-label"?: string;
-};
-
-/* `aria-describedby` goes on the INPUT and not on React Aria's field: the field adds the ids
-   of its own description and error slots, which this system never renders (`Field` draws
-   them), and the input's own prop replaces that list with the field's real one. */
-
-/** The accessible name of a control. Inside a `Field` the field's label names it; outside,
- *  the consumer's `aria-label`, and as a last resort the placeholder — which is what a
- *  browser reads for a bare `<input placeholder>` anyway, so a control outside a form is
- *  never nameless. */
-export function nameOf(
-  labelledBy: string | undefined,
-  ariaLabel?: string,
-  placeholder?: string,
-) {
-  return controlName(labelledBy, ariaLabel, placeholder);
-}
-
 /**
  * One line of text: a business name, a reference, a NIT.
  *
@@ -599,17 +568,12 @@ export function nameOf(
  * screen reader. What it draws is `controlClasses()`, the one box every control shares.
  */
 export function TextInput({
-  id: ownId,
   value,
   onChange,
   placeholder,
-  describedBy: ownDescribedBy,
-  invalid: ownInvalid,
-  disabled = false,
-  mode,
   mono = false,
   spellCheck,
-  "aria-label": ariaLabel,
+  ...control
 }: ControlProps & {
   value: string;
   onChange?: (next: string) => void;
@@ -621,22 +585,14 @@ export function TextInput({
    *  account code — so the browser stops underlining identifiers as misspellings. */
   spellCheck?: boolean;
 }) {
-  const { id, labelledBy, describedBy, invalid } = useFieldIds({
-    id: ownId,
-    describedBy: ownDescribedBy,
-    invalid: ownInvalid,
-  });
-  if (useFormMode(mode) === "read") return <ReadValue value={value} mono={mono} />;
+  const { isRead, controlProps, describedBy, invalid } = useControl(control, placeholder);
+  if (isRead) return <ReadValue value={value} mono={mono} />;
 
   return (
     <AriaTextField
-      id={id}
-      aria-labelledby={labelledBy}
-      aria-label={nameOf(labelledBy, ariaLabel, placeholder)}
+      {...controlProps}
       value={value}
       onChange={(next) => onChange?.(next)}
-      isInvalid={invalid}
-      isDisabled={disabled}
       className="w-full min-w-0"
     >
       <Input
@@ -653,8 +609,7 @@ export function TextInput({
 /** The amount, the quantity, the percentage — read in the copy's locale, every time. */
 function useReadNumber(format: Intl.NumberFormatOptions | undefined) {
   const { locale } = useUiCopy();
-  const formatter = new Intl.NumberFormat(locale, format);
-  return (value: number) => formatter.format(value);
+  return (value: number) => numberFormat(locale, format).format(value);
 }
 
 const stepper =
@@ -677,7 +632,6 @@ const stepper =
  * empty field — never `NaN`, which is how React Aria says it inside.
  */
 export function NumberInput({
-  id: ownId,
   value,
   onChange,
   min,
@@ -688,11 +642,7 @@ export function NumberInput({
   rounding,
   format,
   placeholder,
-  describedBy: ownDescribedBy,
-  invalid: ownInvalid,
-  disabled = false,
-  mode,
-  "aria-label": ariaLabel,
+  ...control
 }: ControlProps & {
   /** `null` is the empty box: a number nobody gave, never a zero. */
   value: number | null;
@@ -719,17 +669,16 @@ export function NumberInput({
   format?: Intl.NumberFormatOptions;
   placeholder?: string;
 }) {
-  const { id, labelledBy, describedBy, invalid } = useFieldIds({
-    id: ownId,
-    describedBy: ownDescribedBy,
-    invalid: ownInvalid,
-  });
+  const { isRead, controlProps, labelledBy, describedBy, disabled } = useControl(
+    control,
+    placeholder,
+  );
   const unitId = `${useId()}-unit`;
   const copy = useUiCopy();
   const read = useReadNumber(format);
   const unitLabel =
     units === undefined ? unit : units.options.find((one) => one.id === units.value)?.label;
-  if (useFormMode(mode) === "read") {
+  if (isRead) {
     return (
       <ReadValue
         value={
@@ -747,9 +696,7 @@ export function NumberInput({
   return (
     <AriaLocale>
       <AriaNumberField
-        id={id}
-        aria-labelledby={labelledBy}
-        aria-label={nameOf(labelledBy, ariaLabel, placeholder)}
+        {...controlProps}
         value={value ?? Number.NaN}
         onChange={(next) =>
           onChange?.(
@@ -764,8 +711,6 @@ export function NumberInput({
         maxValue={max}
         step={step}
         formatOptions={format}
-        isInvalid={invalid}
-        isDisabled={disabled}
         className="flex w-full min-w-0 items-center gap-2"
       >
         <FieldGroup>
@@ -821,18 +766,13 @@ export function NumberInput({
  * lines, not in width.
  */
 export function TextArea({
-  id: ownId,
   value,
   onChange,
   placeholder,
   rows = 3,
-  describedBy: ownDescribedBy,
-  invalid: ownInvalid,
-  disabled = false,
-  mode,
-  "aria-label": ariaLabel,
   "aria-controls": controls,
   "aria-activedescendant": activeDescendant,
+  ...control
 }: ControlProps & {
   value: string;
   onChange?: (next: string) => void;
@@ -843,14 +783,10 @@ export function TextArea({
   "aria-controls"?: string;
   "aria-activedescendant"?: string;
 }) {
-  const { id, labelledBy, describedBy, invalid } = useFieldIds({
-    id: ownId,
-    describedBy: ownDescribedBy,
-    invalid: ownInvalid,
-  });
+  const { isRead, controlProps, describedBy, invalid } = useControl(control, placeholder);
   /* The paragraph in read mode keeps its line breaks: a long text without them
      is a block, and whoever wrote it put them there for a reason. */
-  if (useFormMode(mode) === "read") {
+  if (isRead) {
     return value === "" ? (
       <ReadValue value={null} />
     ) : (
@@ -860,13 +796,9 @@ export function TextArea({
 
   return (
     <AriaTextField
-      id={id}
-      aria-labelledby={labelledBy}
-      aria-label={nameOf(labelledBy, ariaLabel, placeholder)}
+      {...controlProps}
       value={value}
       onChange={(next) => onChange?.(next)}
-      isInvalid={invalid}
-      isDisabled={disabled}
       className="w-full min-w-0"
     >
       <AriaTextArea
@@ -902,16 +834,11 @@ export interface SelectOption {
  *  or grows past a screen, it is a `ComboBox` (type to find) or a `Picker` (records with
  *  their metadata). An option here is ONE LINE OF TEXT. */
 export function Select({
-  id: ownId,
   value,
   options,
   onChange,
-  describedBy: ownDescribedBy,
-  invalid: ownInvalid,
-  disabled = false,
   placeholder,
-  mode,
-  "aria-label": ariaLabel,
+  ...control
 }: ControlProps & {
   /** The chosen option's `value`; `""` is nothing chosen, and draws the placeholder. */
   value: string;
@@ -920,29 +847,23 @@ export function Select({
   placeholder?: string;
 }) {
   const copy = useUiCopy();
-  const { id, labelledBy, describedBy, invalid } = useFieldIds({
-    id: ownId,
-    describedBy: ownDescribedBy,
-    invalid: ownInvalid,
-  });
+  const { isRead, controlProps, describedBy, invalid } = useControl(control, placeholder);
   /* In read mode the option's LABEL is drawn, not its value: `CONTADO` is the backend's
      key, and what the form promised to show was «Al contado». */
-  if (useFormMode(mode) === "read") {
-    return <ReadValue value={options.find((o) => o.value === value)?.label ?? null} />;
+  if (isRead) {
+    return (
+      <ReadValue value={options.find((option) => option.value === value)?.label ?? null} />
+    );
   }
 
   return (
     <AriaLocale>
       <AriaSelect
-        id={id}
-        aria-labelledby={labelledBy}
-        aria-label={nameOf(labelledBy, ariaLabel, placeholder)}
+        {...controlProps}
         aria-describedby={describedBy}
         value={value === "" ? null : value}
         onChange={(next) => onChange?.(next === null ? "" : String(next))}
         placeholder={placeholder}
-        isInvalid={invalid}
-        isDisabled={disabled}
         className="w-full min-w-0"
       >
         <AriaButton

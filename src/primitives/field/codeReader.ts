@@ -33,7 +33,9 @@ export async function browserCodeReader(): Promise<CodeReader | null> {
         box.x + box.width / 2 - frame.videoWidth / 2,
         box.y + box.height / 2 - frame.videoHeight / 2,
       );
-    const [nearest] = (await detector.detect(frame)).sort((a, b) => away(a) - away(b));
+    const [nearest] = (await detector.detect(frame)).sort(
+      (one, other) => away(one) - away(other),
+    );
     return nearest?.rawValue ?? null;
   };
 }

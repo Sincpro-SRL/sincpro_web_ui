@@ -1,6 +1,7 @@
 "use client";
 
-import { AxisLevels, levelLabeler } from "@sincpro/web-ui/components/listing/AxisLevels";
+import { AxisLevels } from "@sincpro/web-ui/components/listing/AxisLevels";
+import { levelLabeler } from "@sincpro/web-ui/components/listing/levels";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import type {
   GroupableField,
@@ -77,8 +78,10 @@ export function PivotExplorer<T>({
   const shownMeasures = measures.filter((one) => chosen.has(one.id));
   const pivot = useMemo(
     () => pivotFrom(items, { rows, columns, of, measures: shownMeasures, labelOf }),
+    // The measures by their names: written inline they are new on every draw, and folding is
+    // reading every row again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [items, rows, columns, of, shownMeasures.map((one) => one.id).join("|")],
+    [items, rows, columns, of, fields, shownMeasures.map((one) => one.id).join("|")],
   );
 
   return (

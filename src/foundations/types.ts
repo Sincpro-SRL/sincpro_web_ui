@@ -21,7 +21,7 @@
  *  It is a PROP and not a context on purpose — the opposite of `Density`. The
  *  color is decided per element and it has to be auditable one at a time; a
  *  global theme would resolve it by inheritance and then the decision would not
- *  be visible in the calling code. See the long note in `system/density.tsx`. */
+ *  be visible in the calling code. See the long note in `foundations/density.tsx`. */
 export type Surface = "canvas" | "chrome";
 
 /** How much air a surface gives what is inside it — `comfortable` or `compact`. The surface

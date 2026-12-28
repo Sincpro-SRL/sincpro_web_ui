@@ -1,10 +1,9 @@
 "use client";
 
 import { AriaLocale } from "@sincpro/web-ui/foundations/aria";
-import { tv } from "@sincpro/web-ui/foundations/variants";
+import { recipe } from "@sincpro/web-ui/foundations/variants";
 import {
   DEFAULT_THRESHOLDS,
-  type MeterLevel,
   meterLevel,
   type MeterThresholds,
 } from "@sincpro/web-ui/primitives/value/meterLevel";
@@ -27,7 +26,7 @@ import { Meter as AriaMeter } from "react-aria-components";
  * React Aria in the locale of the copy table (`AriaLocale`), in tabular figures so a column
  * of meters keeps its digits aligned.
  */
-const fill = tv({
+const fill = recipe({
   base: "block h-full rounded-pill transition-[width] duration-(--duration-panel) ease-(--ease-out) forced-colors:bg-[Highlight]",
   variants: {
     level: {
@@ -37,11 +36,6 @@ const fill = tv({
     },
   },
 });
-
-/* `meterLevel` is a plain function (`meterLevel.ts`), without the directive, so a server
-   component reads it; re-exported so every path that read it here keeps reading it. */
-export type { MeterLevel, MeterThresholds };
-export { meterLevel };
 
 export type MeterProps = {
   /** What is measured: «Crédito usado», «Stock». */
@@ -63,6 +57,8 @@ export type MeterProps = {
   width?: string;
 };
 
+/** Where a quantity stands in a range it does not leave: the credit used, the stock of a
+ *  warehouse. Full is often the alarm. */
 export function Meter({
   label,
   value,

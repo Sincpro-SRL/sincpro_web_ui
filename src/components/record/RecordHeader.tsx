@@ -4,7 +4,6 @@ import {
   ActionDock,
   DockBand,
   DockHostContext,
-  type RecordDockPlacement,
   type RecordDockProps,
 } from "@sincpro/web-ui/components/record/ActionDock";
 import type { Crumb } from "@sincpro/web-ui/components/record/Breadcrumb";
@@ -13,6 +12,7 @@ import {
   type DirtyState,
   useJustSaved,
 } from "@sincpro/web-ui/components/record/DirtyActions";
+import { isDockFloating } from "@sincpro/web-ui/components/record/dock";
 import { HeaderIdentity } from "@sincpro/web-ui/components/record/HeaderIdentity";
 import { HeaderRail } from "@sincpro/web-ui/components/record/HeaderRail";
 import { RecordPage, RecordSurface } from "@sincpro/web-ui/components/record/RecordPage";
@@ -59,11 +59,6 @@ import { type ReactNode, type RefObject, useEffect, useRef } from "react";
  *  front of it. In the rail they also fattened the band, because a two-line box
  *  next to one-line controls imposes its height on the whole row.
  * ==================================================================== */
-
-/* It comes from `system/types.ts`: it was defined here AND in `button/`, both
-   copies saying the same thing — the day a third surface appeared, one would
-   get updated and the other would not, and nothing would catch it. */
-export type { Surface };
 
 export type RecordHeaderProps = {
   crumbs?: readonly Crumb[];
@@ -142,7 +137,7 @@ export type RecordHeaderProps = {
    */
   dock?: RecordDockProps;
   /** How the record is drawn — `traditional` or `modern`. Absent, the
-   *  `ViewStyleProvider`'s. See `style.tsx`. */
+   *  `ViewStyleProvider`'s. See `foundations/viewStyle.tsx`. */
   look?: ViewStyle;
   /** The record body. It sits IN the paper with the title, so groups, tabs
    *  and the page are one white sheet on the ground — Odoo's `<sheet>`. */
@@ -219,17 +214,8 @@ export function RecordHeader(props: RecordHeaderProps) {
   const name = useRef<HTMLHeadingElement>(null);
   useFocusAfterSaving(saved, name);
 
-  /* THE STYLE decides where the dock's actions go when the dock does not say: the rail's
-     buttons in `traditional`, the floating pill at the bottom in `modern`. The same `DockAction`s
-     draw both. Floating, the pill holds the actions AND Save / Discard: the rail keeps the
-     rest.
-
-     In compact (a peek) there is no rail to hold them: the dock floats at the bottom of the
-     drawer in either style. Dropping them with the rail left a previewed record with no
-     actions — and, edited, with no way to save. */
-  const placement: RecordDockPlacement =
-    dock?.placement ?? (look === "modern" ? "bottom" : "rail");
-  const isDocked = dock !== undefined && (isCompact || placement === "bottom");
+  /* Floating, the pill holds the actions AND Save / Discard: the rail keeps the rest. */
+  const isDocked = dock !== undefined && isDockFloating(dock, look, isCompact);
   const pill = useDockPlace(isDocked, dirty !== undefined);
   const actions = isDocked ? undefined : dock !== undefined ? (
     <ActionDock {...dock} look="bare" placement="inline" />

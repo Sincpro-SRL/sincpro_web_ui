@@ -2,8 +2,11 @@
 
 import { ActionDock, useDockHost } from "@sincpro/web-ui/components/record/ActionDock";
 import type { DockAction } from "@sincpro/web-ui/components/record/dock";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { bySurface, useSurface } from "@sincpro/web-ui/foundations/surface";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
+import { bySurface } from "@sincpro/web-ui/foundations/pickBy";
+import { useSurface } from "@sincpro/web-ui/foundations/surface";
 import { useViewStyle } from "@sincpro/web-ui/foundations/viewStyle";
 import type { ListViewProps } from "@sincpro/web-ui/views/list/types";
 import { X } from "lucide-react";
@@ -124,11 +127,11 @@ export function useListDock<T extends object>({
 /** The list's name at the start of its floating pill: what its actions act on. The same chip as
  *  the chosen rows' «3 elegidas ✕», so the pill reads the same way whichever it holds. */
 function DockName({ name }: { name: string }) {
-  const sup = useSurface();
+  const drawnOn = useSurface();
   return (
     <span
       className={`inline-flex h-(--size-control-md) max-w-(--container-crumb) items-center rounded-pill px-3 text-meta font-medium ${bySurface(
-        sup,
+        drawnOn,
         "bg-ink/8 text-ink",
         "bg-chrome-ink/14 text-chrome-ink",
       )}`}
@@ -150,17 +153,17 @@ function DockCount({
   matching?: { total: number; onSelect: () => void };
 }) {
   const copy = useUiCopy();
-  const sup = useSurface();
+  const drawnOn = useSurface();
   return (
     <>
       <span
         className={`inline-flex h-(--size-control-md) items-center gap-1.5 rounded-pill pr-1 pl-3 text-meta font-medium ${bySurface(
-          sup,
+          drawnOn,
           "bg-ink/8 text-ink",
           "bg-chrome-ink/14 text-chrome-ink",
         )}`}
       >
-        <span className="tabular-nums">{count.toLocaleString(copy.locale)}</span>
+        <span className="tabular-nums">{numberFormat(copy.locale).format(count)}</span>
         {count === 1 ? copy.selection.chosenOne : copy.selection.chosen}
         <button
           type="button"
@@ -168,7 +171,7 @@ function DockCount({
           aria-label={copy.selection.clear}
           title={copy.selection.clear}
           className={`inline-flex size-6 items-center justify-center rounded-pill transition-colors duration-(--duration-instant) ${bySurface(
-            sup,
+            drawnOn,
             "hover:bg-ink/10",
             "hover:bg-chrome-ink/20",
           )}`}
@@ -181,13 +184,13 @@ function DockCount({
           type="button"
           onClick={matching.onSelect}
           className={`rounded-pill px-2 text-meta font-medium underline-offset-4 hover:underline ${bySurface(
-            sup,
+            drawnOn,
             "text-primary",
             "text-chrome-link",
           )}`}
         >
           {fillCopy(copy.selection.allMatching, {
-            count: matching.total.toLocaleString(copy.locale),
+            count: numberFormat(copy.locale).format(matching.total),
           })}
         </button>
       )}

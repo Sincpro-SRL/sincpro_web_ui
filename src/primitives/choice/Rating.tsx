@@ -1,10 +1,11 @@
 "use client";
 
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { useFieldIds, useFormMode } from "@sincpro/web-ui/foundations/form";
+import { starsUpTo, useStarRadios } from "@sincpro/web-ui/primitives/choice/stars";
 import { formatCount, formatWith } from "@sincpro/web-ui/primitives/value/format";
 import { Star } from "lucide-react";
-import { type KeyboardEvent, useRef } from "react";
 
 const STAR = {
   sm: "size-(--size-icon-sm)",
@@ -47,8 +48,8 @@ function StarMark({ fill, size }: { fill: 0 | 0.5 | 1; size: keyof typeof STAR }
   );
 }
 
-const fillOf = (value: number, n: number): 0 | 0.5 | 1 =>
-  value >= n ? 1 : value >= n - 0.5 ? 0.5 : 0;
+const fillOf = (value: number, place: number): 0 | 0.5 | 1 =>
+  value >= place ? 1 : value >= place - 0.5 ? 0.5 : 0;
 
 /**
  * Stars: an average of opinions shown (a product, a supplier, a technician), or the opinion
@@ -66,9 +67,15 @@ export function Rating({ value, max = 5, count, onChange, label, size = "md" }: 
   const copy = useUiCopy();
   const ids = useFieldIds({});
   const mode = useFormMode();
-  const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   const name = label ?? copy.rating.label;
-  const stars = Array.from({ length: max }, (_, at) => at + 1);
+  const stars = starsUpTo(max);
+  const given = Math.round(value);
+  const radioOf = useStarRadios({
+    max,
+    chosen: given,
+    nameOf: (star) => fillCopy(copy.rating.stars, { value: star, max }),
+    onReach: (star) => onChange?.(star),
+  });
   const figure = formatWith(
     value,
     { maximumFractionDigits: 1, minimumFractionDigits: 1 },
@@ -93,8 +100,8 @@ export function Rating({ value, max = 5, count, onChange, label, size = "md" }: 
         className="inline-flex items-center gap-1.5"
       >
         <span className="inline-flex items-center gap-0.5">
-          {stars.map((n) => (
-            <StarMark key={n} fill={fillOf(shown, n)} size={size} />
+          {stars.map((star) => (
+            <StarMark key={star} fill={fillOf(shown, star)} size={size} />
           ))}
         </span>
         {value === 0 ? null : (
@@ -111,24 +118,6 @@ export function Rating({ value, max = 5, count, onChange, label, size = "md" }: 
     );
   }
 
-  const given = Math.round(value);
-  const step = (event: KeyboardEvent, n: number) => {
-    const next =
-      event.key === "ArrowRight" || event.key === "ArrowUp"
-        ? Math.min(max, n + 1)
-        : event.key === "ArrowLeft" || event.key === "ArrowDown"
-          ? Math.max(1, n - 1)
-          : event.key === "Home"
-            ? 1
-            : event.key === "End"
-              ? max
-              : null;
-    if (next === null) return;
-    event.preventDefault();
-    onChange(next);
-    buttons.current[next - 1]?.focus();
-  };
-
   return (
     <span
       role="radiogroup"
@@ -142,23 +131,14 @@ export function Rating({ value, max = 5, count, onChange, label, size = "md" }: 
       data-size={size}
       className="inline-flex items-center gap-0.5"
     >
-      {stars.map((n) => (
+      {stars.map((star) => (
         <button
-          key={n}
-          ref={(node) => {
-            buttons.current[n - 1] = node;
-          }}
-          type="button"
-          role="radio"
-          aria-checked={given === n}
-          aria-label={fillCopy(copy.rating.stars, { value: n, max })}
-          /* One stop in the tab order — the given star, or the first — and the arrows inside. */
-          tabIndex={n === Math.max(given, 1) ? 0 : -1}
-          onClick={() => onChange(n)}
-          onKeyDown={(event) => step(event, n)}
+          key={star}
+          {...radioOf(star)}
+          onClick={() => onChange(star)}
           className="hit-target rounded-control p-0.5 transition-colors duration-(--duration-instant) hover:bg-ink/6 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
         >
-          <StarMark fill={n <= given ? 1 : 0} size={size} />
+          <StarMark fill={star <= given ? 1 : 0} size={size} />
         </button>
       ))}
     </span>

@@ -1,13 +1,14 @@
 "use client";
 
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { Button, IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import { clockOf } from "@sincpro/web-ui/primitives/field/captureName";
+import { CaptureUnavailable } from "@sincpro/web-ui/primitives/field/CaptureUnavailable";
 import {
   useSoundLevels,
   useVoiceRecording,
 } from "@sincpro/web-ui/primitives/field/voiceRecording";
-import { Failed } from "@sincpro/web-ui/primitives/notice/Notice";
 import { Square, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
@@ -44,6 +45,7 @@ export type VoiceCaptureProps = {
 /** Three seconds of the last levels, and what is still a silent room. */
 const QUIET = { levels: 30, under: 0.01 };
 
+/** What somebody says here, which becomes a file. */
 export function VoiceCapture({
   onCapture,
   onClose,
@@ -87,19 +89,12 @@ export function VoiceCapture({
   if (step === "failed" && state.is === "failed")
     return (
       <div data-ui="microphone" className="min-w-0">
-        <Failed
-          heading={words.unavailable}
-          sentence={words[state.why]}
-          action={
-            <>
-              <Button ref={primary} role="secondary" onClick={again}>
-                {words.again}
-              </Button>
-              <Button role="ghost" onClick={onClose}>
-                {words.close}
-              </Button>
-            </>
-          }
+        <CaptureUnavailable
+          words={words}
+          why={words[state.why]}
+          onRetry={again}
+          onClose={onClose}
+          primary={primary}
         />
       </div>
     );

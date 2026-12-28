@@ -43,12 +43,8 @@ import { dateLabel, type GroupGrain } from "@sincpro/web-ui/foundations/calendar
  *
  * For a field that is not a date the two texts are the same —«sintético» is
  * identified and read the same— and that is why the label is only set apart where it is
- * needed: in dates, which `system/calendar.ts` names.
+ * needed: in dates, which `calendar.ts` names.
  */
-
-/* The grain belongs to the calendar (`calendar.ts`): it is named here because a date level
-   carries it. It used to live here and the calendar asked for it back — a cycle. */
-export type { GroupGrain } from "@sincpro/web-ui/foundations/calendar";
 
 /**
  * From COARSE to fine. It is the order in which the grains of the same field nest, and
@@ -185,8 +181,9 @@ export function normalizeLevels(levels: readonly GroupLevel[]): GroupLevel[] {
     group.length === 1
       ? group
       : [...group].sort(
-          (a, b) =>
-            GRAIN_ORDER.indexOf(a.grain ?? "year") - GRAIN_ORDER.indexOf(b.grain ?? "year"),
+          (one, other) =>
+            GRAIN_ORDER.indexOf(one.grain ?? "year") -
+            GRAIN_ORDER.indexOf(other.grain ?? "year"),
         ),
   );
 }
@@ -315,10 +312,10 @@ export function pileIsOpen<T>(pile: Pile<T>, grouping: Grouping<T> | undefined):
 
 /** The fold key of a path. The separator is a character that does not appear
  *  in a real value, so two different paths cannot produce the same
- *  key by concatenation — `["a", "b"]` and `["a b"]` could with a
+ *  key by concatenation — `["a", "b"]` and `["a\u0000b"]` could with a
  *  writable separator. */
 export function pathKey(path: readonly string[]): string {
-  return path.join(" ");
+  return path.join("\u0000");
 }
 
 /** Which pile each row goes to at each level: its KEY. Trimming a date to

@@ -14,6 +14,7 @@ import {
   dockPlan,
   dockSections,
   dockShortcuts,
+  type RecordDockPlacement,
 } from "@sincpro/web-ui/components/record/dock";
 import { DockMessage } from "@sincpro/web-ui/components/record/DockMessage";
 import { MoreActions } from "@sincpro/web-ui/components/record/MoreActions";
@@ -25,7 +26,8 @@ import {
   useShortcuts,
 } from "@sincpro/web-ui/foundations/shortcut";
 import { SurfaceProvider, useSurface } from "@sincpro/web-ui/foundations/surface";
-import { Button, type ButtonRole } from "@sincpro/web-ui/primitives/button/Button";
+import { Button } from "@sincpro/web-ui/primitives/button/Button";
+import type { ButtonRole } from "@sincpro/web-ui/primitives/button/classes";
 import { Menu } from "@sincpro/web-ui/primitives/menu/Menu";
 import { Check } from "lucide-react";
 import {
@@ -138,9 +140,33 @@ function DockButton({
   );
 }
 
-/** Where a record's actions go: as the rail's buttons, or floating at the bottom of the screen.
- *  Absent, the record's style decides: `traditional` → `rail`, `modern` → `bottom`. */
-export type RecordDockPlacement = "rail" | "bottom";
+/** One of the seen actions: a button, or the menu of the ones it holds. */
+function SeenAction({
+  action,
+  role,
+  size,
+  surface,
+  keys,
+}: {
+  action: DockAction;
+  role: ButtonRole;
+  size?: "sm";
+  surface: "canvas" | "chrome";
+  keys: (combination: string) => string;
+}) {
+  if (action.items === undefined)
+    return <DockButton action={action} role={role} size={size} surface={surface} />;
+  return (
+    <Menu
+      role={role}
+      size={size}
+      surface={surface}
+      label={action.label}
+      icon={action.icon}
+      groups={[{ options: action.items.map((one) => dockOption(one, keys)) }]}
+    />
+  );
+}
 
 /** What `Record.Dock` takes: the dock's, with the record's placements. */
 export type RecordDockProps = Omit<ActionDockProps, "dirty" | "saved" | "placement"> & {
@@ -162,7 +188,7 @@ function Bare({
   const copy = useUiCopy();
   const surface = useSurface();
   const platform = useKeyboardPlatform();
-  const label_ = (keys: string) => keysLabel(keys, platform);
+  const keys = (combination: string) => keysLabel(combination, platform);
   const plan = dockPlan(actions, visible);
   const tone = surface === "chrome" ? "chrome" : "canvas";
   if (dirty !== undefined) {
@@ -183,31 +209,20 @@ function Bare({
       {plan.primary === undefined ? null : (
         <DockButton action={plan.primary} role="primary" size="sm" surface={tone} />
       )}
-      {plan.shown.map((action) =>
-        action.items === undefined ? (
-          <DockButton
-            key={action.id}
-            action={action}
-            role="secondary"
-            size="sm"
-            surface={tone}
-          />
-        ) : (
-          <Menu
-            key={action.id}
-            role="secondary"
-            size="sm"
-            surface={surface === "chrome" ? "chrome" : "canvas"}
-            label={action.label}
-            icon={action.icon}
-            groups={[{ options: action.items.map((one) => dockOption(one, label_)) }]}
-          />
-        ),
-      )}
+      {plan.shown.map((action) => (
+        <SeenAction
+          key={action.id}
+          action={action}
+          role="secondary"
+          size="sm"
+          surface={tone}
+          keys={keys}
+        />
+      ))}
       <MoreActions
         sections={dockSections(plan, actions)}
         grouping={grouping}
-        keys={label_}
+        keys={keys}
         size="sm"
         surface={tone}
       />
@@ -232,7 +247,7 @@ function Pill({
 } & Pick<ActionDockProps, "dirty" | "saved" | "label" | "lead" | "moment" | "grouping">) {
   const copy = useUiCopy();
   const platform = useKeyboardPlatform();
-  const label_ = (keys: string) => keysLabel(keys, platform);
+  const keys = (combination: string) => keysLabel(combination, platform);
   // Fit the actual translated controls, including the selection lead. A panel
   // can be narrower than the window. Retry the full layout when it grows.
   const ref = useRef<HTMLDivElement>(null);
@@ -241,7 +256,14 @@ function Pill({
   const [limit, setLimit] = useState(maximum);
   const editing = dirty !== undefined;
   const signature = JSON.stringify(
-    actions.map((a) => [a.id, a.label, a.primary, a.tucked, a.danger, a.group]),
+    actions.map((action) => [
+      action.id,
+      action.label,
+      action.primary,
+      action.tucked,
+      action.danger,
+      action.group,
+    ]),
   );
   useLayoutEffect(() => {
     const parent = ref.current?.parentElement;
@@ -310,24 +332,19 @@ function Pill({
               className={`flex max-w-full min-w-0 items-center justify-center gap-1 *:shrink-0 ${limit === 0 ? "flex-wrap" : ""}`}
             >
               {lead}
-              {plan.shown.map((action) =>
-                action.items === undefined ? (
-                  <DockButton key={action.id} action={action} role="ghost" surface={look} />
-                ) : (
-                  <Menu
-                    key={action.id}
-                    role="ghost"
-                    surface={look}
-                    label={action.label}
-                    icon={action.icon}
-                    groups={[{ options: action.items.map((one) => dockOption(one, label_)) }]}
-                  />
-                ),
-              )}
+              {plan.shown.map((action) => (
+                <SeenAction
+                  key={action.id}
+                  action={action}
+                  role="ghost"
+                  surface={look}
+                  keys={keys}
+                />
+              ))}
               <MoreActions
                 sections={dockSections(plan, actions)}
                 grouping={grouping}
-                keys={label_}
+                keys={keys}
                 surface={look}
                 offset={PILL_EDGE}
               />
@@ -342,6 +359,7 @@ function Pill({
   );
 }
 
+/** A record's actions as one pill floating at the bottom, the way of the modern style. */
 export function ActionDock({
   actions,
   visible = 2,

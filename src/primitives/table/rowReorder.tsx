@@ -1,12 +1,15 @@
 "use client";
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useLatest } from "@sincpro/web-ui/foundations/latest";
 import { GripVertical } from "lucide-react";
 import {
   type DragEvent,
   type HTMLAttributes,
+  type KeyboardEvent,
   type ReactNode,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -55,6 +58,45 @@ export type GripOptions = {
 const OVER = "border-t-2 border-t-primary";
 const UNDER = "border-b-2 border-b-primary";
 
+/** What the grips and the body do, by the row's id: the same functions on every render, so a row
+ *  that says the same is not drawn again because of its grip. */
+type ReorderHandlers = {
+  readonly onKeyDown: (id: string, event: KeyboardEvent<HTMLElement>) => void;
+  readonly onDragStart: (id: string, event: DragEvent<HTMLElement>) => void;
+  readonly onDragEnd: () => void;
+};
+
+/** The handle a row is moved by. */
+function RowGrip({
+  id,
+  handlers,
+  tabbable = true,
+  label,
+  title,
+  keys = "Alt+ArrowUp Alt+ArrowDown",
+}: GripOptions & { id: string; handlers: ReorderHandlers }) {
+  const { editable } = useUiCopy();
+  return (
+    <button
+      type="button"
+      draggable
+      data-ui="table.grip"
+      aria-label={label ?? editable.reorder}
+      title={title ?? editable.reorderHint}
+      aria-keyshortcuts={keys}
+      tabIndex={tabbable ? undefined : -1}
+      /* The row may open on a click; the grip is not the row. */
+      onClick={(event) => event.stopPropagation()}
+      onKeyDown={(event) => handlers.onKeyDown(id, event)}
+      onDragStart={(event) => handlers.onDragStart(id, event)}
+      onDragEnd={handlers.onDragEnd}
+      className="flex cursor-grab items-center rounded-control p-0.5 text-muted opacity-40 transition-opacity duration-(--duration-instant) group-hover/row:opacity-100 hover:text-ink focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-primary active:cursor-grabbing"
+    >
+      <GripVertical aria-hidden className="size-(--size-icon-sm)" strokeWidth={2} />
+    </button>
+  );
+}
+
 /** A grip at the start of each row that drags it, and Alt + ↑ / ↓ that moves it. `order` is
  *  the ids in the order they are drawn — every one, drawn by the row window or not. */
 export function useRowReorder({
@@ -68,7 +110,6 @@ export function useRowReorder({
    *  by a column (a row dropped would jump back to where the sort puts it). */
   enabled?: boolean;
 }): RowReorder {
-  const copy = useUiCopy();
   const on = onReorder !== undefined && enabled;
   /* A ref and not state: `dragover` can arrive before React re-renders after `dragstart`. */
   const dragged = useRef<string | null>(null);
@@ -78,6 +119,7 @@ export function useRowReorder({
      and a focused node that is moved loses the focus. */
   const moved = useRef<{ id: string; was: string; body: HTMLElement } | null>(null);
   const signature = order.join("\u0000");
+  const latest = useLatest({ order, onReorder, landing, signature });
 
   useLayoutEffect(() => {
     const want = moved.current;
@@ -90,80 +132,64 @@ export function useRowReorder({
     if (grip !== null && document.activeElement !== grip) grip.focus();
   }, [signature]);
 
-  const after = (id: string) => order[order.indexOf(id) + 1] ?? null;
-  const land = (id: string, before: string | null) => {
-    if (before === id || before === after(id)) return;
-    onReorder?.(id, before);
-  };
-  const end = () => {
-    dragged.current = null;
-    setLanding(undefined);
-  };
-
-  if (!on) return { on, body: {}, line: () => "", grip: () => null };
-
-  const last = order[order.length - 1];
-  return {
-    on,
-    body: {
+  const handlers = useMemo(() => {
+    const at = (index: number) => latest.current.order[index] ?? null;
+    const after = (id: string) => at(latest.current.order.indexOf(id) + 1);
+    const land = (id: string, before: string | null) => {
+      if (before !== id && before !== after(id)) latest.current.onReorder?.(id, before);
+    };
+    const onDragEnd = () => {
+      dragged.current = null;
+      setLanding(undefined);
+    };
+    return {
       onDragOver: (event: DragEvent<HTMLElement>) => {
         if (dragged.current === null) return;
-        const tr = (event.target as HTMLElement).closest<HTMLElement>("tr[data-row-id]");
-        const id = tr?.dataset["rowId"];
+        const row = (event.target as HTMLElement).closest<HTMLElement>("tr[data-row-id]");
+        const id = row?.dataset["rowId"];
         /* Only the rows of `order`: a row being written, a pile, a spacer are not places. */
-        if (tr === null || id === undefined || !order.includes(id)) return;
+        if (row === null || id === undefined || !latest.current.order.includes(id)) return;
         event.preventDefault();
-        const box = tr.getBoundingClientRect();
+        const box = row.getBoundingClientRect();
         setLanding(event.clientY < box.top + box.height / 2 ? id : after(id));
       },
       onDrop: (event: DragEvent<HTMLElement>) => {
         event.preventDefault();
-        if (dragged.current !== null && landing !== undefined) land(dragged.current, landing);
-        end();
+        const { landing: before } = latest.current;
+        if (dragged.current !== null && before !== undefined) land(dragged.current, before);
+        onDragEnd();
       },
-    },
+      onKeyDown: (id: string, event: KeyboardEvent<HTMLElement>) => {
+        if (!event.altKey || (event.key !== "ArrowUp" && event.key !== "ArrowDown")) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const { order: rows, signature: was } = latest.current;
+        const from = rows.indexOf(id);
+        const up = event.key === "ArrowUp";
+        /* Already the first, or the last. */
+        if (up ? from <= 0 : from >= rows.length - 1) return;
+        const body = event.currentTarget.closest("tbody");
+        if (body !== null) moved.current = { id, was, body };
+        land(id, at(up ? from - 1 : from + 2));
+      },
+      onDragStart: (id: string, event: DragEvent<HTMLElement>) => {
+        event.dataTransfer.setData("text/plain", id);
+        event.dataTransfer.effectAllowed = "move";
+        const row = event.currentTarget.closest("tr");
+        if (row !== null) event.dataTransfer.setDragImage(row, 16, 16);
+        dragged.current = id;
+      },
+      onDragEnd,
+    };
+  }, [latest]);
+
+  if (!on) return { on, body: {}, line: () => "", grip: () => null };
+
+  const last = order.at(-1);
+  return {
+    on,
+    body: { onDragOver: handlers.onDragOver, onDrop: handlers.onDrop },
     line: (id) => (landing === id ? OVER : landing === null && id === last ? UNDER : ""),
-    grip: (id, options) => (
-      <button
-        type="button"
-        draggable
-        data-ui="table.grip"
-        aria-label={options?.label ?? copy.editable.reorder}
-        title={options?.title ?? copy.editable.reorderHint}
-        aria-keyshortcuts={options?.keys ?? "Alt+ArrowUp Alt+ArrowDown"}
-        tabIndex={options?.tabbable === false ? -1 : undefined}
-        /* The row may open on a click; the grip is not the row. */
-        onClick={(event) => event.stopPropagation()}
-        onKeyDown={(event) => {
-          if (!event.altKey || (event.key !== "ArrowUp" && event.key !== "ArrowDown")) return;
-          event.preventDefault();
-          event.stopPropagation();
-          const at = order.indexOf(id);
-          const to =
-            event.key === "ArrowUp"
-              ? at > 0
-                ? (order[at - 1] ?? null)
-                : undefined
-              : at < order.length - 1
-                ? (order[at + 2] ?? null)
-                : undefined;
-          if (to === undefined) return;
-          const body = event.currentTarget.closest("tbody");
-          if (body !== null) moved.current = { id, was: signature, body };
-          land(id, to);
-        }}
-        onDragStart={(event) => {
-          event.dataTransfer.setData("text/plain", id);
-          event.dataTransfer.effectAllowed = "move";
-          const tr = event.currentTarget.closest("tr");
-          if (tr !== null) event.dataTransfer.setDragImage(tr, 16, 16);
-          dragged.current = id;
-        }}
-        onDragEnd={end}
-        className="flex cursor-grab items-center rounded-control p-0.5 text-muted opacity-40 transition-opacity duration-(--duration-instant) group-hover/row:opacity-100 hover:text-ink focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-primary active:cursor-grabbing"
-      >
-        <GripVertical aria-hidden className="size-(--size-icon-sm)" strokeWidth={2} />
-      </button>
-    ),
+    grip: (id, options) => <RowGrip id={id} handlers={handlers} {...options} />,
   };
 }

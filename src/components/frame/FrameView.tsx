@@ -8,14 +8,13 @@ import {
   withColumns,
 } from "@sincpro/web-ui/components/frame/model";
 import { useColumnControl } from "@sincpro/web-ui/components/listing/columns";
-import {
-  ColumnsMenu,
-  specsFromColumns,
-} from "@sincpro/web-ui/components/listing/ColumnsMenu";
+import { ColumnsMenu } from "@sincpro/web-ui/components/listing/ColumnsMenu";
+import { specsFromColumns } from "@sincpro/web-ui/components/listing/columnSpecs";
 import { Listing } from "@sincpro/web-ui/components/listing/Listing";
 import { type ListIdentity, ListingBar } from "@sincpro/web-ui/components/listing/ListingBar";
 import { ViewSwitcher } from "@sincpro/web-ui/components/listing/ViewSwitcher";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import {
   type Grouping,
   pathKey,
@@ -28,27 +27,18 @@ import type { PivotFold } from "@sincpro/web-ui/foundations/pivot";
 import { Empty, Skeleton } from "@sincpro/web-ui/primitives/notice/Notice";
 import { SheetTable } from "@sincpro/web-ui/primitives/table/SheetTable";
 import { BarChart3, Table2 } from "lucide-react";
-import { type ReactNode, Suspense, useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 
-/* The chart (Recharts) is fetched the first time a frame is drawn as one. */
-const ChartExplorer = lazyComponent(() =>
-  import("@sincpro/web-ui/components/listing/ChartExplorer").then((one) => one.ChartExplorer),
+/* The chart is fetched the first time a frame is drawn as one, and its marks (Recharts) with it:
+   one after the other is two waits. */
+const ChartExplorer = lazyComponent(
+  () =>
+    Promise.all([
+      import("@sincpro/web-ui/components/listing/ChartExplorer"),
+      import("@sincpro/web-ui/primitives/chart/ChartPlot"),
+    ]).then(([one]) => one.ChartExplorer),
+  () => <Skeleton label={useUiCopy().failed.loading} />,
 );
-
-/**
- * ARCHETYPE 3 — a FRAME: the cells of a payload, as a table or as a chart.
- *
- * Context: ListView is N records of a kind. Record is ONE record. Neither
- * is the glance at the raw matrix an imported file carries — that was being drawn as
- * a naked SheetTable, so it could not change presentation, hide a column or
- * chart one, which is exactly what looking at a table is for.
- *
- * Columns use the same `useColumnControl` as ListView. Payload columns default
- * to optional; pin one with `optional: false`.
- *
- * The app maps a preview (or any rectangle) onto a `Frame`. This archetype
- * does not know what an invoice is.
- */
 
 const PRESENT_ICONS = [
   { id: "table" as const, icon: Table2 },
@@ -84,6 +74,20 @@ export type FrameViewProps = {
   grouping?: Grouping<number>;
 };
 
+/**
+ * ARCHETYPE 3 — a FRAME: the cells of a payload, as a table or as a chart.
+ *
+ * Context: ListView is N records of a kind. Record is ONE record. Neither
+ * is the glance at the raw matrix an imported file carries — that was being drawn as
+ * a naked SheetTable, so it could not change presentation, hide a column or
+ * chart one, which is exactly what looking at a table is for.
+ *
+ * Columns use the same `useColumnControl` as ListView. Payload columns default
+ * to optional; pin one with `optional: false`.
+ *
+ * The app maps a preview (or any rectangle) onto a `Frame`. This archetype
+ * does not know what an invoice is.
+ */
 export function FrameView({
   frame,
   identity,
@@ -177,7 +181,9 @@ export function FrameView({
       label: column.header,
     }));
     const values = (rows: readonly number[], id: string) =>
-      rows.map((row) => cellNumber(cell(row, id))).filter((n): n is number => n !== null);
+      rows
+        .map((row) => cellNumber(cell(row, id)))
+        .filter((row): row is number => row !== null);
     const measures: PivotFold<number>[] = numbers.flatMap((column) => [
       {
         id: `sum:${column.id}`,
@@ -185,7 +191,7 @@ export function FrameView({
         additive: true,
         fold: (rows) => {
           const found = values(rows, column.id);
-          return found.length === 0 ? null : found.reduce((a, b) => a + b, 0);
+          return found.length === 0 ? null : found.reduce((total, value) => total + value, 0);
         },
       },
       {
@@ -193,7 +199,9 @@ export function FrameView({
         header: fillCopy(copy.chart.averageOf, { name: column.header }),
         fold: (rows) => {
           const found = values(rows, column.id);
-          return found.length === 0 ? null : found.reduce((a, b) => a + b, 0) / found.length;
+          return found.length === 0
+            ? null
+            : found.reduce((total, value) => total + value, 0) / found.length;
         },
       },
     ]);
@@ -208,7 +216,7 @@ export function FrameView({
     const splits = fields
       .map((field) => ({ field: field.field, count: distinct(field.field) }))
       .filter((one) => one.count >= 2 && one.count < frame.rows)
-      .sort((a, b) => a.count - b.count)[0]?.field;
+      .sort((one, other) => one.count - other.count)[0]?.field;
     const start = frame.columns.find((column) => column.id === chartColumn);
     const axis =
       start !== undefined && start.numeric !== true ? start.id : (splits ?? fields[0]?.field);
@@ -270,23 +278,17 @@ export function FrameView({
     <Listing bar={bar}>
       {present === "chart" ? (
         <div className="p-3">
-          <Suspense fallback={<Skeleton label={copy.failed.loading} />}>
-            <ChartExplorer<number>
-              items={chart.items}
-              /* Following the frame's grouping, its levels are read the way it reads them. */
-              of={
-                grouping !== undefined && grouping.levels.length > 0 ? grouping.of : chart.of
-              }
-              fields={chart.fields}
-              measures={chart.measures}
-              defaultCategories={
-                chart.axis === undefined ? undefined : [{ field: chart.axis }]
-              }
-              defaultMeasure={chart.measure}
-              levels={(grouping?.levels.length ?? 0) > 0 ? grouping!.levels : undefined}
-              label={identity?.title}
-            />
-          </Suspense>
+          <ChartExplorer<number>
+            items={chart.items}
+            /* Following the frame's grouping, its levels are read the way it reads them. */
+            of={grouping !== undefined && grouping.levels.length > 0 ? grouping.of : chart.of}
+            fields={chart.fields}
+            measures={chart.measures}
+            defaultCategories={chart.axis === undefined ? undefined : [{ field: chart.axis }]}
+            defaultMeasure={chart.measure}
+            levels={(grouping?.levels.length ?? 0) > 0 ? grouping!.levels : undefined}
+            label={identity?.title}
+          />
         </div>
       ) : (
         <SheetTable

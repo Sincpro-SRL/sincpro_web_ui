@@ -6,7 +6,7 @@ import { createContext, type ReactNode, useContext, useState } from "react";
 /* The message the parts of `MessageView` read, and the one being edited. Apart from
    `MessageView` so a panel that hands messages down (`Activity`) does not load the row's
    drawing —the menu, the emoji picker, the files— in its first load: it reaches it with
-   `lazy(import())`. */
+   `lazyComponent`. */
 
 export type MessageVariant = "bubble" | "entry";
 

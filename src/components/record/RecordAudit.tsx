@@ -1,7 +1,8 @@
 "use client";
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { byDensity, useDensity } from "@sincpro/web-ui/foundations/density";
+import { useDensity } from "@sincpro/web-ui/foundations/density";
+import { byDensity } from "@sincpro/web-ui/foundations/pickBy";
 import { DateValue } from "@sincpro/web-ui/primitives/value/DateValue";
 import { UserChip, type UserChipProps } from "@sincpro/web-ui/primitives/value/Person";
 import { isValidElement, type ReactNode } from "react";
@@ -23,6 +24,8 @@ export type RecordStamp = {
   at: ReactNode | Date;
 };
 
+export type RecordAuditProps = { created?: RecordStamp; updated?: RecordStamp };
+
 /**
  * The last line of the paper: who created the record and who touched it last.
  *
@@ -39,20 +42,14 @@ export type RecordStamp = {
  * Its side padding follows the density: the compact body (a dialog, a card) has none, and a
  * footer with `px-4` stood out of the column of fields it closes.
  */
-export function RecordAudit({
-  created,
-  updated,
-}: {
-  created?: RecordStamp;
-  updated?: RecordStamp;
-}) {
+export function RecordAudit({ created, updated }: RecordAuditProps) {
   const copy = useUiCopy();
-  const d = useDensity();
+  const density = useDensity();
   if (created === undefined && updated === undefined) return null;
   return (
     <dl
       className={`flex min-w-0 flex-wrap items-center gap-x-6 gap-y-1.5 border-t border-line ${byDensity(
-        d,
+        density,
         "px-4 py-2.5",
         "py-2",
       )}`}

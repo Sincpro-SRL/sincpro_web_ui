@@ -296,10 +296,12 @@ export function blockSummary(
 /** Seconds as a clock: «0:07», «1:05», «1:02:09». */
 export function formatClock(seconds: number): string {
   const total = Math.max(0, Math.round(Number.isFinite(seconds) ? seconds : 0));
-  const h = Math.floor(total / 3600);
-  const m = Math.floor((total % 3600) / 60);
-  const s = String(total % 60).padStart(2, "0");
-  return h > 0 ? `${String(h)}:${String(m).padStart(2, "0")}:${s}` : `${String(m)}:${s}`;
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const rest = String(total % 60).padStart(2, "0");
+  return hours > 0
+    ? `${String(hours)}:${String(minutes).padStart(2, "0")}:${rest}`
+    : `${String(minutes)}:${rest}`;
 }
 
 /**
@@ -314,8 +316,8 @@ export function peaksOf(samples: ArrayLike<number>, bars = 48): number[] {
   for (let bar = 0; bar < bars; bar += 1) {
     let loudest = 0;
     const end = Math.min(samples.length, (bar + 1) * size);
-    for (let i = bar * size; i < end; i += 1) {
-      const value = Math.abs(samples[i] ?? 0);
+    for (let index = bar * size; index < end; index += 1) {
+      const value = Math.abs(samples[index] ?? 0);
       if (value > loudest) loudest = value;
     }
     raw.push(loudest);
@@ -329,9 +331,10 @@ export function peaksOf(samples: ArrayLike<number>, bars = 48): number[] {
  *  for the same address so a list does not shimmer between renders. */
 export function placeholderPeaks(seed: string, bars = 48): number[] {
   let hash = 0;
-  for (let i = 0; i < seed.length; i += 1) hash = (hash * 31 + seed.charCodeAt(i)) | 0;
-  return Array.from({ length: bars }, (_, i) => {
-    const wave = Math.sin((i + (hash % 7)) * 0.7) * 0.5 + 0.5;
+  for (let index = 0; index < seed.length; index += 1)
+    hash = (hash * 31 + seed.charCodeAt(index)) | 0;
+  return Array.from({ length: bars }, (_, index) => {
+    const wave = Math.sin((index + (hash % 7)) * 0.7) * 0.5 + 0.5;
     return 0.25 + wave * 0.35;
   });
 }

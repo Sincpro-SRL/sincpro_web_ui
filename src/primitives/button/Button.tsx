@@ -73,14 +73,6 @@ import {
 import { LoaderCircle, type LucideIcon } from "lucide-react";
 import type { ComponentPropsWithRef, ReactNode } from "react";
 
-export type { Surface };
-
-/* The look — the sizes, the weights, each role on its two surfaces — is `buttonClasses`, in
-   `classes.ts` without the directive: a server component that draws a link with a button's
-   look calls it. Re-exported so every path that read it here keeps reading it. */
-export type { ButtonRole, ButtonSize };
-export { buttonClasses };
-
 /** The icon accompanies the label and never replaces it.
  *
  *  Size `sm` (12px) on the small button and `md` (16px) on the medium one, with
@@ -111,20 +103,18 @@ export type ButtonPopup = "menu" | "dialog" | "listbox";
  *  (`--ui-button-radius`) and its part (`data-ui="button"`, `data-emphasis`), which keep
  *  every button of the product changing together; `role`, because here it is the button's ROLE in the hierarchy
  *  (`primary`…), not an ARIA role; and the attributes the props below already own. */
-type NativeProps<E extends "button" | "a", Own extends string> = Omit<
-  ComponentPropsWithRef<E>,
+type NativeProps<TagName extends "button" | "a", Own extends string> = Omit<
+  ComponentPropsWithRef<TagName>,
   "children" | "className" | "style" | "role" | Own
 >;
 
 /** `aria-haspopup` + `aria-expanded`, only when the button opens something. Spread AFTER the
  *  native props, and only when it applies, so it never erases what a React Aria trigger
  *  already wrote. */
-function popupAttrs(expanded: boolean | undefined, haspopup: ButtonPopup | undefined) {
+function popupAttributes(expanded: boolean | undefined, haspopup: ButtonPopup | undefined) {
   if (expanded === undefined && haspopup === undefined) return {};
-  return {
-    "aria-haspopup": haspopup ?? "menu",
-    ...(expanded === undefined ? {} : { "aria-expanded": expanded }),
-  };
+  const opens = { "aria-haspopup": haspopup ?? "menu" };
+  return expanded === undefined ? opens : { ...opens, "aria-expanded": expanded };
 }
 
 export type ButtonProps = NativeProps<
@@ -178,6 +168,8 @@ export type ButtonProps = NativeProps<
   destructive?: boolean;
 };
 
+/** A button, by what it is for: the one action of the view (`primary`), the rest, or one that
+ *  destroys (`danger`). */
 export function Button({
   children,
   role = "secondary",
@@ -215,7 +207,7 @@ export function Button({
         }
         onClick?.(event);
       }}
-      {...popupAttrs(expanded, haspopup)}
+      {...popupAttributes(expanded, haspopup)}
       data-held={held ? true : undefined}
       /* The role in the DOM: `make smoke` counts the primaries of a view — the rule is
          ONE per screen, and a rule nobody checks is a suggestion. It is also the part's
@@ -438,7 +430,7 @@ export function IconButton({
             }
             onClick?.(event);
           }}
-          {...popupAttrs(expanded, haspopup)}
+          {...popupAttributes(expanded, haspopup)}
           data-ui="icon-button"
           data-tone={tone}
           data-size={size}

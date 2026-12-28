@@ -6,8 +6,10 @@ import {
   type AssistOrigin,
   type AssistSource,
 } from "@sincpro/web-ui/components/assist/assist";
-import { currentCopy, fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { cn, focusRing } from "@sincpro/web-ui/foundations/variants";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { currentCopy } from "@sincpro/web-ui/foundations/uiCopy";
+import { focusRing, mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import { PopoverTrigger } from "@sincpro/web-ui/primitives/overlay/PopoverTrigger";
 import { Tooltip, TooltipTrigger } from "@sincpro/web-ui/primitives/overlay/Tooltip";
 import { DateValue } from "@sincpro/web-ui/primitives/value/DateValue";
@@ -76,7 +78,7 @@ export function AssistSourceLink({ source }: { source: AssistSource }) {
           href={source.href}
           onPress={source.onOpen}
           className={({ isFocusVisible }) =>
-            cn(
+            mergeClasses(
               "min-w-0 cursor-pointer truncate rounded-mark text-primary underline-offset-2 hover:underline",
               focusRing({ isFocusVisible }),
             )

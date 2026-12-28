@@ -18,7 +18,7 @@ A level imports only from the ones below it. **Enforced by**: `make doctor`.
 
 ## 2. Three tiers inside the primitives
 
-«Does not know which screen it is on» puts a 30-line `Button` and a 1,400-line `EditableTable`
+«Does not know which screen it is on» puts a 30-line `Button` and a whole `EditableTable`
 together. Both are primitives, but they are not used the same way: to build something of your own
 you start from the bricks, and among 90 files you must be able to find them. That is why the
 primitive families are sorted into three tiers, and a tier imports only from the ones below it:
@@ -36,16 +36,19 @@ both — an editable cell is a control inside a table. **Enforced by**:
 
 ### The controls' contract lives in `foundations`
 
-What connects a control to its form — the ids `Field` gives it (`useFieldIds`) and whether it is
-looked at or written to (`useFormMode`) — is not a control: it is the contract every control
-speaks, like density or the surface. It lives in `foundations/form.tsx`. That way a datum that is
-shown differently when reading (`RelationValue`) reads it without depending on `Field`, and **a
-control of the application's own** plugs in the same way as the package's:
+What connects a control to its form — the name and the help its `Field` gives it, whether it is
+wrong or off, whether it is looked at or written to — is not a control: it is the contract every
+control speaks, like density or the surface. It lives in `foundations/form.tsx`: `ControlProps`
+is what every control takes besides its value, and `useControl` resolves it against the field
+around it (or the cell of a table). That way a datum that is shown differently when reading
+(`RelationValue`) reads the mode without depending on `Field`, and **a control of the
+application's own** plugs in the same way as the package's:
 
 ```tsx
-function Signature({ id, invalid }: { id?: string; invalid?: boolean }) {
-  const ids = useFieldIds({ id, invalid });
-  const read = useFormMode() === "read";
+function Signature({ value, onChange, ...control }: ControlProps & { … }) {
+  // built on React Aria: they go together, and `describedBy` where the control is read
+  const { isRead, controlProps, describedBy } = useControl(control);
+  // drawn by hand: `id`, `labelledBy`, `name`, `describedBy`, `invalid`, `disabled`, one by one
   …
 }
 
@@ -76,11 +79,30 @@ pure one too: `buttonClasses()` called from a server component returned a refere
 class string. So what a family exports that draws nothing — a class builder, a formatter, a
 constant, a model — lives in a module of its own WITHOUT the directive, next to the component
 that uses it (`primitives/button/classes.ts`, `primitives/value/format.ts`,
-`components/search/filterTree.ts`), and the family's `index.ts` exports it from there. The
-client module imports it and re-exports it, so a deep path keeps working. What only a browser
-can run stays client, named on purpose (`downloadFile`, `applyTheme`, …). **Enforced by**:
-`tests/serverBoundary.test.ts` — every public helper resolves to a module without the
-directive, and nothing without it calls into a client module.
+`components/search/filterTree.ts`), and the family's `index.ts` exports it from there. What
+only a browser can run stays client, named on purpose (`downloadFile`, `applyTheme`, …).
+**Enforced by**: `tests/serverBoundary.test.ts` — every public helper resolves to a module
+without the directive, and nothing without it calls into a client module.
+
+**What is drawn is compared; what is run is read when it runs.** A screen writes its columns, its
+actions and its handlers inline, so all of them are new on every render, and that must cost
+nothing. Whatever is many — a table's rows, a document's lines — is drawn from plain values
+(texts, numbers, elements) handed to a memoized row that compares them by what they say
+(`foundations/sameContent`), and every gesture goes through one stable handler that takes the
+record's id and calls the LATEST function (`foundations/latest`). So a letter typed in a line
+draws that line, and a button pressed in a row nobody drew again still runs what the screen says
+now. The one thing it asks of the application: a record that did not change should be the same
+object. What a cell reads from outside its row does not reach a row nobody drew again, so nothing
+is read there: the installed words come down with the row (`words`), and what tells the time
+subscribes to it (`DateValue`). **Enforced by**: the stories `Tabla › Se dibuja lo que cambia` and
+`Tabla editable › Una letra dibuja una línea`, which count what React draws, and `Tabla › Hace
+cuánto se actualiza sola` and `Idioma › Con la pantalla puesta`, which change what is outside.
+
+**One home, one door.** A name is exported by the module that declares it and by its family's
+`index.ts`, and by nothing in between: read through the component beside it, a class builder
+brings the whole component, and nobody can tell where it lives. The package publishes its
+entries only, so no application can write a deep path that would need keeping. **Enforced by**:
+`eslint.config.js` (`ONE_DOOR`).
 
 ## 5. Open to extension
 
@@ -88,10 +110,11 @@ The application builds its own with the public API (`@sincpro/web-ui`), with no 
 
 | I want…                                                                   | With                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A control of my own inside a `Field`                                      | `useFieldIds`, `useFormMode` (`foundations/form`)                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| A control of my own inside a `Field`                                      | `ControlProps`, `useControl` (`foundations/form`)                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| A heavy piece of mine, downloaded when it is drawn                        | `lazyComponent(load, Fallback)` (`foundations/lazyComponent`)                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | A cell with anything inside                                               | `DataColumn.cell`, `edit.render`, `rowActions`                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | Another way of looking at a list (a gallery, a face of the application's) | `List.Present` → receives the set (`ListSet`). Compare, review, floor plan, queue, timeline, calendar and Gantt are `List.Compare`, `List.Review`, `List.Plan`, `List.Queue`, `List.Timeline`, `List.Calendar`, `List.Gantt`. Each face reads the record through functions (`titleOf`, `compare`, `render`, `categoryOf`…) so a framework maps entity fields without forking the drawing. A map is `List.Map`: the application draws it (`RecordMap`), and Leaflet is an optional peer |
-| A composed piece written as a tree                                        | `slot()`, `pick`, `propsOf` (`foundations/slots`)                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| A composed piece written as a tree                                        | `slot()`, `readSlot`, `readSlots` (`foundations/slots`)                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | An operation over N records (the «wizard»)                                | `Record` in a modal + `api.pick` / `api.answer` (composer) — see `5 · Plantillas/Procesos/Operación`                                                                                                                                                                                                                                                                                                                                                                                   |
 | My components with the same look                                          | the token classes (`bg-surface text-ink …`)                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | My product's colours, paper and corners                                   | `--brand-*`, `--brand-radius` (README «Your brand»)                                                                                                                                                                                                                                                                                                                                                                                                                                    |

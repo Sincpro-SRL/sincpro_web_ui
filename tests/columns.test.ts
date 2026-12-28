@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
 
+import { toggleCollapsed } from "@sincpro/web-ui/components/listing/collapsed";
 import {
   type ColumnSpec,
   defaultVisibleIds,
+  laidOutIds,
+  layoutShowing,
   reconcileVisible,
   toggleColumn,
-} from "@sincpro/web-ui/components/listing/columns";
-import { laidOutIds, layoutShowing } from "@sincpro/web-ui/components/listing/columnSpecs";
-import { toggleCollapsed } from "@sincpro/web-ui/components/listing/tree";
+} from "@sincpro/web-ui/components/listing/columnSpecs";
 import { test } from "vitest";
 
 const COLUMNS: ColumnSpec[] = [

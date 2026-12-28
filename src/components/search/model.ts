@@ -65,7 +65,6 @@ export function isFilterable(field: FieldDefinition): boolean {
   return field.ops.length > 0;
 }
 
-/** The model definition the server sends under `model_meta_data`. */
 /** Every word a screen needs for the model or one of its fields: always
  *  `{"default": …, …languages}`. Mirrors the server's `Translated`. */
 export interface ModelTranslations {
@@ -78,6 +77,7 @@ export interface ModelTranslations {
   choices?: Record<string, Record<string, Record<string, string>>>;
 }
 
+/** The model definition the server sends under `model_meta_data`. */
 export interface ModelDefinition {
   aggregate: string;
   identity: string;

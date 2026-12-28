@@ -1,12 +1,13 @@
 "use client";
 
-import { byDensity, useDensity } from "@sincpro/web-ui/foundations/density";
+import { useDensity } from "@sincpro/web-ui/foundations/density";
 import {
   type FieldIds,
   FieldIdsContext,
   type FormMode,
   useFormStyle,
 } from "@sincpro/web-ui/foundations/form";
+import { byDensity } from "@sincpro/web-ui/foundations/pickBy";
 import { Switch } from "@sincpro/web-ui/primitives/choice/Switch";
 import { Checkbox } from "@sincpro/web-ui/primitives/field/Checks";
 import { useSheetLayout } from "@sincpro/web-ui/primitives/field/layout";
@@ -46,7 +47,7 @@ export function CheckField({
   disabled = false,
   mode,
 }: CheckFieldProps) {
-  const d = useDensity();
+  const density = useDensity();
   const settings = useFormStyle() === "settings";
   const horizontal = useSheetLayout() === "horizontal";
   const id = useId();
@@ -129,7 +130,7 @@ export function CheckField({
   return (
     <div
       data-ui="check-field"
-      className={`flex min-w-0 flex-col ${byDensity(d, "gap-1", "gap-0.5")}`}
+      className={`flex min-w-0 flex-col ${byDensity(density, "gap-1", "gap-0.5")}`}
     >
       <span aria-hidden className="text-micro select-none">
         {" "}

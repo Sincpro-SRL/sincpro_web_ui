@@ -1,6 +1,7 @@
 "use client";
 
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { Button, IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import { SegmentedControl } from "@sincpro/web-ui/primitives/choice/SegmentedControl";
 import type { CameraMode } from "@sincpro/web-ui/primitives/field/camera";
@@ -9,7 +10,7 @@ import {
   useCameraStream,
 } from "@sincpro/web-ui/primitives/field/cameraStream";
 import { captureName, clockOf } from "@sincpro/web-ui/primitives/field/captureName";
-import { Failed } from "@sincpro/web-ui/primitives/notice/Notice";
+import { CaptureUnavailable } from "@sincpro/web-ui/primitives/field/CaptureUnavailable";
 import { Camera, Circle, Square, SwitchCamera, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -61,6 +62,7 @@ type State = { is: "looking" } | { is: "recording" } | { is: "taken"; shot: Shot
 
 const JPEG_QUALITY = 0.92;
 
+/** The photo or the video taken here, which becomes a file. */
 export function CameraCapture({
   mode = "photo",
   onCapture,
@@ -188,19 +190,12 @@ export function CameraCapture({
   if (camera.is === "failed") {
     return (
       <div data-ui="camera" className="flex min-w-0 flex-col gap-2">
-        <Failed
-          heading={words.unavailable}
-          sentence={words[camera.why]}
-          action={
-            <>
-              <Button ref={primary} role="secondary" onClick={again}>
-                {words.again}
-              </Button>
-              <Button role="ghost" onClick={onClose}>
-                {words.close}
-              </Button>
-            </>
-          }
+        <CaptureUnavailable
+          words={words}
+          why={words[camera.why]}
+          onRetry={again}
+          onClose={onClose}
+          primary={primary}
         />
       </div>
     );

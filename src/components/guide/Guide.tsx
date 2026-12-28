@@ -6,15 +6,13 @@ import {
   placeCard,
   type Size,
 } from "@sincpro/web-ui/components/guide/place";
-import {
-  boxOf,
-  findTarget,
-  type GuideTarget,
-  scrollable,
-} from "@sincpro/web-ui/components/guide/target";
+import type { GuideTarget } from "@sincpro/web-ui/components/guide/selector";
+import { boxOf, findTarget, scrollable } from "@sincpro/web-ui/components/guide/target";
 import { useTurn } from "@sincpro/web-ui/components/guide/turn";
 import { useSidebarDrawer } from "@sincpro/web-ui/components/shell/sidebarDrawer";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { useLatest } from "@sincpro/web-ui/foundations/latest";
 import { ShortcutScope } from "@sincpro/web-ui/foundations/ShortcutScope";
 import { SurfaceProvider } from "@sincpro/web-ui/foundations/surface";
 import { Button } from "@sincpro/web-ui/primitives/button/Button";
@@ -22,6 +20,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
   type RefObject,
+  useCallback,
   useEffect,
   useId,
   useRef,
@@ -168,7 +167,7 @@ function bringIntoView(element: Element) {
 
 type Layout = { target: Box | null; card: Size | null; view: Size };
 
-const same = (a: Layout, b: Layout) => JSON.stringify(a) === JSON.stringify(b);
+const same = (one: Layout, other: Layout) => JSON.stringify(one) === JSON.stringify(other);
 
 const rounded = (box: Box | null): Box | null =>
   box === null
@@ -202,8 +201,7 @@ function useLayout(
   });
   /* Read, not depended on: steps written inline give a new `target` object every render, and
      restarting the loop on each would measure for ever. */
-  const latestTarget = useRef(target);
-  latestTarget.current = target;
+  const latestTarget = useLatest(target);
   useEffect(() => {
     if (!active) return;
     let current = element;
@@ -224,13 +222,14 @@ function useLayout(
     };
     tick();
     return () => cancelAnimationFrame(frame);
-  }, [active, element, card]);
+  }, [active, element, card, latestTarget]);
   return layout;
 }
 
-type Request = { index: number; dir: 1 | -1 };
+type Request = { index: number; direction: 1 | -1 };
 type Shown = { index: number; element: Element | null };
 
+/** A tour that says, on the screen itself, what each thing is — one stop at a time. */
 export function Guide({
   steps,
   open: asks,
@@ -254,9 +253,12 @@ export function Guide({
 
   /* The latest props, read by the async step without restarting it: an application that
      writes its `steps` inline gives a new array every render. */
-  const latest = useRef({ steps, onClose, onStepChange, drawer });
-  latest.current = { steps, onClose, onStepChange, drawer };
+  const latest = useLatest({ steps, onClose, onStepChange, drawer });
   const openedDrawer = useRef(false);
+  const closeDrawer = useCallback(() => {
+    if (openedDrawer.current) latest.current.drawer?.close();
+    openedDrawer.current = false;
+  }, [latest]);
   const returnTo = useRef<HTMLElement | null>(null);
 
   /* Open: from `startAt`, remembering where the focus was. Closed: the drawer the tour opened
@@ -270,12 +272,11 @@ export function Guide({
       Math.max(startAt, 0),
       Math.max(latest.current.steps.length - 1, 0),
     );
-    setRequest({ index: first, dir: 1 });
+    setRequest({ index: first, direction: 1 });
     return () => {
       setRequest(null);
       setShown(null);
-      if (openedDrawer.current) latest.current.drawer?.close();
-      openedDrawer.current = false;
+      closeDrawer();
       const back = returnTo.current;
       requestAnimationFrame(() => {
         const lost =
@@ -283,7 +284,7 @@ export function Guide({
         if (lost && back?.isConnected === true) back.focus();
       });
     };
-  }, [open, startAt]);
+  }, [open, startAt, latest, closeDrawer]);
 
   const close = (reason: GuideCloseReason) =>
     latest.current.onClose(reason, shown?.index ?? request?.index ?? 0);
@@ -315,7 +316,7 @@ export function Guide({
             sheet.close();
             openedDrawer.current = false;
           }
-          if (openedHere) setLayer((n) => n + 1);
+          if (openedHere) setLayer((now) => now + 1);
           return found;
         }
         const inSidebar = hidden?.closest('[data-ui="frame.sidebar"]') != null;
@@ -334,13 +335,13 @@ export function Guide({
        the last, the tour is done; before the first, nothing earlier is on screen, so it
        stays where the person is. */
     const skip = () => {
-      const next = request.index + request.dir;
+      const next = request.index + request.direction;
       if (next >= 0 && next < all.length) {
-        setRequest({ index: next, dir: request.dir });
-      } else if (request.dir === 1) {
+        setRequest({ index: next, direction: request.direction });
+      } else if (request.direction === 1) {
         latest.current.onClose(shown === null ? "unseen" : "finish", request.index);
       } else if (shown !== null) {
-        setRequest({ index: shown.index, dir: 1 });
+        setRequest({ index: shown.index, direction: 1 });
       }
     };
 
@@ -391,7 +392,7 @@ export function Guide({
   const index = shown.index;
   const first = index === 0;
   const last = index === steps.length - 1;
-  const go = (dir: 1 | -1) => setRequest({ index: index + dir, dir });
+  const go = (way: 1 | -1) => setRequest({ index: index + way, direction: way });
   const progress = fillCopy(copy.guide.progress, {
     current: String(index + 1),
     total: String(steps.length),

@@ -38,6 +38,8 @@ import type { CSSProperties, ReactNode } from "react";
  *  CSS, so a server writes it right.
  * ==================================================================== */
 
+/** One line of three zones: what is on the left, what stays centred against the whole line,
+ *  what is on the right. */
 export function Line({
   start,
   center,

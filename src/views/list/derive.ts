@@ -14,11 +14,12 @@ import type { UiCopy } from "@sincpro/web-ui/foundations/uiCopy";
 import {
   aggregateFormat,
   aggregateLabel,
+  aggregateNumbers,
   aggregateOf,
   aggregateText,
   type DataColumn,
   pileAggregate,
-} from "@sincpro/web-ui/primitives/table/DataTable";
+} from "@sincpro/web-ui/primitives/table/dataColumn";
 import { levelNameOf } from "@sincpro/web-ui/primitives/table/levels";
 import type { ReportColumn, ReportRow } from "@sincpro/web-ui/primitives/table/ReportTable";
 import type { SheetColumn, SheetFoot } from "@sincpro/web-ui/primitives/table/SheetTable";
@@ -65,6 +66,14 @@ export function groupLevelsOf<T extends object>(
   });
 }
 
+/** The levels the search bar groups by, when it groups by any: what a pivot's rows and a chart's
+ *  axis follow. */
+export function levelsInUse<T extends object>(
+  group: ListGroup<T> | undefined,
+): readonly GroupLevel[] | undefined {
+  return group === undefined || group.levels.length === 0 ? undefined : group.levels;
+}
+
 /**
  * The sheet of a set of RECORDS comes from the columns the list
  * already declared. Without this, offering `sheet` meant writing the columns twice
@@ -85,8 +94,8 @@ export function sheetFromColumns<T extends object>(
       id: column.id,
       header: column.header,
       ...(column.numeric === true ? { numeric: true } : {}),
-      ...(column.width === undefined ? {} : { width: column.width }),
-      ...(column.look === undefined ? {} : { look: column.look }),
+      width: column.width,
+      look: column.look,
     })),
     cell: (item, column) => {
       const declared = byId.get(column.id);
@@ -125,7 +134,7 @@ export type SheetEntry<T> = {
   /* The row number counts ROWS, not positions in the sequence: with the
      bands taking an index, numbering by position skipped —1, 2…11, 13—
      and a row number that skips is useless. */
-  n?: number;
+  position?: number;
 };
 
 /**
@@ -150,8 +159,8 @@ export function sheetRowsOf<T extends object>(
   group?: Pick<Grouping<T>, "onMore" | "pilesCount" | "morePiles" | "onMorePiles">,
 ): SheetEntry<T>[] | null {
   if (piles === null) return null;
-  const out: SheetEntry<T>[] = [];
-  let n = 0;
+  const drawn: SheetEntry<T>[] = [];
+  let count = 0;
 
   /* Flattening is recursive because the tree is. The sheet cannot receive
      the tree: it is virtualised by index, and an index is a position in a
@@ -159,7 +168,7 @@ export function sheetRowsOf<T extends object>(
   const walk = (list: readonly Pile<T>[], parent: Pile<T> | null) => {
     for (const pile of list) {
       const open = isOpen(pile);
-      out.push({
+      drawn.push({
         band: {
           field: levelNameOf(pile.field, columns),
           label: pile.label,
@@ -190,14 +199,14 @@ export function sheetRowsOf<T extends object>(
         continue;
       }
       for (const one of pile.items) {
-        n += 1;
-        out.push({ item: one, n });
+        count += 1;
+        drawn.push({ item: one, position: count });
       }
       /* The table's «Ver 50 más»: without it a pile of 200 showed its first page and the
          sheet said nothing of the rest. */
       const rows = pileFoot(pile, group?.onMore !== undefined);
       if (rows !== null) {
-        out.push({
+        drawn.push({
           foot: {
             foot: rows,
             of: "rows",
@@ -209,7 +218,7 @@ export function sheetRowsOf<T extends object>(
     }
     const more = pilesFoot(parent, list, group);
     if (more !== null) {
-      out.push({
+      drawn.push({
         foot: {
           foot: more,
           of: "piles",
@@ -220,7 +229,7 @@ export function sheetRowsOf<T extends object>(
     }
   };
   walk(piles, null);
-  return out;
+  return drawn;
 }
 
 /**
@@ -291,11 +300,10 @@ export function reportRowsOf<T extends object>(
       switch (column.aggregate) {
         case "sum":
         case "count":
-          return known.reduce((a, b) => a + b, 0);
+          return aggregateNumbers("sum", known);
         case "max":
-          return Math.max(...known);
         case "min":
-          return Math.min(...known);
+          return aggregateNumbers(column.aggregate, known);
         default: {
           /* A mean of means is not the mean, nor a count of distinct values a sum: over the
              rows, when the piles hold them all. */

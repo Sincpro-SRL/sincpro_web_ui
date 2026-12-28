@@ -1,7 +1,8 @@
 "use client";
 
 import { useHeaderSlot } from "@sincpro/web-ui/components/shell/headerSlot";
-import { byDensity, useDensity } from "@sincpro/web-ui/foundations/density";
+import { useDensity } from "@sincpro/web-ui/foundations/density";
+import { byDensity } from "@sincpro/web-ui/foundations/pickBy";
 import { useStickyLayer } from "@sincpro/web-ui/foundations/sticky";
 import type { Surface } from "@sincpro/web-ui/foundations/types";
 import type { ReactNode } from "react";
@@ -64,6 +65,8 @@ import { createPortal } from "react-dom";
  *  about a dozen pixels, «ve…».
  * ==================================================================== */
 
+/** The shape of a screen of many records: the bar, the search, the counters, the set and the
+ *  way through it. `List` writes it as a tree. */
 export function Listing({
   bar,
   metrics,
@@ -95,13 +98,13 @@ export function Listing({
   metrics?: ReactNode;
   children: ReactNode;
 }) {
-  const d = useDensity();
+  const density = useDensity();
   /* The bar STICKS to the top and the rows go beneath it.
      Context: with 187 rows, scrolling to see the last one left you without search,
      without pager and without the presentation switcher — so cutting
      after looking forced you to scroll up again. It sticks below whatever is already
      stuck (the application bar) and pushes the stack down for the
-     table's header, which sticks below it. See `system/sticky.tsx`. */
+     table's header, which sticks below it. See `foundations/sticky.tsx`. */
   const band = useStickyLayer<HTMLDivElement>();
 
   /* In compact it does NOT stick, and not for lack of space: compact is a drawer
@@ -109,11 +112,11 @@ export function Listing({
      scroll. A band stuck there is painted over the drawer's white paper —it
      looks like a stain— to solve a scroll that does not exist in five rows.
      It is the same reason `ListingBar` does not draw the identity there either. */
-  const pegada = sticky && d === "comfortable";
+  const isStuck = sticky && density === "comfortable";
   /* With a sidebar the bar is the screen's header: it goes in the frame's full-width slot,
      above the sidebar (see `shell/headerSlot.ts`), and the frame does the sticking. */
   const slot = useHeaderSlot();
-  const inSlot = pegada && slot !== null;
+  const inSlot = isStuck && slot !== null;
 
   return (
     /* Context: the box of rows carries no border. What separates it from the
@@ -122,7 +125,9 @@ export function Listing({
        rectangles are what make a product read like a cloud console. */
     /* `isolate`: the list's sticky bar and floating pill stay over its rows, and under
        whatever the host lays on the list — a workspace's modal (see `Record`). */
-    <div className={`isolate flex min-w-0 flex-col ${byDensity(d, "gap-2.5", "gap-2")}`}>
+    <div
+      className={`isolate flex min-w-0 flex-col ${byDensity(density, "gap-2.5", "gap-2")}`}
+    >
       {/* The BAR sticks, not the metrics. The background is mandatory and not
           aesthetic: without it the rows are seen passing under the text. The
           metrics stay out because they are the only ones that in a chromeless list
@@ -137,9 +142,9 @@ export function Listing({
         <div
           ref={band.ref}
           className={`min-w-0 ${
-            pegada ? `sticky z-30 ${surface === "chrome" ? "bg-chrome" : "bg-ground"}` : ""
+            isStuck ? `sticky z-30 ${surface === "chrome" ? "bg-chrome" : "bg-ground"}` : ""
           }`}
-          style={pegada ? band.self : undefined}
+          style={isStuck ? band.self : undefined}
         >
           {bar}
         </div>
@@ -154,7 +159,7 @@ export function Listing({
           went away with the rows. `clip` clips without being a scroller. */}
       <div
         className="min-w-0 overflow-clip rounded-box bg-surface"
-        style={pegada && !inSlot ? band.below : undefined}
+        style={isStuck && !inSlot ? band.below : undefined}
       >
         {children}
       </div>

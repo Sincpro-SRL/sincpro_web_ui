@@ -9,9 +9,10 @@ import {
   stepScale,
   turned,
 } from "@sincpro/web-ui/components/preview/zoom";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { useShortcutGroup } from "@sincpro/web-ui/foundations/shortcut";
-import { cn } from "@sincpro/web-ui/foundations/variants";
+import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import { IconButton, IconLink } from "@sincpro/web-ui/primitives/button/Button";
 import { Empty } from "@sincpro/web-ui/primitives/notice/Notice";
 import { Toolbar, ToolbarSeparator } from "@sincpro/web-ui/primitives/toolbar/Toolbar";
@@ -238,7 +239,7 @@ export function ImageView({ src, name, type }: { src: string; name: string; type
           onPointerUp={drop}
           onPointerCancel={drop}
           onDoubleClick={() => setCustom(custom === null ? 1 : null)}
-          className={cn(
+          className={mergeClasses(
             "peer flex size-full overflow-auto bg-ground outline-0",
             larger && "cursor-grab active:cursor-grabbing",
           )}

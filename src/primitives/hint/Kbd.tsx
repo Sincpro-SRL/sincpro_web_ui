@@ -1,9 +1,9 @@
 "use client";
 
-import type { Keys } from "@sincpro/web-ui/foundations/keys";
-import { keysLabel } from "@sincpro/web-ui/foundations/keys";
+import { type Keys, keysLabel } from "@sincpro/web-ui/foundations/keys";
+import { bySurface } from "@sincpro/web-ui/foundations/pickBy";
 import { useKeyboardPlatform } from "@sincpro/web-ui/foundations/shortcut";
-import { bySurface, useSurface } from "@sincpro/web-ui/foundations/surface";
+import { useSurface } from "@sincpro/web-ui/foundations/surface";
 import type { Surface } from "@sincpro/web-ui/foundations/types";
 import type { ReactNode } from "react";
 

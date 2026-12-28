@@ -2,7 +2,7 @@
 
 import { type CalendarDate, parseDate } from "@internationalized/date";
 import { AriaLocale } from "@sincpro/web-ui/foundations/aria";
-import { focusRing, tv } from "@sincpro/web-ui/foundations/variants";
+import { focusRing, recipe } from "@sincpro/web-ui/foundations/variants";
 import { listOptionStyles } from "@sincpro/web-ui/primitives/field/aria";
 import { Popover } from "@sincpro/web-ui/primitives/overlay/Popover";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
@@ -44,12 +44,12 @@ import {
  * a prop is the one every app forgets on the one form (the birth date) that needed it.
  */
 
-const navButton = tv({
+const navButton = recipe({
   extend: focusRing,
   base: "inline-flex size-(--size-control-sm) items-center justify-center rounded-control text-muted transition-colors duration-(--duration-instant) hover:bg-ink/6 hover:text-ink pressed:bg-ink/10 disabled:text-line-strong",
 });
 
-const jumpTrigger = tv({
+const jumpTrigger = recipe({
   extend: focusRing,
   base: "inline-flex h-(--size-control-sm) items-center gap-1 rounded-control px-1.5 text-body font-semibold text-ink transition-colors duration-(--duration-instant) hover:bg-ink/6 pressed:bg-ink/10",
 });
@@ -142,7 +142,7 @@ function WeekDays() {
   );
 }
 
-const dayCell = tv({
+const dayCell = recipe({
   extend: focusRing,
   base: "flex size-(--size-control-md) cursor-default items-center justify-center rounded-control text-meta tabular-nums outside-month:text-line-strong forced-color-adjust-none",
   variants: {
@@ -174,7 +174,7 @@ function iso(value: string | null | undefined): CalendarDate | null | undefined 
 
 function defined<T extends object>(props: T): Partial<T> {
   return Object.fromEntries(
-    Object.entries(props).filter(([, v]) => v !== undefined),
+    Object.entries(props).filter(([, value]) => value !== undefined),
   ) as Partial<T>;
 }
 
@@ -248,7 +248,7 @@ export function Calendar({
   );
 }
 
-const rangeDay = tv({
+const rangeDay = recipe({
   extend: focusRing,
   base: "flex size-full items-center justify-center rounded-control forced-color-adjust-none",
   variants: {
@@ -300,10 +300,10 @@ export function RangeCalendar({
       <AriaRangeCalendar {...rest} {...props} visibleDuration={{ months }} className="w-fit">
         <Header jump={months === 1} />
         <div className="flex gap-4">
-          {Array.from({ length: months }, (_, i) => (
+          {Array.from({ length: months }, (_, index) => (
             <CalendarGrid
-              key={i}
-              offset={{ months: i }}
+              key={index}
+              offset={{ months: index }}
               className="border-separate border-spacing-y-0.5"
             >
               <WeekDays />

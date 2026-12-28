@@ -30,8 +30,15 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { STAGES } from "../../support/erp";
 import { ORDER_COUNTERS as COUNTERS } from "../../support/erp-lists";
-import type { Item } from "../lista/shared";
-import { FACETAS, filaDe, FILTROS, ITEMS, ORDENABLES, useLista } from "../lista/shared";
+import {
+  FACETAS,
+  filaDe,
+  FILTROS,
+  type Item,
+  ITEMS,
+  ORDENABLES,
+  useLista,
+} from "../lista/shared";
 import { INVOICE, invoiceActions, REFERENCE } from "./shared";
 
 const meta: Meta = {

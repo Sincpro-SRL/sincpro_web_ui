@@ -1,6 +1,7 @@
 "use client";
 
-import { AxisLevels, namer } from "@sincpro/web-ui/components/listing/AxisLevels";
+import { AxisLevels } from "@sincpro/web-ui/components/listing/AxisLevels";
+import { namer } from "@sincpro/web-ui/components/listing/levels";
 import {
   chartCompare,
   type ChartData,
@@ -11,7 +12,8 @@ import {
   COUNT_MEASURE,
   orderChart,
 } from "@sincpro/web-ui/foundations/chart";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import type {
   GroupableField,
   GroupLevel,
@@ -117,6 +119,8 @@ const KIND_ICON = {
   pie: ChartPie,
 } as const;
 
+const NO_LEVELS: readonly GroupLevel[] = [];
+
 /**
  * Odoo's GRAPH view, for any set: bars, lines or a pie; which measures; split by what along
  * the axis and by what into series; stacked, cumulative, ordered; against the previous
@@ -162,8 +166,13 @@ export function ChartExplorer<T>({
     useState<readonly GroupLevel[]>(defaultCategories);
   const [ownSeries, setOwnSeries] = useState<readonly GroupLevel[]>(defaultSeries);
   const following = outerLevels !== undefined && outerLevels.length > 0;
-  const categories = following ? outerLevels.slice(0, 1) : ownCategories;
-  const series = following ? outerLevels.slice(1) : ownSeries;
+  const [categories, series] = useMemo(
+    () =>
+      following
+        ? [outerLevels.slice(0, 1), outerLevels.slice(1)]
+        : [ownCategories, ownSeries],
+    [following, outerLevels, ownCategories, ownSeries],
+  );
 
   const [chosen, setChosen] = useState<readonly string[]>(
     () => defaultMeasures ?? [defaultMeasure ?? measures[0]?.id ?? COUNT_MEASURE],
@@ -180,7 +189,7 @@ export function ChartExplorer<T>({
       : pivotFrom(records ?? [], { rows: categories, columns, of, measures, labelOf });
 
   /* A pie is one whole: its series would be split and summed back. */
-  const columns = kind === "pie" ? [] : series;
+  const columns = kind === "pie" ? NO_LEVELS : series;
   const pivot = useMemo(
     () => folded ?? fold(items, columns),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `fold` reads these same inputs
@@ -200,9 +209,11 @@ export function ChartExplorer<T>({
   const timeAxis =
     (pivot?.rows.levels.length ?? 0) === 1 && pivot?.rows.levels[0]?.grain !== undefined;
 
-  const available = pivot === undefined ? [] : chartMeasures(pivot);
-  const shown = available.filter((one) => chosen.includes(one.id));
-  const measuresShown = shown.length > 0 ? shown : available.slice(0, 1);
+  const available = useMemo(() => (pivot === undefined ? [] : chartMeasures(pivot)), [pivot]);
+  const measuresShown = useMemo(() => {
+    const shown = available.filter((one) => chosen.includes(one.id));
+    return shown.length > 0 ? shown : available.slice(0, 1);
+  }, [available, chosen]);
 
   const charts = useMemo(() => {
     if (pivot === undefined) return [];

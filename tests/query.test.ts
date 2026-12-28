@@ -11,7 +11,7 @@ import {
   suggest,
   valueFor,
 } from "@sincpro/web-ui/components/search/query";
-import { installCopy } from "@sincpro/web-ui/foundations/copy";
+import { installCopy } from "@sincpro/web-ui/foundations/uiCopy";
 import { test } from "vitest";
 
 /**

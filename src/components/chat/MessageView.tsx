@@ -6,13 +6,7 @@ import {
   attachmentKind,
 } from "@sincpro/web-ui/components/attachments/files";
 import { useChat } from "@sincpro/web-ui/components/chat/context";
-import {
-  EditingScope,
-  MessageProvider,
-  type MessageVariant,
-  useEditing,
-  useMessage,
-} from "@sincpro/web-ui/components/chat/messageContext";
+import { useEditing, useMessage } from "@sincpro/web-ui/components/chat/messageContext";
 import {
   type AnyMessage,
   instant,
@@ -22,19 +16,22 @@ import {
 import { MessageQuote } from "@sincpro/web-ui/components/chat/Quote";
 import { MessageReactions } from "@sincpro/web-ui/components/chat/Reactions";
 import { previewKind } from "@sincpro/web-ui/components/preview/previewKind";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { dateTimeFormat, numberFormat } from "@sincpro/web-ui/foundations/formatters";
 import { lazyComponent } from "@sincpro/web-ui/foundations/lazyComponent";
-import { cn } from "@sincpro/web-ui/foundations/variants";
+import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import { Button } from "@sincpro/web-ui/primitives/button/Button";
 import { Tag } from "@sincpro/web-ui/primitives/tag/Tag";
+import { Avatar } from "@sincpro/web-ui/primitives/value/Avatar";
 import { DateValue } from "@sincpro/web-ui/primitives/value/DateValue";
-import { Avatar, UserStack } from "@sincpro/web-ui/primitives/value/Person";
+import { UserStack } from "@sincpro/web-ui/primitives/value/Person";
 import {
   isRichTextEmpty,
   richTextPlain,
 } from "@sincpro/web-ui/primitives/value/richTextPlain";
 import { AlertCircle, CheckCheck, Lock, Pin } from "lucide-react";
-import { type ReactNode, Suspense } from "react";
+import type { ReactNode } from "react";
 
 /* ==================================================================== *
  *  A MESSAGE, IN PARTS — one row the chat and the record's activity share.
@@ -67,7 +64,7 @@ import { type ReactNode, Suspense } from "react";
  *  icons under EVERY message — two to four fixed icons per bubble, the loudest
  *  thing in a thread. They float now over the message's corner: shown on hover,
  *  AND while anything inside the message has the focus (Tab reaches them as
- *  before), AND always on a touch screen, where there is no hover (`pointer-coarse`),
+ *  before), AND always on a touch screen, where there is no hover (`touch:`),
  *  in the flow under the bubble. The reactions already given stay in sight: they
  *  are content, not actions.
  *
@@ -96,8 +93,10 @@ const VideoClip = lazyComponent(() =>
   import("@sincpro/web-ui/components/chat/VideoClip").then((one) => one.VideoClip),
 );
 
-const RichHtml = lazyComponent(() =>
-  import("@sincpro/web-ui/primitives/value/RichText").then((one) => one.RichTextValue),
+/** Its words while its drawing comes: read, not waited for. */
+const RichHtml = lazyComponent(
+  () => import("@sincpro/web-ui/primitives/value/RichText").then((one) => one.RichTextValue),
+  ({ value }) => <p className="whitespace-pre-line">{richTextPlain(value ?? "")}</p>,
 );
 
 function isActive(message: AnyMessage) {
@@ -116,14 +115,14 @@ function Root({ children }: { children: ReactNode }) {
       data-side={active ? "active" : "incoming"}
       data-message={note ? "note" : active ? "mine" : "other"}
       data-status={messageStatus(message)}
-      className={cn(
+      className={mergeClasses(
         "group/message flex w-full min-w-0 outline-0",
         variant === "bubble" ? first && "mt-3" : first ? "mt-3" : "mt-1",
         active && "justify-end",
       )}
     >
       <div
-        className={cn(
+        className={mergeClasses(
           "flex w-fit min-w-0 items-start",
           variant === "bubble" ? "max-w-(--container-short) gap-3" : "max-w-5/6 gap-2",
           active && "flex-row-reverse",
@@ -138,7 +137,7 @@ function Root({ children }: { children: ReactNode }) {
 function MessageAvatar() {
   const { message, first, variant } = useMessage();
   const width = variant === "bubble" ? "w-7" : "w-6";
-  if (!first) return <div className={cn(width, "shrink-0")} />;
+  if (!first) return <div className={mergeClasses(width, "shrink-0")} />;
   if (message.internal === true) {
     return (
       <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-pill bg-warn/15 text-warn">
@@ -147,7 +146,7 @@ function MessageAvatar() {
     );
   }
   return (
-    <div className={cn(width, "shrink-0")}>
+    <div className={mergeClasses(width, "shrink-0")}>
       <Avatar
         name={message.author}
         src={message.avatar}
@@ -176,9 +175,7 @@ function Time() {
   }
   return (
     <time dateTime={at.toISOString()} className="text-micro text-muted">
-      {new Intl.DateTimeFormat(copy.locale, { hour: "2-digit", minute: "2-digit" }).format(
-        at,
-      )}
+      {dateTimeFormat(copy.locale, { hour: "2-digit", minute: "2-digit" }).format(at)}
     </time>
   );
 }
@@ -197,7 +194,7 @@ function Header() {
   }
   return (
     <div
-      className={cn(
+      className={mergeClasses(
         "flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5",
         isActive(message) && "justify-end",
       )}
@@ -242,7 +239,7 @@ function Bubble({ children }: { children?: ReactNode }) {
   return (
     <div
       data-ui="chat.bubble"
-      className={cn(
+      className={mergeClasses(
         "flex min-w-0 flex-col gap-2 rounded-box px-3 py-2.5",
         note
           ? "bg-warn/10"
@@ -284,27 +281,15 @@ function Body() {
     return <p className="text-meta text-muted italic">{copy.chat.deleted}</p>;
   }
   if (editing) {
-    return (
-      <Suspense fallback={null}>
-        <EditBox message={message} onDone={() => setEditing(false)} />
-      </Suspense>
-    );
+    return <EditBox message={message} onDone={() => setEditing(false)} />;
   }
   const rich = message.format === "html";
   if (message.body === "" || (rich && isRichTextEmpty(message.body))) return null;
   if (rich) {
     return (
-      <Suspense
-        fallback={
-          <p className="text-body whitespace-pre-line text-ink">
-            {richTextPlain(message.body)}
-          </p>
-        }
-      >
-        <div className="min-w-0 text-body text-ink">
-          <RichHtml value={message.body} />
-        </div>
-      </Suspense>
+      <div className="min-w-0 text-body text-ink">
+        <RichHtml value={message.body} />
+      </div>
     );
   }
   return <p className="text-body break-words whitespace-pre-wrap text-ink">{message.body}</p>;
@@ -322,10 +307,13 @@ function Blocks() {
   /* Under the bubble, each block its own card — as Slack, Teams and WhatsApp draw them: a
      card inside a bubble was a frame inside a frame, the loudest thing in the thread. */
   return (
-    <div className={cn("flex w-full min-w-0 flex-col", isActive(message) && "items-end")}>
-      <Suspense fallback={null}>
-        <MessageBlocks message={message} />
-      </Suspense>
+    <div
+      className={mergeClasses(
+        "flex w-full min-w-0 flex-col",
+        isActive(message) && "items-end",
+      )}
+    >
+      <MessageBlocks message={message} />
     </div>
   );
 }
@@ -383,16 +371,12 @@ function Files() {
       {pictures.map((file) => (
         <Picture key={file.id} file={file} onOpen={open} />
       ))}
-      {players.length === 0 ? null : (
-        <Suspense fallback={null}>
-          {players.map(({ file, kind }) =>
-            kind === "audio" ? (
-              <VoiceNote key={file.id} src={file.url!} name={file.name} />
-            ) : (
-              <VideoClip key={file.id} src={file.url} title={file.name} />
-            ),
-          )}
-        </Suspense>
+      {players.map(({ file, kind }) =>
+        kind === "audio" ? (
+          <VoiceNote key={file.id} src={file.url!} name={file.name} />
+        ) : (
+          <VideoClip key={file.id} src={file.url} title={file.name} />
+        ),
       )}
       <FileList
         files={message.files}
@@ -416,7 +400,7 @@ function Status() {
     return (
       <span
         role="alert"
-        className={cn(
+        className={mergeClasses(
           "flex min-w-0 flex-wrap items-center gap-2 text-micro text-bad",
           isActive(message) && "justify-end",
         )}
@@ -436,7 +420,7 @@ function Status() {
   if (status === "read" && message.mine === true) {
     return (
       <span
-        className={cn(
+        className={mergeClasses(
           "inline-flex items-center gap-1 text-micro text-muted",
           isActive(message) && "self-end",
         )}
@@ -473,7 +457,9 @@ function Thread() {
   const count =
     thread.count === 1
       ? copy.chat.threadOne
-      : fillCopy(copy.chat.threadMany, { count: thread.count.toLocaleString(copy.locale) });
+      : fillCopy(copy.chat.threadMany, {
+          count: numberFormat(copy.locale).format(thread.count),
+        });
   const inside = (
     <>
       {thread.participants === undefined || thread.participants.length === 0 ? null : (
@@ -492,7 +478,7 @@ function Thread() {
       ) : null}
     </>
   );
-  const look = cn(
+  const look = mergeClasses(
     "flex min-w-0 flex-wrap items-center gap-2 self-start rounded-control px-1.5 py-1 text-micro",
     isActive(message) && "self-end",
   );
@@ -508,7 +494,7 @@ function Thread() {
       type="button"
       data-ui="chat.thread-summary"
       onClick={() => call.onOpenThread(message)}
-      className={cn(
+      className={mergeClasses(
         look,
         "cursor-pointer hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-primary",
       )}
@@ -520,17 +506,9 @@ function Thread() {
 
 /* The floating bar is not seen until the message is hovered or focused, and it brings the
    menu, the emoji picker and the undo notice: it arrives on its own, after the words. */
-const LazyActions = lazyComponent(() =>
+const Actions = lazyComponent(() =>
   import("@sincpro/web-ui/components/chat/MessageActions").then((one) => one.MessageActions),
 );
-
-function Actions() {
-  return (
-    <Suspense fallback={null}>
-      <LazyActions />
-    </Suspense>
-  );
-}
 
 /** The whole row, the default way. Children replace the default tree inside the root. */
 function DefaultMessage() {
@@ -577,7 +555,3 @@ export const MessageView = Object.assign(
     Actions,
   },
 );
-
-/* The context lives in its own small module (`messageContext`), so a panel that only hands
-   messages down —the record's activity— loads this one when it draws the first message. */
-export { EditingScope, MessageProvider, type MessageVariant, useMessage };

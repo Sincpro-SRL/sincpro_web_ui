@@ -5,7 +5,10 @@ import "@sincpro/web-ui/components/gantt/gantt.css";
 import { TimelineToolbar } from "@sincpro/web-ui/components/timeline/TimelineToolbar";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { useDensity } from "@sincpro/web-ui/foundations/density";
-import { HANDHELD_WIDTH } from "@sincpro/web-ui/foundations/layout";
+import { dateTimeFormat } from "@sincpro/web-ui/foundations/formatters";
+import { useFullscreen } from "@sincpro/web-ui/foundations/fullscreen";
+import { useLatest } from "@sincpro/web-ui/foundations/latest";
+import { useNarrowBox } from "@sincpro/web-ui/foundations/narrowBox";
 import { Skeleton } from "@sincpro/web-ui/primitives/notice/Notice";
 import { Preview } from "@sincpro/web-ui/primitives/overlay/Preview";
 import { Gantt, type IApi, Willow } from "@svar-ui/react-gantt";
@@ -13,9 +16,7 @@ import {
   createContext,
   type ReactNode,
   useContext,
-  useEffect,
   useMemo,
-  useRef,
   useState,
   useSyncExternalStore,
 } from "react";
@@ -37,8 +38,7 @@ export type GanttZoom = "day" | "week" | "month";
 /* The two rows of the time scale per zoom, written with `Intl` in the system's language
    (SVAR's own format strings would ignore it), and how wide one cell of the finer row is. */
 function scalesOf(zoom: GanttZoom, locale: string) {
-  const say = (options: Intl.DateTimeFormatOptions) =>
-    new Intl.DateTimeFormat(locale, options).format;
+  const say = (options: Intl.DateTimeFormatOptions) => dateTimeFormat(locale, options).format;
   const week = say({ day: "numeric", month: "short" });
   return {
     day: {
@@ -156,19 +156,12 @@ export function RecordGantt<T>({
 }: RecordGanttProps<T>) {
   const copy = useUiCopy();
   const compact = useDensity() === "compact";
-  const dates = useMemo(
-    () =>
-      new Intl.DateTimeFormat(copy.locale, {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      }),
-    [copy.locale],
-  );
-  const short = useMemo(
-    () => new Intl.DateTimeFormat(copy.locale, { day: "numeric", month: "short" }),
-    [copy.locale],
-  );
+  const dates = dateTimeFormat(copy.locale, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+  const short = dateTimeFormat(copy.locale, { day: "numeric", month: "short" });
   /* The toolbar's: the scale starts at `zoom`, the closeness in the middle. */
   const [scale, setScale] = useState<GanttZoom>(zoom);
   const [closeness, setCloseness] = useState(3);
@@ -176,25 +169,10 @@ export function RecordGantt<T>({
   const cellWidth = Math.round(
     time.cellWidth * ([0.5, 0.75, 1, 1.5, 2.25][closeness - 1] ?? 1),
   );
-  const root = useRef<HTMLDivElement>(null);
-  // Leave the beginning of the chart visible beside the names in a narrow panel.
-  const [narrow, setNarrow] = useState(false);
-  useEffect(() => {
-    const element = root.current;
-    if (!element || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(() =>
-      setNarrow(element.clientWidth < HANDHELD_WIDTH),
-    );
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
-  const gridWidth = narrow ? 180 : compact ? 240 : 316;
-  const [fullscreen, setFullscreen] = useState(false);
-  useEffect(() => {
-    const follow = () => setFullscreen(document.fullscreenElement === root.current);
-    document.addEventListener("fullscreenchange", follow);
-    return () => document.removeEventListener("fullscreenchange", follow);
-  }, []);
+  const { box: root, isNarrow } = useNarrowBox<HTMLDivElement>();
+  /* In a narrow panel the beginning of the chart stays visible beside the names. */
+  const gridWidth = isNarrow ? 180 : compact ? 240 : 316;
+  const screen = useFullscreen(root);
   const byId = useMemo(
     () => new Map(items.map((item) => [keyOf(item), item])),
     [items, keyOf],
@@ -209,7 +187,7 @@ export function RecordGantt<T>({
       start: startOf(item),
       end: endOf(item),
       ...(progressOf === undefined ? {} : { progress: progressOf(item) }),
-      ...(parent === undefined ? {} : { parent }),
+      parent,
       type: milestoneOf?.(item) === true ? "milestone" : parents.has(id) ? "summary" : "task",
       open: true,
     };
@@ -249,8 +227,8 @@ export function RecordGantt<T>({
           aria-label={title}
           title={preview ? undefined : title}
           className={look + " hover:underline"}
-          onClick={(e) => {
-            e.stopPropagation();
+          onClick={(event) => {
+            event.stopPropagation();
             onOpen(item);
           }}
         >
@@ -280,8 +258,7 @@ export function RecordGantt<T>({
       return progressOf ? progressOf(item) + "%" : titleOf(item);
     },
   };
-  const latest = useRef({ byId, onMove, onProgress, onOpen });
-  latest.current = { byId, onMove, onProgress, onOpen };
+  const latest = useLatest({ byId, onMove, onProgress, onOpen });
   const editable = onMove !== undefined || onProgress !== undefined;
   const inBrowser = useSyncExternalStore(
     subscribe,
@@ -291,21 +268,21 @@ export function RecordGantt<T>({
 
   /* The chart reports through its store's actions: `update-task` for a move, a stretch or the
      progress handle — the finished one, not every pixel of the drag (`inProgress`). */
-  const init = (api: IApi) => {
+  const initialize = (api: IApi) => {
     api.on(
       "update-task",
-      (ev: { id: unknown; task: Record<string, unknown>; inProgress?: boolean }) => {
-        if (ev.inProgress === true) return;
-        const item = latest.current.byId.get(String(ev.id));
+      (event: { id: unknown; task: Record<string, unknown>; inProgress?: boolean }) => {
+        if (event.inProgress === true) return;
+        const item = latest.current.byId.get(String(event.id));
         if (item === undefined) return;
-        const { start, end, progress } = ev.task;
+        const { start, end, progress } = event.task;
         if (start instanceof Date && end instanceof Date)
           latest.current.onMove?.(item, start, end);
         if (typeof progress === "number") latest.current.onProgress?.(item, progress);
       },
     );
-    api.on("select-task", (ev: { id: unknown }) => {
-      const item = latest.current.byId.get(String(ev.id));
+    api.on("select-task", (event: { id: unknown }) => {
+      const item = latest.current.byId.get(String(event.id));
       if (item !== undefined) latest.current.onOpen?.(item);
     });
   };
@@ -325,11 +302,8 @@ export function RecordGantt<T>({
         scales={["day", "week", "month"]}
         zoom={closeness}
         onZoomChange={setCloseness}
-        fullscreen={fullscreen}
-        onFullscreenChange={(next) => {
-          if (next) void root.current?.requestFullscreen?.();
-          else if (document.fullscreenElement !== null) void document.exitFullscreen();
-        }}
+        fullscreen={screen.isFullscreen}
+        onFullscreenChange={screen.toggle}
       />
       <div className="min-h-0 flex-1 overflow-x-auto">
         {inBrowser ? (
@@ -354,7 +328,7 @@ export function RecordGantt<T>({
                       cell: Name,
                     },
                   ]}
-                  init={init}
+                  init={initialize}
                 />
               </Willow>
             </Content.Provider>

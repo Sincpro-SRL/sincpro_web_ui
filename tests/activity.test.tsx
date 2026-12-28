@@ -32,7 +32,7 @@ const renderToStaticMarkup = (node: ReactNode) =>
 const inSpanish = (node: ReactNode) =>
   render(<UiCopyProvider copy={SPANISH_COPY}>{node}</UiCopyProvider>);
 
-/* The rows of the timeline are `lazy(import())`: a streaming server render waits for them, and
+/* The rows of the timeline are a `lazyComponent`: a streaming server render waits for them, and
    so does this — `renderToStaticMarkup` would draw the fallback. */
 const inSpanishAwaited = async (node: ReactNode) => {
   const { prelude } = await prerender(

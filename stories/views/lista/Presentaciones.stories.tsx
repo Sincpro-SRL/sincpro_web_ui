@@ -18,15 +18,16 @@ import {
   orderName,
   STAGE_LABEL as LABEL,
 } from "../../support/erp-lists";
-import type { Cruda, Item } from "./shared";
 import {
   AGRUPABLES,
   COLUMNAS,
   COLUMNAS_CRUDAS,
+  type Cruda,
   CRUDAS,
   FACETAS,
   filaDe,
   FILTROS,
+  type Item,
   ITEMS,
   ORDENABLES,
   pileOf,

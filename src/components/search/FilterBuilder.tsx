@@ -5,11 +5,7 @@ import {
   type ValueEditor,
   type ValueEditorProps,
 } from "@sincpro/web-ui/components/search/context";
-import type {
-  BuiltFilter,
-  RecordKey,
-  ThroughMatch,
-} from "@sincpro/web-ui/components/search/criteria";
+import type { BuiltFilter, ThroughMatch } from "@sincpro/web-ui/components/search/criteria";
 import { fieldKind } from "@sincpro/web-ui/components/search/fieldIcon";
 import {
   FieldPath,
@@ -17,28 +13,27 @@ import {
   useModelCache,
 } from "@sincpro/web-ui/components/search/FieldPath";
 import {
+  type BuilderSettings,
+  useFilterRows,
+} from "@sincpro/web-ui/components/search/filterRows";
+import {
   blankCondition,
   blankGroup,
   crossedOf,
   describeFilter,
   inputType,
   isRecognizedFilter,
-  liftRecords,
   MATCHES,
   namesOf,
-  pathsToLift,
   reachesOne,
-  type RecordNames,
-  recordOps,
+  recordOperators,
   stringifyFilter,
   type TreeCondition,
-  treeFromFilter,
   type TreeGroup,
-  type TreeHop,
   type TreeNode,
   treeToFilter,
   WITH_RANGE,
-  withNames,
+  withOperator,
   WITHOUT_VALUE,
 } from "@sincpro/web-ui/components/search/filterTree";
 import { JoinWord } from "@sincpro/web-ui/components/search/JoinWord";
@@ -59,16 +54,21 @@ import {
 import { opLabel } from "@sincpro/web-ui/components/search/query";
 import {
   type BrowseRecords,
-  type RecordTarget,
   recordTarget,
   type SearchRecords,
 } from "@sincpro/web-ui/components/search/records";
-import { RuleValue } from "@sincpro/web-ui/components/search/RuleValue";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { RuleValue, ServerRuleValue } from "@sincpro/web-ui/components/search/RuleValue";
+import {
+  holdsServerValue,
+  sayValue,
+  valueText,
+} from "@sincpro/web-ui/components/search/values";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { useSurface } from "@sincpro/web-ui/foundations/surface";
 import { Button } from "@sincpro/web-ui/primitives/button/index";
 import { FolderTree, Plus, Trash2 } from "lucide-react";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useState } from "react";
 
 /* ====================================================================== *
  *  A FILTER SOMEBODY BUILDS, FROM WHAT THE MODEL SAYS IT ACCEPTS.
@@ -98,79 +98,6 @@ import { type ReactNode, useEffect, useState } from "react";
  *  any level, it is drawn read-only with `ExpressionView` in its
  *  place, and the JSON remains the way to touch it.
  * ====================================================================== */
-
-/* The model — the tree, its way to the JSON and back, the records it names, the filter said
-   in a line — is `filterTree.ts`, without the directive, so a server component reads it;
-   re-exported so every path that read it here keeps reading it. */
-export type { RecordNames, TreeCondition, TreeGroup, TreeHop, TreeNode };
-export {
-  blankCondition,
-  blankGroup,
-  describeFilter,
-  isRecognizedFilter,
-  liftRecords,
-  namesOf,
-  recordOps,
-  treeFromFilter,
-  treeToFilter,
-};
-
-/**
- * Names the records a tree read back carries only by key — ONE question per relation, for the
- * whole tree. Per row, five rows answered at five moments and each wrote its answer over a tree
- * that no longer had the others'. Until it answers, a record reads «#7».
- */
-export function useRecordNames(
-  tree: TreeNode,
-  searchRecords: SearchRecords | undefined,
-  apply: (named: (tree: TreeNode) => TreeNode) => void,
-) {
-  const missing = new Map<
-    string,
-    { target: RecordTarget; path: string[]; keys: RecordKey[] }
-  >();
-  const walk = (node: TreeNode) => {
-    if (node.kind === "group") return node.children.forEach(walk);
-    if (node.target === undefined) return;
-    const path = [...(node.through ?? []).map((hop) => hop.field), node.target.name];
-    for (const one of node.values ?? []) {
-      if (one.name !== "") continue;
-      const asked = missing.get(node.target.name) ?? { target: node.target, path, keys: [] };
-      asked.keys.push(one.id);
-      missing.set(node.target.name, asked);
-    }
-  };
-  walk(tree);
-  const key = [...missing.values()]
-    .map((one) => `${one.target.name}:${one.keys.join(",")}`)
-    .join("|");
-
-  useEffect(() => {
-    if (searchRecords === undefined || missing.size === 0) return;
-    const controller = new AbortController();
-    void Promise.all(
-      [...missing.values()].map(({ target, path, keys }) =>
-        searchRecords({
-          relation: target.relation,
-          path,
-          text: "",
-          keys,
-          signal: controller.signal,
-        }).then(
-          (found) => found.map((one) => [`${target.name}\u0000${one.id}`, one.name] as const),
-          () => [],
-        ),
-      ),
-    ).then((answers) => {
-      if (controller.signal.aborted) return;
-      const names = new Map(answers.flat());
-      apply((current) => withNames(current, names));
-    });
-    return () => controller.abort();
-    // Asked once per set of keys without a name.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
-}
 
 /** The filter drawn as it is, recursive: a condition is a line, `all`/`any` are a
  *  group with its label and its children inside, `negate` is «no» wrapping the one it negates.
@@ -271,6 +198,8 @@ export function ExpressionView({
  *  A GROUP, DRAWN — the piece that calls itself to nest.
  * ---------------------------------------------------------------------- */
 
+/** The rules of a filter as a tree of groups — all of these, any of these, none — with no
+ *  dialog around it. */
 export function SelectionTree({
   model,
   group,
@@ -338,7 +267,7 @@ export function SelectionTree({
   function setChild(index: number, next: TreeNode) {
     onChange({
       ...group,
-      children: group.children.map((c, at) => (at === index ? next : c)),
+      children: group.children.map((child, at) => (at === index ? next : child)),
     });
   }
 
@@ -462,9 +391,9 @@ function bare(child: TreeCondition): TreeCondition {
     field: child.field,
     operator: child.operator,
     value: child.value,
-    ...(child.through === undefined ? {} : { through: child.through }),
-    ...(child.upper === undefined ? {} : { upper: child.upper }),
-    ...(child.target === undefined ? {} : { target: child.target }),
+    through: child.through,
+    upper: child.upper,
+    target: child.target,
   };
 }
 
@@ -504,15 +433,16 @@ function ConditionRow({
   const target = child.target;
   /* A rule about records offers the comparisons that pick them —one, several, in or out—;
      any other, the ones the model publishes for the field. */
-  const offered = target !== undefined ? recordOps(target) : (leaf?.ops ?? []);
+  const offered = target !== undefined ? recordOperators(target) : (leaf?.ops ?? []);
   /* What the criteria says is always shown: an operator the model does not offer for this field
      — a criteria written by hand, a field the model does not know — read as a blank box, and
      the rule seemed to ask nothing. It stays, first, until someone picks another. */
-  const ops =
+  const operators =
     child.operator === "" || offered.includes(child.operator)
       ? offered
       : [child.operator, ...offered];
   const type = leaf?.type ?? "text";
+  const isRange = WITH_RANGE.has(child.operator);
 
   function choosePath(
     next: readonly string[],
@@ -523,7 +453,7 @@ function ConditionRow({
     const nextHops = found.slice(0, -1).map((step, at) => ({
       field: step.name,
       /* Changing the final field does not reset the chip of a relation that remains in the path. */
-      match: hops[at]?.field === step.name ? hops[at]!.match : "any",
+      match: hops[at]?.field === step.name ? hops[at].match : "any",
     }));
     const name = next[next.length - 1] ?? "";
     /* The relation ITSELF was chosen —«Cliente», not «Cliente > Nombre»—: the rule asks
@@ -533,37 +463,32 @@ function ConditionRow({
       searchRecords !== undefined && isRelation(last.field) && parent !== undefined
         ? recordTarget(parent, name)
         : undefined;
-    const nextOps = nextTarget !== undefined ? recordOps(nextTarget) : last.field.ops;
+    const nextOperators =
+      nextTarget !== undefined ? recordOperators(nextTarget) : last.field.ops;
     onChange({
       kind: "condition",
       ...(nextHops.length === 0 ? {} : { through: nextHops }),
       field: name,
-      operator: nextOps.includes(child.operator) ? child.operator : (nextOps[0] ?? "="),
+      operator: nextOperators.includes(child.operator)
+        ? child.operator
+        : (nextOperators[0] ?? "="),
       value: nextTarget === undefined && child.target === undefined ? child.value : "",
-      ...(nextTarget === undefined ? {} : { target: nextTarget }),
+      target: nextTarget,
     });
-  }
-
-  function setOperator(operator: string) {
-    /* From several to one keeps the first: a picker of one cannot show three. */
-    const many = operator === "in" || operator === "not in";
-    const values =
-      child.values === undefined ? undefined : many ? child.values : child.values.slice(0, 1);
-    onChange({ ...child, operator, ...(values === undefined ? {} : { values }) });
   }
 
   function setMatch(at: number, match: ThroughMatch) {
     onChange({
       ...child,
-      through: hops.map((hop, i) => (i === at ? { ...hop, match } : hop)),
+      through: hops.map((hop, index) => (index === at ? { ...hop, match } : hop)),
     });
   }
 
   const editor: ValueEditorProps = {
     name: child.field,
-    field: leaf ?? { type, nullable: true, sortable: false, ops },
+    field: leaf ?? { type, nullable: true, sortable: false, ops: operators },
     path,
-    ...(leafModel === undefined ? {} : { model: leafModel }),
+    model: leafModel,
     operator: child.operator,
     value: child.value,
     /* What is written IS the value: what was read or chosen before is dropped. */
@@ -575,7 +500,7 @@ function ConditionRow({
       onChange(
         raw === undefined
           ? { ...bare(child), value: "" }
-          : { ...bare(child), raw, value: String(raw) },
+          : { ...bare(child), raw, value: valueText(raw) },
       ),
     label: copy.builder.ruleValue,
   };
@@ -643,10 +568,10 @@ function ConditionRow({
         data-ui="search.rule.operator"
         aria-label={copy.builder.ruleOperator}
         value={child.operator}
-        onChange={(event) => setOperator(event.target.value)}
+        onChange={(event) => onChange(withOperator(child, event.target.value))}
         className={`min-w-0 flex-1 basis-36 rounded-control border px-2 py-1 text-meta ${box}`}
       >
-        {ops.map((operator) => (
+        {operators.map((operator) => (
           <option key={operator} value={operator}>
             {opLabel(operator)}
           </option>
@@ -657,10 +582,15 @@ function ConditionRow({
         {WITHOUT_VALUE.has(child.operator) ? (
           <span className="flex-1 text-meta text-muted">{copy.builder.noValue}</span>
         ) : (
-          /* The application's control first, for the fields it draws its own way; the builder's
-           for the rest. */
+          /* The application's control first, for the fields it draws its own way — a date's own
+           «today» is written and read by it —; the builder's for the rest. */
           (valueEditor?.(editor) ??
-          (WITH_RANGE.has(child.operator) ? (
+          (holdsServerValue(child.raw) ? (
+            <ServerRuleValue
+              words={sayValue(child.raw, { model: leafModel, isRange })}
+              onReplace={() => onChange({ ...bare(child), value: "" })}
+            />
+          ) : isRange ? (
             <span className="flex min-w-0 flex-1 basis-40 items-center gap-1">
               <input
                 type={inputType(type)}
@@ -697,25 +627,8 @@ function ConditionRow({
   );
 }
 
-export function FilterBuilder({
-  model,
-  initial,
-  onApply,
-  onCancel,
-  loadModel,
-  models: shared,
-  searchRecords: ownSearchRecords,
-  browseRecords: ownBrowseRecords,
-  valueEditor: ownValueEditor,
-}: {
+export type FilterBuilderProps = BuilderSettings & {
   model: ModelDefinition;
-  /** The model at the end of a path of relations. With this, a rule can ask about
-   *  a field of a related record: «alguna línea con algún impuesto con monto > 10».
-   *  web-ui asks for nothing: whoever draws the builder knows where the models come from. */
-  loadModel?: LoadModel;
-  /** A model cache shared with whoever draws the builder —the same one it uses to
-   *  describe the applied filter with `describeFilter(…, modelAt)`—. Without this, its own. */
-  models?: ModelCache;
   /** The filter that was already set, if there was one. Reopening the builder with this inside
    *  has to continue where it was left, not start blank. */
   initial?: BuiltFilter;
@@ -723,57 +636,31 @@ export function FilterBuilder({
    *  Andrés Pérez»— for the chip that shows it. */
   onApply: (selection: BuiltFilter | undefined, said?: string) => void;
   onCancel?: () => void;
-  /** Searches the records of a relation (see `records.ts`). Absent, the `SearchProvider`'s. */
-  searchRecords?: SearchRecords;
-  /** «Buscar más…» under a relation's records: the application's chooser. Absent, the
-   *  provider's. */
-  browseRecords?: BrowseRecords;
-  /** The application's own value controls (see `ValueEditor`). Absent, the provider's. */
-  valueEditor?: ValueEditor;
-}) {
-  const names = filterableNames(model);
-  const settings = useSearchSettings({
-    searchRecords: ownSearchRecords,
-    browseRecords: ownBrowseRecords,
-    valueEditor: ownValueEditor,
-    loadModel,
-  });
-  const models = useModelCache(model, settings.loadModel, shared);
-  /* A filter read back carries keys; with records searchable, the rules about records are
-     drawn as such again — by name. */
-  const read = (filter: unknown): TreeNode | null => {
-    const node = treeFromFilter(filter);
-    return node === null || settings.searchRecords === undefined
-      ? node
-      : liftRecords(node, model);
-  };
+};
 
+/** A filter somebody builds from what the model says it accepts, walking its relations. */
+export function FilterBuilder({
+  model,
+  initial,
+  onApply,
+  onCancel,
+  ...own
+}: FilterBuilderProps) {
   const copy = useUiCopy();
-  const decomposed = initial === undefined ? null : read(initial);
-  const [tree, setTree] = useState<TreeGroup>(() =>
-    decomposed !== null && decomposed.kind === "group"
-      ? decomposed
-      : decomposed !== null
-        ? { kind: "group", join: "all", children: [decomposed] }
-        : blankGroup(model, names[0]),
-  );
-  const [lockedView, setLockedView] = useState<BuiltFilter | null>(
-    initial !== undefined && decomposed === null ? initial : null,
+  const { tree, unreadable, settings, models, edit, show } = useFilterRows(
+    model,
+    initial,
+    own,
   );
   const [rawText, setRawText] = useState<string>(() =>
     stringifyFilter(initial ?? treeToFilter(tree)),
   );
   const [rawError, setRawError] = useState<string | null>(null);
-  useRecordNames(tree, settings.searchRecords, (named) =>
-    setTree((current) => named(current) as TreeGroup),
-  );
-  useLiftedRelations(tree, setTree, model, models, settings.searchRecords);
 
   /* Touching the tree rewrites the JSON so it shows exactly what the tree now says,
      and drops any read-only view that may have been left. */
   function updateTree(next: TreeGroup) {
-    setTree(next);
-    setLockedView(null);
+    edit(next);
     setRawText(stringifyFilter(treeToFilter(next)));
     setRawError(null);
   }
@@ -786,8 +673,7 @@ export function FilterBuilder({
     setRawText(text);
     if (text.trim() === "") {
       setRawError(null);
-      setLockedView(null);
-      setTree(blankGroup(model, names[0]));
+      show(undefined);
       return;
     }
 
@@ -805,15 +691,7 @@ export function FilterBuilder({
     }
     setRawError(null);
 
-    const node = read(parsed);
-    if (node !== null) {
-      setTree(
-        node.kind === "group" ? node : { kind: "group", join: "all", children: [node] },
-      );
-      setLockedView(null);
-    } else {
-      setLockedView(parsed);
-    }
+    show(parsed);
   }
 
   return (
@@ -821,10 +699,10 @@ export function FilterBuilder({
       {/* The tree has its own height and its own scroll: nesting six levels cannot
           push the code editor out of the dialog. */}
       <div className="max-h-80 min-w-0 overflow-auto">
-        {lockedView !== null ? (
+        {unreadable !== null ? (
           <>
             <p className="text-meta text-muted">{copy.search.unreadable}</p>
-            <ExpressionView node={lockedView} model={model} modelAt={models.peek} />
+            <ExpressionView node={unreadable} model={model} modelAt={models.peek} />
           </>
         ) : (
           <SelectionTree
@@ -853,7 +731,7 @@ export function FilterBuilder({
           disabled={rawError !== null}
           onClick={() => {
             const selection: BuiltFilter | undefined =
-              rawText.trim() === "" ? undefined : JSON.parse(rawText);
+              rawText.trim() === "" ? undefined : (JSON.parse(rawText) as BuiltFilter);
             onApply(
               selection,
               selection === undefined
@@ -872,33 +750,4 @@ export function FilterBuilder({
       </div>
     </div>
   );
-}
-
-/**
- * A rule past a relation —«Cliente > País es Bolivia»— is recognised once the models along its
- * path arrive: they are asked here, and the tree read again with them. Both builders use it.
- */
-export function useLiftedRelations(
-  tree: TreeGroup,
-  setTree: (next: (current: TreeGroup) => TreeGroup) => void,
-  model: ModelDefinition,
-  models: ModelCache,
-  searchRecords: SearchRecords | undefined,
-): void {
-  const hopPaths = pathsToLift(tree);
-  useEffect(() => {
-    if (searchRecords === undefined || !models.canLoad || hopPaths.length === 0) return;
-    let alive = true;
-    void Promise.all(hopPaths.map((path) => models.get(path).catch(() => undefined))).then(
-      () => {
-        if (alive)
-          setTree((current) => liftRecords(current, model, models.peek) as TreeGroup);
-      },
-    );
-    return () => {
-      alive = false;
-    };
-    // Asked again only when the paths to look at change.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hopPaths.map((path) => path.join(".")).join("|")]);
 }

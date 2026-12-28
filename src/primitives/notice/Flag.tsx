@@ -1,7 +1,7 @@
 "use client";
 
 import type { Tone } from "@sincpro/web-ui/foundations/types";
-import { tv } from "@sincpro/web-ui/foundations/variants";
+import { recipe } from "@sincpro/web-ui/foundations/variants";
 import { Popover } from "@sincpro/web-ui/primitives/overlay/Popover";
 import { CircleAlert, CircleCheck, Info, type LucideIcon, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
@@ -46,7 +46,7 @@ const ICON: Record<FlagTone, LucideIcon> = {
   good: CircleCheck,
 };
 
-const mark = tv({
+const mark = recipe({
   base: "hit-target inline-flex size-5 shrink-0 cursor-default items-center justify-center rounded-pill outline-0 transition-colors duration-(--duration-instant) forced-colors:text-[ButtonText]",
   variants: {
     tone: {
@@ -77,7 +77,7 @@ export function Flag({ tone, label, children }: FlagProps) {
     <DialogTrigger>
       {/* A press on the mark must not also press what it sits in — a table row that
           opens for editing, a card that opens its record. */}
-      <span className="inline-flex shrink-0" onClick={(e) => e.stopPropagation()}>
+      <span className="inline-flex shrink-0" onClick={(event) => event.stopPropagation()}>
         <Button aria-label={label} className={(state) => mark({ ...state, tone })}>
           <Icon className="size-(--size-icon-sm)" strokeWidth={2.25} aria-hidden />
         </Button>

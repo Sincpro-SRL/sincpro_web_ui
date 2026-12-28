@@ -1,6 +1,7 @@
 "use client";
 
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { type ReactNode, useId } from "react";
 
 /* ==================================================================== *
@@ -44,6 +45,7 @@ export type SetupCardProps = {
   caption?: string;
 };
 
+/** Turning something on, one step at a time, with the result in sight beside it. */
 export function SetupCard({
   step,
   title,

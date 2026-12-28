@@ -205,7 +205,7 @@ export type PivotSource = {
  * same key, and they would be two different cells of the grid pointing at the same
  * number.
  */
-const CROSS = "";
+const CROSS = "\u0001";
 
 function crossKey(row: PivotKey, column: PivotKey): string {
   return `${pathKey(row)}${CROSS}${pathKey(column)}`;
@@ -250,7 +250,7 @@ export function pivotOf(source: PivotSource): Pivot {
     ...(source.columnMargins === undefined
       ? {}
       : { columnTotal: (column: PivotKey) => columnMargins.get(pathKey(column)) }),
-    ...(source.total === undefined ? {} : { total: source.total }),
+    total: source.total,
   };
 }
 
@@ -354,10 +354,10 @@ export function pivotFrom<T>(items: readonly T[], spec: PivotSpec<T>): Pivot {
     measures: spec.measures.map((one) => ({
       id: one.id,
       header: one.header,
-      ...(one.format === undefined ? {} : { format: one.format }),
-      ...(one.formatShort === undefined ? {} : { formatShort: one.formatShort }),
-      ...(one.numberFormat === undefined ? {} : { numberFormat: one.numberFormat }),
-      ...(one.additive === undefined ? {} : { additive: one.additive }),
+      format: one.format,
+      formatShort: one.formatShort,
+      numberFormat: one.numberFormat,
+      additive: one.additive,
     })),
     cell: (row, column) => crossings.get(crossKey(row, column)),
     rowTotal: (row) => rowMargins.get(pathKey(row)),

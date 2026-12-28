@@ -8,7 +8,8 @@ import type {
 } from "@sincpro/web-ui/components/search/query";
 import { isSelectable, type SearchRow } from "@sincpro/web-ui/components/search/searchRows";
 import type { SearchOffer } from "@sincpro/web-ui/components/search/useSearchOffer";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { keysLabel } from "@sincpro/web-ui/foundations/keys";
 import { useKeyboardPlatform } from "@sincpro/web-ui/foundations/shortcut";
 import { Kbd } from "@sincpro/web-ui/primitives/hint/Kbd";

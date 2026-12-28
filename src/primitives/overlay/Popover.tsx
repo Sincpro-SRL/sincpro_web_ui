@@ -1,6 +1,6 @@
 "use client";
 
-import { tv } from "@sincpro/web-ui/foundations/variants";
+import { recipe } from "@sincpro/web-ui/foundations/variants";
 import type { ReactNode } from "react";
 import {
   composeRenderProps,
@@ -17,7 +17,7 @@ import {
  * kind of thing. React Aria places it, flips it when it does not fit, traps and returns the
  * focus and closes it on Escape; this only dresses it.
  */
-const popover = tv({
+const popover = recipe({
   base: "rounded-ui-popover border border-ui-popover-border bg-ui-popover text-ink shadow-ui-popover outline-0 transition-[opacity,translate] duration-(--duration-quick) ease-(--ease-out) forced-colors:bg-[Canvas]",
   variants: {
     isEntering: {
@@ -31,6 +31,7 @@ const popover = tv({
 
 export type PopoverProps = Omit<AriaPopoverProps, "children"> & { children: ReactNode };
 
+/** A small box anchored to what opened it, closed by a press outside or by Escape. */
 export function Popover({ children, className, offset = 6, ...props }: PopoverProps) {
   return (
     <AriaPopover

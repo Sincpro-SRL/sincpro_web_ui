@@ -18,8 +18,8 @@ import {
   valuesCriteria,
   withParts,
 } from "@sincpro/web-ui/components/search/query";
-import { installCopy } from "@sincpro/web-ui/foundations/copy";
 import { SPANISH_COPY } from "@sincpro/web-ui/foundations/copy.es";
+import { installCopy } from "@sincpro/web-ui/foundations/uiCopy";
 import { renderToStaticMarkup } from "react-dom/server";
 import { test } from "vitest";
 

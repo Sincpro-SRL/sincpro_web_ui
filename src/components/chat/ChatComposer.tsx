@@ -18,14 +18,13 @@ import {
   type VoiceDraft,
   VoiceRecorder,
 } from "@sincpro/web-ui/components/chat/VoiceRecorder";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { cn } from "@sincpro/web-ui/foundations/variants";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import { Button, IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import { TextArea } from "@sincpro/web-ui/primitives/field/Field";
-import {
-  type MentionItem,
-  RichTextInput,
-} from "@sincpro/web-ui/primitives/field/RichTextInput";
+import type { MentionItem } from "@sincpro/web-ui/primitives/field/RichTextEditor";
+import { RichTextInput } from "@sincpro/web-ui/primitives/field/RichTextInput";
 import { Menu } from "@sincpro/web-ui/primitives/menu/Menu";
 import { isRichTextEmpty } from "@sincpro/web-ui/primitives/value/richTextPlain";
 import {
@@ -390,7 +389,7 @@ function ComposerRoot({
   async function run(action: ComposerActionSpec) {
     const result = await action.run();
     if (result === undefined) return;
-    setBlocks((current) => [...current, ...(Array.isArray(result) ? result : [result])]);
+    setBlocks((current) => current.concat(result));
   }
 
   const value: ComposerContextValue = {
@@ -416,12 +415,11 @@ function ComposerRoot({
         rich ? setInsert(one) : setText((current) => appendEmoji(current, one)),
       attach: addFiles,
       removeFile: (index) => {
-        setFiles((current) => current.filter((_, i) => i !== index));
+        setFiles((current) => current.filter((_, at) => at !== index));
         setError(undefined);
       },
-      addBlocks: (more) =>
-        setBlocks((current) => [...current, ...(Array.isArray(more) ? more : [more])]),
-      removeBlock: (index) => setBlocks((current) => current.filter((_, i) => i !== index)),
+      addBlocks: (more) => setBlocks((current) => current.concat(more)),
+      removeBlock: (index) => setBlocks((current) => current.filter((_, at) => at !== index)),
       setVoice: (next) => {
         if (voiceDraft !== undefined && next?.url !== voiceDraft.url)
           URL.revokeObjectURL(voiceDraft.url);
@@ -488,7 +486,7 @@ function ComposerRoot({
         onPaste={onPaste}
         /* A container, so the send button follows the width of the COMPOSER, not of the
            screen: in a narrow side panel on a desk it is as tight as on a phone. */
-        className={cn(
+        className={mergeClasses(
           "@container relative flex min-w-0 flex-col",
           panel ? "gap-4 rounded-box p-3" : "gap-3 border-t border-line bg-surface px-5 py-4",
           panel && channel === "note" && "bg-warn/10",
@@ -553,7 +551,10 @@ function Channel() {
     const Icon = CHANNEL_ICON[state.channel];
     return (
       <p className="flex min-w-0 items-center gap-1.5 px-1.5 text-meta font-medium text-ink">
-        <Icon className={cn("size-3.5 shrink-0", CHANNEL_MARK[state.channel])} aria-hidden />
+        <Icon
+          className={mergeClasses("size-3.5 shrink-0", CHANNEL_MARK[state.channel])}
+          aria-hidden
+        />
         {kind.label}
       </p>
     );
@@ -574,14 +575,17 @@ function Channel() {
             type="button"
             aria-pressed={selected}
             onClick={() => actions.setKind(one.id)}
-            className={cn(
+            className={mergeClasses(
               CHIP,
               selected
                 ? "bg-surface font-semibold text-ink shadow-raised"
                 : "text-muted hover:bg-surface hover:text-ink",
             )}
           >
-            <Icon className={cn("size-3.5 shrink-0", CHANNEL_MARK[oneChannel])} aria-hidden />
+            <Icon
+              className={mergeClasses("size-3.5 shrink-0", CHANNEL_MARK[oneChannel])}
+              aria-hidden
+            />
             {one.label}
           </button>
         );
@@ -724,7 +728,7 @@ function Input() {
                   event.preventDefault();
                   choose(action);
                 }}
-                className={cn(
+                className={mergeClasses(
                   "flex cursor-pointer items-start gap-2 rounded-control px-2 py-1.5",
                   index === current ? "bg-primary/10" : "hover:bg-ink/5",
                 )}

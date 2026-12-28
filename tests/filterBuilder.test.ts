@@ -6,10 +6,10 @@ import {
   treeFromFilter,
   type TreeGroup,
   treeToFilter,
-} from "@sincpro/web-ui/components/search/FilterBuilder";
+} from "@sincpro/web-ui/components/search/filterTree";
 import type { ModelDefinition } from "@sincpro/web-ui/components/search/model";
 import { sayCondition } from "@sincpro/web-ui/components/search/query";
-import { installCopy } from "@sincpro/web-ui/foundations/copy";
+import { installCopy } from "@sincpro/web-ui/foundations/uiCopy";
 import { test } from "vitest";
 
 /* Las palabras de una frase —los operadores, y también lo que pega dos

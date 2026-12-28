@@ -1,7 +1,8 @@
 "use client";
 
 import { useNow } from "@sincpro/web-ui/foundations/clock";
-import { byDensity, useDensity } from "@sincpro/web-ui/foundations/density";
+import { useDensity } from "@sincpro/web-ui/foundations/density";
+import { byDensity } from "@sincpro/web-ui/foundations/pickBy";
 import type { Tone } from "@sincpro/web-ui/foundations/types";
 import { Thumb } from "@sincpro/web-ui/primitives/cell/CellStack";
 import { Avatar } from "@sincpro/web-ui/primitives/value/Avatar";
@@ -9,32 +10,6 @@ import { Elapsed, type ElapsedProps } from "@sincpro/web-ui/primitives/value/Ela
 import { elapsedMillis, elapsedTone } from "@sincpro/web-ui/primitives/value/elapsedTime";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
-
-/**
- * One record as a card — the board presentation of a list, a product on a till's grid.
- *
- * Context: the board drew this card inline, and a list that wanted its own card wrote its
- * own `div` — which looked the same and could not be opened: the default card was a button
- * with `onOpen`, the custom one was not. A card is the record's door in the board the way a
- * row is in the table, so it is a component and it is always pressable when there is
- * somewhere to go.
- *
- * Its hierarchy is the row's: the state first (what it is), the name as the entry point,
- * the facts below in the quiet size.
- *
- * ── Three shapes, for three ways of looking ─────────────────────────
- *
- *     card     a board's card: the name in up to two lines (a figure beside it never cuts
- *              it), what it is about, N facts, its controls at the foot
- *     compact  two lines, for a pipeline of sixty: name and figure, then one line of facts
- *     tile     a product on a grid: the picture on top, the name, the price — the whole tile
- *              is pressed, as a till's or a shop's is
- *
- * It was one box of 16px padding and 12px corners inside a lane that was another box: two
- * borders and two roundings around every card, and the figure on the name's line cut the
- * name to «Certificación ISO 9…». The padding now follows the density, the corners are the
- * control's (`--ui-record-card-radius`), and the name wraps before it is cut.
- */
 
 export type RecordCardLayout = "card" | "compact" | "tile";
 
@@ -70,6 +45,31 @@ function WaitingStripe({ elapsed }: { elapsed: Omit<ElapsedProps, "now"> }) {
   return <Stripe tone={elapsedTone(elapsedMillis(elapsed.since, now), elapsed)} />;
 }
 
+/**
+ * One record as a card — the board presentation of a list, a product on a till's grid.
+ *
+ * Context: the board drew this card inline, and a list that wanted its own card wrote its
+ * own `div` — which looked the same and could not be opened: the default card was a button
+ * with `onOpen`, the custom one was not. A card is the record's door in the board the way a
+ * row is in the table, so it is a component and it is always pressable when there is
+ * somewhere to go.
+ *
+ * Its hierarchy is the row's: the state first (what it is), the name as the entry point,
+ * the facts below in the quiet size.
+ *
+ * ── Three shapes, for three ways of looking ─────────────────────────
+ *
+ *     card     a board's card: the name in up to two lines (a figure beside it never cuts
+ *              it), what it is about, N facts, its controls at the foot
+ *     compact  two lines, for a pipeline of sixty: name and figure, then one line of facts
+ *     tile     a product on a grid: the picture on top, the name, the price — the whole tile
+ *              is pressed, as a till's or a shop's is
+ *
+ * It was one box of 16px padding and 12px corners inside a lane that was another box: two
+ * borders and two roundings around every card, and the figure on the name's line cut the
+ * name to «Certificación ISO 9…». The padding now follows the density, the corners are the
+ * control's (`--ui-record-card-radius`), and the name wraps before it is cut.
+ */
 export function RecordCard({
   title,
   subtitle,

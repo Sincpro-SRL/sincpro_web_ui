@@ -2,33 +2,32 @@
 
 import { AriaLocale } from "@sincpro/web-ui/foundations/aria";
 import { choiceOf, type Clearable } from "@sincpro/web-ui/foundations/clearable";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { controlName, useFieldIds } from "@sincpro/web-ui/foundations/form";
-import { type FormMode, useFormMode } from "@sincpro/web-ui/foundations/form";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { type ControlProps, useControl, useFormMode } from "@sincpro/web-ui/foundations/form";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
 import { matchedWord, matches } from "@sincpro/web-ui/foundations/match";
 import type { OpenTarget } from "@sincpro/web-ui/foundations/types";
-import { cn, tv } from "@sincpro/web-ui/foundations/variants";
+import { mergeClasses, recipe } from "@sincpro/web-ui/foundations/variants";
 import { IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import { FieldButton, FieldGroup } from "@sincpro/web-ui/primitives/field/aria";
 import { ReadValue } from "@sincpro/web-ui/primitives/field/Field";
-import { Menu } from "@sincpro/web-ui/primitives/menu/Menu";
+import { OpenElsewhere } from "@sincpro/web-ui/primitives/menu/OpenElsewhere";
+import { OPEN_ICON } from "@sincpro/web-ui/primitives/menu/openTargets";
 import { Popover } from "@sincpro/web-ui/primitives/overlay/Popover";
 import { MatchedText } from "@sincpro/web-ui/primitives/picker/MatchedText";
 import { useOpensOnArrival } from "@sincpro/web-ui/primitives/picker/useOpensOnArrival";
-import { Avatar } from "@sincpro/web-ui/primitives/value/Person";
-import type { LucideIcon } from "lucide-react";
+import { Avatar } from "@sincpro/web-ui/primitives/value/Avatar";
+import { Check, ChevronDown, type LucideIcon, X } from "lucide-react";
 import {
-  AppWindow,
-  Check,
-  ChevronDown,
-  Ellipsis,
-  Eye,
-  PanelRight,
-  PictureInPicture2,
-  SquareArrowOutUpRight,
-  X,
-} from "lucide-react";
-import { type ReactNode, useContext, useMemo, useRef, useState } from "react";
+  type ReactNode,
+  type RefObject,
+  useContext,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   Collection,
   ComboBox as AriaComboBox,
@@ -154,15 +153,6 @@ interface PickerSection {
   items: PickerItem[];
 }
 
-/** The icon of each place a record opens — the same in every field and list. */
-const OPEN_ICON: Record<OpenTarget, LucideIcon> = {
-  modal: PictureInPicture2,
-  peek: Eye,
-  page: SquareArrowOutUpRight,
-  side: PanelRight,
-  window: AppWindow,
-};
-
 /** The id of the «Buscar más…» row. Not a record id: it cannot collide with one. */
 const BROWSE_ALL = "\u0000browse-all";
 /** The rows that create from what was typed — quick, or with the full form. */
@@ -209,7 +199,7 @@ function sectioned(items: readonly PickerItem[]): (PickerItem | PickerSection)[]
 /* No focus ring on an option: the focus stays in the input (the list is driven from it),
    and the marked row is said by its tint — a ring inside the list as well as around the
    field is two marks for one place. */
-const option = tv({
+const option = recipe({
   base: "flex w-full min-w-0 cursor-default gap-2 rounded-ui-option px-2 text-left outline-0 select-none forced-color-adjust-none",
   variants: {
     hints: {
@@ -232,8 +222,7 @@ const option = tv({
   compoundVariants: [{ isFocused: true, isHovered: true, class: "bg-ui-option-active" }],
 });
 
-type PickerSettings = {
-  id?: string;
+type PickerSettings = ControlProps & {
   items: readonly PickerItem[];
   /** The id of the chosen one; `null` — or nothing — when none is. */
   value?: string | null;
@@ -292,14 +281,6 @@ type PickerSettings = {
    * up by `item.id` in the consumer's own records.
    */
   renderOption?: (item: PickerItem, state: PickerOptionState) => ReactNode;
-  describedBy?: string;
-  invalid?: boolean;
-  disabled?: boolean;
-  /** The name of the control when it is NOT inside a `Field` — a cell of an editable table.
-   *  Inside a field, the field's label names it. */
-  "aria-label"?: string;
-  /** Forces the mode. By default it inherits the form's: in read mode it draws the name. */
-  mode?: FormMode;
 };
 
 /** With `clearable`, a × beside the chosen name empties it, and so does erasing the name and
@@ -307,12 +288,15 @@ type PickerSettings = {
 export type PickerProps<MayBeEmpty extends boolean = false> = PickerSettings &
   Clearable<string, MayBeEmpty>;
 
+/** One record of many, found by typing: a customer, a product. The options may come from a
+ *  server. */
 export function Picker<MayBeEmpty extends boolean = false>({
   mode,
   ...props
 }: PickerProps<MayBeEmpty>) {
   if (useFormMode(mode) === "read") {
-    const name = props.items.find((i) => i.id === props.value)?.name ?? props.valueLabel;
+    const name =
+      props.items.find((item) => item.id === props.value)?.name ?? props.valueLabel;
     return <ReadValue value={(props.value ?? null) === null ? null : (name ?? null)} />;
   }
   /* The filter reads the locale from React Aria's context, so the box that provides it has
@@ -325,7 +309,6 @@ export function Picker<MayBeEmpty extends boolean = false>({
 }
 
 function EditablePicker({
-  id: ownId,
   items,
   value: given,
   onSearch,
@@ -343,19 +326,12 @@ function EditablePicker({
   onLoadMore,
   loadingMore = false,
   renderOption,
-  describedBy: ownDescribedBy,
-  invalid: ownInvalid,
-  disabled = false,
-  "aria-label": ariaLabel,
   choose,
   clear,
+  ...control
 }: Omit<PickerSettings, "mode"> & ReturnType<typeof choiceOf<string>>) {
   const value = given ?? undefined;
-  const { id, labelledBy, describedBy, invalid } = useFieldIds({
-    id: ownId,
-    describedBy: ownDescribedBy,
-    invalid: ownInvalid,
-  });
+  const { controlProps, describedBy, disabled } = useControl(control);
   const copy = useUiCopy();
   const { contains } = useFilter({ sensitivity: "base" });
   const shownPlaceholder = placeholder ?? copy.picker.placeholder;
@@ -363,7 +339,7 @@ function EditablePicker({
   const shownSearch = searchPlaceholder ?? copy.picker.search;
   const shownLoading = loadingText ?? copy.picker.loading;
 
-  const chosen = items.find((i) => i.id === value);
+  const chosen = items.find((item) => item.id === value);
   const chosenName = chosen?.name ?? (value === undefined ? "" : (valueLabel ?? ""));
 
   /* Both the text and the choice are controlled, so React Aria never rewrites the field
@@ -393,9 +369,11 @@ function EditablePicker({
 
   const searched = onSearch !== undefined;
   const filtered = useMemo(() => {
-    const q = query.trim();
-    if (q === "" || searched) return items;
-    return items.filter((i) => contains(`${i.name} ${i.meta ?? ""} ${i.haystack ?? ""}`, q));
+    const sought = query.trim();
+    if (sought === "" || searched) return items;
+    return items.filter((item) =>
+      contains(`${item.name} ${item.meta ?? ""} ${item.haystack ?? ""}`, sought),
+    );
   }, [items, query, contains, searched]);
 
   /* Searched by the consumer, the items ARE the page it chose to show: all of them. */
@@ -403,8 +381,8 @@ function EditablePicker({
     loading,
     incremental: onLoadMore !== undefined || searched,
   });
-  const hasMarks = items.some((i) => i.icon !== undefined);
-  const hasHints = visible.some((i) => i.meta !== undefined);
+  const hasMarks = items.some((item) => item.icon !== undefined);
+  const hasHints = visible.some((one) => one.meta !== undefined);
 
   /* «See all…» is an OPTION at the end of the list and not a button in a footer: the
      arrows reach it like any other row. As a footer button it was out of the keyboard's
@@ -415,7 +393,7 @@ function EditablePicker({
   const named =
     typed !== "" &&
     items.some(
-      (i) => i.name.localeCompare(typed, copy.locale, { sensitivity: "base" }) === 0,
+      (item) => item.name.localeCompare(typed, copy.locale, { sensitivity: "base" }) === 0,
     );
   const actions: PickerItem[] = loading
     ? []
@@ -456,16 +434,14 @@ function EditablePicker({
       }
       return;
     }
-    setText(items.find((i) => i.id === next)?.name ?? "");
+    setText(items.find((item) => item.id === next)?.name ?? "");
     setQuery("");
     if (next !== value) choose?.(next);
   };
 
   return (
     <AriaComboBox
-      id={id}
-      aria-labelledby={labelledBy}
-      aria-label={controlName(labelledBy, ariaLabel)}
+      {...controlProps}
       aria-describedby={describedBy}
       items={listed}
       value={value ?? null}
@@ -502,8 +478,6 @@ function EditablePicker({
       menuTrigger={arrival.menuTrigger}
       /* An empty list stays open to SAY it is empty (or loading) instead of vanishing. */
       allowsEmptyCollection
-      isInvalid={invalid}
-      isDisabled={disabled}
       className="w-full min-w-0"
     >
       <CloseBridge into={closeList} />
@@ -547,24 +521,11 @@ function EditablePicker({
               disabled={disabled}
               onClick={() => onOpen(value, openTargets[0]!)}
             />
-            {openTargets.length < 2 || disabled ? null : (
-              <Menu
-                label={copy.picker.openMore}
-                icon={Ellipsis}
-                iconOnly
-                chevron={false}
-                variant="text"
+            {disabled ? null : (
+              <OpenElsewhere
+                targets={openTargets}
+                onOpen={(to) => onOpen(value, to)}
                 align="end"
-                groups={[
-                  {
-                    options: openTargets.slice(1).map((to) => ({
-                      id: to,
-                      label: copy.picker.openIn[to],
-                      icon: OPEN_ICON[to],
-                    })),
-                  },
-                ]}
-                onSelect={(to) => onOpen(value, to as OpenTarget)}
               />
             )}
           </>
@@ -608,7 +569,9 @@ function EditablePicker({
         {remaining > 0 && !browsable ? (
           <div className="flex shrink-0 items-center gap-2 border-t border-line bg-ground px-2.5 py-1.5">
             <span className="text-micro tabular-nums text-muted">
-              {fillCopy(copy.picker.more, { count: remaining.toLocaleString(copy.locale) })}
+              {fillCopy(copy.picker.more, {
+                count: numberFormat(copy.locale).format(remaining),
+              })}
             </span>
             <span className="text-micro text-muted">{copy.picker.refine}</span>
           </div>
@@ -651,7 +614,7 @@ export function PickerOptions({
   const copy = useUiCopy();
   const entries = useMemo(() => sectioned(items), [items]);
   /* The actions are one block under the records: one hairline above the first of them. */
-  const firstAction = items.find((i) => ACTIONS.has(i.id))?.id;
+  const firstAction = items.find((item) => ACTIONS.has(item.id))?.id;
 
   const renderItem = (item: PickerItem) =>
     ACTIONS.has(item.id) ? (
@@ -659,7 +622,7 @@ export function PickerOptions({
         id={item.id}
         textValue={item.name}
         className={(state) =>
-          cn(
+          mergeClasses(
             option({ ...state, hints: false }),
             "text-primary",
             item.id === firstAction && items[0]?.id !== item.id
@@ -674,7 +637,7 @@ export function PickerOptions({
           {item.id !== BROWSE_ALL || remaining === 0 ? null : (
             <span className="text-micro tabular-nums text-muted">
               {fillCopy(copy.picker.more, {
-                count: remaining.toLocaleString(copy.locale),
+                count: numberFormat(copy.locale).format(remaining),
               })}
             </span>
           )}
@@ -728,7 +691,7 @@ export function PickerOptions({
       )}
       /* Incremental, the list is not capped: it scrolls inside its own height and the
          sentinel at its end is what asks for more. */
-      className={cn(
+      className={mergeClasses(
         "min-h-0 flex-1 overflow-y-auto p-1 outline-0",
         onLoadMore === undefined ? "" : "max-h-(--size-dropdown)",
       )}
@@ -803,7 +766,7 @@ function Row({
     <>
       {marks ? (
         <span
-          className={cn(
+          className={mergeClasses(
             hints ? "mt-0.5" : "",
             "flex size-(--size-icon-sm) shrink-0 items-center justify-center",
           )}
@@ -833,7 +796,7 @@ function Row({
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="flex min-w-0 items-center gap-1.5">
           <span
-            className={cn(
+            className={mergeClasses(
               "min-w-0 truncate text-meta text-ink",
               selected ? "font-medium" : "",
             )}
@@ -883,8 +846,8 @@ function Row({
 
 /** Hands the combobox's `close` to the code outside it: React Aria owns the open state and
  *  offers no controlled `isOpen`, and the «Buscar más…» row has to close the list it lives in. */
-function CloseBridge({ into }: { into: { current: (() => void) | null } }) {
+function CloseBridge({ into }: { into: RefObject<(() => void) | null> }) {
   const state = useContext(ComboBoxStateContext);
-  into.current = state === null ? null : () => state.close();
+  useImperativeHandle(into, () => () => state?.close());
   return null;
 }

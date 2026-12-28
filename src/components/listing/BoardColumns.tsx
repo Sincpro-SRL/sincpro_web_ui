@@ -1,6 +1,7 @@
 "use client";
 
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import type { Tone } from "@sincpro/web-ui/foundations/types";
 import { IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import { StatusDot } from "@sincpro/web-ui/primitives/tag/Tag";
@@ -124,17 +125,17 @@ function ProgressBar<T>({
  *  Dragging is not the only way: a focused card moves with Alt + ← / →, and the move is said
  *  out loud. A board that only drags is a board a keyboard cannot use.
  * ==================================================================== */
-export function BoardColumns<T>({
-  items,
-  keyOf,
-  stages,
-  card,
-}: {
+/** The records, the stages they are in, and the card each one is drawn as. */
+export type BoardColumnsProps<T> = {
   items: readonly T[];
   keyOf: (item: T) => string;
   stages: BoardStages<T>;
   card: (item: T) => ReactNode;
-}) {
+};
+
+/** Records as cards in one column per stage, to read or to drag from one to the next. Odoo's
+ *  kanban. */
+export function BoardColumns<T>({ items, keyOf, stages, card }: BoardColumnsProps<T>) {
   const copy = useUiCopy();
   const { of, onMove, nameOf, total, progress, onQuickCreate, onAddColumn } = stages;
   const columns: readonly BoardColumn[] =

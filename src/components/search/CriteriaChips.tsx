@@ -19,8 +19,10 @@ import {
   withTwoValues,
 } from "@sincpro/web-ui/components/search/query";
 import { WordChoice } from "@sincpro/web-ui/components/search/WordChoice";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { bySurface, useSurface } from "@sincpro/web-ui/foundations/surface";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { bySurface } from "@sincpro/web-ui/foundations/pickBy";
+import { useSurface } from "@sincpro/web-ui/foundations/surface";
 import type { Surface } from "@sincpro/web-ui/foundations/types";
 import { chosenTone } from "@sincpro/web-ui/primitives/tag/Tag";
 import { ChevronRight, Layers, ListFilter, X } from "lucide-react";
@@ -105,6 +107,7 @@ export type CriteriaChipsProps = {
   surface?: Surface;
 };
 
+/** What a reading asks, as chips that are changed or taken off one by one. */
 export function CriteriaChips({
   criteria,
   onOpen,
@@ -120,7 +123,7 @@ export function CriteriaChips({
   onEdited,
   surface,
 }: CriteriaChipsProps) {
-  const sup = useSurface(surface);
+  const drawnOn = useSurface(surface);
   const copy = useUiCopy();
   const [expanded, setExpanded] = useState(false);
   const groups = groupsOf(criteria);
@@ -144,7 +147,7 @@ export function CriteriaChips({
                 groups={groups.map((one) => ({ label: one.label, path: pathOf(one) }))}
                 onOpen={onOpen}
                 onRemoveMany={onRemoveMany}
-                surface={sup}
+                surface={drawnOn}
               />
             ),
           },
@@ -164,7 +167,7 @@ export function CriteriaChips({
           fields={fields}
           editing={editing === at + (groups.length === 0 ? 0 : 1)}
           onEdited={onEdited}
-          surface={sup}
+          surface={drawnOn}
         />
       ),
     })),
@@ -187,7 +190,7 @@ export function CriteriaChips({
       title={hidden}
       aria-label={`${fillCopy(copy.search.moreFacets, { count })}: ${hidden}`}
       className={`${className} shrink-0 items-center rounded-ui-tag border px-2 py-0.5 text-micro font-medium tabular-nums transition-colors duration-(--duration-instant) focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary ${bySurface(
-        sup,
+        drawnOn,
         "border-line-strong text-muted hover:bg-ink/5 hover:text-ink",
         "border-chrome-ink/30 text-chrome-muted hover:bg-chrome-ink/10 hover:text-chrome-ink",
       )}`}
@@ -242,7 +245,7 @@ export function CriteriaChips({
             type="button"
             onClick={() => setExpanded(false)}
             className={`shrink-0 rounded-control px-1 text-micro underline decoration-dotted underline-offset-4 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary ${bySurface(
-              sup,
+              drawnOn,
               "text-muted hover:text-ink",
               "text-chrome-muted hover:text-chrome-ink",
             )}`}
@@ -643,7 +646,7 @@ function PartsOf({
     );
   }
 
-  const { op, value } = parts;
+  const { op: operator, value } = parts;
   /* The focus is given back BEFORE the input goes: an input removed while it holds the focus
      blurs in the middle of React's commit, and the focus falls to the page for a frame. */
   const finish = (giveBack: boolean) => {
@@ -655,36 +658,36 @@ function PartsOf({
     onReplace?.(path, withParts(node, field, nextOp, nextValue));
   };
 
-  const ops = field.ops.filter((one) => !withTwoValues(one));
+  const operators = field.ops.filter((one) => !withTwoValues(one));
   const opPart =
-    onReplace === undefined || ops.length < 2 ? (
-      <span className={`shrink-0 ${quiet}`}>{opLabel(op)}</span>
+    onReplace === undefined || operators.length < 2 ? (
+      <span className={`shrink-0 ${quiet}`}>{opLabel(operator)}</span>
     ) : (
       <WordChoice
-        value={op}
-        options={ops.map((one) => ({ id: one, label: opLabel(one), note: one }))}
+        value={operator}
+        options={operators.map((one) => ({ id: one, label: opLabel(one), note: one }))}
         onChange={(next) => {
-          if (next === op) return;
+          if (next === operator) return;
           put(next, withoutValue(next) ? "" : value);
           /* From «está vacío» to a comparison that needs a value: there is none yet, so the
              value is asked right there instead of leaving a chip that asks for «nothing». */
           if (!withoutValue(next) && value === "") setWriting(true);
         }}
         label={fillCopy(copy.search.changeOp, { field: field.label })}
-        word={opLabel(op)}
+        word={opLabel(operator)}
         className={`${PART} shrink-0 ${quiet} ${hover}`}
       />
     );
 
   const choices = field.choices;
-  const valuePart = withoutValue(op) ? null : onReplace !== undefined &&
+  const valuePart = withoutValue(operator) ? null : onReplace !== undefined &&
     choices !== undefined &&
     choices.length > 0 ? (
     <WordChoice
       value={value}
       options={choices.map((one) => ({ id: one, label: valueLabel(field, one) }))}
       onChange={(next) => {
-        if (next !== value) put(op, next);
+        if (next !== value) put(operator, next);
         onEdited?.(false);
       }}
       label={fillCopy(copy.search.editValue, { label: field.label })}
@@ -705,7 +708,7 @@ function PartsOf({
         if (event.key === "Enter") {
           event.preventDefault();
           const next = event.currentTarget.value.trim();
-          if (next !== "" && next !== value) put(op, next);
+          if (next !== "" && next !== value) put(operator, next);
           finish(true);
         } else if (event.key === "Escape") {
           event.preventDefault();
@@ -715,7 +718,7 @@ function PartsOf({
       onBlur={(event) => {
         if (settled.current) return;
         const next = event.currentTarget.value.trim();
-        if (next !== "" && next !== value) put(op, next);
+        if (next !== "" && next !== value) put(operator, next);
         finish(false);
       }}
       style={{ fieldSizing: "content" }}

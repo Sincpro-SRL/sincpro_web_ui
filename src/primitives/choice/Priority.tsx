@@ -1,8 +1,9 @@
 "use client";
 
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { starsUpTo, useStarRadios } from "@sincpro/web-ui/primitives/choice/stars";
 import { Star } from "lucide-react";
-import { type KeyboardEvent, useRef } from "react";
 
 export type PriorityProps = {
   /** 0 is «sin prioridad». */
@@ -27,15 +28,20 @@ export type PriorityProps = {
 export function Priority({ value, max = 3, onChange, label }: PriorityProps) {
   const copy = useUiCopy();
   const name = label ?? copy.priority.label;
-  const stars = Array.from({ length: max }, (_, at) => at + 1);
-  const buttons = useRef<(HTMLButtonElement | null)[]>([]);
+  const stars = starsUpTo(max);
+  const radioOf = useStarRadios({
+    max,
+    chosen: value,
+    nameOf: (star) => fillCopy(copy.priority.level, { value: star, max }),
+    onReach: (star) => onChange?.(star),
+  });
   const said =
     value === 0 ? copy.priority.none : fillCopy(copy.priority.level, { value, max });
 
-  const icon = (n: number) => (
+  const icon = (place: number) => (
     <Star
       aria-hidden
-      className={`size-(--size-icon-md) ${n <= value ? "fill-warn text-warn" : "text-line-strong"}`}
+      className={`size-(--size-icon-md) ${place <= value ? "fill-warn text-warn" : "text-line-strong"}`}
       strokeWidth={1.75}
     />
   );
@@ -47,45 +53,23 @@ export function Priority({ value, max = 3, onChange, label }: PriorityProps) {
         aria-label={`${name}: ${said}`}
         className="inline-flex items-center gap-0.5"
       >
-        {stars.map((n) => (
-          <span key={n}>{icon(n)}</span>
+        {stars.map((star) => (
+          <span key={star}>{icon(star)}</span>
         ))}
       </span>
     );
   }
 
-  const step = (event: KeyboardEvent, n: number) => {
-    const next =
-      event.key === "ArrowRight" || event.key === "ArrowUp"
-        ? Math.min(max, n + 1)
-        : event.key === "ArrowLeft" || event.key === "ArrowDown"
-          ? Math.max(1, n - 1)
-          : null;
-    if (next === null) return;
-    event.preventDefault();
-    onChange(next);
-    buttons.current[next - 1]?.focus();
-  };
-
   return (
     <span role="radiogroup" aria-label={name} className="inline-flex items-center gap-0.5">
-      {stars.map((n) => (
+      {stars.map((star) => (
         <button
-          key={n}
-          ref={(node) => {
-            buttons.current[n - 1] = node;
-          }}
-          type="button"
-          role="radio"
-          aria-checked={value === n}
-          aria-label={fillCopy(copy.priority.level, { value: n, max })}
-          /* One stop in the tab order — the set star, or the first — and the arrows inside. */
-          tabIndex={n === Math.max(value, 1) ? 0 : -1}
-          onClick={() => onChange(n === value ? 0 : n)}
-          onKeyDown={(event) => step(event, n)}
+          key={star}
+          {...radioOf(star)}
+          onClick={() => onChange(star === value ? 0 : star)}
           className="relative z-10 rounded-control p-0.5 transition-colors duration-(--duration-instant) hover:bg-ink/6 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
         >
-          {icon(n)}
+          {icon(star)}
         </button>
       ))}
     </span>

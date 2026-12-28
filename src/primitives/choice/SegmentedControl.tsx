@@ -1,33 +1,18 @@
 "use client";
 
-import { controlName, useFieldIds } from "@sincpro/web-ui/foundations/form";
-import { type FormMode, useFormMode } from "@sincpro/web-ui/foundations/form";
+import { controlName } from "@sincpro/web-ui/foundations/controlName";
+import { type FormMode, useFieldIds, useFormMode } from "@sincpro/web-ui/foundations/form";
 import { useSurface } from "@sincpro/web-ui/foundations/surface";
 import type { Surface } from "@sincpro/web-ui/foundations/types";
-import { tv } from "@sincpro/web-ui/foundations/variants";
+import { recipe } from "@sincpro/web-ui/foundations/variants";
 import { labelOf, type SegmentOption } from "@sincpro/web-ui/primitives/choice/options";
 import { ReadValue } from "@sincpro/web-ui/primitives/field/Field";
 import { ToggleButton, ToggleButtonGroup } from "react-aria-components";
 
-/**
- * Switching what is looked at: the period of a report ("Día · Semana · Mes"), the grouping of
- * a board. One of a few, always one, and the change is immediate.
- *
- * Context: it draws exactly what the list's view switcher (`ViewSwitcher`) draws — one
- * bordered box split by hairlines, the chosen segment tinted with ink, the others muted — so
- * every "which view" control of a screen reads as the same kind of thing. It adds a label
- * next to the icon, because a period has no icon that says "Semana".
- *
- * It is a VIEW control first, so it ignores the form's read mode — a report in a record that
- * is being looked at still has to switch period. Written inside a `Field` it is a form answer
- * instead (the kind of a contact: Persona · Empresa), and then it follows the form: in read
- * mode it draws the chosen label.
- */
-
 /* On the chrome (the `ThemeSwitcher` at the foot of a sidebar in the brand's colour) the
    control speaks the chrome's palette: a white box on the navy was the mix the surface
    context exists to prevent. The hairline is ink at 25 %, the selection ink at 15 %. */
-const group = tv({
+const group = recipe({
   base: "inline-flex w-fit max-w-full min-w-0 shrink-0 items-stretch overflow-hidden rounded-control border forced-colors:border-[ButtonBorder]",
   variants: {
     size: {
@@ -41,7 +26,7 @@ const group = tv({
   },
 });
 
-const segment = tv({
+const segment = recipe({
   base: "inline-flex min-w-0 cursor-pointer items-center justify-center gap-1.5 border-l text-meta whitespace-nowrap transition-colors duration-(--duration-instant) outline-0 first:border-l-0 forced-color-adjust-none forced-colors:border-[ButtonBorder]",
   variants: {
     size: {
@@ -97,6 +82,20 @@ export type SegmentedControlProps = {
   surface?: Surface;
 };
 
+/**
+ * Switching what is looked at: the period of a report ("Día · Semana · Mes"), the grouping of
+ * a board. One of a few, always one, and the change is immediate.
+ *
+ * Context: it draws exactly what the list's view switcher (`ViewSwitcher`) draws — one
+ * bordered box split by hairlines, the chosen segment tinted with ink, the others muted — so
+ * every "which view" control of a screen reads as the same kind of thing. It adds a label
+ * next to the icon, because a period has no icon that says "Semana".
+ *
+ * It is a VIEW control first, so it ignores the form's read mode — a report in a record that
+ * is being looked at still has to switch period. Written inside a `Field` it is a form answer
+ * instead (the kind of a contact: Persona · Empresa), and then it follows the form: in read
+ * mode it draws the chosen label.
+ */
 export function SegmentedControl({
   value,
   onChange,
@@ -108,7 +107,7 @@ export function SegmentedControl({
   "aria-label": ariaLabel,
   surface,
 }: SegmentedControlProps) {
-  const sup = useSurface(surface);
+  const drawnOn = useSurface(surface);
   /* No `id`: a group of buttons is not something a `<label for>` can point at; the field
      names it through `aria-labelledby`. */
   const { labelledBy, describedBy } = useFieldIds({ describedBy: ownDescribedBy });
@@ -129,21 +128,21 @@ export function SegmentedControl({
         if (next !== undefined && String(next) !== value) onChange?.(String(next));
       }}
       isDisabled={disabled}
-      className={group({ size, surface: sup })}
+      className={group({ size, surface: drawnOn })}
     >
-      {options.map((o) => {
-        const Icon = o.icon;
+      {options.map((option) => {
+        const Icon = option.icon;
         return (
           <ToggleButton
-            key={o.value}
-            id={o.value}
-            isDisabled={o.disabled}
-            className={(state) => segment({ ...state, size, surface: sup })}
+            key={option.value}
+            id={option.value}
+            isDisabled={option.disabled}
+            className={(state) => segment({ ...state, size, surface: drawnOn })}
           >
             {Icon === undefined ? null : (
               <Icon aria-hidden className="size-(--size-icon-md) shrink-0" strokeWidth={2} />
             )}
-            {o.label}
+            {option.label}
           </ToggleButton>
         );
       })}

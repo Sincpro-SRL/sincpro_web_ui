@@ -3,8 +3,8 @@
 import { type RefObject, useLayoutEffect, useState } from "react";
 
 /** The nearest ancestor that scrolls vertically; `null` when it is the window. */
-function scrollerOf(el: HTMLElement): HTMLElement | null {
-  for (let at = el.parentElement; at !== null; at = at.parentElement) {
+function scrollerOf(element: HTMLElement): HTMLElement | null {
+  for (let at = element.parentElement; at !== null; at = at.parentElement) {
     const y = getComputedStyle(at).overflowY;
     if (y === "auto" || y === "scroll") return at;
   }
@@ -30,12 +30,12 @@ export function useReachBottom(
 ): number | undefined {
   const [min, setMin] = useState<number>();
   useLayoutEffect(() => {
-    const el = frame.current;
-    if (!on || el === null) {
+    const element = frame.current;
+    if (!on || element === null) {
       setMin(undefined);
       return;
     }
-    const scroller = scrollerOf(el);
+    const scroller = scrollerOf(element);
     const measure = () => {
       const viewTop = scroller === null ? 0 : scroller.getBoundingClientRect().top;
       const viewHeight = scroller === null ? window.innerHeight : scroller.clientHeight;
@@ -44,7 +44,7 @@ export function useReachBottom(
         scroller === null
           ? 0
           : Number.parseFloat(getComputedStyle(scroller).paddingBottom) || 0;
-      const top = el.getBoundingClientRect().top - viewTop + scrolled;
+      const top = element.getBoundingClientRect().top - viewTop + scrolled;
       const rest = Math.floor(viewHeight - top - padded);
       setMin(rest > 0 ? rest : undefined);
     };

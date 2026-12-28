@@ -1,7 +1,8 @@
 "use client";
 
 import { useNow } from "@sincpro/web-ui/foundations/clock";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import type { Tone } from "@sincpro/web-ui/foundations/types";
 import {
   elapsedMillis,
@@ -42,12 +43,12 @@ export function Elapsed({ since, now: fixed, warnAfter, badAfter }: ElapsedProps
   const live = useNow();
   const now = fixed ?? live;
   if (now === null) return null;
-  const millis = elapsedMillis(since, now);
-  const tone = elapsedTone(millis, {
-    ...(warnAfter === undefined ? {} : { warnAfter }),
-    ...(badAfter === undefined ? {} : { badAfter }),
+  const milliseconds = elapsedMillis(since, now);
+  const tone = elapsedTone(milliseconds, {
+    warnAfter,
+    badAfter,
   });
-  const text = formatElapsed(millis);
+  const text = formatElapsed(milliseconds);
   return (
     <span
       data-ui="elapsed"

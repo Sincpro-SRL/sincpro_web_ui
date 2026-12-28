@@ -7,6 +7,8 @@ import {
   pick,
   pickAll,
   propsOf,
+  readSlot,
+  readSlots,
   slot,
   slotOf,
 } from "@sincpro/web-ui/foundations/slots";
@@ -73,6 +75,32 @@ test("se lee la ranura por nombre, y sus props", () => {
   assert.equal(propsOf<{ valor: number }>(pick(nodes, "uno"))?.valor, 7);
   assert.equal(pickAll(nodes, "uno").length, 2);
   assert.equal(loose(nodes, ["uno", "dos"]).length, 1);
+});
+
+/* Se pide la ranura y no su nombre: lo que vuelve es lo que ESA ranura declara. */
+test("se lee lo que dice una ranura, con su tipo", () => {
+  const nodes = flatten(
+    <>
+      <Uno valor={7} />
+      <Dos>dos</Dos>
+      <Uno valor={9} />
+    </>,
+  );
+  assert.deepEqual(
+    readSlots(nodes, Uno).map((uno) => uno.valor.toFixed(1)),
+    ["7.0", "9.0"],
+  );
+  assert.equal(readSlot(nodes, Uno)?.valor, 7);
+  assert.equal(readSlot(nodes, Dos)?.children, "dos");
+  assert.equal(readSlot([], Uno), undefined);
+  // @ts-expect-error `Dos` no declara un valor
+  assert.equal(readSlot(nodes, Dos)?.valor, undefined);
+});
+
+/* La marca viaja con el componente: dos copias del módulo en memoria siguen entendiéndose. */
+test("una ranura de otra copia del módulo se lee igual", () => {
+  const OtraCopia = slot("uno", (_props: { valor: number }) => null);
+  assert.equal(readSlot([<OtraCopia key="a" valor={3} />], Uno)?.valor, 3);
 });
 
 /* ---------------------------------------------------------------- *

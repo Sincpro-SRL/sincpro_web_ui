@@ -13,7 +13,7 @@ import formaThemePlugin from "@fullcalendar/react/themes/forma";
 import timeGridPlugin from "@fullcalendar/react/timegrid";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import type { Tone } from "@sincpro/web-ui/foundations/types";
-import { Avatar } from "@sincpro/web-ui/primitives/value/Person";
+import { Avatar } from "@sincpro/web-ui/primitives/value/Avatar";
 import type { ReactNode } from "react";
 
 export type CalendarView = "month" | "week" | "day" | "agenda";
@@ -108,7 +108,7 @@ export function RecordCalendar<T>({
       id: keyOf(item),
       title: titleOf(item),
       start: startOf(item),
-      ...(end === undefined ? {} : { end }),
+      end,
       ...(allDayOf === undefined ? {} : { allDay: allDayOf(item) }),
       ...(tone === undefined
         ? {}

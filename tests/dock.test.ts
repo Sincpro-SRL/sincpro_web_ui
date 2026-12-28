@@ -4,6 +4,7 @@ import {
   type DockAction,
   dockPlan,
   dockSections,
+  isDockFloating,
   menuGroupsOf,
   moreGroups,
 } from "@sincpro/web-ui/components/record/dock";
@@ -143,4 +144,13 @@ test("the screen's own record leads «Más», with what undoes last in its group
       [undefined, ["delete"]],
     ],
   );
+});
+
+test("dónde va el muelle lo dice él, si no el estilo; y en compacto siempre flota", () => {
+  assert.equal(isDockFloating({}, "traditional", false), false);
+  assert.equal(isDockFloating({}, "modern", false), true);
+  assert.equal(isDockFloating({ placement: "bottom" }, "traditional", false), true);
+  assert.equal(isDockFloating({ placement: "rail" }, "modern", false), false);
+  /* Un vistazo no tiene barra que los sostenga: sin esto quedaba sin acciones. */
+  assert.equal(isDockFloating({ placement: "rail" }, "traditional", true), true);
 });

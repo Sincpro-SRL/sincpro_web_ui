@@ -3,7 +3,7 @@
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { useSurface } from "@sincpro/web-ui/foundations/surface";
 import type { Surface } from "@sincpro/web-ui/foundations/types";
-import { focusRing, tv } from "@sincpro/web-ui/foundations/variants";
+import { focusRing, recipe } from "@sincpro/web-ui/foundations/variants";
 import { Menu } from "@sincpro/web-ui/primitives/menu/Menu";
 import { ChevronRight, MoreHorizontal } from "lucide-react";
 import { Breadcrumb as AriaBreadcrumb, Breadcrumbs, Link } from "react-aria-components";
@@ -22,7 +22,7 @@ export interface Crumb {
  *  chevron between them. The chevron is the faintest thing in the row on purpose —
  *  it is punctuation, and punctuation louder than the words makes the words hard to
  *  read. */
-const crumbStyles = tv({
+const crumbStyles = recipe({
   extend: focusRing,
   base: "block min-w-0 rounded-mark transition-colors duration-(--duration-instant)",
   variants: {
@@ -113,12 +113,12 @@ export function Breadcrumb({
         aria-label={name}
         className={`flex min-w-0 flex-wrap items-center ${size === "lg" ? "gap-1.5" : "gap-1"}`}
       >
-        {shown.map((crumb, i) => {
-          const key = crumb === null ? "folded" : `${i}-${crumb.label}`;
-          const last = i === shown.length - 1;
+        {shown.map((crumb, index) => {
+          const key = crumb === null ? "folded" : `${index}-${crumb.label}`;
+          const last = index === shown.length - 1;
           return (
             <AriaBreadcrumb key={key} id={key} className="flex min-w-0 items-center gap-1">
-              {i === 0 ? null : (
+              {index === 0 ? null : (
                 <ChevronRight
                   className={`${size === "lg" ? "size-(--size-icon-md)" : "size-(--size-icon-sm)"} shrink-0 ${edge}`}
                   strokeWidth={2}

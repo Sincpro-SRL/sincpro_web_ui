@@ -6,7 +6,8 @@ import {
   templateVariables,
 } from "@sincpro/web-ui/components/chat/blocks";
 import { TemplateCard } from "@sincpro/web-ui/components/chat/TemplateCard";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { Button } from "@sincpro/web-ui/primitives/button/Button";
 import { Field, TextInput } from "@sincpro/web-ui/primitives/field/Field";
 import { useState } from "react";
@@ -38,6 +39,8 @@ export type TemplateFormProps = {
   submitLabel?: string;
 };
 
+/** A message template being filled: its blanks on one side, the message as it will be read on
+ *  the other. */
 export function TemplateForm({
   template,
   labels,

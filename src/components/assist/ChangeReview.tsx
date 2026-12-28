@@ -14,12 +14,13 @@ import {
   toggleChosen,
 } from "@sincpro/web-ui/components/assist/assist";
 import { AssistLabel, AssistSourceLink } from "@sincpro/web-ui/components/assist/AssistMark";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { flatten, propsOf, slot, slotOf } from "@sincpro/web-ui/foundations/slots";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { flatten, readSlot, readSlots, slot } from "@sincpro/web-ui/foundations/slots";
 import { Button } from "@sincpro/web-ui/primitives/button/Button";
 import { Dialog, type DialogContext } from "@sincpro/web-ui/primitives/dialog/Dialog";
 import { Checkbox } from "@sincpro/web-ui/primitives/field/Checks";
-import { useToastIfAny } from "@sincpro/web-ui/primitives/notice/Toast";
+import { useToastIfAny } from "@sincpro/web-ui/primitives/notice/toastContext";
 import { Tag } from "@sincpro/web-ui/primitives/tag/Tag";
 import { ArrowRight } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
@@ -77,28 +78,26 @@ type Listed = { title?: string; changes: ProposedChange[] };
 /** The groups as written. Changes written outside a group form an untitled one in their
  *  place, so a short review is just its changes. */
 function readTree(children: ReactNode): Listed[] {
-  const out: Listed[] = [];
-  let loose: Listed | null = null;
+  const listed: Listed[] = [];
+  let untitled: Listed | null = null;
   for (const node of flatten(children)) {
-    const name = slotOf<"group" | "change">(node);
-    if (name === "group") {
-      loose = null;
-      const props = propsOf<GroupProps>(node)!;
-      out.push({
-        ...(props.title === undefined ? {} : { title: props.title }),
-        changes: flatten(props.children)
-          .filter((one) => slotOf(one) === "change")
-          .map((one) => propsOf<ProposedChange>(one)!),
+    const group = readSlot([node], Group);
+    const change = readSlot([node], Change);
+    if (group !== undefined) {
+      untitled = null;
+      listed.push({
+        title: group.title,
+        changes: readSlots(flatten(group.children), Change),
       });
-    } else if (name === "change") {
-      if (loose === null) {
-        loose = { changes: [] };
-        out.push(loose);
+    } else if (change !== undefined) {
+      if (untitled === null) {
+        untitled = { changes: [] };
+        listed.push(untitled);
       }
-      loose.changes.push(propsOf<ProposedChange>(node)!);
+      untitled.changes.push(change);
     }
   }
-  return out;
+  return listed;
 }
 
 type ReviewProps = {
@@ -137,8 +136,8 @@ function useReview({
   const copy = useUiCopy();
   const toasts = useToastIfAny();
   const groups = readTree(children);
-  const all = groups.flatMap((g) => g.changes);
-  const order = all.map((c) => c.id);
+  const all = groups.flatMap((group) => group.changes);
+  const order = all.map((one) => one.id);
   const [own, setOwn] = useState<string[]>(() => initiallyChosen(all));
   const current = chosen === undefined ? own : order.filter((id) => chosen.includes(id));
   const choose = (next: string[]) => {
@@ -256,8 +255,8 @@ function ReviewBody({ review }: { review: Review }) {
           {fillCopy(copy.assist.chosen, { count: current.length, total: order.length })}
         </span>
       </div>
-      {groups.map((group, i) => (
-        <section key={group.title ?? i} className="flex min-w-0 flex-col">
+      {groups.map((group, index) => (
+        <section key={group.title ?? index} className="flex min-w-0 flex-col">
           {group.title === undefined ? null : (
             <h3 className="px-4 pt-3 pb-1 text-micro font-medium text-muted">
               {group.title}

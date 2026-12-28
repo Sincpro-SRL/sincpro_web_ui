@@ -52,6 +52,7 @@ const BODY =
   "[&_code]:rounded-control [&_code]:bg-ink/6 [&_code]:px-1 [&_code]:font-mono [&_code]:text-micro " +
   "[&_blockquote]:mt-2 [&_blockquote]:border-l-2 [&_blockquote]:border-line-strong [&_blockquote]:pl-3 [&_blockquote]:text-muted";
 
+/** A document written in markdown, drawn as text. */
 export function Markdown({ children, streaming = false, label }: MarkdownProps) {
   return (
     <div

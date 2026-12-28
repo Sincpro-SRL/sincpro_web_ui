@@ -4,7 +4,7 @@ import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { usePrintTarget } from "@sincpro/web-ui/foundations/print";
 import { screenNow } from "@sincpro/web-ui/foundations/screen";
 import { ShortcutScope } from "@sincpro/web-ui/foundations/ShortcutScope";
-import { cn, tv } from "@sincpro/web-ui/foundations/variants";
+import { mergeClasses, recipe } from "@sincpro/web-ui/foundations/variants";
 import { Button, IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import { Maximize2, X } from "lucide-react";
 import { type PointerEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
@@ -84,7 +84,7 @@ export interface DialogContext {
 
 /** The scrim. The page stays visible under it — the dialog is ABOUT something on it.
  *  On a phone it drops the padding and pushes the window to the bottom edge. */
-const overlay = tv({
+const overlay = recipe({
   base: "fixed inset-0 z-50 flex items-center justify-center bg-scrim/40 p-4 transition-opacity duration-(--duration-quick) ease-(--ease-out) max-sm:items-end max-sm:p-0 sm:p-8",
   variants: {
     isEntering: { true: "opacity-0" },
@@ -98,7 +98,7 @@ const overlay = tv({
  *  On a phone it is a bottom sheet: every width is the full width, only the top corners
  *  are rounded (the bottom ones sit on the screen's edge), it stops at `--size-sheet`,
  *  and it enters from below — the motion says where it lives. */
-const modal = tv({
+const modal = recipe({
   base: "flex max-h-full w-full flex-col overflow-hidden rounded-ui-dialog border border-line-strong bg-ui-dialog text-ink shadow-window outline-0 transition-[opacity,translate] duration-(--duration-panel) ease-(--ease-out) forced-colors:bg-[Canvas] max-sm:max-h-(--size-sheet) max-sm:max-w-none max-sm:rounded-b-none max-sm:border-x-0 max-sm:border-b-0",
   variants: {
     width: { sm: "max-w-md", md: "max-w-2xl", lg: "max-w-4xl" },
@@ -167,7 +167,7 @@ export function DialogSurface({
     >
       <header
         onPointerDown={onDragStart}
-        className={cn(
+        className={mergeClasses(
           "flex shrink-0 items-start gap-3 border-b border-line px-4 py-3",
           onDragStart !== undefined && "cursor-grab select-none active:cursor-grabbing",
         )}
@@ -209,7 +209,7 @@ export function DialogSurface({
       {/* Whatever touches the bottom edge of a phone keeps clear of the home indicator:
           the footer when there is one, the body when there is not. */}
       <div
-        className={cn(
+        className={mergeClasses(
           "min-h-0 flex-1 overflow-y-auto px-4 py-4",
           footer === undefined && "max-sm:safe-bottom",
         )}
@@ -261,13 +261,13 @@ export function Dialog({
     const from = { x: event.clientX - offset.x, y: event.clientY - offset.y };
     /* Never further than half the screen from the centre: the header — the only handle — has
        to stay where a pointer can reach it. */
-    const halfW = window.innerWidth / 2;
-    const halfH = window.innerHeight / 2;
+    const halfWidth = window.innerWidth / 2;
+    const halfHeight = window.innerHeight / 2;
     const clamp = (value: number, half: number) => Math.max(-half, Math.min(half, value));
     const move = (next: globalThis.PointerEvent) =>
       setOffset({
-        x: clamp(next.clientX - from.x, halfW),
-        y: clamp(next.clientY - from.y, halfH),
+        x: clamp(next.clientX - from.x, halfWidth),
+        y: clamp(next.clientY - from.y, halfHeight),
       });
     const stop = () => {
       window.removeEventListener("pointermove", move);
@@ -370,7 +370,7 @@ export function Wizard({
 }: WizardProps) {
   /* The words of the wizard's own buttons come from the copy table. */
   const words = useUiCopy().dialog;
-  const at = steps.findIndex((s) => s.id === current);
+  const at = steps.findIndex((step) => step.id === current);
   const step = steps[at];
   const last = at === steps.length - 1;
   const blocked = step?.blocked;
@@ -386,16 +386,16 @@ export function Wizard({
           eye did not know which one to press. Here is an ink disc. Done stays
           readable, at a normal weight, because going back is reviewing. */}
       <ol className="flex min-w-0 flex-wrap items-center gap-0.5 rounded-box bg-ink/4 p-1">
-        {steps.map((s, i) => {
-          const done = i < at;
-          const here = i === at;
+        {steps.map((step, index) => {
+          const done = index < at;
+          const here = index === at;
           return (
-            <li key={s.id} className="flex items-center">
+            <li key={step.id} className="flex items-center">
               <button
                 type="button"
-                disabled={i > at}
+                disabled={index > at}
                 onClick={() => {
-                  if (!here) onStepChange?.(s.id);
+                  if (!here) onStepChange?.(step.id);
                 }}
                 aria-current={here ? "step" : undefined}
                 data-state={here ? "current" : done ? "done" : "pending"}
@@ -416,9 +416,9 @@ export function Wizard({
                         : "bg-ink/8 text-muted"
                   }`}
                 >
-                  {i + 1}
+                  {index + 1}
                 </span>
-                {s.label}
+                {step.label}
               </button>
             </li>
           );

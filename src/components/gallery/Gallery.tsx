@@ -7,7 +7,8 @@ import {
   wrapIndex,
 } from "@sincpro/web-ui/components/gallery/Lightbox";
 import { usePlaysAlone } from "@sincpro/web-ui/components/media/onePlaying";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import { ChevronLeft, ChevronRight, ImageOff } from "lucide-react";
 import { type KeyboardEvent, type PointerEvent, useRef, useState } from "react";
@@ -83,10 +84,10 @@ export function Gallery({
   const up = (event: PointerEvent) => {
     const start = swipe.current;
     if (start === null || total < 2) return;
-    const dx = event.clientX - start.x;
-    if (Math.abs(dx) < SWIPE) return;
+    const distance = event.clientX - start.x;
+    if (Math.abs(distance) < SWIPE) return;
     start.moved = true;
-    show(index + (dx < 0 ? 1 : -1));
+    show(index + (distance < 0 ? 1 : -1));
   };
 
   if (image === undefined) {

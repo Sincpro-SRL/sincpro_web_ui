@@ -63,6 +63,32 @@ test("one mark alone means what it means in the language", () => {
   assert.equal(readNumber("0,125", "en-US"), 0.125);
 });
 
+test("the dash of a price is no minus: it is of its currency, or says it has no cents", () => {
+  const prices: readonly (readonly [string, number | null])[] = [
+    ["Bs.- 20", 20],
+    ["Bs.-1.250,50", 1250.5],
+    ["20.-", 20],
+    ["1.250.-", 1250],
+    // Without cents, its mark is between thousands whatever the language.
+    ["1,450.-", 1450],
+    ["1.250.000,-", 1250000],
+    ["1,234.567.-", null],
+    ["20.- Bs", 20],
+    ["20,- €", 20],
+    ["1.250,-- €", 1250],
+    ["Fr. 20.–", 20],
+    ["-20.-", -20],
+    ["(20.-)", -20],
+    // A minus stays one: beside its figure, or after its decimals.
+    ["Bs. -20", -20],
+    ["20,00-", -20],
+    // Two figures are none.
+    ["1.-250", null],
+    ["24.-12", null],
+  ];
+  for (const [text, value] of prices) assert.equal(readNumber(text, "es-BO"), value, text);
+});
+
 const today = new Date("2026-12-24T12:00:00Z");
 
 test("a day is read in the order of the language, and as ISO in any", () => {

@@ -1,17 +1,16 @@
 import {
   Button,
+  type ControlProps,
   createCopy,
   type DataColumn,
   DataTable,
   Field,
   flatten,
   FormModeProvider,
-  pickAll,
-  propsOf,
+  readSlots,
   slot,
   Tag,
-  useFieldIds,
-  useFormMode,
+  useControl,
 } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type ReactNode, useState } from "react";
@@ -39,35 +38,36 @@ type Story = StoryObj;
 const SWATCHES = ["#1d4ed8", "#15803d", "#b45309"] as const;
 const SWATCH_NAMES = ["Azul", "Verde", "Ámbar"] as const;
 
-/** An application's control: it speaks the contract in `foundations/form` — the ids its
- *  `Field` hands down, and whether the form is being read or written. */
+/** An application's control: it takes what every control takes (`ControlProps`) and
+ *  `useControl` wires it — its name and its help from the `Field`, whether it is off, and
+ *  whether the form is being read or written. */
 function ColorChoice({
   value,
   onChange,
-  id,
-}: {
+  ...control
+}: ControlProps & {
   value: number;
   onChange: (next: number) => void;
-  id?: string;
 }) {
-  const ids = useFieldIds({ id });
-  const read = useFormMode() === "read";
-  if (read) return <span className="text-meta text-ink">{SWATCH_NAMES[value]}</span>;
+  const { isRead, id, labelledBy, name, describedBy, disabled } = useControl(control);
+  if (isRead) return <span className="text-meta text-ink">{SWATCH_NAMES[value]}</span>;
   return (
     <div
       role="radiogroup"
-      id={ids.id}
-      aria-labelledby={ids.labelledBy}
-      aria-describedby={ids.describedBy}
+      id={id}
+      aria-labelledby={labelledBy}
+      aria-label={name}
+      aria-describedby={describedBy}
       className="flex gap-2"
     >
-      {SWATCH_NAMES.map((name, i) => (
+      {SWATCH_NAMES.map((swatch, i) => (
         <button
-          key={name}
+          key={swatch}
           type="button"
           role="radio"
           aria-checked={value === i}
-          aria-label={name}
+          aria-label={swatch}
+          disabled={disabled}
           onClick={() => onChange(i)}
           className="size-(--size-control-sm) rounded-pill border border-line-strong aria-checked:outline-2 aria-checked:outline-offset-2 aria-checked:outline-primary"
           /* The colour IS the data here — a brand colour the person chose. */
@@ -78,8 +78,9 @@ function ColorChoice({
   );
 }
 
-/** **Un control propio.** Se escribe adentro de un `Field` como cualquier otro: lee los ids
- *  con `useFieldIds` (la etiqueta lo nombra) y el modo con `useFormMode` (en lectura es texto). */
+/** **Un control propio.** Se escribe adentro de un `Field` como cualquier otro. Toma
+ *  `ControlProps` y `useControl` lo conecta: la etiqueta lo nombra, la ayuda lo describe y en
+ *  lectura es texto. */
 export const ControlPropio: Story = {
   render: function Render() {
     const [color, setColor] = useState(0);
@@ -158,7 +159,7 @@ const ChecklistStep = slot("step", (_props: StepProps): ReactNode => null);
 /** The application's compound piece, written like `List` and `Record`: the steps are what
  *  is WRITTEN inside, in that order — there is no second list that could disagree. */
 function Checklist({ title, children }: { title: string; children: ReactNode }) {
-  const steps = pickAll(flatten(children), "step").map((node) => propsOf<StepProps>(node)!);
+  const steps = readSlots(flatten(children), ChecklistStep);
   const done = steps.filter((one) => one.done === true).length;
   return (
     <section aria-label={title} className="flex max-w-sm flex-col gap-2">
@@ -178,8 +179,8 @@ function Checklist({ title, children }: { title: string; children: ReactNode }) 
 }
 Checklist.Step = ChecklistStep;
 
-/** **Una pieza compuesta.** `slot()` marca las ranuras; `flatten`, `pickAll` y `propsOf` las
- *  leen. Si no está escrita, no está. */
+/** **Una pieza compuesta.** `slot()` marca las ranuras; `flatten` abre los fragmentos y
+ *  `readSlots` dice lo que cada una declara, con su tipo. Si no está escrita, no está. */
 export const PiezaCompuesta: Story = {
   render: () => (
     <Checklist title="Cierre del mes">

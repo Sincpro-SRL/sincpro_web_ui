@@ -1,6 +1,6 @@
 "use client";
 
-import { useFieldIds, useFormMode } from "@sincpro/web-ui/foundations/form";
+import { type ControlProps, useControl, useFormMode } from "@sincpro/web-ui/foundations/form";
 import { FieldGroup } from "@sincpro/web-ui/primitives/field/aria";
 import {
   type CardBrand,
@@ -13,12 +13,8 @@ import {
   formatExpiry,
   maskCardNumber,
 } from "@sincpro/web-ui/primitives/field/card";
-import {
-  controlClasses,
-  type ControlProps,
-  nameOf,
-  ReadValue,
-} from "@sincpro/web-ui/primitives/field/Field";
+import { controlClasses } from "@sincpro/web-ui/primitives/field/classes";
+import { ReadValue } from "@sincpro/web-ui/primitives/field/Field";
 import { maskedChange, useMaskCaret } from "@sincpro/web-ui/primitives/field/mask";
 import { CreditCard } from "lucide-react";
 import type { Ref } from "react";
@@ -42,20 +38,16 @@ import { Input, TextField as AriaTextField } from "react-aria-components";
  * way everywhere. `masked={false}` shows it whole, for the one screen that has to. An
  * application that only keeps the last four passes those and the `brand`.
  */
-const isDigit = (char: string) => /\d/.test(char);
+const isDigit = (character: string) => /\d/.test(character);
 
+/** The number of a card, typed in its groups, with the brand it turns out to be. */
 export function CardNumberInput({
-  id: ownId,
   value,
   onChange,
   placeholder,
-  describedBy: ownDescribedBy,
-  invalid: ownInvalid,
-  disabled = false,
-  mode,
   brand: givenBrand,
   masked = true,
-  "aria-label": ariaLabel,
+  ...control
 }: ControlProps & {
   /** The digits, without spaces. Whatever else comes in (a pasted «4242-4242…») is dropped. */
   value: string;
@@ -66,17 +58,16 @@ export function CardNumberInput({
   /** In read mode, only the last four. On by default. */
   masked?: boolean;
 }) {
-  const { id, labelledBy, describedBy, invalid } = useFieldIds({
-    id: ownId,
-    describedBy: ownDescribedBy,
-    invalid: ownInvalid,
-  });
+  const { isRead, controlProps, describedBy, invalid, disabled } = useControl(
+    control,
+    placeholder,
+  );
   const digits = cardDigits(value);
   const brand = givenBrand ?? cardBrand(digits);
   const formatted = formatCardNumber(digits, brand);
   const { input, keep } = useMaskCaret(formatted, isDigit);
 
-  if (useFormMode(mode) === "read") {
+  if (isRead) {
     const shown = masked ? maskCardNumber(digits) : formatted;
     return (
       <ReadValue
@@ -103,15 +94,11 @@ export function CardNumberInput({
 
   return (
     <AriaTextField
-      id={id}
-      aria-labelledby={labelledBy}
-      aria-label={nameOf(labelledBy, ariaLabel, placeholder)}
+      {...controlProps}
       value={formatted}
       onChange={change}
       inputMode="numeric"
       autoComplete="cc-number"
-      isInvalid={invalid}
-      isDisabled={disabled}
       className="w-full min-w-0"
     >
       <FieldGroup isInvalid={invalid} isDisabled={disabled}>
@@ -141,16 +128,12 @@ export function CardNumberInput({
 
 /** The box of a short card datum: numeric keyboard, its autofill, digits in tabular mono. */
 function CardDatumBox({
-  id: ownId,
   value,
   onChange,
   placeholder,
-  describedBy: ownDescribedBy,
-  invalid: ownInvalid,
-  disabled = false,
-  "aria-label": ariaLabel,
   autoComplete,
   inputRef,
+  ...control
 }: Omit<ControlProps, "mode"> & {
   value: string;
   onChange: (raw: string) => void;
@@ -158,22 +141,14 @@ function CardDatumBox({
   autoComplete: string;
   inputRef?: Ref<HTMLInputElement>;
 }) {
-  const { id, labelledBy, describedBy, invalid } = useFieldIds({
-    id: ownId,
-    describedBy: ownDescribedBy,
-    invalid: ownInvalid,
-  });
+  const { controlProps, describedBy, invalid } = useControl(control, placeholder);
   return (
     <AriaTextField
-      id={id}
-      aria-labelledby={labelledBy}
-      aria-label={nameOf(labelledBy, ariaLabel, placeholder)}
+      {...controlProps}
       value={value}
       onChange={onChange}
       inputMode="numeric"
       autoComplete={autoComplete}
-      isInvalid={invalid}
-      isDisabled={disabled}
       className="w-full min-w-0"
     >
       <Input

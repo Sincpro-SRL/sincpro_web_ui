@@ -1,26 +1,19 @@
 "use client";
 
-import type { InboxItem } from "@sincpro/web-ui/components/shell/Inbox";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import type { NotificationItem } from "@sincpro/web-ui/components/shell/notification";
+import { NotificationLine } from "@sincpro/web-ui/components/shell/NotificationLine";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
 import { SurfaceProvider } from "@sincpro/web-ui/foundations/surface";
 import { Button } from "@sincpro/web-ui/primitives/button/Button";
 import { Empty } from "@sincpro/web-ui/primitives/notice/Notice";
-import { NOTICE_ICON } from "@sincpro/web-ui/primitives/notice/tones";
 import { Popover } from "@sincpro/web-ui/primitives/overlay/Popover";
-import { Count, countText } from "@sincpro/web-ui/primitives/tag/Count";
-import { Avatar } from "@sincpro/web-ui/primitives/value/Avatar";
-import { formatRelative } from "@sincpro/web-ui/primitives/value/format";
+import { Count } from "@sincpro/web-ui/primitives/tag/Count";
+import { countText } from "@sincpro/web-ui/primitives/tag/countText";
 import { Bell, type LucideIcon } from "lucide-react";
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Dialog, DialogTrigger, Heading, Pressable } from "react-aria-components";
-
-/** A notification: an `InboxItem`, with who it is from and one thing to do about it. */
-export type NotificationItem = InboxItem & {
-  /** Who did it — a person's face reads faster than an icon. Wins over `icon`. */
-  avatar?: { name: string; src?: string };
-  /** One action of its own: «Responder», «Ver el pago». */
-  action?: { label: string; onPress: () => void };
-};
 
 /* A badge over an icon is read in a glance: past two digits it says «a lot» (as the systray). */
 const BELL_MAX = 99;
@@ -57,7 +50,7 @@ export function NotificationBell({
   onOpenChange,
 }: NotificationBellProps) {
   const copy = useUiCopy();
-  const number = useMemo(() => new Intl.NumberFormat(copy.locale), [copy.locale]);
+  const number = numberFormat(copy.locale);
   const [own, setOwn] = useState(false);
   const open = openProp ?? own;
   const setOpen = (next: boolean) => {
@@ -122,18 +115,11 @@ export type NotificationPanelProps = {
   now?: Date;
 };
 
-const ICON_TONE: Record<NonNullable<InboxItem["tone"]>, string> = {
-  info: "text-info",
-  good: "text-good",
-  warn: "text-warn",
-  bad: "text-bad",
-};
-
-function sameDay(a: Date, b: Date): boolean {
+function sameDay(one: Date, other: Date): boolean {
   return (
-    a.getFullYear() === b.getFullYear() &&
-    a.getMonth() === b.getMonth() &&
-    a.getDate() === b.getDate()
+    one.getFullYear() === other.getFullYear() &&
+    one.getMonth() === other.getMonth() &&
+    one.getDate() === other.getDate()
   );
 }
 
@@ -167,7 +153,6 @@ export function NotificationPanel({
 
   const row = (item: NotificationItem) => {
     const fresh = item.unread === true;
-    const Icon = item.icon ?? (item.tone === undefined ? undefined : NOTICE_ICON[item.tone]);
     return (
       <li key={item.id} className={`flex items-start ${fresh ? "bg-primary/4" : ""}`}>
         <button
@@ -180,32 +165,7 @@ export function NotificationPanel({
           }}
           className="flex min-w-0 flex-1 items-start gap-3 px-3 py-2.5 text-left transition-colors duration-(--duration-instant) hover:bg-ink/4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
         >
-          {item.avatar !== undefined ? (
-            <Avatar name={item.avatar.name} size="lg" src={item.avatar.src} />
-          ) : Icon === undefined ? null : (
-            <Icon
-              aria-hidden
-              strokeWidth={2}
-              className={`mt-0.5 size-(--size-icon-md) shrink-0 ${
-                item.tone === undefined ? "text-muted" : ICON_TONE[item.tone]
-              }`}
-            />
-          )}
-          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className={`text-meta text-ink ${fresh ? "font-semibold" : "font-normal"}`}>
-              {fresh ? <span className="sr-only">{copy.inbox.unread}: </span> : null}
-              {item.title}
-            </span>
-            {item.detail === undefined ? null : (
-              <span className="line-clamp-2 text-meta text-muted">{item.detail}</span>
-            )}
-            <span className="text-micro text-muted tabular-nums">
-              {formatRelative(new Date(item.when), now, copy)}
-            </span>
-          </span>
-          {fresh ? (
-            <span aria-hidden className="mt-1.5 size-2 shrink-0 rounded-pill bg-primary" />
-          ) : null}
+          <NotificationLine item={item} now={now} />
         </button>
         {item.action === undefined ? null : (
           <span className="shrink-0 py-2 pr-2">

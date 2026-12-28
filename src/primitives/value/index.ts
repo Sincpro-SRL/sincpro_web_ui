@@ -7,6 +7,8 @@ export {
 export { DateValue } from "@sincpro/web-ui/primitives/value/DateValue";
 /* The formatters, without `"use client"`: a server component writes a number or a date the
    same way. */
+export { Avatar, type AvatarSize } from "@sincpro/web-ui/primitives/value/Avatar";
+export type { PersonContact } from "@sincpro/web-ui/primitives/value/contact";
 export {
   formatCount,
   formatDateTime,
@@ -29,9 +31,6 @@ export {
   type MetricsProps,
 } from "@sincpro/web-ui/primitives/value/Metric";
 export {
-  Avatar,
-  type AvatarSize,
-  type PersonContact,
   UserChip,
   type UserChipProps,
   UserStack,

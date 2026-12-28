@@ -46,8 +46,9 @@ import {
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Sparkles, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 
+import { answerClipboard } from "../../support/clipboard";
 import {
   CASH_ACCOUNTS,
   CITIES,
@@ -996,6 +997,41 @@ export const CopiarSinEntrar: Story = {
         </div>
       </div>
     );
+  },
+};
+
+/**
+ * **Copiar, al lado de la ayuda.** En una pantalla táctil el `?` responde 44 px alrededor de su dibujo,
+ * para que un dedo le acierte, y ese alcance tapa el botón de copiar de al lado. Apretado en su centro
+ * responde el botón, y no la ayuda: antes de copiar y también mientras dice «Copiado».
+ */
+export const CopiarJuntoALaAyuda: Story = {
+  beforeEach: () => answerClipboard(() => Promise.resolve()),
+  render: () => (
+    <div className="bg-surface p-8" data-pointer="touch">
+      <DataField label="NIT" hint="Sin guiones ni espacios." value="1020304050" mono />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const answers = async (button: HTMLElement) => {
+      /* While it comes into view it is a layer of its own, over everything. */
+      await waitFor(() =>
+        expect(getComputedStyle(button.parentElement ?? button).opacity).toBe("1"),
+      );
+      const { left, top, width, height } = button.getBoundingClientRect();
+      const pressed = document.elementFromPoint(left + width / 2, top + height / 2);
+      return pressed?.closest("button")?.getAttribute("aria-label");
+    };
+    const ayuda = canvas.getByRole("button", { name: /^Sin guiones/ });
+    ayuda.focus();
+    await expect(await answers(canvas.getByRole("button", { name: /^Copiar/ }))).toMatch(
+      /^Copiar/,
+    );
+    await expect(await answers(ayuda)).toMatch(/^Sin guiones/);
+    await userEvent.click(canvas.getByRole("button", { name: /^Copiar/ }));
+    const copiado = await canvas.findByRole("button", { name: "Copiado" });
+    await expect(await answers(copiado)).toBe("Copiado");
   },
 };
 

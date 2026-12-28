@@ -1,7 +1,8 @@
 "use client";
 
 import { firstWritable } from "@sincpro/web-ui/components/form/goToField";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import {
   FieldBoundary,
   type FormMode,
@@ -9,9 +10,10 @@ import {
   InCardScope,
   useFormMode,
 } from "@sincpro/web-ui/foundations/form";
-import { cn } from "@sincpro/web-ui/foundations/variants";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
+import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import { Button, IconButton } from "@sincpro/web-ui/primitives/button/Button";
-import { useToastIfAny } from "@sincpro/web-ui/primitives/notice/Toast";
+import { useToastIfAny } from "@sincpro/web-ui/primitives/notice/toastContext";
 import { ArrowDown, ArrowUp, ChevronRight, Plus, Trash2 } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 
@@ -56,6 +58,8 @@ export type FormListProps<T> = {
  *  `ToastProvider` above; without one it is removed all the same. The list is written WHOLE and
  *  in order: which of them changed is the application's to tell by `keyOf`.
  * ==================================================================== */
+/** A form inside a form, as many times as needed: the contacts of a customer, the addresses of
+ *  a delivery. The lines of a document are `LineItems`. */
 export function FormList<T>({
   label,
   items,
@@ -125,7 +129,7 @@ export function FormList<T>({
 
   const nameOf = (item: T, index: number) =>
     titleOf?.(item).trim() ||
-    fillCopy(words.untitled, { number: (index + 1).toLocaleString(copy.locale) });
+    fillCopy(words.untitled, { number: numberFormat(copy.locale).format(index + 1) });
   const fold = (key: string, opens: boolean) =>
     setOpen((current) => new Map(current).set(key, opens));
 
@@ -169,8 +173,8 @@ export function FormList<T>({
           <p id={headingId} className="text-meta font-medium text-ink">
             {label}
             <span className="ml-1.5 font-normal text-muted tabular-nums">
-              {items.length.toLocaleString(copy.locale)}
-              {max === undefined ? "" : ` / ${max.toLocaleString(copy.locale)}`}
+              {numberFormat(copy.locale).format(items.length)}
+              {max === undefined ? "" : ` / ${numberFormat(copy.locale).format(max)}`}
             </span>
           </p>
           {items.length === 0 ? (
@@ -203,7 +207,7 @@ export function FormList<T>({
                         <ChevronRight
                           aria-hidden
                           strokeWidth={2}
-                          className={cn(
+                          className={mergeClasses(
                             "size-(--size-icon-md) shrink-0 text-muted transition-transform duration-(--duration-quick) ease-(--ease-out)",
                             isOpen && "rotate-90",
                           )}

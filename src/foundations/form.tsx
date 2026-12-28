@@ -90,10 +90,6 @@ export function useFieldIds(own: { id?: string; describedBy?: string; invalid?: 
   };
 }
 
-/* `controlName` is a plain function (`controlName.ts`), without the directive, so a server
-   component reads it; re-exported so every path that read it here keeps reading it. */
-export { controlName };
-
 /* ==================================================================== *
  *  THE FORM MODE — look or write, and the VIEW decides it.
  *
@@ -117,8 +113,10 @@ export { controlName };
 
 export type FormMode = "edit" | "read";
 
-const Ctx = createContext<FormMode>("edit");
+const FormModeContext = createContext<FormMode>("edit");
 
+/** Whether the fields inside are read or written (`read`, `edit`), for each one that does not say
+ *  its own. */
 export function FormModeProvider({
   value,
   children,
@@ -126,14 +124,74 @@ export function FormModeProvider({
   value: FormMode;
   children: ReactNode;
 }) {
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+  return <FormModeContext.Provider value={value}>{children}</FormModeContext.Provider>;
 }
 
 /** The mode of this field. The prop beats the context — a computed field stays
  *  in read mode inside a form that is being edited. */
 export function useFormMode(explicit?: FormMode): FormMode {
-  const inherited = useContext(Ctx);
+  const inherited = useContext(FormModeContext);
   return explicit ?? inherited;
+}
+
+/** What every control takes besides its value: the field's wiring, overridable prop by prop,
+ *  and whether it is off or only read. */
+export type ControlProps = {
+  id?: string;
+  describedBy?: string;
+  invalid?: boolean;
+  disabled?: boolean;
+  /** Forces the mode. By default it inherits the form's: in read mode it draws the value. */
+  mode?: FormMode;
+  /** The name of the control when it is NOT inside a `Field` — a cell of an editable table,
+   *  the box of a message. Inside a field the field's label names it and this is IGNORED
+   *  (`controlName`): with both, the control was read twice. */
+  "aria-label"?: string;
+};
+
+/**
+ * A control wired to its field: what names it and describes it, whether it is wrong, off, or
+ * only read. The package's controls and an application's own connect with it alike.
+ *
+ *     // one built on React Aria takes them together
+ *     const { isRead, controlProps, describedBy } = useControl(control, placeholder);
+ *     if (isRead) return <ReadValue value={value} />;
+ *     return (
+ *       <TextField {...controlProps} value={value} onChange={onChange}>
+ *         <Input aria-describedby={describedBy} />
+ *       </TextField>
+ *     );
+ *
+ *     // one drawn by hand reads each
+ *     const { id, labelledBy, describedBy, disabled, isRead } = useControl(control);
+ *
+ * `placeholder` names it when nothing else does. `describedBy` is not in `controlProps` because
+ * it goes where the control is READ: on the root of a list or a date, and on the input of a
+ * text — React Aria's text field adds there the ids of its own description and error slots,
+ * which this system never draws, and the input's own prop replaces that list with the field's.
+ */
+export function useControl(own: ControlProps, placeholder?: string) {
+  const { id, labelledBy, describedBy, invalid } = useFieldIds(own);
+  const isRead = useFormMode(own.mode) === "read";
+  const disabled = own.disabled ?? false;
+  /** What it is called when no label names it; nothing inside a field. */
+  const name = controlName(labelledBy, own["aria-label"], placeholder);
+  return {
+    isRead,
+    id,
+    labelledBy,
+    name,
+    describedBy,
+    invalid,
+    disabled,
+    controlProps: {
+      id,
+      "aria-labelledby": labelledBy,
+      "aria-label": name,
+      isInvalid: invalid,
+      isDisabled: disabled,
+    },
+  };
 }
 
 /* ==================================================================== *
@@ -164,8 +222,10 @@ export function useFormMode(explicit?: FormMode): FormMode {
  */
 export type FormStyle = "dense" | "settings" | "sections";
 
-const StyleCtx = createContext<FormStyle>("dense");
+const FormStyleContext = createContext<FormStyle>("dense");
 
+/** How every form inside is drawn — `dense`, `settings`, `sections` (`FormStyle`) —: set once, around
+ *  a screen or a whole application. */
 export function FormStyleProvider({
   value,
   children,
@@ -173,11 +233,11 @@ export function FormStyleProvider({
   value: FormStyle;
   children: ReactNode;
 }) {
-  return <StyleCtx.Provider value={value}>{children}</StyleCtx.Provider>;
+  return <FormStyleContext.Provider value={value}>{children}</FormStyleContext.Provider>;
 }
 
 export function useFormStyle(): FormStyle {
-  return useContext(StyleCtx);
+  return useContext(FormStyleContext);
 }
 
 /** Whether what is drawn is already INSIDE a card — a section of the «sections» style: a

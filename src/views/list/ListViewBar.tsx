@@ -3,21 +3,21 @@
 import { ColumnsMenu } from "@sincpro/web-ui/components/listing/ColumnsMenu";
 import { ListingBar } from "@sincpro/web-ui/components/listing/ListingBar";
 import type { BuiltInPresent, ListPresent } from "@sincpro/web-ui/components/listing/set";
-import { type SortField, SortMenu } from "@sincpro/web-ui/components/listing/SortMenu";
+import { SortMenu } from "@sincpro/web-ui/components/listing/SortMenu";
 import {
   type ViewOption,
   ViewSwitcher,
 } from "@sincpro/web-ui/components/listing/ViewSwitcher";
 import { Breadcrumb } from "@sincpro/web-ui/components/record/Breadcrumb";
-import { type UiCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { type Density, useDensity } from "@sincpro/web-ui/foundations/density";
-import type { Surface } from "@sincpro/web-ui/foundations/types";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useDensity } from "@sincpro/web-ui/foundations/density";
+import type { Density, Surface } from "@sincpro/web-ui/foundations/types";
+import type { UiCopy } from "@sincpro/web-ui/foundations/uiCopy";
 import { useViewStyle, type ViewStyle } from "@sincpro/web-ui/foundations/viewStyle";
 import { Metric, Metrics } from "@sincpro/web-ui/primitives/value/Metric";
 import type { ListViewProps } from "@sincpro/web-ui/views/list/types";
 import type { ListColumns } from "@sincpro/web-ui/views/list/useListColumns";
 import type { ListDockPlaces } from "@sincpro/web-ui/views/list/useListDock";
-import type { LucideIcon } from "lucide-react";
 import {
   CalendarDays,
   CalendarRange,
@@ -29,6 +29,7 @@ import {
   LayoutGrid,
   List,
   ListOrdered,
+  type LucideIcon,
   MapPin,
   ScanSearch,
   Sheet,
@@ -127,7 +128,7 @@ function viewControlsOf<T extends object>({
   const sortMenu =
     sortable === undefined || sortable.length === 0 || !isSortable ? null : (
       <SortMenu
-        fields={sortable as readonly SortField<never>[]}
+        fields={sortable}
         sort={sort ?? []}
         onSortChange={(next) => onSortChange?.(next)}
         surface={surface}
@@ -248,7 +249,7 @@ export function useListBar<T extends object>({
 
 /** Under the bar, in the order they are used: the quick filters (what I narrow by), then
  *  the counters and the metrics (what the set is made of). `undefined` without any. */
-export function useListStats<T extends object>(list: ListViewProps<T>): ReactNode {
+export function useListStatistics<T extends object>(list: ListViewProps<T>): ReactNode {
   const look = useViewStyle();
   const density = useDensity();
   const { filters, metrics, identity } = list;

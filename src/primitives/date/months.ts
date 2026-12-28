@@ -3,7 +3,7 @@
 /** A span of months, both included: `{ start: "2026-01", end: "2026-06" }`. */
 export type MonthRangeValue = { start: string; end: string };
 
-const pad = (n: number) => String(n).padStart(2, "0");
+const pad = (value: number) => String(value).padStart(2, "0");
 
 /** `monthOf(2026, 3)` is `"2026-03"`. */
 export function monthOf(year: number, month: number): string {

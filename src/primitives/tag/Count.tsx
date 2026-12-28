@@ -1,10 +1,11 @@
 "use client";
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
 import { useSurface } from "@sincpro/web-ui/foundations/surface";
 import type { Surface, Tone } from "@sincpro/web-ui/foundations/types";
 import { countText } from "@sincpro/web-ui/primitives/tag/countText";
-import { useMemo } from "react";
+import { DOT_TONE } from "@sincpro/web-ui/primitives/tag/dotTone";
 
 /* ==================================================================== *
  *  COUNT — how many things are behind something, or that something asks.
@@ -81,19 +82,6 @@ const SOLID: Record<Tone, Record<Surface, string>> = {
   accent: { canvas: "bg-accent text-on-accent", chrome: "bg-chrome-accent text-chrome" },
 };
 
-const DOT: Record<Tone, Record<Surface, string>> = {
-  neutral: { canvas: "bg-muted", chrome: "bg-chrome-muted" },
-  info: { canvas: "bg-info", chrome: "bg-chrome-link" },
-  good: { canvas: "bg-good", chrome: "bg-chrome-good" },
-  warn: { canvas: "bg-warn", chrome: "bg-chrome-warn" },
-  bad: { canvas: "bg-bad", chrome: "bg-chrome-bad" },
-  accent: { canvas: "bg-accent", chrome: "bg-chrome-accent" },
-};
-
-/* `countText` is a plain function (`countText.ts`), without the directive, so a server
-   component reads it; re-exported so every path that read it here keeps reading it. */
-export { countText };
-
 function skinOf(
   tone: Tone,
   surface: Surface,
@@ -106,6 +94,8 @@ function skinOf(
   return SOFT[tone][surface];
 }
 
+/** How many things are behind something — soft, over an icon, or only a dot that says there is
+ *  something. */
 export function Count({
   value,
   tone = "neutral",
@@ -117,14 +107,14 @@ export function Count({
   "aria-hidden": hidden,
 }: CountProps) {
   const copy = useUiCopy();
-  const sup = useSurface(surface);
-  const number = useMemo(() => new Intl.NumberFormat(copy.locale), [copy.locale]);
+  const drawnOn = useSurface(surface);
+  const number = numberFormat(copy.locale);
 
   if (value === undefined) {
     return (
       <span
         data-count="dot"
-        className={`inline-block size-1.5 shrink-0 rounded-pill ${DOT[tone][sup]}`}
+        className={`inline-block size-1.5 shrink-0 rounded-pill ${DOT_TONE[tone][drawnOn]}`}
         aria-hidden
       />
     );
@@ -137,7 +127,7 @@ export function Count({
       aria-hidden={hidden === true ? true : undefined}
       className={`inline-flex min-w-4 shrink-0 items-center justify-center rounded-pill text-micro tabular-nums ${
         solid ? "px-1 leading-none font-semibold" : "px-1.5 leading-normal font-medium"
-      } ${skinOf(tone, sup, { solid, current, zero: value <= 0 })}`}
+      } ${skinOf(tone, drawnOn, { solid, current, zero: value <= 0 })}`}
     >
       {countText(value, number.format, max)}
     </span>

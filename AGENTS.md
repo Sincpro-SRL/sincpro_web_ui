@@ -65,7 +65,7 @@ idea; this file is how to keep it.
   is placed in `TIER_OF` on purpose (`tests/architecture.test.ts`).
 - **No cycles, not even of types.** The shared shape goes down to the lower module — the model,
   not the interface (`tests/architecture.test.ts`).
-- **A control speaks the contract in `foundations/form`** (`useFieldIds`, `useFormMode`), not
+- **A control speaks the contract in `foundations/form`** (`ControlProps`, `useControl`), not
   `Field`'s family: a value that reads differently in read mode, and an application's own
   control, connect the same way.
 - **A phone is asked about in one place.** Another piece on a phone → a condition in sight, with
@@ -83,13 +83,16 @@ idea; this file is how to keep it.
   `value/format.ts`), the family barrel exports it from there, and nothing without the
   directive calls into a client module (`tests/serverBoundary.test.ts`).
 - **An application ships what it uses.** A heavy library is reached with
-  `lazyComponent(() => import(…))` (`foundations/lazyComponent`, `tests/heavyChunks.test.ts`) —
-  never `lazy` by hand: it erases a component's generic; its stylesheet is imported by the component that draws it,
-  never by `tokens.css`; and a `Button`, a form, a `Record` and a `List` keep a first-load
-  budget (`tests/bundle.test.ts`). What only a browser can draw (a canvas) renders after
+  `lazyComponent(() => import(…), Meanwhile)` (`foundations/lazyComponent`,
+  `tests/heavyChunks.test.ts`) — never `lazy` by hand: that one erases a component's generic, is
+  held by React for 300 ms after what was drawn meanwhile, and stays broken once a download fails.
+  Always say what is drawn meanwhile when the piece takes room; without it nothing is. Its
+  stylesheet is imported by the component that draws it, never by `tokens.css`; and a `Button`, a
+  form, a `Record`, a `List` and a `Chart` keep a first-load budget (`tests/bundle.test.ts`). What only a browser can draw (a canvas) renders after
   hydration — `useSyncExternalStore`, as `RecordGantt` does — so server rendering matches.
 - **Public means exported from its family `index.ts`.** The level barrel re-exports the
-  families, and `src/index.ts` re-exports the levels. Not in a family barrel = internal.
+  families, and `src/index.ts` re-exports the levels. Not in a family barrel = internal. No other
+  module re-exports (`make verify-format`): a name is imported from the module that declares it.
 
 ## Conventions
 
@@ -103,19 +106,28 @@ idea; this file is how to keep it.
 - Every new piece gets a story in the folder of its level, and `make smoke` must stay green.
   Views and templates are tagged `screen`: one primary action, and a second pass in dark.
 - Form controls take their wiring from `Field`: write `<Field label="…"><TextInput … /></Field>`.
-  A new control reads `useFieldIds({ id, describedBy, invalid })` so it works the same way.
+  A new control takes `ControlProps` and reads `useControl(control)` so it works the same way.
 - Compound pieces are written as a tree with `slot()` (`foundations/slots.ts`), the way
   `Record.*` and `List.*` are: if it is not written, it is not there. A part keeps its generic:
   `slot` answers the very component it is given, so no assertion puts it back.
 - **The compiler is never turned off.** `value as unknown as X` does not pass lint in `src/`: annotate,
   or assert once. A type is re-exported as one (`export type { … } from`), or its module loads for
   nothing.
-- **A big piece is a frame.** `ListView`, `SearchBar` and `RecordHeader` decide once what every part
-  needs — a hook with a name (`useListDock`, `useSearchOffer`, `useDockPlace`) — and each part draws
-  in a component of its own, internal. A new face of a list is a component `ListBody` chooses; a new
+- **No value goes untyped, no promise is forgotten.** An `any` — what `JSON.parse`, `Array.isArray` or
+  a library answers — is given its type where it comes in: read further on, everything compiles. A
+  promise nobody waits for says so (`void`), or its failure is lost. Lint reads the types for it.
+- **A big piece is a frame.** `ListView`, `SearchBar`, `RecordHeader` and `EditableTable` decide once
+  what every part needs — a hook with a name (`useListDock`, `useSearchOffer`, `useRowEditing`) or a
+  plain function (`readRecord`, `readList`, `lineCells`) — and each part draws in a component of its
+  own, internal. A new face of a list is a component `ListBody` chooses; a new
   key of the bar, a step of `searchKeys`. None goes back into the frame.
 - **What is not on screen is not worked out.** A face of a list computes in its own component, so at
   rest it costs nothing (`tests/listFacesAtRest.test.tsx`): rows used to fold the pivot too.
+- **A formatter is made once.** `new Intl.…` and `toLocaleString` make one on every draw, and it costs
+  thirty times what using it does: a number, a date or an order of texts goes through
+  `foundations/formatters` (`numberFormat(locale, options).format(value)`). Lint keeps it.
+- **What is drawn is compared, what is run is read when it runs** — the row of a table, the line of a
+  document: `docs/ARCHITECTURE.md` («Where does what I am about to write go?») says how and why.
 - A component an application may want to look different reads its look from `--ui-*` tokens
   (`tokens.css`, `@theme inline`, each falling back to the system's token) and names its root
   and parts with `data-ui` (plus its variant: `data-emphasis`, `data-size`, `data-tone`). A new
@@ -127,7 +139,8 @@ idea; this file is how to keep it.
   `mergeProps` keeps the other value when one is `undefined`. A spread also hides a prop the
   component does not take — two were found that way (a `title` on React Aria's `Tag`, and a
   `loadModel` the criteria builder dropped). A conditional spread is right only after a
-  `{...rest}` that can carry the same key, and in a DATA object read with `in`.
+  `{...rest}` that can carry the same key, and in a DATA object read by its keys. Lint keeps it
+  (`sincpro/undefined-is-absent`, in `eslint.config.js`) and `--fix` writes it.
 
 ## Known traps
 
@@ -140,7 +153,7 @@ idea; this file is how to keep it.
 - **Never decide "is it focusable" by `aria-hidden` / `inert`.** While a list is open (a
   `Picker`, a `TagsField`) React Aria's `ariaHideOutside` marks everything outside it that
   way — the rest of the row included. React Aria's hidden form mirrors carry `[hidden]` or
-  `[data-react-aria-prevent-focus]`; filter by those (see `stopsIn` in `EditableTable`).
+  `[data-react-aria-prevent-focus]`; filter by those (see `stopsIn` in `EditRow`).
 
 ## Templates are composition only
 

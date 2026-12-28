@@ -7,7 +7,8 @@ import {
   formatFileSize,
 } from "@sincpro/web-ui/components/attachments/files";
 import { FileThumb } from "@sincpro/web-ui/components/attachments/FileThumb";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { Button, IconButton, IconLink } from "@sincpro/web-ui/primitives/button/Button";
 import { Disclosure } from "@sincpro/web-ui/primitives/disclosure/Disclosure";
 import { DateValue } from "@sincpro/web-ui/primitives/value/DateValue";
@@ -90,6 +91,8 @@ const drop = (marks: Marks, id: string): Marks => {
 const NAME =
   "max-w-full cursor-pointer truncate rounded-control text-left font-medium text-ink outline-primary outline-offset-2 hover:underline hover:underline-offset-4 focus-visible:outline-2 forced-colors:outline-[Highlight]";
 
+/** Several files shown inside something else: the receipt under a message, the assets of a
+ *  release. `Attachments` is the one that manages them. */
 export function FileList({
   files,
   layout = "cards",

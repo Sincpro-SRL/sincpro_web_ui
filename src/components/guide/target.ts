@@ -3,12 +3,6 @@
 import type { Box } from "@sincpro/web-ui/components/guide/place";
 import { type GuideTarget, selectorOf } from "@sincpro/web-ui/components/guide/selector";
 
-/* What a step points at and the selector it names are plain (`selector.ts`), without the
-   directive, so a server component reads them; re-exported so every path that read them here
-   keeps reading them. Finding and measuring the element is this module's: it needs the DOM. */
-export type { GuideTarget };
-export { selectorOf };
-
 /** `display: contents` has no box of its own (a `GuideSpot`): its box is its children's. */
 function wraps(element: Element): boolean {
   return getComputedStyle(element).display === "contents";
@@ -20,10 +14,10 @@ export function boxOf(element: Element): Box | null {
   if (wraps(element)) {
     const boxes = [...element.children].map(boxOf).filter((box): box is Box => box !== null);
     if (boxes.length === 0) return null;
-    const top = Math.min(...boxes.map((b) => b.top));
-    const left = Math.min(...boxes.map((b) => b.left));
-    const bottom = Math.max(...boxes.map((b) => b.top + b.height));
-    const right = Math.max(...boxes.map((b) => b.left + b.width));
+    const top = Math.min(...boxes.map((box) => box.top));
+    const left = Math.min(...boxes.map((box) => box.left));
+    const bottom = Math.max(...boxes.map((box) => box.top + box.height));
+    const right = Math.max(...boxes.map((box) => box.left + box.width));
     return { top, left, width: right - left, height: bottom - top };
   }
   if (!element.checkVisibility({ visibilityProperty: true })) return null;

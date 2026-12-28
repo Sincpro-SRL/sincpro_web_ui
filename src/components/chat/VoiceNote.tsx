@@ -2,8 +2,10 @@
 
 import { formatClock, placeholderPeaks } from "@sincpro/web-ui/components/chat/blocks";
 import { announcePlaying, useOnePlaying } from "@sincpro/web-ui/components/media/onePlaying";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { cn } from "@sincpro/web-ui/foundations/variants";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
+import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import { Button, IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import { Pause, Play, Sparkles } from "lucide-react";
 import { type KeyboardEvent, type MouseEvent, useId, useRef, useState } from "react";
@@ -47,6 +49,7 @@ export type VoiceNoteProps = {
   name?: string;
 };
 
+/** An audio played where it is, with its wave and how much is left. */
 export function VoiceNote({
   src,
   duration,
@@ -72,22 +75,22 @@ export function VoiceNote({
   useOnePlaying(audio);
 
   function toggle() {
-    const el = audio.current;
-    if (el === null) return;
-    if (el.paused) {
-      announcePlaying(el);
-      el.playbackRate = rate;
-      void el.play().catch(() => setPlaying(false));
+    const element = audio.current;
+    if (element === null) return;
+    if (element.paused) {
+      announcePlaying(element);
+      element.playbackRate = rate;
+      void element.play().catch(() => setPlaying(false));
     } else {
-      el.pause();
+      element.pause();
     }
   }
 
   function seek(seconds: number) {
-    const el = audio.current;
-    if (el === null || total <= 0) return;
+    const element = audio.current;
+    if (element === null || total <= 0) return;
     const to = Math.max(0, Math.min(total, seconds));
-    el.currentTime = to;
+    element.currentTime = to;
     setCurrent(to);
   }
 
@@ -119,7 +122,7 @@ export function VoiceNote({
     if (audio.current !== null) audio.current.playbackRate = next;
   }
 
-  const rateWord = `${rate.toLocaleString(copy.locale)}×`;
+  const rateWord = `${numberFormat(copy.locale).format(rate)}×`;
   const position = fillCopy(copy.chat.position, {
     current: formatClock(current),
     total: formatClock(total),
@@ -166,13 +169,13 @@ export function VoiceNote({
           onKeyDown={onKey}
           className="flex h-8 min-w-0 flex-1 cursor-pointer items-center gap-px rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
-          {bars.map((height, i) => (
+          {bars.map((height, index) => (
             <span
-              key={i}
+              key={index}
               aria-hidden
-              className={cn(
+              className={mergeClasses(
                 "min-w-px flex-1 rounded-pill transition-colors duration-(--duration-instant)",
-                i / bars.length < progress ? "bg-primary" : "bg-ink/25",
+                index / bars.length < progress ? "bg-primary" : "bg-ink/25",
               )}
               style={{
                 height: `${String(Math.round(Math.max(0.08, Math.min(1, height)) * 100))}%`,

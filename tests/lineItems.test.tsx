@@ -98,7 +98,8 @@ test("each line has its edit and remove, named and tied to the line", () => {
   const out = editable(2);
   assert.equal(out.match(/aria-label="Editar la línea"/g)?.length, 2);
   assert.equal(out.match(/aria-label="Quitar la línea"/g)?.length, 2);
-  assert.match(out, /aria-describedby="[^"]+-line-L0"/);
+  const named = /aria-describedby="([^"]+)"/.exec(out)?.[1];
+  assert.match(out, new RegExp(`<span id="${named}" class="sr-only">Impresora 0</span>`));
   assert.match(out, /aria-haspopup="dialog"/);
 });
 

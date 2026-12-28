@@ -71,7 +71,7 @@ What a prop is called and hands back, and what to write now after a major, is in
 ## Using it
 
 ```bash
-yarn add @sincpro/web-ui react react-dom tailwindcss @tanstack/react-table @tanstack/react-virtual
+yarn add @sincpro/web-ui react react-dom tailwindcss @tanstack/react-virtual
 ```
 
 A map is optional. Install Leaflet only when the application draws `RecordMap` or writes `List.Map`:
@@ -112,14 +112,14 @@ export function CompanyName({
 Each level is also its own entry — `@sincpro/web-ui/foundations`, `/primitives`,
 `/components`, `/views` — so what a level offers is one import away.
 
-**What your application ships.** Only what it uses: a `Button` alone is ~2.5 KB gzip, a form
-~74, a `Record` ~130, a `List` ~283 — React aside. The heavy pieces (calendar, Gantt, rich-text
-and JSON editors, charts, PDF) load in their own chunk when they are drawn, and a library's
-stylesheet comes with the component that draws it (the Gantt's alone is ~160 KB), not with
-`tokens.css`. The map is optional on top of that: Leaflet is an optional peer, `List` never
-imports `RecordMap`, and an application that does not install Leaflet never ships it.
-`tests/bundle.test.ts` holds those numbers. Your bundler only needs to handle a
-CSS import from a dependency — Vite, webpack, Turbopack and Next.js do. Tests that load the
+**What your application ships.** Only what it uses: a `Button` alone is ~2.6 KB gzip, a form
+~60, a `Record` ~142, a `List` ~186 — React aside. The heavy pieces (calendar, timeline, Gantt,
+pivot, charts, rich-text and JSON editors, PDF) load in their own chunk when they are drawn, and
+a library's stylesheet comes with the component that draws it (the Gantt's alone is ~160 KB),
+not with `tokens.css`. The map is optional on top of that: Leaflet is an optional peer, `List`
+never imports `RecordMap`, and an application that does not install Leaflet never ships it.
+`tests/bundle.test.ts` holds those numbers. Your bundler only needs to handle a CSS import from
+a dependency — Vite, webpack, Turbopack and Next.js do. Tests that load the
 package in Node (Vitest's `node` environment) inline it so those imports go through Vite:
 `test: { server: { deps: { inline: [/@sincpro\/web-ui/] } } }`.
 
@@ -1025,6 +1025,12 @@ thing: the SCREEN saying exactly which columns are drawn, whoever looks. With `a
 the same pair keeps only which ones, and nothing is moved nor widened. `DataTable`
 takes the same two props, and `arrangeColumns`, `moveColumn`, `pinColumn` and `resizeColumn`
 are the plain functions behind it.
+
+**Who puts the rows in order.** `sort` is what was asked for, and `sortingMode` who does it. With
+`"client"`, the list: once for every face, by what a field's `value` reads in `sortable`, else by its
+column. With `"server"` the rows come in that order —a page of a longer set cannot be put in order
+from here— and nothing is moved: the header only says it. Say one of the two. Without it the table goes
+by its columns and the other faces only by `sortable`.
 
 **Rows that hang from one another** — a chart of accounts, the parts of an assembly, the tasks of a
 work breakdown. Every row is a record with the same columns, its parent too:

@@ -9,8 +9,8 @@ import {
 import {
   EditingScope,
   MessageProvider,
-  MessageView,
-} from "@sincpro/web-ui/components/chat/MessageView";
+} from "@sincpro/web-ui/components/chat/messageContext";
+import { MessageView } from "@sincpro/web-ui/components/chat/MessageView";
 import {
   type AnyMessage,
   CHAT_WINDOW_FROM,
@@ -20,7 +20,9 @@ import {
   groupByDay,
   startsRun,
 } from "@sincpro/web-ui/components/chat/model";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
 import { Button } from "@sincpro/web-ui/primitives/button/Button";
 import { Empty } from "@sincpro/web-ui/primitives/notice/Notice";
 import { useVirtualizer } from "@tanstack/react-virtual";
@@ -106,6 +108,8 @@ type Row =
   | { kind: "unread"; key: string }
   | { kind: "message"; key: string; message: ChatMessage; first: boolean };
 
+/** A conversation read from its first message to the last, which stays in sight as new ones
+ *  come. */
 export function ChatThread({
   messages,
   onLoadOlder,
@@ -172,7 +176,7 @@ function ThreadBody({
 
   const nowTime = (now ?? new Date()).getTime();
   const unreadId = firstUnread(
-    [...messages].sort((a, b) => a.at.getTime() - b.at.getTime()),
+    [...messages].sort((one, other) => one.at.getTime() - other.at.getTime()),
     { unreadFrom, lastReadAt },
   );
   const rows = useMemo(() => {
@@ -201,7 +205,7 @@ function ThreadBody({
   }, [messages, unreadId, Math.floor(nowTime / 3_600_000), copy]);
 
   const windowed = rows.length >= windowFrom;
-  const v = useVirtualizer<HTMLDivElement, HTMLDivElement>({
+  const virtualizer = useVirtualizer<HTMLDivElement, HTMLDivElement>({
     count: rows.length,
     enabled: windowed,
     getScrollElement: () => scroller.current,
@@ -225,9 +229,9 @@ function ThreadBody({
   });
 
   function toBottom() {
-    const el = scroller.current;
-    if (el === null) return;
-    el.scrollTop = el.scrollHeight;
+    const element = scroller.current;
+    if (element === null) return;
+    element.scrollTop = element.scrollHeight;
     pinned.current = true;
     setShowJump(false);
     setUnseen(0);
@@ -244,8 +248,8 @@ function ThreadBody({
   /* After the messages change and before the paint: the thread opens at the bottom (or at
      «Nuevos»), keeps the reading when older ones are prepended, follows when new ones come. */
   useLayoutEffect(() => {
-    const el = scroller.current;
-    if (el === null) return;
+    const element = scroller.current;
+    if (element === null) return;
     const before = memory.current;
     const first = messages[0]?.id;
     const last = messages[messages.length - 1]?.id;
@@ -255,7 +259,7 @@ function ThreadBody({
     const another =
       before.count > 0 &&
       messages.length > 0 &&
-      !messages.some((m) => m.id === before.first || m.id === before.last);
+      !messages.some((message) => message.id === before.first || message.id === before.last);
     if (messages.length === 0 || another) {
       opened.current = false;
       asked.current = false;
@@ -271,26 +275,26 @@ function ThreadBody({
       if (rule === -1) toBottom();
       else {
         pinned.current = false;
-        if (windowed) v.scrollToIndex(rule, { align: "start" });
+        if (windowed) virtualizer.scrollToIndex(rule, { align: "start" });
         else
-          el.querySelector<HTMLElement>("[data-row='unread']")?.scrollIntoView({
+          element.querySelector<HTMLElement>("[data-row='unread']")?.scrollIntoView({
             block: "start",
           });
       }
     } else if (
       first !== before.first &&
       before.first !== undefined &&
-      messages.some((m) => m.id === before.first)
+      messages.some((message) => message.id === before.first)
     ) {
       /* The earlier page arrived above: move by exactly what grew. */
-      el.scrollTop = before.top + (el.scrollHeight - before.height);
+      element.scrollTop = before.top + (element.scrollHeight - before.height);
       asked.current = false;
     } else if (last !== before.last) {
       const newest = messages[messages.length - 1];
       if (pinned.current || newest?.mine === true) toBottom();
       else {
         const added = Math.max(1, messages.length - before.count);
-        setUnseen((n) => n + added);
+        setUnseen((now) => now + added);
         setShowJump(true);
       }
     }
@@ -298,8 +302,8 @@ function ThreadBody({
       first,
       last,
       count: messages.length,
-      height: el.scrollHeight,
-      top: el.scrollTop,
+      height: element.scrollHeight,
+      top: element.scrollTop,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the messages are the trigger
   }, [messages]);
@@ -309,19 +313,19 @@ function ThreadBody({
     const box = content.current;
     if (box === null || typeof ResizeObserver === "undefined") return;
     const watch = new ResizeObserver(() => {
-      const el = scroller.current;
-      if (el !== null && pinned.current) el.scrollTop = el.scrollHeight;
+      const element = scroller.current;
+      if (element !== null && pinned.current) element.scrollTop = element.scrollHeight;
     });
     watch.observe(box);
     return () => watch.disconnect();
   }, [windowed]);
 
   function onScroll(event: UIEvent<HTMLDivElement>) {
-    const el = event.currentTarget;
-    const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
+    const element = event.currentTarget;
+    const distance = element.scrollHeight - element.scrollTop - element.clientHeight;
     pinned.current = distance < AT_BOTTOM;
-    memory.current.height = el.scrollHeight;
-    memory.current.top = el.scrollTop;
+    memory.current.height = element.scrollHeight;
+    memory.current.top = element.scrollTop;
     if (pinned.current) {
       setShowJump(false);
       setUnseen(0);
@@ -331,8 +335,8 @@ function ThreadBody({
       onLoadOlder !== undefined &&
       !loadingOlder &&
       !asked.current &&
-      el.scrollTop < NEAR_TOP &&
-      el.scrollHeight > el.clientHeight
+      element.scrollTop < NEAR_TOP &&
+      element.scrollHeight > element.clientHeight
     ) {
       asked.current = true;
       onLoadOlder();
@@ -382,13 +386,13 @@ function ThreadBody({
             ref={content}
             data-windowed=""
             className="relative w-full shrink-0"
-            style={{ height: v.getTotalSize() }}
+            style={{ height: virtualizer.getTotalSize() }}
           >
-            {v.getVirtualItems().map((item) => (
+            {virtualizer.getVirtualItems().map((item) => (
               <div
                 key={item.key}
                 data-index={item.index}
-                ref={v.measureElement}
+                ref={virtualizer.measureElement}
                 className="absolute inset-x-0 top-0"
                 style={{ transform: `translateY(${String(item.start - margin)}px)` }}
               >
@@ -416,7 +420,7 @@ function ThreadBody({
             <Button role="secondary" size="sm" onClick={toBottom}>
               {unseen > 0
                 ? fillCopy(copy.chat.jumpLatestCount, {
-                    count: unseen.toLocaleString(copy.locale),
+                    count: numberFormat(copy.locale).format(unseen),
                   })
                 : copy.chat.jumpLatest}
             </Button>

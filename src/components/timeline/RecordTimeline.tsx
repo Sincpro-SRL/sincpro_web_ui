@@ -13,9 +13,14 @@ import {
   unitSpan,
 } from "@sincpro/web-ui/components/timeline/time";
 import { TimelineToolbar } from "@sincpro/web-ui/components/timeline/TimelineToolbar";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useNow } from "@sincpro/web-ui/foundations/clock";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { dateTimeFormat } from "@sincpro/web-ui/foundations/formatters";
+import { useFullscreen } from "@sincpro/web-ui/foundations/fullscreen";
+import { useLatest } from "@sincpro/web-ui/foundations/latest";
 import type { Tone } from "@sincpro/web-ui/foundations/types";
-import { Avatar } from "@sincpro/web-ui/primitives/value/Person";
+import { Avatar } from "@sincpro/web-ui/primitives/value/Avatar";
 import { TriangleAlert } from "lucide-react";
 import {
   type KeyboardEvent,
@@ -135,6 +140,8 @@ export function RecordTimeline<T>({
   const copy = useUiCopy();
   const words = copy.timeline;
   const [ownScale, setOwnScale] = useState<TimelineScale>(defaultScale);
+  /* The line of «now» moves by itself: a planning stays open the whole morning. */
+  const now = useNow(60_000);
   const [ownDate, setOwnDate] = useState<Date>(() => defaultDate ?? new Date());
   const scale = outerScale ?? ownScale;
   const date = outerDate ?? ownDate;
@@ -152,31 +159,24 @@ export function RecordTimeline<T>({
   const justDragged = useRef(false);
   const [said, setSaid] = useState("");
   const root = useRef<HTMLDivElement>(null);
-  const [fullscreen, setFullscreen] = useState(false);
-
-  useEffect(() => {
-    const follow = () => setFullscreen(document.fullscreenElement === root.current);
-    document.addEventListener("fullscreenchange", follow);
-    return () => document.removeEventListener("fullscreenchange", follow);
-  }, []);
+  const screen = useFullscreen(root);
 
   const range = rangeOf(scale, date, copy.locale);
   const from = +range.start;
   const span = +range.end - from;
-  const notifyRange = useRef(onRangeChange);
-  notifyRange.current = onRangeChange;
+  const latest = useLatest({ onRangeChange });
   useEffect(() => {
-    notifyRange.current?.(new Date(from), new Date(from + span));
-  }, [from, span]);
+    latest.current.onRangeChange?.(new Date(from), new Date(from + span));
+  }, [from, span, latest]);
   const step = snapOf(scale);
   const cell = BASE[scale] * (ZOOM[zoom - 1] ?? 1);
-  const time = new Intl.DateTimeFormat(copy.locale, {
+  const time = dateTimeFormat(copy.locale, {
     hour: "2-digit",
     minute: "2-digit",
     /* 09:12–13:13 and not «09:12 a. m.–01:13 p. m.»: a bar has room for the hours. */
     hourCycle: "h23",
   });
-  const day = new Intl.DateTimeFormat(copy.locale, { day: "numeric", month: "short" });
+  const day = dateTimeFormat(copy.locale, { day: "numeric", month: "short" });
 
   const rows: readonly TimelineRow[] =
     givenRows ?? [...new Set(items.map(rowOf))].map((id) => ({ id, label: id }));
@@ -251,18 +251,23 @@ export function RecordTimeline<T>({
     const end = +endOf(item);
     const row = rowOf(item);
     const at = rows.findIndex((one) => one.id === row);
-    const dir = event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0;
-    if (dir !== 0) {
+    const direction = event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0;
+    if (direction !== 0) {
       event.preventDefault();
       if (event.shiftKey) {
         report(
           item,
           new Date(start),
-          new Date(Math.max(start + step, end + dir * step)),
+          new Date(Math.max(start + step, end + direction * step)),
           row,
         );
       } else {
-        report(item, new Date(start + dir * step), new Date(end + dir * step), row);
+        report(
+          item,
+          new Date(start + direction * step),
+          new Date(end + direction * step),
+          row,
+        );
       }
       return;
     }
@@ -282,8 +287,8 @@ export function RecordTimeline<T>({
     onCreate(row.id, start, end);
   };
 
-  const now = Date.now();
-  const nowAt = now > from && now < from + span ? ((now - from) / span) * 100 : null;
+  const nowAt =
+    now !== null && now > from && now < from + span ? ((now - from) / span) * 100 : null;
   const percent = (time: number) =>
     ((Math.min(Math.max(time, from), from + span) - from) / span) * 100;
 
@@ -302,11 +307,8 @@ export function RecordTimeline<T>({
         scales={scales}
         zoom={zoom}
         onZoomChange={setZoom}
-        fullscreen={fullscreen}
-        onFullscreenChange={(next) => {
-          if (next) void root.current?.requestFullscreen?.();
-          else if (document.fullscreenElement !== null) void document.exitFullscreen();
-        }}
+        fullscreen={screen.isFullscreen}
+        onFullscreenChange={screen.toggle}
       />
       <div className="min-h-0 flex-1 overflow-auto">
         <div

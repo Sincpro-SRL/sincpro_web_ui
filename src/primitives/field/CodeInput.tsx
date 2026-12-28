@@ -1,7 +1,7 @@
 "use client";
 
-import { useFieldIds, useFormMode } from "@sincpro/web-ui/foundations/form";
-import { type ControlProps, nameOf, ReadValue } from "@sincpro/web-ui/primitives/field/Field";
+import { type ControlProps, useControl } from "@sincpro/web-ui/foundations/form";
+import { ReadValue } from "@sincpro/web-ui/primitives/field/Field";
 import { useState } from "react";
 import { Input, TextField as AriaTextField } from "react-aria-components";
 
@@ -15,16 +15,11 @@ import { Input, TextField as AriaTextField } from "react-aria-components";
  * character goes.
  */
 export function CodeInput({
-  id: ownId,
   value,
   onChange,
   length = 6,
   alphanumeric = false,
-  describedBy: ownDescribedBy,
-  invalid: ownInvalid,
-  disabled = false,
-  mode,
-  "aria-label": ariaLabel,
+  ...control
 }: ControlProps & {
   value: string;
   onChange?: (code: string) => void;
@@ -33,11 +28,7 @@ export function CodeInput({
   /** Letters too, in capitals. Digits only by default. */
   alphanumeric?: boolean;
 }) {
-  const { id, labelledBy, describedBy, invalid } = useFieldIds({
-    id: ownId,
-    describedBy: ownDescribedBy,
-    invalid: ownInvalid,
-  });
+  const { isRead, controlProps, describedBy, invalid, disabled } = useControl(control);
   const [focused, setFocused] = useState(false);
   const clean = (text: string) =>
     (alphanumeric
@@ -46,7 +37,7 @@ export function CodeInput({
     ).slice(0, length);
   const code = clean(value);
 
-  if (useFormMode(mode) === "read") {
+  if (isRead) {
     return <ReadValue mono value={code === "" ? null : code} />;
   }
 
@@ -55,15 +46,11 @@ export function CodeInput({
 
   return (
     <AriaTextField
-      id={id}
-      aria-labelledby={labelledBy}
-      aria-label={nameOf(labelledBy, ariaLabel)}
+      {...controlProps}
       value={code}
       onChange={(next) => onChange?.(clean(next))}
       inputMode={alphanumeric ? "text" : "numeric"}
       autoComplete="one-time-code"
-      isInvalid={invalid}
-      isDisabled={disabled}
       className="relative inline-flex"
     >
       <span aria-hidden className="flex gap-1.5">

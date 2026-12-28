@@ -4,10 +4,12 @@ import { HeaderSlotContext } from "@sincpro/web-ui/components/shell/headerSlot";
 import { SidebarDrawerContext } from "@sincpro/web-ui/components/shell/sidebarDrawer";
 import { TopBar } from "@sincpro/web-ui/components/shell/TopBar";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { bySurface } from "@sincpro/web-ui/foundations/pickBy";
 import { useScreen } from "@sincpro/web-ui/foundations/screen";
 import { ShortcutScope } from "@sincpro/web-ui/foundations/ShortcutScope";
-import { stickyReset, stickyTop, useStickyLayer } from "@sincpro/web-ui/foundations/sticky";
-import { bySurface, SurfaceProvider } from "@sincpro/web-ui/foundations/surface";
+import { useStickyLayer } from "@sincpro/web-ui/foundations/sticky";
+import { stickyReset, stickyTop } from "@sincpro/web-ui/foundations/stickyStyle";
+import { SurfaceProvider } from "@sincpro/web-ui/foundations/surface";
 import type { Surface } from "@sincpro/web-ui/foundations/types";
 import { IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import { X } from "lucide-react";
@@ -202,6 +204,8 @@ function SidebarDrawerPanel({
   );
 }
 
+/** The three bands of an application — the menu, the view, the status — with no seam between
+ *  them. */
 export function AppFrame({
   /** A notice about the whole application — a `Banner` — above the bar, edge to edge. It
    *  scrolls away with the page: stuck on top it would take a line from every screen. */
@@ -243,7 +247,7 @@ export function AppFrame({
 }) {
   /* The top bar MEASURES what it takes and passes it to what is below: a list's
      bar sticks beneath it, and a table's header beneath the other two. None of the
-     three has a fixed height — see `system/sticky.tsx`. */
+     three has a fixed height — see `foundations/sticky.tsx`. */
   const bar = useStickyLayer<HTMLDivElement>();
   /* The slot for a view's header (see `headerSlot.ts`): full width, stuck under the
      application bar, and it pushes the stack down for the sidebar and the table header. */

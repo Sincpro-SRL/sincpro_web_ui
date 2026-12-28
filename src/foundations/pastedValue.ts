@@ -1,3 +1,5 @@
+import { dateTimeFormat, decimalMark } from "@sincpro/web-ui/foundations/formatters";
+
 /* ==================================================================== *
  *  PASTED VALUE — what a cell copied from a spreadsheet SAYS, read.
  *
@@ -16,6 +18,11 @@
 const FIGURE =
   /^\(?\s*[-−+]?\s*(?:\p{Sc}\p{L}{1,3}\.?|\p{L}{1,3}(?:\.|\s|(?=\p{Sc})))?\s*\p{Sc}?\s*[-−+]?\s*(\d[\d.,'’\s]*|[.,]\d+)\s*(?:%|\p{Sc}|(?<=\s)\p{L}{1,3}\.?)?\s*[-−]?\s*\)?$/u;
 
+/* The dash of a price is no minus: it belongs to the currency — «Bs.- 20» — or says that there are
+   no cents — «20.-», «20,- €». Read as one, the price was stored negative and nothing said so. */
+const DASH_OF_CURRENCY = /(?<=\p{L}\.)[-−–—]+/u;
+const NO_CENTS = /(?<=\d)[.,][-−–—]+(?!\d)/u;
+
 const SPACED = /^[1-9]\d{0,2}(['’\s])\d{3}(?:\1\d{3})*(?:[.,]\d*)?$/;
 
 /** Whether the parts between marks are thousands: three figures each, and never a zero first —
@@ -29,6 +36,7 @@ const areGroups = (parts: readonly string[]) =>
  *     readNumber("Bs. 1.450,50", "es-BO")  ->  1450.5
  *     readNumber("1,450.50", "es-BO")      ->  1450.5   (both marks: the last one is the decimal)
  *     readNumber("(320,5)", "es-BO")       ->  -320.5
+ *     readNumber("Bs.- 20", "es-BO")       ->  20       (the dash of a price is no minus)
  *     readNumber("0.125", "es-BO")         ->  0.125    (a thousand never starts with a zero)
  *     readNumber("SRV-001", "es-BO")       ->  null
  *
@@ -36,21 +44,25 @@ const areGroups = (parts: readonly string[]) =>
  * Spanish, one and a half in English — unless what follows cannot be a group («2.5»).
  */
 export function readNumber(text: string, locale: string): number | null {
-  const said = text.trim();
+  const said = text.replace(DASH_OF_CURRENCY, " ").replace(NO_CENTS, " ").trim();
   const found = FIGURE.exec(said);
   if (found === null) return null;
   const figure = found[1]!.trim();
   /* A space or an apostrophe is only ever between thousands: «10 20» is two figures. */
   if (/['’\s]/.test(figure) && !SPACED.test(figure)) return null;
-  const plain = withoutGroups(figure.replace(/['’\s]/g, ""), decimalMark(locale));
+  const marked = figure.replace(/['’\s]/g, "");
+  const plain = NO_CENTS.test(text)
+    ? wholeOf(marked)
+    : withoutGroups(marked, decimalMark(locale));
   if (plain === null) return null;
   const negative = /[-−]/.test(said) || (said.startsWith("(") && said.endsWith(")"));
   return negative ? -Number(plain) : Number(plain);
 }
 
-function decimalMark(locale: string): string {
-  const parts = new Intl.NumberFormat(locale).formatToParts(1.5);
-  return parts.find((part) => part.type === "decimal")?.value ?? ".";
+/** A figure that has no decimals: its marks, all the same one, are between thousands. */
+function wholeOf(figure: string): string | null {
+  const groups = figure.split(/[.,]/.exec(figure)?.[0] ?? ".");
+  return groups.length === 1 || areGroups(groups) ? groups.join("") : null;
 }
 
 /** The figure with a dot for its decimals and nothing between its thousands. */
@@ -101,13 +113,13 @@ export function readDate(text: string, locale: string, today = new Date()): stri
   let month: string;
   let year: string;
   if (named !== null) {
-    const rest = parts.filter((_, i) => i !== monthAt);
+    const rest = parts.filter((_, index) => index !== monthAt);
     month = String(named + 1);
     [day, year] = rest[0]!.length === 4 ? [rest[1]!, rest[0]!] : [rest[0]!, rest[1]!];
   } else if (parts[0]!.length === 4) {
     [year, month, day] = parts as [string, string, string];
   } else {
-    const order = new Intl.DateTimeFormat(locale)
+    const order = dateTimeFormat(locale)
       .formatToParts(today)
       .flatMap((part) =>
         part.type === "day" || part.type === "month" || part.type === "year"
@@ -133,15 +145,15 @@ export function readDate(text: string, locale: string, today = new Date()): stri
 /** How a language calls each month, whole and short, without the dot. */
 function monthNames(locale: string): readonly (readonly string[])[] {
   const names = (month: "long" | "short") => {
-    const format = new Intl.DateTimeFormat(locale, {
+    const format = dateTimeFormat(locale, {
       day: "numeric",
       month,
       timeZone: "UTC",
     });
-    return Array.from({ length: 12 }, (_, i) =>
+    return Array.from({ length: 12 }, (_, index) =>
       (
         format
-          .formatToParts(new Date(Date.UTC(2026, i, 1)))
+          .formatToParts(new Date(Date.UTC(2026, index, 1)))
           .find((part) => part.type === "month")?.value ?? ""
       )
         .toLocaleLowerCase(locale)
@@ -150,5 +162,5 @@ function monthNames(locale: string): readonly (readonly string[])[] {
   };
   const [long, short] = [names("long"), names("short")];
   /* «sept» and «sep» are the same month to whoever types them. */
-  return long.map((name, i) => [name, short[i]!, name.slice(0, 3)]);
+  return long.map((name, index) => [name, short[index]!, name.slice(0, 3)]);
 }

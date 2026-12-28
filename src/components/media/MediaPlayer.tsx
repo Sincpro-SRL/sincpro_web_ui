@@ -4,8 +4,10 @@ import { attachmentKind } from "@sincpro/web-ui/components/attachments/files";
 import { formatClock } from "@sincpro/web-ui/components/chat/blocks";
 import { announcePlaying, useOnePlaying } from "@sincpro/web-ui/components/media/onePlaying";
 import { indexAt, type TranscriptLine } from "@sincpro/web-ui/components/media/transcript";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { cn } from "@sincpro/web-ui/foundations/variants";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
+import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import { Button, IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import { SegmentedControl } from "@sincpro/web-ui/primitives/choice/SegmentedControl";
 import { TextInput } from "@sincpro/web-ui/primitives/field/Field";
@@ -105,6 +107,8 @@ export type MediaPlayerProps = {
 const SPEEDS = [1, 1.25, 1.5, 2] as const;
 const SKIP_SECONDS = 10;
 
+/** A recording a team works on: its moments, its notes and its text, each one press away from
+ *  the second it was said. */
 export function MediaPlayer({
   src,
   name,
@@ -133,7 +137,10 @@ export function MediaPlayer({
     "video";
   useOnePlaying(media);
 
-  const inOrder = useMemo(() => [...moments].sort((a, b) => a.at - b.at), [moments]);
+  const inOrder = useMemo(
+    () => [...moments].sort((one, other) => one.at - other.at),
+    [moments],
+  );
   const beside = inOrder.length > 0 || transcript.length > 0;
 
   function seek(seconds: number) {
@@ -207,7 +214,7 @@ export function MediaPlayer({
 
   const speeds = SPEEDS.includes(speed as (typeof SPEEDS)[number])
     ? SPEEDS
-    : [...SPEEDS, speed].sort((a, b) => a - b);
+    : [...SPEEDS, speed].sort((one, other) => one - other);
 
   return (
     /* A group and not a region: the preview it is drawn in is already the region of that name. */
@@ -219,7 +226,7 @@ export function MediaPlayer({
       className="@container w-full min-w-0"
     >
       <div
-        className={cn(
+        className={mergeClasses(
           "flex min-w-0 flex-col gap-4",
           kind === "video" && beside && "@3xl:flex-row @3xl:items-start",
         )}
@@ -265,7 +272,7 @@ export function MediaPlayer({
               }}
               options={speeds.map((one) => ({
                 value: String(one),
-                label: `${one.toLocaleString(copy.locale)}×`,
+                label: `${numberFormat(copy.locale).format(one)}×`,
               }))}
             />
           </div>

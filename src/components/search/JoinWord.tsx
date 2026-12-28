@@ -3,7 +3,8 @@
 import type { CriteriaJoin } from "@sincpro/web-ui/components/search/criteria";
 import { WordChoice } from "@sincpro/web-ui/components/search/WordChoice";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { bySurface, useSurface } from "@sincpro/web-ui/foundations/surface";
+import { bySurface } from "@sincpro/web-ui/foundations/pickBy";
+import { useSurface } from "@sincpro/web-ui/foundations/surface";
 import type { Surface } from "@sincpro/web-ui/foundations/types";
 
 /* ==================================================================== *
@@ -42,7 +43,7 @@ export function JoinWord({
   onChange?: (next: CriteriaJoin) => void;
   surface?: Surface;
 }) {
-  const sup = useSurface(surface);
+  const drawnOn = useSurface(surface);
   const copy = useUiCopy();
   const word = copy.search.joins[join === "not" ? "none" : join];
 
@@ -61,7 +62,7 @@ export function JoinWord({
       label={copy.search.switchJoin}
       word={word}
       className={`shrink-0 rounded-control px-1 text-micro font-medium underline decoration-dotted underline-offset-4 decoration-current/40 transition-colors outline-0 hover:decoration-current data-focus-visible:outline-2 data-focus-visible:outline-offset-1 data-focus-visible:outline-primary ${bySurface(
-        sup,
+        drawnOn,
         "text-muted hover:text-ink",
         "text-chrome-muted hover:text-chrome-ink",
       )}`}

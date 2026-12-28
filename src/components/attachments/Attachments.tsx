@@ -6,12 +6,13 @@ import {
   formatFileSize,
 } from "@sincpro/web-ui/components/attachments/files";
 import { FileThumb } from "@sincpro/web-ui/components/attachments/FileThumb";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { type FormMode, useFormMode } from "@sincpro/web-ui/foundations/form";
 import { Button, IconButton, IconLink } from "@sincpro/web-ui/primitives/button/Button";
 import { DropZone, type DropZoneProps } from "@sincpro/web-ui/primitives/field/DropZone";
 import { Empty } from "@sincpro/web-ui/primitives/notice/Notice";
-import { useToastIfAny } from "@sincpro/web-ui/primitives/notice/Toast";
+import { useToastIfAny } from "@sincpro/web-ui/primitives/notice/toastContext";
 import { DateValue } from "@sincpro/web-ui/primitives/value/DateValue";
 import { UserChip } from "@sincpro/web-ui/primitives/value/Person";
 import { ProgressBar } from "@sincpro/web-ui/primitives/value/ProgressBar";
@@ -100,6 +101,7 @@ export type AttachmentsProps = {
   now?: Date;
 };
 
+/** A record's files, with what to do with each: open it, download it, take it off, add more. */
 export function Attachments({
   files,
   onAdd,
@@ -350,7 +352,7 @@ export function Attachments({
             ? {
                 multiple: true as const,
                 onFiles: onAdd,
-                ...(max === undefined ? {} : { max }),
+                max,
               }
             : { onFile: (file: File) => onAdd([file]) })}
         />

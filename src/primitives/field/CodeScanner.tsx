@@ -1,6 +1,7 @@
 "use client";
 
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { useScanner } from "@sincpro/web-ui/foundations/scan";
 import { Button, IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import { useCanCapture } from "@sincpro/web-ui/primitives/field/camera";
@@ -66,6 +67,7 @@ const LOOK_EVERY = 120;
 const GONE_AFTER = 900;
 const GONE_LOOKS = 3;
 
+/** The camera reading codes, one after another: a shelf's count, a truck's reception. */
 export function CodeScanner({
   onScan,
   onClose,

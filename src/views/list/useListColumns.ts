@@ -3,11 +3,13 @@
 import {
   type ColumnControl,
   useColumnControl,
-  visibleColumns,
 } from "@sincpro/web-ui/components/listing/columns";
-import { specsFromColumns } from "@sincpro/web-ui/components/listing/ColumnsMenu";
+import {
+  specsFromColumns,
+  visibleColumns,
+} from "@sincpro/web-ui/components/listing/columnSpecs";
 import { arrangeColumns } from "@sincpro/web-ui/primitives/table/columnLayout";
-import type { DataColumn } from "@sincpro/web-ui/primitives/table/DataTable";
+import type { DataColumn } from "@sincpro/web-ui/primitives/table/dataColumn";
 import { groupedColumnIds } from "@sincpro/web-ui/views/list/columns";
 import type { ListViewProps } from "@sincpro/web-ui/views/list/types";
 import { useMemo } from "react";

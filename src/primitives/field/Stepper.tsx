@@ -2,9 +2,13 @@
 
 import { controlName } from "@sincpro/web-ui/foundations/controlName";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { useFieldIds, useFormMode } from "@sincpro/web-ui/foundations/form";
+import {
+  type ControlProps,
+  useFieldIds,
+  useFormMode,
+} from "@sincpro/web-ui/foundations/form";
 import { buttonClasses } from "@sincpro/web-ui/primitives/button/classes";
-import { type ControlProps, ReadValue } from "@sincpro/web-ui/primitives/field/Field";
+import { ReadValue } from "@sincpro/web-ui/primitives/field/Field";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import type { KeyboardEvent } from "react";
 
@@ -55,7 +59,8 @@ export function Stepper({
   const atMin = value <= min;
   const atMax = max !== undefined && value >= max;
   const removes = atMin && onRemove !== undefined;
-  const clamp = (n: number) => Math.min(max ?? Number.POSITIVE_INFINITY, Math.max(min, n));
+  const clamp = (value: number) =>
+    Math.min(max ?? Number.POSITIVE_INFINITY, Math.max(min, value));
   /* «Sumar uno: Capuchino» — the unit after the verb, so a list of steppers is told apart. */
   const named = (verb: string) => (unitLabel === undefined ? verb : `${verb}: ${unitLabel}`);
   const lower = () => (removes ? onRemove() : onChange(clamp(value - step)));

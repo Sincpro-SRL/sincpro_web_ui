@@ -1,8 +1,4 @@
-import {
-  type CopyOverride,
-  copyStore,
-  fillCopy,
-} from "@sincpro/web-ui/foundations/copyStore";
+import { type CopyOverride, copyStore } from "@sincpro/web-ui/foundations/copyStore";
 
 /**
  * Chrome copy for the design system.
@@ -24,6 +20,10 @@ import {
  * server component reads them. Their React half — `UiCopyProvider`, `useUiCopy` — is
  * `copy.tsx`, built over this same store.
  */
+
+/** One sentence for each unit of the calendar, where a hole for the unit would not agree with
+ *  its article: «los últimos 3 meses», «las últimas 2 semanas». */
+type PerCalendarUnit = Record<"day" | "week" | "month" | "quarter" | "year", string>;
 
 export type UiCopy = {
   /** BCP-47 for `toLocaleString` and `Intl`. */
@@ -308,9 +308,9 @@ export type UiCopy = {
     landsHere: string;
     /** Closing the open node: whatever follows lands outside again. */
     closeGroup: string;
-    /** Removing from the draft the field or comparison already chosen. */
     /** The field's notice when what is missing is the value. */
     typeValue: string;
+    /** Removing from the draft the field or comparison already chosen. */
     dropField: string;
     dropOp: string;
     /** Opening the builder with EVERYTHING the bar has set. */
@@ -336,6 +336,13 @@ export type UiCopy = {
     askValue: string;
     /** How an already-made question reads: «el nombre · contiene · test». */
     condition: string;
+    /** The comparison of a date against a period —«este mes»—, which is inside it and not
+     *  between two dates: «Emitida está en este mes». */
+    within: string;
+    /** A value of the server's session, by its key: «user_id de la sesión». */
+    fromSession: string;
+    /** A value given when the filter runs, by its name: «el parámetro total». */
+    parameter: string;
     /** The cut of a long phrase: a chip that does not fit in the bar says
      *  nothing, and the builder is there to see it whole. */
     andMore: string;
@@ -456,7 +463,6 @@ export type UiCopy = {
     /** Asked again while the rows stay: the name of the discreet bar over them. */
     refreshing: string;
   };
-  /** A record's history: events and messages. */
   /** The panel of everything around a record: its notices, its conversation and its
    *  history (`Activity`). */
   activity: {
@@ -628,21 +634,38 @@ export type UiCopy = {
     /** The second and later criteria: they only decide between rows the first leaves equal. */
     then: string;
   };
-  /** The RELATIVE date cuts. The units go in singular and plural
+  /** The RELATIVE date cuts. A window is said whole for each unit, one and several apart,
    *  because «1 mes» and «3 meses» are not solved with an `s` in every
    *  language, and an interface that says «3 mes» reads like a draft. */
   dates: {
+    /** A window of whole units before the current one, by its unit: «los últimos {count}
+     *  meses», «las últimas {count} semanas» — the article agrees with the unit, and no
+     *  template with the unit in a hole can. */
+    lastUnits: PerCalendarUnit;
+    /** The same, after the current one: «los próximos {count} días». */
+    nextUnits: PerCalendarUnit;
+    /** A window that also holds the running unit: «{window} y {current}». */
+    withCurrent: string;
+    /** Where a calendar unit begins: «el comienzo del mes». */
+    startOf: PerCalendarUnit;
+    /** @deprecated Nothing reads it: a window is said by its unit, `lastUnits`. */
     last: string;
+    /** @deprecated Nothing reads it: `Intl` says «el mes pasado». */
     prior: string;
     day: string;
-    days: string;
     week: string;
-    weeks: string;
     month: string;
-    months: string;
     quarter: string;
-    quarters: string;
     year: string;
+    /** @deprecated Nothing reads the plurals: a window of several is said whole, `lastUnits`. */
+    days: string;
+    /** @deprecated As `days`. */
+    weeks: string;
+    /** @deprecated As `days`. */
+    months: string;
+    /** @deprecated As `days`. */
+    quarters: string;
+    /** @deprecated As `days`. */
     years: string;
   };
   /**
@@ -854,13 +877,15 @@ export type UiCopy = {
     pilesNote: string;
     pilePageNote: string;
     limitPiles: string;
-    /** The condition tree. */
     /** The names of a rule's two choices — the field it asks about, and how it compares. */
     ruleField: string;
     ruleOperator: string;
     noValue: string;
     /** The value of a rule, when it is chosen and not written: an enum's word, a record. */
     ruleValue: string;
+    /** The × of a value the server reads, which leaves a box to write one in. The chip's own
+     *  words follow it: «Escribir un valor en lugar de hoy». */
+    replaceValue: string;
     chooseValue: string;
     from: string;
     to: string;
@@ -963,8 +988,8 @@ export type UiCopy = {
   };
   /** What has to be corrected, together. `{count}` is how many. */
   formProblems: { one: string; many: string };
-  /** One amount over several things: a payment over invoices, a freight over lines. */
-  /** What pays and what it pays (`Settlement`). */
+  /** What pays and what it pays (`Settlement`): one amount over several things — a payment over
+   *  invoices, a freight over lines. */
   settlement: {
     /** Under the document the reader is on. */
     here: string;
@@ -1032,7 +1057,6 @@ export type UiCopy = {
     /** The accessible name of the lines table. */
     table: string;
   };
-  /** A field that points to another record: going there, and pointing nowhere. */
   /** The stars of `Priority`. */
   priority: {
     label: string;
@@ -1126,7 +1150,6 @@ export type UiCopy = {
     close: string;
     empty: string;
   };
-  /** The notifications (`Inbox`, `InboxList`). */
   /** Slides that turn (`Carousel`). */
   carousel: {
     roledescription: string;
@@ -1179,6 +1202,7 @@ export type UiCopy = {
     /** The last button of the bar, which opens every place. */
     menu: string;
   };
+  /** The notifications (`Inbox`, `InboxList`). */
   inbox: {
     label: string;
     unread: string;
@@ -1243,6 +1267,7 @@ export type UiCopy = {
     today: string;
     planned: string;
   };
+  /** A field that points to another record: going there, and pointing nowhere. */
   relation: {
     open: string;
     /** No record chosen. It is an answer, not a hole. */
@@ -1997,6 +2022,9 @@ export const ENGLISH_COPY: UiCopy = {
       "We cannot read this filter as a tree — here it is as it stands. It can still be edited as JSON below.",
     askValue: "to what",
     condition: "{field} {op} {value}",
+    within: "is in",
+    fromSession: "the session's {name}",
+    parameter: "the parameter {name}",
     andMore: "and {count} more",
     valuesChip: "{field}: {values}",
     unfoldHint: "matching “{text}”",
@@ -2179,6 +2207,28 @@ export const ENGLISH_COPY: UiCopy = {
     then: "then by",
   },
   dates: {
+    lastUnits: {
+      day: "the last {count} days",
+      week: "the last {count} weeks",
+      month: "the last {count} months",
+      quarter: "the last {count} quarters",
+      year: "the last {count} years",
+    },
+    nextUnits: {
+      day: "the next {count} days",
+      week: "the next {count} weeks",
+      month: "the next {count} months",
+      quarter: "the next {count} quarters",
+      year: "the next {count} years",
+    },
+    withCurrent: "{window} and {current}",
+    startOf: {
+      day: "the start of the day",
+      week: "the start of the week",
+      month: "the start of the month",
+      quarter: "the start of the quarter",
+      year: "the start of the year",
+    },
     last: "last {count} {unit}",
     prior: "previous {unit}",
     day: "day",
@@ -2352,6 +2402,7 @@ export const ENGLISH_COPY: UiCopy = {
     ruleOperator: "Comparison",
     noValue: "no value",
     ruleValue: "Value",
+    replaceValue: "Write a value instead of",
     chooseValue: "Choose…",
     from: "from…",
     to: "to…",
@@ -3060,5 +3111,3 @@ export const mergeCopy: (over?: UiCopyOverride) => UiCopy = uiCopyStore.merge;
 
 /** Sets the session's words: once, before the first draw — and the one global there is. */
 export const installCopy: (over?: UiCopyOverride) => UiCopy = uiCopyStore.install;
-
-export { fillCopy };

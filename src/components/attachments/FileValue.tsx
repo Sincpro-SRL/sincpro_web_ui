@@ -11,10 +11,11 @@ import {
   FileThumb,
   pictureOf,
 } from "@sincpro/web-ui/components/attachments/FileThumb";
+import { useBusy } from "@sincpro/web-ui/foundations/busy";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { IconButton, IconLink } from "@sincpro/web-ui/primitives/button/Button";
 import { Download } from "lucide-react";
-import { type MouseEvent, useId, useState } from "react";
+import { type MouseEvent, useId } from "react";
 
 /* ==================================================================== *
  *  FILE VALUE — ONE file as the value of something: the «Foto» column of a table, the
@@ -65,24 +66,16 @@ const stay = (event: MouseEvent) => event.stopPropagation();
 const NAME =
   "min-w-0 cursor-pointer truncate rounded-control text-left font-medium text-ink outline-primary outline-offset-2 hover:underline hover:underline-offset-4 focus-visible:outline-2 forced-colors:outline-[Highlight] aria-busy:cursor-progress aria-busy:opacity-70";
 
+/** One file as the value of something: the «Photo» column of a table, the «Receipt» of a
+ *  record. */
 export function FileValue({ file, size = "sm", onOpen, onDownload }: FileValueProps) {
   const nameId = useId();
   const copy = useUiCopy();
-  const [busy, setBusy] = useState(false);
+  const { isBusy, run } = useBusy();
 
   if (file === null || file === undefined) return null;
 
   const kind = attachmentKind(file.name, file.type);
-
-  const download = async () => {
-    if (onDownload === undefined || busy) return;
-    setBusy(true);
-    try {
-      await onDownload(file);
-    } finally {
-      setBusy(false);
-    }
-  };
 
   const name =
     onOpen !== undefined ? (
@@ -102,10 +95,10 @@ export function FileValue({ file, size = "sm", onOpen, onDownload }: FileValuePr
       <button
         type="button"
         title={file.name}
-        aria-busy={busy || undefined}
+        aria-busy={isBusy || undefined}
         onClick={(event) => {
           stay(event);
-          void download();
+          void run(() => onDownload(file));
         }}
         className={NAME}
       >
@@ -152,9 +145,9 @@ export function FileValue({ file, size = "sm", onOpen, onDownload }: FileValuePr
           <IconButton
             icon={Download}
             label={copy.attachments.download}
-            busy={busy}
+            busy={isBusy}
             aria-describedby={nameId}
-            onClick={() => void download()}
+            onClick={() => void run(() => onDownload(file))}
           />
         ) : file.url === undefined ? null : (
           <IconLink

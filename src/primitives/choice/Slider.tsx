@@ -1,10 +1,11 @@
 "use client";
 
 import { AriaLocale } from "@sincpro/web-ui/foundations/aria";
+import { controlName } from "@sincpro/web-ui/foundations/controlName";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { controlName, useFieldIds } from "@sincpro/web-ui/foundations/form";
-import { type FormMode, useFormMode } from "@sincpro/web-ui/foundations/form";
-import { tv } from "@sincpro/web-ui/foundations/variants";
+import { type FormMode, useFieldIds, useFormMode } from "@sincpro/web-ui/foundations/form";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
+import { recipe } from "@sincpro/web-ui/foundations/variants";
 import { ReadValue } from "@sincpro/web-ui/primitives/field/Field";
 import {
   Slider as AriaSlider,
@@ -14,20 +15,7 @@ import {
   SliderTrack,
 } from "react-aria-components";
 
-/**
- * A number in a range, where the position says as much as the figure: a discount, a
- * tolerance, a probability.
- *
- * Context: the figure is always written next to the track — a slider alone answers "about
- * there", and an invoice needs "12 %". It is formatted by React Aria in the locale of the copy
- * table (`AriaLocale`), with the consumer's `Intl.NumberFormatOptions`: `{ style: "percent" }`
- * expects a fraction (0.12), a plain number with a unit is the consumer's `unit` style.
- *
- * When the exact figure matters more than the position — an amount, a quantity — the control
- * is `NumberInput`: dragging to 1 250,00 is a game nobody wins.
- */
-
-const thumb = tv({
+const thumb = recipe({
   base: "top-1/2 size-4 rounded-pill border-2 border-primary bg-surface shadow-raised transition-colors duration-(--duration-instant) forced-color-adjust-none forced-colors:border-[Highlight]",
   variants: {
     isDragging: {
@@ -62,6 +50,18 @@ export type SliderProps = {
   output?: boolean;
 };
 
+/**
+ * A number in a range, where the position says as much as the figure: a discount, a
+ * tolerance, a probability.
+ *
+ * Context: the figure is always written next to the track — a slider alone answers "about
+ * there", and an invoice needs "12 %". It is formatted by React Aria in the locale of the copy
+ * table (`AriaLocale`), with the consumer's `Intl.NumberFormatOptions`: `{ style: "percent" }`
+ * expects a fraction (0.12), a plain number with a unit is the consumer's `unit` style.
+ *
+ * When the exact figure matters more than the position — an amount, a quantity — the control
+ * is `NumberInput`: dragging to 1 250,00 is a game nobody wins.
+ */
 export function Slider({
   value,
   onChange,
@@ -82,7 +82,7 @@ export function Slider({
     describedBy: ownDescribedBy,
   });
   if (useFormMode(mode) === "read") {
-    return <ReadValue value={new Intl.NumberFormat(copy.locale, format).format(value)} />;
+    return <ReadValue value={numberFormat(copy.locale, format).format(value)} />;
   }
   return (
     <AriaLocale>
@@ -165,7 +165,7 @@ export function RangeSlider({
     describedBy: ownDescribedBy,
   });
   const name = label ?? controlName(labelledBy, ariaLabel);
-  const written = (n: number) => new Intl.NumberFormat(copy.locale, format).format(n);
+  const written = (value: number) => numberFormat(copy.locale, format).format(value);
   if (useFormMode(mode) === "read") {
     return <ReadValue value={`${written(value[0])} – ${written(value[1])}`} />;
   }

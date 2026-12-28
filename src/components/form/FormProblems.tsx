@@ -1,6 +1,8 @@
 "use client";
 
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
 import type { Tone } from "@sincpro/web-ui/foundations/types";
 import { CircleAlert, Info, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
@@ -36,6 +38,7 @@ const ORDER = ["bad", "warn", "info"] as const;
  *  It does not replace the sentence under the field (`Field error`): that one is read while
  *  correcting. What is wrong is the application's —the server's answer—, never worked out here.
  * ==================================================================== */
+/** What has to be corrected in a form, together: each problem takes one to its field. */
 export function FormProblems({
   items,
   title,
@@ -66,7 +69,7 @@ export function FormProblems({
       <p className="text-meta font-medium text-ink">
         {title ??
           fillCopy(items.length === 1 ? words.one : words.many, {
-            count: items.length.toLocaleString(copy.locale),
+            count: numberFormat(copy.locale).format(items.length),
           })}
       </p>
       <ul className="flex min-w-0 flex-col gap-0.5">

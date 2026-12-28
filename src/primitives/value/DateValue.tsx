@@ -1,9 +1,10 @@
 "use client";
 
+import { useNow } from "@sincpro/web-ui/foundations/clock";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import {
-  dateFormat,
   formatDateTime,
+  formatDay,
   formatRelative,
 } from "@sincpro/web-ui/primitives/value/format";
 
@@ -26,11 +27,6 @@ import {
  *  drawn, which is what at that distance is really being asked.
  * ==================================================================== */
 
-/* The formatters — `formatRelative`, `formatDateTime` — are `format.ts`, without the
-   directive, so a server component writes a date the same way; re-exported so every path that
-   read them here keeps reading them. */
-export { formatDateTime, formatRelative };
-
 /** A day written as `YYYY-MM-DD` (what a date field stores) is that day HERE. `new Date()`
  *  reads it as midnight in UTC, and west of Greenwich that is the evening before: a due date
  *  of the 15th was drawn as the 14th in La Paz. Anything else goes through `Date` as is. */
@@ -40,6 +36,7 @@ function toDate(when: string | number): Date {
   return new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3]));
 }
 
+/** When something happened, said both ways: how long ago, and the exact moment on hover. */
 export function DateValue({
   when,
   format = "relative",
@@ -54,9 +51,9 @@ export function DateValue({
   now?: Date;
 }) {
   const copy = useUiCopy();
-  const d = when instanceof Date ? when : toDate(when);
+  const date = when instanceof Date ? when : toDate(when);
 
-  if (Number.isNaN(d.getTime())) {
+  if (Number.isNaN(date.getTime())) {
     return (
       <span className="text-meta text-muted italic" title={copy.time.invalid}>
         {copy.time.noDate}
@@ -64,21 +61,30 @@ export function DateValue({
     );
   }
 
-  const exact = formatDateTime(d, copy.locale);
-  const text =
-    format === "exact"
-      ? exact
-      : format === "date"
-        ? dateFormat(copy.locale).format(d)
-        : formatRelative(d, now, copy);
-
+  const exact = formatDateTime(date, copy.locale);
   return (
     <time
-      dateTime={d.toISOString()}
+      dateTime={date.toISOString()}
       title={exact}
       className="text-meta whitespace-nowrap tabular-nums text-muted"
     >
-      {text}
+      {format === "exact" ? (
+        exact
+      ) : format === "date" ? (
+        formatDay(date, copy.locale)
+      ) : now === undefined ? (
+        <TimeAgo date={date} />
+      ) : (
+        formatRelative(date, now, copy)
+      )}
     </time>
   );
+}
+
+/** How long ago, against the moment it is drawn at — and drawn again every minute: what is around
+ *  it is drawn when it says something else, and the time that passes is in nobody's record. */
+function TimeAgo({ date }: { date: Date }) {
+  const copy = useUiCopy();
+  useNow(60_000);
+  return formatRelative(date, undefined, copy);
 }

@@ -1,3 +1,5 @@
+import { extremesOf } from "@sincpro/web-ui/foundations/extremes";
+
 /**
  * A SPARKLINE: the shape of the last periods, drawn under a figure — no axis, no grid, no
  * tooltip. It answers «and lately?» beside a number that answers «how much now?».
@@ -33,14 +35,15 @@ const HEIGHT = 40;
 /* Room for the stroke and the end dot at the top and the bottom. */
 const PAD = 4;
 
+/** A series as one small line beside its number: whether it goes up or down, never how much. */
 export function Sparkline({ values, label, area = true }: SparklineProps) {
   const known = values.filter((value): value is number => value !== null);
-  if (known.length === 0) return null;
+  const extremes = extremesOf(known);
+  if (extremes === null) return null;
 
   /* Its own range, not from zero: memory between 40 and 66 MB drawn from 0 is a flat block
      with a ripple on top, and the turn is what a sparkline is for. */
-  const low = Math.min(...known);
-  const high = Math.max(...known);
+  const { least: low, most: high } = extremes;
   const range = high - low;
   const x = (at: number) =>
     values.length === 1 ? WIDTH / 2 : (at / (values.length - 1)) * WIDTH;

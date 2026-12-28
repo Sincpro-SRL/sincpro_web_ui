@@ -1,5 +1,6 @@
-import { fillCopy, type UiCopy } from "@sincpro/web-ui/foundations/uiCopy";
-import type { ToastSpec } from "@sincpro/web-ui/primitives/notice/Toast";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import type { UiCopy } from "@sincpro/web-ui/foundations/uiCopy";
+import type { ToastSpec } from "@sincpro/web-ui/primitives/notice/toastContext";
 import { Bot, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -51,7 +52,9 @@ export type AssistOrigin = {
 
 /** Applying something the assistant proposed. It may return the function that reverts it:
  *  with one, the screen gets a «Deshacer» notice; without one, nothing to undo is offered. */
-export type AssistApply<A extends unknown[] = []> = (...args: A) => (() => void) | void;
+export type AssistApply<Given extends unknown[] = []> = (
+  ...given: Given
+) => (() => void) | void;
 
 /** The part of the toast API the family uses — the optional toast hook gives it, or `null`. */
 export type AssistToasts = { show: (spec: ToastSpec) => number } | null;
@@ -119,7 +122,7 @@ export function changeKind(
 
 /** The ids chosen when a review opens: all of them but the ones marked `unchosen`. */
 export function initiallyChosen(changes: readonly ProposedChange[]): string[] {
-  return changes.filter((c) => c.unchosen !== true).map((c) => c.id);
+  return changes.filter((change) => change.unchosen !== true).map((change) => change.id);
 }
 
 /** Turns one change on or off, and returns the chosen ids IN THE ORDER the review lists

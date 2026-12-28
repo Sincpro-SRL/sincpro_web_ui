@@ -3,17 +3,9 @@
 import { SurfaceProvider, useSurface } from "@sincpro/web-ui/foundations/surface";
 import type { Surface, Tone } from "@sincpro/web-ui/foundations/types";
 import { Empty } from "@sincpro/web-ui/primitives/notice/Notice";
+import { DOT_TONE } from "@sincpro/web-ui/primitives/tag/dotTone";
 import { DateValue } from "@sincpro/web-ui/primitives/value/DateValue";
 import { Children, type ReactNode } from "react";
-
-const DOT_TONE: Record<Tone, { canvas: string; chrome: string }> = {
-  neutral: { canvas: "bg-muted", chrome: "bg-chrome-muted" },
-  info: { canvas: "bg-info", chrome: "bg-chrome-link" },
-  good: { canvas: "bg-good", chrome: "bg-chrome-good" },
-  warn: { canvas: "bg-warn", chrome: "bg-chrome-warn" },
-  bad: { canvas: "bg-bad", chrome: "bg-chrome-bad" },
-  accent: { canvas: "bg-accent", chrome: "bg-chrome-accent" },
-};
 
 export type TimelineItemProps = {
   label: ReactNode;

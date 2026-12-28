@@ -3,17 +3,6 @@ import { Tag } from "@sincpro/web-ui/primitives/tag/Tag";
 import type { ReactNode } from "react";
 
 /**
- * Context: the diagnosis was not a lack of ornaments, it was that a view was a
- * pile of `<div className="flex flex-col gap-3">` with no hierarchy — the lines,
- * the taxes and the payments floated at the same height and nothing said where one
- * ends and the other begins. In a 1.200 px panel that reads as a loose sheet.
- *
- * The block has an edge (a hair of border and the radius of the scale, not a
- * shadow: over the canvas a shadow alone looks blurry) and its title lives ON the
- * border, not floating above it.
- */
-
-/**
  * What state whatever this section asks for or shows is in.
  *
  * Context: it is the only thing worth copying from the old console — each section
@@ -41,6 +30,18 @@ export type BlockProps = {
   children: ReactNode;
 };
 
+/**
+ * A part of a view with its own title: what belongs together, inside one edge.
+ *
+ * Context: the diagnosis was not a lack of ornaments, it was that a view was a
+ * pile of `<div className="flex flex-col gap-3">` with no hierarchy — the lines,
+ * the taxes and the payments floated at the same height and nothing said where one
+ * ends and the other begins. In a 1.200 px panel that reads as a loose sheet.
+ *
+ * The block has an edge (a hair of border and the radius of the scale, not a
+ * shadow: over the canvas a shadow alone looks blurry) and its title lives ON the
+ * border, not floating above it.
+ */
 export function Block({
   title,
   count,

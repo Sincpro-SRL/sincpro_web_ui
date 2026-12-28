@@ -6,7 +6,6 @@ import {
   resolveTheme,
   type Theme,
   THEME_ATTRIBUTE,
-  THEMES,
 } from "@sincpro/web-ui/foundations/themeChoice";
 import {
   createContext,
@@ -40,12 +39,6 @@ import {
  *  also underneath. Nothing is persisted here: where a choice is remembered
  *  (localStorage, the user's profile) is the application's decision.
  * ==================================================================== */
-
-/* The names — `Theme`, `THEMES`, `THEME_ATTRIBUTE`, `resolveTheme`, `isTheme` — are
-   `themeChoice.ts`, without the directive, so a server layout reads them; re-exported so every
-   path that read them here keeps reading them. */
-export type { ResolvedTheme, Theme };
-export { isTheme, resolveTheme, THEME_ATTRIBUTE, THEMES };
 
 /** Writes the choice on an element. `system` REMOVES the attribute: the stylesheet then
  *  follows `prefers-color-scheme` by itself, and an attribute saying "system" would be a
@@ -96,7 +89,7 @@ type ThemeValue = {
   setTheme: (next: Theme) => void;
 };
 
-const Ctx = createContext<ThemeValue | null>(null);
+const ThemeContext = createContext<ThemeValue | null>(null);
 
 export type ThemeProviderProps = {
   /** Controlled: the app owns the value (and persists it). */
@@ -111,6 +104,7 @@ export type ThemeProviderProps = {
   children?: ReactNode;
 };
 
+/** Which palette the application is drawn with: light, dark, or the one of the device. */
 export function ThemeProvider({
   value,
   defaultValue = "system",
@@ -144,14 +138,14 @@ export function ThemeProvider({
     [theme, systemDark, setTheme],
   );
 
-  return <Ctx.Provider value={context}>{children}</Ctx.Provider>;
+  return <ThemeContext.Provider value={context}>{children}</ThemeContext.Provider>;
 }
 
 /** The choice, the palette it resolves to, and the way to change it. Without a provider it
  *  still reads (what `<html>` and the OS say) and `setTheme` writes `<html>` directly, so a
  *  one-off call site works without wrapping the app. */
 export function useTheme(): ThemeValue {
-  const provided = useContext(Ctx);
+  const provided = useContext(ThemeContext);
   const attribute = useRootAttribute();
   const systemDark = useSystemPrefersDark();
   return useMemo<ThemeValue>(() => {

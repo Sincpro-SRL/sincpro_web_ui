@@ -40,11 +40,11 @@ import {
  *  else.
  * ==================================================================== */
 
-export type CanvasProps<N extends Node = Node, E extends Edge = Edge> = {
-  nodes: N[];
-  edges: E[];
-  onNodesChange?: (changes: NodeChange<N>[]) => void;
-  onEdgesChange?: (changes: EdgeChange<E>[]) => void;
+export type CanvasProps<CanvasNode extends Node = Node, CanvasEdge extends Edge = Edge> = {
+  nodes: CanvasNode[];
+  edges: CanvasEdge[];
+  onNodesChange?: (changes: NodeChange<CanvasNode>[]) => void;
+  onEdgesChange?: (changes: EdgeChange<CanvasEdge>[]) => void;
   onConnect?: (connection: Connection) => void;
   /** Shown, not edited: no dragging, no connecting, no selecting what is not there. */
   readOnly?: boolean;
@@ -52,7 +52,9 @@ export type CanvasProps<N extends Node = Node, E extends Edge = Edge> = {
   label?: string;
 };
 
-export function Canvas<N extends Node = Node, E extends Edge = Edge>({
+/** Nodes and the connections between them, to move and join: a flow, the steps of a process,
+ *  how records relate. */
+export function Canvas<CanvasNode extends Node = Node, CanvasEdge extends Edge = Edge>({
   nodes,
   edges,
   onNodesChange,
@@ -60,7 +62,7 @@ export function Canvas<N extends Node = Node, E extends Edge = Edge>({
   onConnect,
   readOnly = false,
   label,
-}: CanvasProps<N, E>) {
+}: CanvasProps<CanvasNode, CanvasEdge>) {
   const copy = useUiCopy();
   return (
     <div
@@ -68,7 +70,7 @@ export function Canvas<N extends Node = Node, E extends Edge = Edge>({
       aria-label={label ?? copy.canvas.label}
       className="relative h-96 min-h-0 w-full overflow-hidden rounded-control border border-line bg-ground"
     >
-      <ReactFlow<N, E>
+      <ReactFlow<CanvasNode, CanvasEdge>
         nodes={nodes}
         edges={edges}
         onNodesChange={onNodesChange}

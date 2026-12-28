@@ -5,9 +5,9 @@ import {
   useFormIndexEntry,
   useInFormGroup,
 } from "@sincpro/web-ui/components/form/FormIndex";
-import { byDensity, useDensity } from "@sincpro/web-ui/foundations/density";
-import { InCardScope, useInCard } from "@sincpro/web-ui/foundations/form";
-import { useFormStyle } from "@sincpro/web-ui/foundations/form";
+import { useDensity } from "@sincpro/web-ui/foundations/density";
+import { InCardScope, useFormStyle, useInCard } from "@sincpro/web-ui/foundations/form";
+import { byDensity } from "@sincpro/web-ui/foundations/pickBy";
 import type { Tone } from "@sincpro/web-ui/foundations/types";
 import { Hint } from "@sincpro/web-ui/primitives/hint/Hint";
 import { Tag } from "@sincpro/web-ui/primitives/tag/Tag";
@@ -28,6 +28,24 @@ import type { ReactNode } from "react";
    member and their account — read as a card holding four). */
 const OF_SECTIONS =
   "has-[>[data-ui='form.section']]:gap-6 has-[>[data-ui='form.section']]:divide-y-0 has-[>[data-ui='form.section']]:border-0 has-[>[data-ui='form.section']]:bg-transparent has-[>[data-ui='form.section']]:px-0 has-[>[data-ui='form.section']]:*:py-0";
+
+/** What ends a header: the state of what it names, and its buttons at the far end. */
+function HeaderEnd({
+  status,
+  actions,
+}: {
+  status: { label: string; tone?: Tone } | undefined;
+  actions: ReactNode;
+}) {
+  return (
+    <>
+      {status === undefined ? null : <Tag tone={status.tone}>{status.label}</Tag>}
+      {actions === undefined ? null : (
+        <span className="ml-auto flex shrink-0 items-center gap-1.5">{actions}</span>
+      )}
+    </>
+  );
+}
 
 /** A group of fields with its name and its status.
  *
@@ -61,7 +79,7 @@ export function FormSection({
   columns?: 1 | 2 | 3;
   children: ReactNode;
 }) {
-  const d = useDensity();
+  const density = useDensity();
   const style = useFormStyle();
   const settings = style === "settings";
   // Inside a card it is a group of that card: no box of its own, and no line in the index.
@@ -71,7 +89,7 @@ export function FormSection({
   const grouped = useInFormGroup();
   const CardTitle = grouped ? "h3" : "h2";
   const indexed = useFormIndexEntry(settings || sections ? title : undefined);
-  const asGrid = columns > 1 && d === "comfortable";
+  const asGrid = columns > 1 && density === "comfortable";
   const grid = columns === 3 ? "grid-cols-3" : "grid-cols-2";
   const withHeader =
     title !== undefined ||
@@ -107,10 +125,7 @@ export function FormSection({
                 )}
               </div>
             )}
-            {status === undefined ? null : <Tag tone={status.tone}>{status.label}</Tag>}
-            {actions === undefined ? null : (
-              <span className="ml-auto flex shrink-0 items-center gap-1.5">{actions}</span>
-            )}
+            <HeaderEnd status={status} actions={actions} />
           </header>
         ) : null}
         <div
@@ -129,7 +144,7 @@ export function FormSection({
       <section
         id={indexed}
         data-ui="form.section"
-        className={`@container flex min-w-0 scroll-mt-3 flex-col rounded-ui-card border border-ui-card-border bg-ui-card ${byDensity(d, "gap-3 px-5 py-4", "gap-2 px-3 py-3")}`}
+        className={`@container flex min-w-0 scroll-mt-3 flex-col rounded-ui-card border border-ui-card-border bg-ui-card ${byDensity(density, "gap-3 px-5 py-4", "gap-2 px-3 py-3")}`}
       >
         {withHeader ? (
           <header className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
@@ -143,18 +158,15 @@ export function FormSection({
               </CardTitle>
             )}
             {hint === undefined ? null : <Hint>{hint}</Hint>}
-            {status === undefined ? null : <Tag tone={status.tone}>{status.label}</Tag>}
-            {actions === undefined ? null : (
-              <span className="ml-auto flex shrink-0 items-center gap-1.5">{actions}</span>
-            )}
+            <HeaderEnd status={status} actions={actions} />
           </header>
         ) : null}
         <InCardScope>
           <div
             className={`min-w-0 ${
               asGrid
-                ? `grid ${grid} gap-x-8 ${byDensity(d, "gap-y-3.5", "gap-y-2.5")}`
-                : `flex flex-col ${byDensity(d, "gap-3.5", "gap-2.5")}`
+                ? `grid ${grid} gap-x-8 ${byDensity(density, "gap-y-3.5", "gap-y-2.5")}`
+                : `flex flex-col ${byDensity(density, "gap-3.5", "gap-2.5")}`
             }`}
           >
             {children}
@@ -164,7 +176,7 @@ export function FormSection({
     );
   }
   return (
-    <section className={`flex min-w-0 flex-col ${byDensity(d, "gap-3", "gap-2")}`}>
+    <section className={`flex min-w-0 flex-col ${byDensity(density, "gap-3", "gap-2")}`}>
       {withHeader ? (
         <header className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
           {title === undefined && hint === undefined ? null : (
@@ -175,17 +187,14 @@ export function FormSection({
               {hint === undefined ? null : <Hint>{hint}</Hint>}
             </h3>
           )}
-          {status === undefined ? null : <Tag tone={status.tone}>{status.label}</Tag>}
-          {actions === undefined ? null : (
-            <span className="ml-auto flex shrink-0 items-center gap-1.5">{actions}</span>
-          )}
+          <HeaderEnd status={status} actions={actions} />
         </header>
       ) : null}
       <div
         className={`min-w-0 ${
           asGrid
-            ? `grid ${grid} gap-x-8 ${byDensity(d, "gap-y-3.5", "gap-y-2.5")}`
-            : `flex flex-col ${byDensity(d, "gap-3.5", "gap-2.5")}`
+            ? `grid ${grid} gap-x-8 ${byDensity(density, "gap-y-3.5", "gap-y-2.5")}`
+            : `flex flex-col ${byDensity(density, "gap-3.5", "gap-2.5")}`
         }`}
       >
         {children}
@@ -267,27 +276,24 @@ export function FormGroup({
   columns?: 1 | 2;
   children: ReactNode;
 }) {
-  const d = useDensity();
+  const density = useDensity();
   const indexed = useFormIndexEntry(title);
   return (
     <section
       id={indexed}
       data-ui="form.group"
-      className={`@container/group flex min-w-0 scroll-mt-3 flex-col ${byDensity(d, "gap-3", "gap-2")}`}
+      className={`@container/group flex min-w-0 scroll-mt-3 flex-col ${byDensity(density, "gap-3", "gap-2")}`}
     >
       <header className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
         <h2 className="min-w-0 text-title font-semibold text-ink first-letter:uppercase">
           {title}
         </h2>
         {hint === undefined ? null : <Hint>{hint}</Hint>}
-        {status === undefined ? null : <Tag tone={status.tone}>{status.label}</Tag>}
-        {actions === undefined ? null : (
-          <span className="ml-auto flex shrink-0 items-center gap-1.5">{actions}</span>
-        )}
+        <HeaderEnd status={status} actions={actions} />
       </header>
       <FormGroupScope>
         <div
-          className={`min-w-0 ${columns === 2 ? "grid items-start @2xl/group:grid-cols-2" : "flex flex-col"} ${byDensity(d, "gap-4", "gap-3")}`}
+          className={`min-w-0 ${columns === 2 ? "grid items-start @2xl/group:grid-cols-2" : "flex flex-col"} ${byDensity(density, "gap-4", "gap-3")}`}
         >
           {children}
         </div>

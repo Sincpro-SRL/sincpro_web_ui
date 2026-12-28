@@ -1,11 +1,13 @@
 "use client";
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { byDensity, useDensity } from "@sincpro/web-ui/foundations/density";
+import { useDensity } from "@sincpro/web-ui/foundations/density";
+import { byDensity } from "@sincpro/web-ui/foundations/pickBy";
 import { Button } from "@sincpro/web-ui/primitives/button/Button";
 import { type Live, ROLE_OF_LIVE } from "@sincpro/web-ui/primitives/notice/live";
+import { useCopyText } from "@sincpro/web-ui/primitives/value/useCopyText";
 import { AlertTriangle, Check, Copy, type LucideIcon, PackageX } from "lucide-react";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 
 /**
  * Context: the ways a view says there is no content yet, and they are
@@ -39,14 +41,14 @@ const BAR = "rounded-control bg-ink/8";
 const BAR_QUIET = "rounded-control bg-ink/5";
 
 function SkeletonRows({ rows }: { rows: number }) {
-  const d = useDensity();
-  return Array.from({ length: rows }, (_, i) => (
+  const density = useDensity();
+  return Array.from({ length: rows }, (_, index) => (
     <div
-      key={i}
+      key={index}
       aria-hidden
-      className={`flex items-center ${byDensity(d, "gap-3 px-2 py-2", "gap-2 px-1.5 py-1")}`}
+      className={`flex items-center ${byDensity(density, "gap-3 px-2 py-2", "gap-2 px-1.5 py-1")}`}
     >
-      <span className={`h-3.5 ${BAR} ${SKELETON_NAME[i % SKELETON_NAME.length]}`} />
+      <span className={`h-3.5 ${BAR} ${SKELETON_NAME[index % SKELETON_NAME.length]}`} />
       <span className={`ml-auto h-3 w-14 ${BAR_QUIET}`} />
     </div>
   ));
@@ -55,8 +57,8 @@ function SkeletonRows({ rows }: { rows: number }) {
 /* A header and four columns: a name, two short facts, a figure on the right — the scan of a
    table, so the columns land where the bars were. */
 function SkeletonTable({ rows }: { rows: number }) {
-  const d = useDensity();
-  const cell = byDensity(d, "px-3 py-2.5", "px-2 py-1.5");
+  const density = useDensity();
+  const cell = byDensity(density, "px-3 py-2.5", "px-2 py-1.5");
   return (
     <div aria-hidden className="flex flex-col">
       <div className={`flex items-center gap-6 border-b border-line ${cell}`}>
@@ -65,9 +67,12 @@ function SkeletonTable({ rows }: { rows: number }) {
         <span className={`h-2.5 w-14 ${BAR_QUIET}`} />
         <span className={`ml-auto h-2.5 w-14 ${BAR_QUIET}`} />
       </div>
-      {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className={`flex items-center gap-6 border-b border-line/60 ${cell}`}>
-          <span className={`h-3.5 ${BAR} ${SKELETON_NAME[i % SKELETON_NAME.length]}`} />
+      {Array.from({ length: rows }, (_, index) => (
+        <div
+          key={index}
+          className={`flex items-center gap-6 border-b border-line/60 ${cell}`}
+        >
+          <span className={`h-3.5 ${BAR} ${SKELETON_NAME[index % SKELETON_NAME.length]}`} />
           <span className={`h-3 w-16 ${BAR_QUIET}`} />
           <span className={`h-3 w-12 ${BAR_QUIET}`} />
           <span className={`ml-auto h-3 w-16 ${BAR}`} />
@@ -81,9 +86,9 @@ function SkeletonTable({ rows }: { rows: number }) {
 function SkeletonTiles({ rows }: { rows: number }) {
   return (
     <div aria-hidden className="grid grid-cols-(--grid-tiles-md) gap-3 p-3">
-      {Array.from({ length: rows }, (_, i) => (
+      {Array.from({ length: rows }, (_, index) => (
         <div
-          key={i}
+          key={index}
           className="flex flex-col gap-2 rounded-ui-record-card border border-line p-2"
         >
           <span className={`aspect-(--aspect-tile) w-full ${BAR_QUIET}`} />
@@ -100,19 +105,19 @@ function SkeletonBoard() {
   const cards = [3, 2, 1];
   return (
     <div aria-hidden className="flex items-start gap-3 overflow-hidden p-3">
-      {cards.map((n, lane) => (
+      {cards.map((card, lane) => (
         <div
           key={lane}
           className="flex w-(--container-lane) shrink-0 flex-col gap-2 rounded-box bg-ink/3 p-2"
         >
           <span className={`h-3 w-24 ${BAR}`} />
-          {Array.from({ length: n }, (_, i) => (
+          {Array.from({ length: card }, (_, index) => (
             <div
-              key={i}
+              key={index}
               className="flex flex-col gap-2 rounded-ui-record-card border border-line bg-surface p-3"
             >
               <span
-                className={`h-3.5 ${BAR} ${SKELETON_NAME[(lane + i) % SKELETON_NAME.length]}`}
+                className={`h-3.5 ${BAR} ${SKELETON_NAME[(lane + index) % SKELETON_NAME.length]}`}
               />
               <span className={`h-3 w-20 ${BAR_QUIET}`} />
             </div>
@@ -258,14 +263,6 @@ export function Empty({
 }
 
 /**
- * The sentence the backend wrote, whole and verbatim.
- *
- * Context: a hairline around a quiet red wash — it is not an alarm, it is an
- * explanation. A bar on the left alone reads as a cut. Trimming the message or
- * replacing it with one of our own is what forces you to go to the console to
- * find out what happened.
- */
-/**
  * The text a person pastes into a ticket or a chat when something broke: what
  * the screen said, the technical detail if there is one, when it happened and
  * where. Pure, so the same report reads the same in every error.
@@ -296,50 +293,24 @@ export function currentPage(): string | undefined {
    person has to SEE that there is something to copy, and «Copiar el error» says
    what it copies. Its feedback is said in words too, and a failed copy is said
    as a failure — never a check mark over a clipboard that did not get the text. */
-export function useErrorCopy(report: () => string): {
-  said: string;
-  state: "idle" | "done" | "failed";
-  run: () => Promise<void>;
-} {
+export function useErrorCopy(report: () => string) {
   const copy = useUiCopy();
-  const [state, setState] = useState<"idle" | "done" | "failed">("idle");
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(
-    () => () => {
-      if (timer.current !== null) clearTimeout(timer.current);
-    },
-    [],
-  );
-
-  async function run() {
-    if (timer.current !== null) clearTimeout(timer.current);
-    try {
-      await navigator.clipboard.writeText(report());
-      setState("done");
-    } catch {
-      setState("failed");
-    }
-    timer.current = setTimeout(() => setState("idle"), 2000);
-  }
-
-  const said =
-    state === "done"
-      ? copy.copyable.done
-      : state === "failed"
-        ? copy.copyable.failed
-        : copy.copyable.report;
-  return { said, state, run };
+  const { outcome, copyText } = useCopyText();
+  return {
+    outcome,
+    said: outcome === undefined ? copy.copyable.report : copy.copyable[outcome],
+    run: () => copyText(report()),
+  };
 }
 
 export function ErrorCopy({ report }: { report: () => string }) {
-  const { said, state, run } = useErrorCopy(report);
+  const { said, outcome, run } = useErrorCopy(report);
   return (
     <Button
-      role={state === "failed" ? "danger" : "secondary"}
+      role={outcome === "failed" ? "danger" : "secondary"}
       size="sm"
-      icon={state === "done" ? Check : Copy}
-      onClick={() => void run()}
+      icon={outcome === "done" ? Check : Copy}
+      onClick={run}
     >
       {said}
     </Button>
@@ -352,6 +323,10 @@ export function ErrorCopy({ report }: { report: () => string }) {
  * Context: it takes the place of what was being waited for, or answers what was pressed, so it is
  * heard when it appears — the focus is still on the button, and nothing else says it failed. What
  * is announced is the failure, not its buttons.
+ *
+ * The sentence is whole and verbatim: trimming it, or replacing it with one of our own, is what
+ * forces you to go to the console to find out what happened. A hairline around a quiet red wash:
+ * it is not an alarm, it is an explanation (a bar on the left alone reads as a cut).
  */
 export function Failed({
   heading,
@@ -429,4 +404,7 @@ export function Missing({
 
 /** The icon `Missing` uses for what broke while being drawn, so that whoever
  *  composes does not have to choose it. */
-export const ICONO_ROTO = AlertTriangle;
+export const BrokenIcon = AlertTriangle;
+
+/** @deprecated `BrokenIcon`: the same icon under a name in English. */
+export const ICONO_ROTO = BrokenIcon;

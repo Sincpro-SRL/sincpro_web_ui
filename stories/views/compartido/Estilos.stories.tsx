@@ -11,10 +11,8 @@ import { useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { ORDER_COUNTERS } from "../../support/erp-lists";
-import type { Item } from "../lista/shared";
-import { COLUMNAS, FACETAS, filaDe, ITEMS, ORDENABLES } from "../lista/shared";
-import type { DockArgs } from "./shared";
-import { actionsWork, DockedInvoice } from "./shared";
+import { COLUMNAS, FACETAS, filaDe, type Item, ITEMS, ORDENABLES } from "../lista/shared";
+import { actionsWork, type DockArgs, DockedInvoice } from "./shared";
 
 const meta: Meta = {
   /* Screens a person works on: one primary action, and a second pass in dark (vitest). */

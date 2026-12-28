@@ -1,5 +1,6 @@
 "use client";
 
+import type { ListSet } from "@sincpro/web-ui/components/listing/listSet";
 import { GroupHeader, GroupMore } from "@sincpro/web-ui/components/listing/Row";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import {
@@ -12,7 +13,7 @@ import {
 import { levelNameOf } from "@sincpro/web-ui/primitives/table/levels";
 import { PilePager } from "@sincpro/web-ui/primitives/table/PilePager";
 import { pileSummaryOf } from "@sincpro/web-ui/views/list/derive";
-import type { ListSet, ListViewProps } from "@sincpro/web-ui/views/list/types";
+import type { ListViewProps } from "@sincpro/web-ui/views/list/types";
 import { Fragment, type ReactNode } from "react";
 
 type ListPilesProps<T extends object> = {

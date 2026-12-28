@@ -12,6 +12,21 @@ import { searchTree, treePath } from "@sincpro/web-ui/primitives/tree/treeItems"
 import { ListTree } from "lucide-react";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 
+/** With `clearable`, a × empties it: `onChange(null)`. */
+export type TreePickerProps<MayBeEmpty extends boolean = false> = PopoverControl & {
+  items: readonly TreeItem[];
+  /** The id of the chosen record. */
+  value: string | null;
+  /** What it is called, for one that is no longer in `items`: a posted document keeps the
+   *  account that was archived since, and an empty box would say it had none. */
+  valueLabel?: string;
+  /** Whether the box says the groups it hangs from. `false` when the label already does, as a
+   *  code does («1.1.02 Bancos»). */
+  path?: boolean;
+  /** The search shows up from this many records: eight are read, not searched. */
+  searchFrom?: number;
+} & Clearable<string, MayBeEmpty>;
+
 /**
  * One record chosen from its hierarchy, in a form: the account of a line, the category of a
  * product, the location in the warehouse, the cost center.
@@ -34,19 +49,7 @@ export function TreePicker<MayBeEmpty extends boolean = false>({
   path = true,
   searchFrom = 8,
   ...control
-}: PopoverControl & {
-  items: readonly TreeItem[];
-  /** The id of the chosen record. */
-  value: string | null;
-  /** What it is called, for one that is no longer in `items`: a posted document keeps the
-   *  account that was archived since, and an empty box would say it had none. */
-  valueLabel?: string;
-  /** Whether the box says the groups it hangs from. `false` when the label already does, as a
-   *  code does («1.1.02 Bancos»). */
-  path?: boolean;
-  /** The search shows up from this many records: eight are read, not searched. */
-  searchFrom?: number;
-} & Clearable<string, MayBeEmpty>) {
+}: TreePickerProps<MayBeEmpty>) {
   const { choose, clear } = choiceOf<string>({ clearable, onChange });
   const copy = useUiCopy();
   const trail = value === null ? [] : treePath(items, value);

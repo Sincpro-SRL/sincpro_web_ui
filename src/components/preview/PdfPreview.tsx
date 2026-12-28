@@ -11,7 +11,8 @@ import {
   stepScale,
   turned,
 } from "@sincpro/web-ui/components/preview/zoom";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { IconButton, IconLink } from "@sincpro/web-ui/primitives/button/Button";
 import { Failed } from "@sincpro/web-ui/primitives/notice/Notice";
 import { Toolbar, ToolbarSeparator } from "@sincpro/web-ui/primitives/toolbar/Toolbar";
@@ -34,7 +35,7 @@ import { Document, Page, pdfjs } from "react-pdf";
  *
  *  Context: pdf.js is about a megabyte of code, and most screens never open a
  *  PDF. So this module is NOT part of the package's main entry: `FilePreview`
- *  loads it with `lazy()`, the bundler splits it into its own chunk, and the
+ *  reaches it with `lazyComponent`, the bundler splits it into its own chunk, and the
  *  chunk arrives only when a person opens a PDF. The tests in Node never import
  *  it (pdf.js expects a browser).
  *
@@ -59,7 +60,6 @@ const DEFAULT_WORKER = new URL(
   import.meta.url,
 ).toString();
 
-/* 100% is the PDF's own point size. Below a quarter (`MIN_SCALE`) the glyphs stop being letters. */
 /** The sheet's border is drawn outside the canvas, so a fit that ignores it overflows by 2px
  *  and grows a scrollbar. */
 const SHEET_EDGE = 2;
@@ -107,45 +107,46 @@ export default function PdfPreview({ url, workerUrl }: PdfPreviewProps) {
   const [turn, setTurn] = useState(0);
 
   useEffect(() => {
-    const el = frame.current;
-    if (!el) return;
+    const element = frame.current;
+    if (!element) return;
     const read = () => {
-      const style = getComputedStyle(el);
+      const style = getComputedStyle(element);
       const padX =
         Number.parseFloat(style.paddingLeft) + Number.parseFloat(style.paddingRight);
       const padY =
         Number.parseFloat(style.paddingTop) + Number.parseFloat(style.paddingBottom);
       setPane({
-        w: Math.max(0, el.clientWidth - padX),
-        h: Math.max(0, el.clientHeight - padY),
+        w: Math.max(0, element.clientWidth - padX),
+        h: Math.max(0, element.clientHeight - padY),
       });
     };
     read();
     const observer = new ResizeObserver(read);
-    observer.observe(el);
+    observer.observe(element);
     return () => observer.disconnect();
   }, []);
 
   const remember = (loaded: LoadedPage) => {
     const next = readBox(loaded);
-    setSize((prev) =>
-      prev &&
-      prev.width === next.width &&
-      prev.height === next.height &&
-      prev.rotate === next.rotate
-        ? prev
+    setSize((previous) =>
+      previous &&
+      previous.width === next.width &&
+      previous.height === next.height &&
+      previous.rotate === next.rotate
+        ? previous
         : next,
     );
   };
 
-  const vis = size === null ? null : oriented(size, turn);
+  const visible = size === null ? null : oriented(size, turn);
   const scale = (() => {
-    if (vis === null || vis.width < 1 || vis.height < 1 || pane.w < 8) return null;
-    const roomW = Math.max(1, pane.w - SHEET_EDGE);
-    const roomH = Math.max(1, pane.h - SHEET_EDGE);
-    const byWidth = roomW / vis.width;
+    if (visible === null || visible.width < 1 || visible.height < 1 || pane.w < 8)
+      return null;
+    const roomWidth = Math.max(1, pane.w - SHEET_EDGE);
+    const roomHeight = Math.max(1, pane.h - SHEET_EDGE);
+    const byWidth = roomWidth / visible.width;
     /* A pane with no height of its own cannot "fit the page": it would chase its own content. */
-    const byPage = pane.h >= 48 ? Math.min(byWidth, roomH / vis.height) : byWidth;
+    const byPage = pane.h >= 48 ? Math.min(byWidth, roomHeight / visible.height) : byWidth;
     const raw = fit === "width" ? byWidth : fit === "page" ? byPage : custom;
     return clampScale(raw);
   })();
@@ -285,13 +286,13 @@ export default function PdfPreview({ url, workerUrl }: PdfPreviewProps) {
             onLoadError={(error) => setFailure(error.message)}
             onSourceError={(error) => setFailure(error.message)}
           >
-            {scale === null || vis === null ? (
+            {scale === null || visible === null ? (
               <p className="text-meta text-muted">{copy.preview.loading}</p>
             ) : (
               <Page
                 pageNumber={page}
                 scale={scale}
-                rotate={vis.rotation}
+                rotate={visible.rotation}
                 onLoadSuccess={(loaded) => remember(loaded)}
                 renderTextLayer
                 renderAnnotationLayer

@@ -28,7 +28,7 @@ import {
   type LucideIcon,
   Presentation,
 } from "lucide-react";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 /* ==================================================================== *
  *  FILE PREVIEW — the file itself, drawn by what it is.
@@ -61,25 +61,30 @@ import { lazy, Suspense, useEffect, useState } from "react";
  * ==================================================================== */
 
 /** The PDF renderer is its own chunk: pdf.js is not in the main bundle. */
-const PdfPreview = lazy(() => import("@sincpro/web-ui/components/preview/PdfPreview"));
+const PdfPreview = lazyComponent(
+  () => import("@sincpro/web-ui/components/preview/PdfPreview").then((one) => one.default),
+  ReadingFile,
+);
 
 /** streamdown is ~160 KB gzipped: a preview of an image or a PDF does not pay for it. */
-const MarkdownView = lazyComponent(() =>
-  import("@sincpro/web-ui/primitives/value/Markdown").then((one) => one.Markdown),
+const MarkdownView = lazyComponent(
+  () => import("@sincpro/web-ui/primitives/value/Markdown").then((one) => one.Markdown),
+  ReadingFile,
 );
 
 /** The moments and the transcript of a recording: only what has them pays for them. */
-const MediaPlayer = lazyComponent(() =>
-  import("@sincpro/web-ui/components/media/MediaPlayer").then((one) => one.MediaPlayer),
+const MediaPlayer = lazyComponent(
+  () => import("@sincpro/web-ui/components/media/MediaPlayer").then((one) => one.MediaPlayer),
+  ReadingFile,
 );
+
+/** What stands for a file while it is read, or while what draws it comes. */
+function ReadingFile() {
+  return <Skeleton rows={4} label={useUiCopy().preview.loading} />;
+}
 
 /** A text preview larger than this is not read into the tab: download instead. */
 const MAX_TEXT_BYTES = 1_000_000;
-
-/* Which renderer a file takes is plain (`previewKind.ts`), without the directive, so a server
-   component reads it; re-exported so every path that read it here keeps reading it. */
-export type { OfficeKind, PreviewKind };
-export { officeKind, previewKind };
 
 /**
  * A file as it is looked at: a record's `AttachmentFile` as it comes, or one described on the
@@ -129,6 +134,8 @@ function DownloadFile({ file }: { file: PreviewFile }) {
   );
 }
 
+/** A file drawn by what it is: a PDF, a picture, a sheet, a text. What cannot be drawn is
+ *  offered to download. */
 export function FilePreview(props: FilePreviewProps) {
   const { file } = props;
   const kind = useFileKind(file);
@@ -145,6 +152,21 @@ export function FilePreview(props: FilePreviewProps) {
     </section>
   );
 }
+
+/** All a `<FilePreview>` takes, and which of which files is being looked at. */
+export type FilePreviewDialogProps<File extends PreviewFile = PreviewFile> = Omit<
+  FilePreviewProps,
+  "file"
+> & {
+  /** The one being looked at; `null`: none, and the window is closed. */
+  file: File | null;
+  /** The ones it is among, in their order: the same list its name was pressed in. One still on
+   *  its way, with nothing to see yet, is passed over. */
+  files?: readonly File[];
+  /** Another one was asked for from the window: the list's own `onOpen`. */
+  onOpen?: (file: File) => void;
+  onClose: () => void;
+};
 
 /**
  * A file looked at over the page, and the page still there when it closes.
@@ -168,16 +190,7 @@ export function FilePreviewDialog<File extends PreviewFile = PreviewFile>({
   onOpen,
   onClose,
   ...rest
-}: Omit<FilePreviewProps, "file"> & {
-  /** The one being looked at; `null`: none, and the window is closed. */
-  file: File | null;
-  /** The ones it is among, in their order: the same list its name was pressed in. One still on
-   *  its way, with nothing to see yet, is passed over. */
-  files?: readonly File[];
-  /** Another one was asked for from the window: the list's own `onOpen`. */
-  onOpen?: (file: File) => void;
-  onClose: () => void;
-}) {
+}: FilePreviewDialogProps<File>) {
   /* The one it was: the window leaves with its file in it, not empty. */
   const [last, setLast] = useState(file);
   if (file !== null && file !== last) setLast(file);
@@ -297,7 +310,6 @@ function DrawnFile({
   onAddMoment,
   onRemoveMoment,
 }: Omit<FilePreviewProps, "file"> & { file: DrawableFile }) {
-  const copy = useUiCopy();
   const kind = previewKind(file.name, file.type);
   return (
     <div
@@ -309,20 +321,18 @@ function DrawnFile({
     >
       {(kind === "video" || kind === "audio") &&
       (onAddMoment !== undefined || worked(file)) ? (
-        <Suspense fallback={<Skeleton rows={3} label={copy.preview.loading} />}>
-          <MediaPlayer
-            src={file.url}
-            name={file.name}
-            kind={kind}
-            poster={file.thumbnail}
-            moments={file.moments}
-            transcript={file.transcript}
-            transcriptBy={file.transcriptBy}
-            captions={file.captions}
-            onAddMoment={onAddMoment}
-            onRemoveMoment={onRemoveMoment}
-          />
-        </Suspense>
+        <MediaPlayer
+          src={file.url}
+          name={file.name}
+          kind={kind}
+          poster={file.thumbnail}
+          moments={file.moments}
+          transcript={file.transcript}
+          transcriptBy={file.transcriptBy}
+          captions={file.captions}
+          onAddMoment={onAddMoment}
+          onRemoveMoment={onRemoveMoment}
+        />
       ) : (
         <Body kind={kind} file={file} pdfWorkerUrl={pdfWorkerUrl} />
       )}
@@ -345,15 +355,8 @@ function Body({
   file: DrawableFile;
   pdfWorkerUrl?: string;
 }) {
-  const copy = useUiCopy();
   if (kind === "image") return <ImageView src={file.url} name={file.name} type={file.type} />;
-  if (kind === "pdf") {
-    return (
-      <Suspense fallback={<Skeleton rows={3} label={copy.preview.loading} />}>
-        <PdfPreview url={file.url} workerUrl={pdfWorkerUrl} />
-      </Suspense>
-    );
-  }
+  if (kind === "pdf") return <PdfPreview url={file.url} workerUrl={pdfWorkerUrl} />;
   if (kind === "markdown" || kind === "text") return <TextPreview kind={kind} file={file} />;
   if (kind === "video") return <VideoPreview file={file} />;
   if (kind === "audio") return <AudioPreview file={file} />;
@@ -475,13 +478,11 @@ function TextPreview({ kind, file }: { kind: "markdown" | "text"; file: Drawable
       />
     );
   }
-  if (text === null) return <Skeleton rows={4} label={copy.preview.loading} />;
+  if (text === null) return <ReadingFile />;
   if (kind === "markdown") {
     return (
       <div className="w-full">
-        <Suspense fallback={<Skeleton rows={4} label={copy.preview.loading} />}>
-          <MarkdownView label={file.name}>{text}</MarkdownView>
-        </Suspense>
+        <MarkdownView label={file.name}>{text}</MarkdownView>
       </div>
     );
   }

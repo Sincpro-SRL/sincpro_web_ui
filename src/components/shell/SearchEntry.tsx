@@ -2,7 +2,8 @@
 
 import { useSidebarDrawer } from "@sincpro/web-ui/components/shell/sidebarDrawer";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { modShortcut, useKeyboardPlatform } from "@sincpro/web-ui/foundations/shortcut";
+import { modShortcut } from "@sincpro/web-ui/foundations/keys";
+import { useKeyboardPlatform } from "@sincpro/web-ui/foundations/shortcut";
 import { useSurface } from "@sincpro/web-ui/foundations/surface";
 import type { Surface } from "@sincpro/web-ui/foundations/types";
 import { Kbd } from "@sincpro/web-ui/primitives/hint/Kbd";
@@ -45,6 +46,8 @@ const SKIN = {
   },
 } as const;
 
+/** The box in the bar that opens the application's search. It is a button: nothing is typed in
+ *  it. */
 export function SearchEntry({
   onSearch,
   label,
@@ -53,10 +56,10 @@ export function SearchEntry({
   surface,
 }: SearchEntryProps) {
   const copy = useUiCopy();
-  const sup = useSurface(surface);
+  const drawnOn = useSurface(surface);
   const drawer = useSidebarDrawer();
   const platform = useKeyboardPlatform();
-  const skin = SKIN[sup];
+  const skin = SKIN[drawnOn];
   const keys =
     shortcut === false || platform === null ? null : modShortcut(shortcut, platform);
   const bar = layout === "bar";
@@ -72,7 +75,7 @@ export function SearchEntry({
         bar ? "shrink-0 max-sm:w-(--size-control-sm) max-sm:justify-center" : "w-full"
       } ${skin.box}`}
       data-ui="search-entry"
-      data-surface={sup}
+      data-surface={drawnOn}
     >
       <Search className="size-(--size-icon-md) shrink-0" strokeWidth={2} aria-hidden />
       <span className={`min-w-0 flex-1 truncate text-left ${bar ? "max-sm:sr-only" : ""}`}>
@@ -85,7 +88,7 @@ export function SearchEntry({
           className={`inline-flex shrink-0 ${bar ? "max-sm:hidden" : ""}`}
           data-ui="search-entry.keys"
         >
-          <Kbd surface={sup}>{keys.label}</Kbd>
+          <Kbd surface={drawnOn}>{keys.label}</Kbd>
         </span>
       )}
     </button>

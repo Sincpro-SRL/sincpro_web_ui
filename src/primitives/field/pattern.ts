@@ -15,15 +15,15 @@
 
 const SLOT = /[#A*]/;
 
-function fits(slot: string, char: string): boolean {
-  if (slot === "#") return /\d/.test(char);
-  if (slot === "A") return /[a-z]/i.test(char);
-  return /[a-z\d]/i.test(char);
+function fits(slot: string, character: string): boolean {
+  if (slot === "#") return /\d/.test(character);
+  if (slot === "A") return /[a-z]/i.test(character);
+  return /[a-z\d]/i.test(character);
 }
 
 /** The slots of a pattern, in order. */
 function slotsOf(pattern: string): string[] {
-  return [...pattern].filter((char) => SLOT.test(char));
+  return [...pattern].filter((character) => SLOT.test(character));
 }
 
 /** What of a text fills the pattern's slots, in order — a character a slot does not take is
@@ -31,10 +31,10 @@ function slotsOf(pattern: string): string[] {
 export function patternValue(text: string, pattern: string): string {
   const slots = slotsOf(pattern);
   let value = "";
-  for (const char of text) {
+  for (const character of text) {
     const slot = slots[value.length];
     if (slot === undefined) break;
-    if (fits(slot, char)) value += char.toUpperCase();
+    if (fits(slot, character)) value += character.toUpperCase();
   }
   return value;
 }
@@ -45,14 +45,14 @@ export function formatPattern(value: string, pattern: string): string {
   let out = "";
   let pending = "";
   let at = 0;
-  for (const char of pattern) {
+  for (const character of pattern) {
     if (at >= value.length) break;
-    if (SLOT.test(char)) {
+    if (SLOT.test(character)) {
       out += pending + (value[at] ?? "");
       pending = "";
       at++;
     } else {
-      pending += char;
+      pending += character;
     }
   }
   return out;

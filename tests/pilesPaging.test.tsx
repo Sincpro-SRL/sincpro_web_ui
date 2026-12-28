@@ -127,7 +127,7 @@ test("the sheet pages the rows of a pile and the piles of a level, as rows of an
   assert.deepEqual(asked, ["rows:Alba", "piles:root"]);
   /* The foot does not take a row number: numbering counts records. */
   assert.deepEqual(
-    entries.filter((entry) => entry.item !== undefined).map((entry) => entry.n),
+    entries.filter((entry) => entry.item !== undefined).map((entry) => entry.position),
     [1, 2],
   );
 });

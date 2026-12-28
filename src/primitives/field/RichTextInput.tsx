@@ -1,21 +1,37 @@
 "use client";
 
-import { useFieldIds, useFormMode } from "@sincpro/web-ui/foundations/form";
+import {
+  type ControlProps,
+  useFieldIds,
+  useFormMode,
+} from "@sincpro/web-ui/foundations/form";
 import { lazyComponent } from "@sincpro/web-ui/foundations/lazyComponent";
-import type { ControlProps } from "@sincpro/web-ui/primitives/field/Field";
 import type {
   MentionItem,
   RichTextImages,
 } from "@sincpro/web-ui/primitives/field/RichTextEditor";
 import { RichTextValue } from "@sincpro/web-ui/primitives/value/RichText";
 import type { EmbedProvider } from "@sincpro/web-ui/primitives/value/richTextPolicy";
-import { Suspense } from "react";
 
 /* The editor (Tiptap + ProseMirror) is its own chunk: fetched the first time a rich-text
    field is EDITED, never by a record that is only read. */
-const RichTextEditor = lazyComponent(() =>
-  import("@sincpro/web-ui/primitives/field/RichTextEditor").then((one) => one.RichTextEditor),
+const RichTextEditor = lazyComponent(
+  () =>
+    import("@sincpro/web-ui/primitives/field/RichTextEditor").then(
+      (one) => one.RichTextEditor,
+    ),
+  EditorPlace,
 );
+
+/** The box of the editor while it comes: the form does not jump when it does. */
+function EditorPlace() {
+  return (
+    <div
+      aria-busy="true"
+      className="h-32 w-full min-w-0 animate-reveal-late rounded-control border border-line-strong bg-ground"
+    />
+  );
+}
 
 /**
  * Formatted text — a description, the notes of an order, the body of an email: an Odoo `html`
@@ -87,34 +103,23 @@ export function RichTextInput({
   if (useFormMode(mode) === "read") return <RichTextValue value={value} embeds={embeds} />;
 
   return (
-    <Suspense
-      fallback={
-        <div
-          aria-busy="true"
-          className="h-32 w-full min-w-0 animate-reveal-late rounded-control border border-line-strong bg-ground"
-        />
-      }
-    >
-      <RichTextEditor
-        id={id}
-        labelledBy={labelledBy}
-        describedBy={describedBy}
-        invalid={invalid}
-        ariaLabel={ariaLabel}
-        value={value}
-        onChange={onChange}
-        placeholder={placeholder}
-        disabled={disabled}
-        toolbar={toolbar}
-        mentions={mentions}
-        images={images}
-        embeds={embeds}
-        onEnter={onEnter}
-        insert={insert}
-        onInserted={onInserted}
-      />
-    </Suspense>
+    <RichTextEditor
+      id={id}
+      labelledBy={labelledBy}
+      describedBy={describedBy}
+      invalid={invalid}
+      ariaLabel={ariaLabel}
+      value={value}
+      onChange={onChange}
+      placeholder={placeholder}
+      disabled={disabled}
+      toolbar={toolbar}
+      mentions={mentions}
+      images={images}
+      embeds={embeds}
+      onEnter={onEnter}
+      insert={insert}
+      onInserted={onInserted}
+    />
   );
 }
-
-export type { EmbedProvider, MentionItem, RichTextImages };

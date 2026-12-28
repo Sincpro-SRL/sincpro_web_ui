@@ -21,8 +21,8 @@
  *  painting them in colors turns a list into a traffic light.
  * ==================================================================== */
 import type { Tone } from "@sincpro/web-ui/foundations/types";
+import { DOT_TONE } from "@sincpro/web-ui/primitives/tag/dotTone";
 import type { ReactNode } from "react";
-export type { Tone };
 
 /** Each tone on its two surfaces. The state does not change meaning when
  *  crossing from the canvas to the chrome, but its value does: `good` #2F6B3C
@@ -77,6 +77,7 @@ export function chosenTone(surface: "canvas" | "chrome"): string {
     : "border border-primary/30 bg-primary/8 text-ink";
 }
 
+/** A state in one word and its tone: «Paid», «Overdue». */
 export function Tag({
   children,
   tone = "neutral",
@@ -102,16 +103,6 @@ export function Tag({
     </span>
   );
 }
-
-/** The dot in each tone — shared with the dock's sentence, so a tone has one dot. */
-export const DOT_TONE: Record<Tone, { canvas: string; chrome: string }> = {
-  neutral: { canvas: "bg-muted", chrome: "bg-chrome-muted" },
-  info: { canvas: "bg-info", chrome: "bg-chrome-link" },
-  good: { canvas: "bg-good", chrome: "bg-chrome-good" },
-  warn: { canvas: "bg-warn", chrome: "bg-chrome-warn" },
-  bad: { canvas: "bg-bad", chrome: "bg-chrome-bad" },
-  accent: { canvas: "bg-accent", chrome: "bg-chrome-accent" },
-};
 
 /** The status dot.
  *

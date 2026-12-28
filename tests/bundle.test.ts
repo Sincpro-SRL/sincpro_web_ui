@@ -16,7 +16,7 @@ import viteConfig from "../vite.config";
  *   - `tsc` keeps one file per module, ESM, and `sideEffects` says only the CSS has effects:
  *     the application's bundler drops every module it does not reach.
  *   - The heavy libraries (calendar, Gantt, editors, charts, PDF) are reached through
- *     `lazy(import())` — their own chunk, fetched when drawn (`heavyChunks.test.ts`).
+ *     `lazyComponent` — their own chunk, fetched when drawn (`heavyChunks.test.ts`).
  *   - The map is optional on top of that: Leaflet is an optional peer, and `List` never
  *     imports `RecordMap`. An application that does not draw a map never ships Leaflet.
  *   - A library's stylesheet is imported by the component that draws it, so it travels in
@@ -24,10 +24,10 @@ import viteConfig from "../vite.config";
  *     is ~160 KB: in `tokens.css` it reached an app that only had a `Button`.
  *   - The views are what they cost: a budget per entry, so growing one is a decision.
  *
- * So this builds four applications the way a consumer's Vite does — from the public entry,
+ * So this builds five applications the way a consumer's Vite does — from the public entry,
  * React left out — and reads what each loads FIRST (its chunk and what it imports
- * statically). Measured 2026-11-18: Button 2.5, Field + TextInput 74, Record 130, List 283 KB
- * gzip; the budgets leave room to work, not to double. A budget that fails is a question —
+ * statically). Measured 2026-12-28: Button 2.6, Field + TextInput 60, Record 142, List 186,
+ * Chart 15 KB gzip; the budgets leave room to work, not to double. A budget that fails is a question —
  * «does every screen need this?» —; raise it only with the answer.
  */
 
@@ -36,10 +36,10 @@ const SRC = join(import.meta.dirname, "..", "src");
 /** What each application imports, and the most its first load may weigh (KB, gzip). */
 const APPS = {
   button: { code: `export { Button } from "@sincpro/web-ui";`, budget: 8 },
-  form: { code: `export { Field, TextInput } from "@sincpro/web-ui";`, budget: 90 },
+  form: { code: `export { Field, TextInput } from "@sincpro/web-ui";`, budget: 70 },
   /* 150 → 155 on 2026-12-07 (the chat round): the activity became a chatter — edit, delete
      with undo, threads, plans, pins, folded edits. Its row's drawing, the editor, the blocks,
-     the players and the plans/pins are `lazy(import())`; what is left is the scope, the model
+     the players and the plans/pins are `lazyComponent`s; what is left is the scope, the model
      and the words (145.2 → 151.6, most of it the price of the extra chunks the splits make).
      155 → 156 on 2026-12-23: the dock's «Más» says whose each action is, in four forms or the
      application's own (+0.7). It is the dock's and the menu's own code, which every record with
@@ -54,9 +54,17 @@ const APPS = {
      159 → 160 on 2026-12-27: a record on a phone (+1.5) — the way back beside the pager, the
      counters in one line, the stages across the screen each with its name, a row's ways in one
      menu. It is the head and the rows of every record; the new pieces of the round (the state
-     card, the settlement, the squares) are not in it. */
-  record: { code: `export { Record } from "@sincpro/web-ui";`, budget: 160 },
-  list: { code: `export { List } from "@sincpro/web-ui";`, budget: 330 },
+     card, the settlement, the squares) are not in it.
+     160 → 150 on 2026-12-28 (−18.3, it stands at 141.6): one merger of classes instead of two,
+     and offering a notice no longer brings what draws it. */
+  record: { code: `export { Record } from "@sincpro/web-ui";`, budget: 150 },
+  /* 330 → 200 on 2026-12-28 (it stands at 186.4): a list is its rows, its table and its cards.
+     The calendar, the timeline, the Gantt, the pivot, the charts and the sort panel are fetched
+     by the screen that draws them. */
+  list: { code: `export { List } from "@sincpro/web-ui";`, budget: 200 },
+  /* 15 on 2026-12-28, from 129: its frame, its legend and its figures. Its marks are Recharts',
+     and come when there is something to draw. */
+  chart: { code: `export { Chart } from "@sincpro/web-ui";`, budget: 20 },
 } as const;
 type App = keyof typeof APPS;
 
@@ -157,7 +165,7 @@ const built = (async () => {
   return apps;
 })();
 
-/* Four real builds: ~2 s on an idle machine, several times that while `make test` runs every
+/* Five real builds: ~2 s on an idle machine, several times that while `make test` runs every
    story in Chrome beside it. The default 5 s timed out there. */
 const BUILDS = 60_000;
 

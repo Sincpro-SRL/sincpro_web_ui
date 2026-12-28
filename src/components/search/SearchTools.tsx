@@ -1,8 +1,10 @@
 "use client";
 
 import type { CutsPanelControl } from "@sincpro/web-ui/components/search/CutsPanel";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { bySurface } from "@sincpro/web-ui/foundations/surface";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
+import { bySurface } from "@sincpro/web-ui/foundations/pickBy";
 import type { Surface } from "@sincpro/web-ui/foundations/types";
 import { ListFilter, Undo2, X } from "lucide-react";
 
@@ -89,7 +91,7 @@ export function CutsButton({
           ? copy.search.tools
           : fillCopy(count === 1 ? copy.search.toolsSetOne : copy.search.toolsSetMany, {
               label: copy.search.tools,
-              count: count.toLocaleString(copy.locale),
+              count: numberFormat(copy.locale).format(count),
             })
       }
       title={copy.search.tools}

@@ -1,5 +1,5 @@
 import type { ListPresent } from "@sincpro/web-ui/components/listing/set";
-import type { DataColumn } from "@sincpro/web-ui/primitives/table/DataTable";
+import type { DataColumn } from "@sincpro/web-ui/primitives/table/dataColumn";
 import type { ListGroup } from "@sincpro/web-ui/views/list/types";
 
 /** The columns a grouped table has to SHOW, in order.

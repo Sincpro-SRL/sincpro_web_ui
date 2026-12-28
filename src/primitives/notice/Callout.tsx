@@ -1,7 +1,8 @@
 "use client";
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { byDensity, useDensity } from "@sincpro/web-ui/foundations/density";
+import { useDensity } from "@sincpro/web-ui/foundations/density";
+import { byDensity } from "@sincpro/web-ui/foundations/pickBy";
 import { type Live, ROLE_OF_LIVE } from "@sincpro/web-ui/primitives/notice/live";
 import {
   currentPage,
@@ -16,6 +17,32 @@ import {
 } from "@sincpro/web-ui/primitives/notice/tones";
 import { type LucideIcon, X } from "lucide-react";
 import type { ReactNode } from "react";
+
+export type CalloutProps = {
+  /** What is happening. One sentence, in the product's voice. */
+  children: ReactNode;
+  /** Without this, `info`. */
+  tone?: NoticeTone;
+  /** The heading, when the sentence alone is not enough. Most do not
+   *  need it: a two-line notice with a title is a poster. */
+  title?: ReactNode;
+  /** What resolves the notice, if there is something to press. */
+  action?: ReactNode;
+  /** Present = it can be closed. Absent = it cannot, because what it says stays
+   *  true whoever looks at it. */
+  onDismiss?: () => void;
+  /** The accessible label of the ×. «Descartar el aviso» by default. */
+  dismissLabel?: string;
+  /** An icon of its own, when the tone's does not say enough. */
+  icon?: LucideIcon;
+  /** What is copied with «Copiar el error» when the tone is `bad`. Without this, the
+   *  sentence (if it is text) with the title. For a notice with technical detail, pass it here. */
+  report?: string;
+  /** How a screen reader hears it. `polite` by default: a notice that was there when the screen
+   *  opened interrupts nothing. `assertive` for the answer to what the person just did —
+   *  «somebody else approved it first». */
+  live?: Live;
+};
 
 /**
  * A NOTICE about what is being looked at.
@@ -44,33 +71,6 @@ import type { ReactNode } from "react";
  * is a `Toast`, which is another piece and another question («something happened away from here»).
  * This one speaks about what is on screen, so it stays as long as it is true.
  */
-
-export type CalloutProps = {
-  /** What is happening. One sentence, in the product's voice. */
-  children: ReactNode;
-  /** Without this, `info`. */
-  tone?: NoticeTone;
-  /** The heading, when the sentence alone is not enough. Most do not
-   *  need it: a two-line notice with a title is a poster. */
-  title?: ReactNode;
-  /** What resolves the notice, if there is something to press. */
-  action?: ReactNode;
-  /** Present = it can be closed. Absent = it cannot, because what it says stays
-   *  true whoever looks at it. */
-  onDismiss?: () => void;
-  /** The accessible label of the ×. «Descartar el aviso» by default. */
-  dismissLabel?: string;
-  /** An icon of its own, when the tone's does not say enough. */
-  icon?: LucideIcon;
-  /** What is copied with «Copiar el error» when the tone is `bad`. Without this, the
-   *  sentence (if it is text) with the title. For a notice with technical detail, pass it here. */
-  report?: string;
-  /** How a screen reader hears it. `polite` by default: a notice that was there when the screen
-   *  opened interrupts nothing. `assertive` for the answer to what the person just did —
-   *  «somebody else approved it first». */
-  live?: Live;
-};
-
 export function Callout({
   children,
   tone = "info",
@@ -82,7 +82,7 @@ export function Callout({
   report,
   live = "polite",
 }: CalloutProps) {
-  const d = useDensity();
+  const density = useDensity();
   const copy = useUiCopy();
   const Icon = icon ?? NOTICE_ICON[tone];
   const dismiss = dismissLabel ?? copy.shell.closeNotice;
@@ -95,7 +95,7 @@ export function Callout({
     <div
       role={ROLE_OF_LIVE[live]}
       className={`flex min-w-0 items-start gap-2.5 rounded-box border ${NOTICE_SKIN[tone]} ${byDensity(
-        d,
+        density,
         "px-3 py-2.5",
         "px-2.5 py-2",
       )}`}

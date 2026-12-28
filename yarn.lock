@@ -1142,10 +1142,10 @@
     estree-walker "^2.0.2"
     picomatch "^4.0.2"
 
-"@sincpro/web-composer@^1.4.0":
-  version "1.4.0"
-  resolved "https://registry.yarnpkg.com/@sincpro/web-composer/-/web-composer-1.4.0.tgz#a33159db227ae161349050547105522c0703d024"
-  integrity sha512-GtjieuTOEPEqhpV3d0F9a1ZzxQUiTeECzzxkoN9V/+jx/GV3D+Kfx7zqLWl/dt9WQ9vV46BZvr6dol2j1PVM7g==
+"@sincpro/web-composer@^1.10.1":
+  version "1.10.1"
+  resolved "https://registry.yarnpkg.com/@sincpro/web-composer/-/web-composer-1.10.1.tgz#014da44cc59909241a6829ce4aabf2c95051aa47"
+  integrity sha512-oVWy4KAKW3VB/qEtPuLG5uxSwzINJ5UW2se8Ja51qYCoHJ2KmZgnRoSYmk1dwQmT+WsHFaXoK8ZzFn9Lw/R+dg==
   dependencies:
     "@atlaskit/pragmatic-drag-and-drop" "^4.0.0"
 
@@ -1610,40 +1610,12 @@
     "@tailwindcss/oxide" "4.3.3"
     tailwindcss "4.3.3"
 
-"@tanstack/react-store@^0.11.2":
-  version "0.11.2"
-  resolved "https://registry.yarnpkg.com/@tanstack/react-store/-/react-store-0.11.2.tgz#14f81f98f43b04c34e76d348de3fe8488b3c3939"
-  integrity sha512-oj5O5DmiMWE+ih+SioX2ayC1kbK7d3fpLx0B75fPJr9nY3zU+hoW010yr64qXsY/9fyiLVE2bn5mGNV3owm8RQ==
-  dependencies:
-    "@tanstack/store" "0.11.2"
-    use-sync-external-store "^1.6.0"
-
-"@tanstack/react-table@^9.2.4":
-  version "9.3.1"
-  resolved "https://registry.yarnpkg.com/@tanstack/react-table/-/react-table-9.3.1.tgz#7030e813d412f54db6dd34af351774dd1caa929e"
-  integrity sha512-E6Ya5TnY6EaGyZYIUqig/29Lr/gJSAubQkLJFqiWkUl5nRCr0Xr9hvJot+NiRTtG+TzGxHTiqUW3bnLtQxlHug==
-  dependencies:
-    "@tanstack/react-store" "^0.11.2"
-    "@tanstack/table-core" "9.3.1"
-
 "@tanstack/react-virtual@^3.14.12":
   version "3.14.24"
   resolved "https://registry.yarnpkg.com/@tanstack/react-virtual/-/react-virtual-3.14.24.tgz#cec5ccdf118449b357d0cd956dc6737756e88f6c"
   integrity sha512-JoNsByXR68fNlB2NZuT3bSk8uYBxuOWl6YNJ7djTrw7IMwBWuaOtffxj/TcuMa80WmL6byb+80i1NEM/8Qmocw==
   dependencies:
     "@tanstack/virtual-core" "3.19.9"
-
-"@tanstack/store@0.11.2", "@tanstack/store@^0.11.2":
-  version "0.11.2"
-  resolved "https://registry.yarnpkg.com/@tanstack/store/-/store-0.11.2.tgz#cea02e554a483c7334a64a3ca2c0e4b703ba8531"
-  integrity sha512-sJ4mjol8uQsHV0gOJzzjwXfh2Fwm+Sz0+8deqiTm4jGbMdjzNSW+xZCFm0kUa870uhd8yi+DpKnZb5Kc4apa0Q==
-
-"@tanstack/table-core@9.3.1":
-  version "9.3.1"
-  resolved "https://registry.yarnpkg.com/@tanstack/table-core/-/table-core-9.3.1.tgz#21ea78f0a6dc5fc3a8074c255d5f4841c12f8729"
-  integrity sha512-zQvlxSNi2qGM3L4jh85Z6hqMfdIR5qOfD9KHOU32nuKFJGN0RlJ7UvV1lsPb1fPVhpFYI0VP3jJGxLdLDpTKjQ==
-  dependencies:
-    "@tanstack/store" "^0.11.2"
 
 "@tanstack/virtual-core@3.19.9":
   version "3.19.9"
@@ -5245,11 +5217,6 @@ tailwind-merge@^3.6.0:
   version "3.7.0"
   resolved "https://registry.yarnpkg.com/tailwind-merge/-/tailwind-merge-3.7.0.tgz#61e9a67ab11b64138dea7d4fa5b74a33e17f2c87"
   integrity sha512-XPPUyAc+cvspz3lHTcR/QgPfW2A0lv/xQNIjX3HGhLR+Nq2lHaLq5MtTesHn8GUr3W3DguT2KT5x3NVgRtYwmA==
-
-tailwind-variants@^4.0.0:
-  version "4.0.0"
-  resolved "https://registry.yarnpkg.com/tailwind-variants/-/tailwind-variants-4.0.0.tgz#bb1f3dfe1265f1a56196cbe611883365e2648708"
-  integrity sha512-fdtmgX6R9223QY0PBDD2sXIgmi2UEfjvaKLkxdRLv87XisT1XH+5f2Fd0oBFKkznsQHXIm+H92bmkUKSk5qbbg==
 
 tailwindcss-react-aria-components@^2.2.0:
   version "2.2.0"

@@ -5,7 +5,7 @@ import {
   type ModelDefinition,
 } from "@sincpro/web-ui/components/search/model";
 import { formatDuration } from "@sincpro/web-ui/primitives/field/duration";
-import type { DataColumn } from "@sincpro/web-ui/primitives/table/DataTable";
+import type { DataColumn } from "@sincpro/web-ui/primitives/table/dataColumn";
 
 /* ====================================================================== *
  *  THE COLUMNS NOBODY DECLARED, READ FROM THE MODEL.

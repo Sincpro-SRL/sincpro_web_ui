@@ -7,7 +7,7 @@ import {
   grainName,
   monthName,
 } from "@sincpro/web-ui/foundations/calendar";
-import { installCopy } from "@sincpro/web-ui/foundations/copy";
+import { installCopy } from "@sincpro/web-ui/foundations/uiCopy";
 import { afterEach, test } from "vitest";
 
 /* El español, como lo pone la aplicación: el `locale` y las dos palabras que

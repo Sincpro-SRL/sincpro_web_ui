@@ -1,33 +1,17 @@
 "use client";
 
+import type { InboxItem } from "@sincpro/web-ui/components/shell/notification";
+import { NotificationLine } from "@sincpro/web-ui/components/shell/NotificationLine";
 import { SystrayButton } from "@sincpro/web-ui/components/shell/TopBar";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { SurfaceProvider } from "@sincpro/web-ui/foundations/surface";
-import type { Tone } from "@sincpro/web-ui/foundations/types";
 import { Button } from "@sincpro/web-ui/primitives/button/Button";
 import { Empty } from "@sincpro/web-ui/primitives/notice/Notice";
-import { NOTICE_ICON } from "@sincpro/web-ui/primitives/notice/tones";
 import { Popover } from "@sincpro/web-ui/primitives/overlay/Popover";
-import { formatRelative } from "@sincpro/web-ui/primitives/value/format";
 import { Bell, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { Dialog, DialogTrigger, Heading, Pressable } from "react-aria-components";
-
-export type InboxItem = {
-  id: string;
-  /** What happened, in a line: «Tu pedido 0047 salió a reparto». */
-  title: string;
-  /** The rest, two lines at most. */
-  detail?: string;
-  when: Date | string;
-  /** Not seen yet: a dot, the title in bold, and said. */
-  unread?: boolean;
-  /** When it is a notice of a degree — a payment rejected (`bad`), a stock low (`warn`). Its
-   *  icon comes with it, as in a `Callout`. */
-  tone?: Extract<Tone, "info" | "warn" | "bad" | "good">;
-  /** An icon of its own (a truck, a message) when it is not a notice of a degree. */
-  icon?: LucideIcon;
-};
 
 export type InboxListProps = {
   items: readonly InboxItem[];
@@ -41,13 +25,6 @@ export type InboxListProps = {
   title?: string;
   /** The clock the times are read against; now by default (a test passes a fixed one). */
   now?: Date;
-};
-
-const ICON_TONE: Record<NonNullable<InboxItem["tone"]>, string> = {
-  info: "text-info",
-  good: "text-good",
-  warn: "text-warn",
-  bad: "text-bad",
 };
 
 /**
@@ -91,8 +68,6 @@ export function InboxList({
       ) : (
         <ul className="flex flex-col divide-y divide-line">
           {items.map((item) => {
-            const Icon =
-              item.icon ?? (item.tone === undefined ? undefined : NOTICE_ICON[item.tone]);
             const fresh = item.unread === true;
             return (
               <li key={item.id}>
@@ -105,35 +80,7 @@ export function InboxList({
                     fresh ? "bg-primary/4" : ""
                   }`}
                 >
-                  {Icon === undefined ? null : (
-                    <Icon
-                      aria-hidden
-                      strokeWidth={2}
-                      className={`mt-0.5 size-(--size-icon-md) shrink-0 ${
-                        item.tone === undefined ? "text-muted" : ICON_TONE[item.tone]
-                      }`}
-                    />
-                  )}
-                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span
-                      className={`text-meta text-ink ${fresh ? "font-semibold" : "font-normal"}`}
-                    >
-                      {fresh ? <span className="sr-only">{copy.inbox.unread}: </span> : null}
-                      {item.title}
-                    </span>
-                    {item.detail === undefined ? null : (
-                      <span className="line-clamp-2 text-meta text-muted">{item.detail}</span>
-                    )}
-                    <span className="text-micro text-muted tabular-nums">
-                      {formatRelative(new Date(item.when), now, copy)}
-                    </span>
-                  </span>
-                  {fresh ? (
-                    <span
-                      aria-hidden
-                      className="mt-1.5 size-2 shrink-0 rounded-pill bg-primary"
-                    />
-                  ) : null}
+                  <NotificationLine item={item} now={now} />
                 </button>
               </li>
             );

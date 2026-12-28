@@ -1,7 +1,8 @@
 "use client";
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { bySurface, useSurface } from "@sincpro/web-ui/foundations/surface";
+import { bySurface } from "@sincpro/web-ui/foundations/pickBy";
+import { useSurface } from "@sincpro/web-ui/foundations/surface";
 import type { Surface } from "@sincpro/web-ui/foundations/types";
 import type { ComponentType } from "react";
 
@@ -24,6 +25,7 @@ export interface ViewOption {
 
 export type ViewIcon = ComponentType<{ className?: string; strokeWidth?: number }>;
 
+/** How the same set is shown — table, board, timeline —, one of a few. */
 export function ViewSwitcher({
   options,
   current,
@@ -47,19 +49,19 @@ export function ViewSwitcher({
       data-print="none"
       className={`flex shrink-0 items-center overflow-hidden rounded-control border ${rule}`}
     >
-      {options.map((o, i) => {
-        const here = o.id === current;
-        const Icon = o.icon;
+      {options.map((option, index) => {
+        const here = option.id === current;
+        const Icon = option.icon;
         return (
           <button
-            key={o.id}
+            key={option.id}
             type="button"
-            onClick={() => onSelect?.(o.id)}
+            onClick={() => onSelect?.(option.id)}
             aria-pressed={here}
-            title={o.label}
-            aria-label={o.label}
+            title={option.label}
+            aria-label={option.label}
             className={`inline-flex size-(--size-control-sm) items-center justify-center transition-colors duration-(--duration-instant) focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-primary ${
-              i === 0 ? "" : `border-l ${rule}`
+              index === 0 ? "" : `border-l ${rule}`
             } ${
               here
                 ? bySurface(

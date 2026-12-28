@@ -1,3 +1,6 @@
+import { collator } from "@sincpro/web-ui/foundations/formatters";
+import { currentCopyLocale } from "@sincpro/web-ui/foundations/uiCopy";
+
 /* ==================================================================== *
  *  SORTING — an ordered list of criteria, not one column.
  *
@@ -64,9 +67,11 @@ export function pressSort(
   if (additive) {
     if (at === null) return [...sort, { key, direction: "asc" }];
     if (at.direction === "asc") {
-      return sort.map((one, i) => (i === at.index ? { key, direction: "desc" } : one));
+      return sort.map((one, index) =>
+        index === at.index ? { key, direction: "desc" } : one,
+      );
     }
-    return sort.filter((_, i) => i !== at.index);
+    return sort.filter((_, index) => index !== at.index);
   }
 
   if (at === null) return [{ key, direction: "asc" }];
@@ -76,8 +81,8 @@ export function pressSort(
 
 /** The criterion at `index` with its direction flipped. */
 export function flipSort(sort: readonly SortState[], index: number): SortState[] {
-  return sort.map((one, i) =>
-    i === index ? { ...one, direction: one.direction === "asc" ? "desc" : "asc" } : one,
+  return sort.map((one, at) =>
+    at === index ? { ...one, direction: one.direction === "asc" ? "desc" : "asc" } : one,
   );
 }
 
@@ -97,6 +102,46 @@ export function moveSort(
   return [...rest.slice(0, cut), ...moving, ...rest.slice(cut)];
 }
 
+/** What a criterion reads of a row. A yes/no is put in order as 0 and 1: the no first. */
+export type SortValue = string | number | boolean | null | undefined;
+
+/** How the rows are read for a field; `undefined` = it does not put anything in order here. */
+export type SortReader<T> = (key: string) => ((row: T) => SortValue) | undefined;
+
+/** How texts go one after another in a language: accents beside their letter («Álvarez» before
+ *  «Beto», not after «Zapata»), and a number inside a text as a number («F-2» before «F-10»). */
+const textOrderOf = (locale: string) => collator(locale, { numeric: true });
+
+/** No answer: nothing, an empty text, or a figure that could not be worked out. */
+function isMissing(value: SortValue): value is null | undefined {
+  return value === null || value === undefined || value === "" || Number.isNaN(value);
+}
+
+type Criterion<T> = { value: (row: T) => SortValue; sign: 1 | -1 };
+
+function criteriaOf<T>(sort: readonly SortState[], read: SortReader<T>): Criterion<T>[] {
+  return sort.flatMap(({ key, direction }) => {
+    const value = read(key);
+    return value === undefined ? [] : [{ value, sign: direction === "asc" ? 1 : -1 }];
+  });
+}
+
+/** Which of two values goes first — a blank never does, whatever the direction. */
+function compareValues(
+  left: SortValue,
+  right: SortValue,
+  sign: 1 | -1,
+  texts: Intl.Collator,
+): number {
+  if (isMissing(left)) return isMissing(right) ? 0 : 1;
+  if (isMissing(right)) return -1;
+  const order =
+    typeof left === "string" || typeof right === "string"
+      ? texts.compare(String(left), String(right))
+      : Number(left) - Number(right);
+  return order * sign;
+}
+
 /**
  * Compares two rows by every criterion, in order: the second one speaks only when the first
  * one ties. `read` gives each row's value for a field; `undefined` there means «this field
@@ -105,31 +150,51 @@ export function moveSort(
  * Missing values go LAST whatever the direction. A blank is not «the smallest»: it is the
  * absence of an answer, and putting it first when the order is flipped fills the first
  * screen with the rows that say the least.
+ *
+ * It is the rule of every face of a list — the table, the rows, the board —, so a set looked at
+ * another way stays in the order it had. Texts go as the language of the interface puts them.
  */
 export function compareBy<T>(
   sort: readonly SortState[],
-  read: (key: string) => ((row: T) => string | number | null | undefined) | undefined,
-): (a: T, b: T) => number {
-  const criteria = sort.flatMap((one) => {
-    const value = read(one.key);
-    return value === undefined ? [] : [{ value, sign: one.direction === "asc" ? 1 : -1 }];
-  });
-
-  return (a, b) => {
+  read: SortReader<T>,
+  locale: string = currentCopyLocale(),
+): (one: T, other: T) => number {
+  const criteria = criteriaOf(sort, read);
+  const texts = textOrderOf(locale);
+  return (one, other) => {
     for (const { value, sign } of criteria) {
-      const left = value(a);
-      const right = value(b);
-      const leftMissing = left === null || left === undefined || left === "";
-      const rightMissing = right === null || right === undefined || right === "";
-      if (leftMissing && rightMissing) continue;
-      if (leftMissing) return 1;
-      if (rightMissing) return -1;
-      const order =
-        typeof left === "number" && typeof right === "number"
-          ? left - right
-          : String(left).localeCompare(String(right));
-      if (order !== 0) return order * sign;
+      const order = compareValues(value(one), value(other), sign, texts);
+      if (order !== 0) return order;
     }
     return 0;
   };
+}
+
+/**
+ * The rows in the order the criteria give them, by `compareBy`'s rule. The same array when
+ * nothing puts them in order: whoever memoises by identity keeps what it had.
+ *
+ * Each row is read ONCE per criterion, not once per comparison: reading a value can cost more
+ * than comparing it (a date turned into a number, a relation's name), and putting a thousand rows
+ * in order compares ten thousand times.
+ */
+export function sortRows<T>(
+  rows: readonly T[],
+  sort: readonly SortState[] | undefined,
+  read: SortReader<T>,
+  locale: string = currentCopyLocale(),
+): readonly T[] {
+  const criteria = criteriaOf(sort ?? [], read);
+  if (criteria.length === 0 || rows.length < 2) return rows;
+  const texts = textOrderOf(locale);
+  return rows
+    .map((row) => ({ row, values: criteria.map(({ value }) => value(row)) }))
+    .sort((one, other) => {
+      for (const [index, { sign }] of criteria.entries()) {
+        const order = compareValues(one.values[index], other.values[index], sign, texts);
+        if (order !== 0) return order;
+      }
+      return 0;
+    })
+    .map(({ row }) => row);
 }

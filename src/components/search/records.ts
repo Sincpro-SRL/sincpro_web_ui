@@ -4,8 +4,7 @@ import type {
   RecordOption,
 } from "@sincpro/web-ui/components/search/criteria";
 import { isFilterable, type ModelDefinition } from "@sincpro/web-ui/components/search/model";
-
-export type { RecordKey, RecordOption };
+import { holdsServerValue } from "@sincpro/web-ui/components/search/values";
 
 /* ==================================================================== *
  *  THE RECORDS OF A RELATION — chosen by their name, sent by their key.
@@ -150,9 +149,9 @@ export function recordsFilter(
 ): BuiltFilter {
   const one = keys.length === 1;
   if (!target.many && target.column !== undefined) {
-    const op = negate ? (one ? "!=" : "not in") : one ? "=" : "in";
-    if (target.ops.includes(op)) {
-      return { field: target.column, operator: op, value: one ? keys[0] : [...keys] };
+    const operator = negate ? (one ? "!=" : "not in") : one ? "=" : "in";
+    if (target.ops.includes(operator)) {
+      return { field: target.column, operator, value: one ? keys[0] : [...keys] };
     }
     const asked = eachOf(target.column, keys);
     return negate ? { negate: asked } : asked;
@@ -176,10 +175,11 @@ export function recordsOf(
     const inside = recordsOf(target, node.negate);
     return inside === null || inside.negate ? null : { keys: inside.keys, negate: true };
   }
-  const keysOf = (value: unknown, op: unknown): RecordKey[] | null => {
-    if (op === "=" && (typeof value === "string" || typeof value === "number"))
+  const keysOf = (value: unknown, operator: unknown): RecordKey[] | null => {
+    if (operator === "=" && (typeof value === "string" || typeof value === "number"))
       return [value];
-    if (op === "in" && Array.isArray(value)) return value;
+    if (operator === "in" && Array.isArray(value) && !holdsServerValue(value))
+      return value as RecordKey[];
     return null;
   };
   if (!target.many && target.column !== undefined) {
@@ -210,6 +210,6 @@ export function recordsOf(
 }
 
 /** The same key, whatever its type: `7` and `"7"` are one record on the screen. */
-export function sameKey(a: RecordKey, b: RecordKey): boolean {
-  return String(a) === String(b);
+export function sameKey(one: RecordKey, other: RecordKey): boolean {
+  return String(one) === String(other);
 }

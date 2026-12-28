@@ -1,24 +1,17 @@
 "use client";
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useLatest } from "@sincpro/web-ui/foundations/latest";
 import type { Tone } from "@sincpro/web-ui/foundations/types";
-import { cn, focusRing } from "@sincpro/web-ui/foundations/variants";
+import { focusRing, mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import {
   currentPage,
   errorReport,
   useErrorCopy,
 } from "@sincpro/web-ui/primitives/notice/Notice";
+import { ToastContext, type ToastSpec } from "@sincpro/web-ui/primitives/notice/toastContext";
 import { CheckCircle2, Info, TriangleAlert, X, XCircle } from "lucide-react";
-import {
-  createContext,
-  type ReactNode,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Button as AriaButton,
   Link as AriaLink,
@@ -75,52 +68,9 @@ import {
  *  imports finishing at the same time do not overlap each other.
  * ==================================================================== */
 
-export interface ToastSpec {
-  /** What happened, in a sentence that stands on its own. */
-  message: string;
-  tone?: Tone;
-  /** The long detail: the server's reason. It goes underneath and small. */
-  detail?: string;
-  /** Where to go, or how to undo. «Deshacer», «Ver el pago». With `href` a real
-   *  link is drawn —it can be opened in another tab, copied, shared—; with
-   *  `onSelect`, a button. Either closes the notice. */
-  action?: { label: string; onSelect?: () => void; href?: string };
-  /** How long it lives, in ms. `0` = until it is closed. By default: the bad
-   *  ones stay, the rest leave after 8 s. */
-  duration?: number;
-  /** The notice's identity. Two notices with the same key are the SAME one: the
-   *  new one replaces the old one in its place, without stacking.
-   *
-   *  Context: the server sends an import's progress over a channel that can
-   *  repeat, and three identical stacked notices are not more information —
-   *  they are the same information, three times, taking up the screen. */
-  key?: string;
-}
-
+/** A notice in the stack: what was asked to show, and its id. */
 interface Toast extends ToastSpec {
   id: number;
-}
-
-interface ToastApi {
-  show: (spec: ToastSpec) => number;
-  dismiss: (id: number) => void;
-}
-
-const Ctx = createContext<ToastApi | null>(null);
-
-export function useToast(): ToastApi {
-  const api = useContext(Ctx);
-  if (api === null) {
-    throw new Error("useToast needs a <ToastProvider> above it in the tree.");
-  }
-  return api;
-}
-
-/** The same API, or `null` when no `ToastProvider` is above. For a component that OFFERS
- *  undo when the screen has a notice stack and still renders alone — in a story, in a test,
- *  in an app that has not mounted the provider yet. */
-export function useToastIfAny(): ToastApi | null {
-  return useContext(Ctx);
 }
 
 const ICON: Record<Tone, typeof Info> = {
@@ -151,27 +101,28 @@ function lifeOf(toast: ToastSpec): number {
 const LINK =
   "self-start rounded-control text-micro font-medium text-primary transition-colors duration-(--duration-instant) hover:underline hover:underline-offset-4 cursor-pointer outline-offset-1";
 
+/** Where the notices of an application appear, one for all of it. `useToast` shows one. */
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<readonly Toast[]>([]);
   const next = useRef(1);
 
   const dismiss = useCallback((id: number) => {
-    setToasts((prev) => prev.filter((t) => t.id !== id));
+    setToasts((before) => before.filter((toast) => toast.id !== id));
   }, []);
 
   const show = useCallback((spec: ToastSpec) => {
     const id = next.current;
     next.current += 1;
-    setToasts((prev) => {
-      if (spec.key === undefined) return [...prev, { ...spec, id }];
-      const i = prev.findIndex((t) => t.key === spec.key);
+    const shown = { ...spec, id };
+    setToasts((before) => {
+      const isRepeated =
+        spec.key !== undefined && before.some((toast) => toast.key === spec.key);
       /* Replaces IN ITS PLACE and not at the end: if the notice jumps to the
          bottom of the stack every time it updates, whoever was reading it loses
          it. */
-      if (i < 0) return [...prev, { ...spec, id }];
-      const n = [...prev];
-      n[i] = { ...spec, id };
-      return n;
+      return isRepeated
+        ? before.map((toast) => (toast.key === spec.key ? shown : toast))
+        : [...before, shown];
     });
     return id;
   }, []);
@@ -179,10 +130,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const api = useMemo(() => ({ show, dismiss }), [show, dismiss]);
 
   return (
-    <Ctx.Provider value={api}>
+    <ToastContext.Provider value={api}>
       {children}
       <ToastLayer toasts={toasts} onDismiss={dismiss} />
-    </Ctx.Provider>
+    </ToastContext.Provider>
   );
 }
 
@@ -204,18 +155,14 @@ export function ToastLayer({
   const copy = useUiCopy();
   const [queue] = useState(() => new ToastQueue<Toast>());
   const [, setVersion] = useState(0);
-  const latest = useRef(onDismiss);
+  const latest = useLatest(onDismiss);
   /* The ids the layer is closing because the LIST dropped them: those must not be reported
      back as if the person had closed them. */
   const dropping = useRef(new Set<number>());
 
   useEffect(() => {
-    latest.current = onDismiss;
-  }, [onDismiss]);
-
-  useEffect(() => {
-    const wanted = new Set(toasts.map((t) => t.id));
-    const queued = new Set(queue.visibleToasts.map((t) => t.content.id));
+    const wanted = new Set(toasts.map((toast) => toast.id));
+    const queued = new Set(queue.visibleToasts.map((one) => one.content.id));
     for (const queuedToast of queue.visibleToasts) {
       if (!wanted.has(queuedToast.content.id)) {
         dropping.current.add(queuedToast.content.id);
@@ -233,15 +180,15 @@ export function ToastLayer({
         },
       });
     }
-    setVersion((v) => v + 1);
-  }, [toasts, queue]);
+    setVersion((version) => version + 1);
+  }, [toasts, queue, latest]);
 
-  const byId = new Map(queue.visibleToasts.map((t) => [t.content.id, t]));
+  const byId = new Map(queue.visibleToasts.map((one) => [one.content.id, one]));
   /* Drawn in the LIST's order, oldest at the bottom: the newest notice appears on top of
      the stack and a replaced one stays where it was. */
-  const ordered = [...toasts].reverse().flatMap((t) => {
-    const queued = byId.get(t.id);
-    return queued === undefined ? [] : [{ toast: t, queued }];
+  const ordered = [...toasts].reverse().flatMap((toast) => {
+    const queued = byId.get(toast.id);
+    return queued === undefined ? [] : [{ toast, queued }];
   });
 
   /* Mounted only while there is something to show. React Aria registers the region as an F6
@@ -257,7 +204,7 @@ export function ToastLayer({
       /* `inset-x-4` with a fixed width and `ml-auto`: that way the notice rests against the
          right but never runs off the left edge on a phone. */
       className={({ isFocusVisible }) =>
-        cn(
+        mergeClasses(
           "fixed inset-x-4 bottom-4 z-50 ml-auto flex w-(--container-toast) max-w-full flex-col gap-2 rounded-panel outline-offset-4",
           focusRing({ isFocusVisible }),
         )
@@ -299,7 +246,7 @@ function ToastCard({
     <AriaToast
       toast={queued}
       className={({ isFocusVisible }) =>
-        cn(
+        mergeClasses(
           "flex min-w-0 items-start gap-2.5 rounded-panel border border-line bg-surface px-3.5 py-3 shadow-float outline-offset-2",
           focusRing({ isFocusVisible }),
         )
@@ -324,8 +271,10 @@ function ToastCard({
 
       {tone !== "bad" ? null : (
         <AriaButton
-          onPress={() => void errorCopy.run()}
-          className={({ isFocusVisible }) => cn(LINK, "mt-px", focusRing({ isFocusVisible }))}
+          onPress={errorCopy.run}
+          className={({ isFocusVisible }) =>
+            mergeClasses(LINK, "mt-px", focusRing({ isFocusVisible }))
+          }
         >
           {errorCopy.said}
         </AriaButton>
@@ -334,7 +283,9 @@ function ToastCard({
         <AriaLink
           href={action.href}
           onPress={close}
-          className={({ isFocusVisible }) => cn(LINK, "mt-px", focusRing({ isFocusVisible }))}
+          className={({ isFocusVisible }) =>
+            mergeClasses(LINK, "mt-px", focusRing({ isFocusVisible }))
+          }
         >
           {action.label}
         </AriaLink>
@@ -344,7 +295,9 @@ function ToastCard({
             action.onSelect?.();
             close();
           }}
-          className={({ isFocusVisible }) => cn(LINK, "mt-px", focusRing({ isFocusVisible }))}
+          className={({ isFocusVisible }) =>
+            mergeClasses(LINK, "mt-px", focusRing({ isFocusVisible }))
+          }
         >
           {action.label}
         </AriaButton>
@@ -354,7 +307,7 @@ function ToastCard({
         slot="close"
         aria-label={copy.shell.closeNotice}
         className={({ isFocusVisible }) =>
-          cn(
+          mergeClasses(
             "-mt-0.5 -mr-1 inline-flex size-6 shrink-0 cursor-default items-center justify-center rounded-pill text-muted transition-colors duration-(--duration-instant) hover:bg-ink/6 hover:text-ink pressed:bg-ink/10",
             focusRing({ isFocusVisible }),
           )

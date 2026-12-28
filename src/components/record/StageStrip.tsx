@@ -2,6 +2,7 @@
 
 import { NAMED_STAGES, type Stage } from "@sincpro/web-ui/components/record/stage";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
 import { useSurface } from "@sincpro/web-ui/foundations/surface";
 import type { Surface } from "@sincpro/web-ui/foundations/types";
 import { Check, CircleAlert } from "lucide-react";
@@ -42,9 +43,9 @@ export function StageStrip({
       className="grid w-full min-w-0 gap-x-1.5 gap-y-1"
       style={{ gridTemplateColumns: `repeat(${stages.length}, minmax(0, 1fr))` }}
     >
-      {stages.map((stage, i) => {
-        const here = i === at;
-        const Icon = here && failed ? CircleAlert : i < at ? Check : null;
+      {stages.map((stage, index) => {
+        const here = index === at;
+        const Icon = here && failed ? CircleAlert : index < at ? Check : null;
         const name = (
           <>
             {Icon === null ? null : (
@@ -66,12 +67,12 @@ export function StageStrip({
           >
             <span
               aria-hidden
-              style={{ gridRow: named ? 1 : 2, gridColumn: i + 1 }}
-              className={`h-1.5 rounded-pill ${here && failed ? fell : i <= at ? reached : ahead}`}
+              style={{ gridRow: named ? 1 : 2, gridColumn: index + 1 }}
+              className={`h-1.5 rounded-pill ${here && failed ? fell : index <= at ? reached : ahead}`}
             />
             {named ? (
               <span
-                style={{ gridRow: 2, gridColumn: i + 1 }}
+                style={{ gridRow: 2, gridColumn: index + 1 }}
                 className={`flex min-w-0 items-start gap-1 text-micro ${here ? `font-semibold ${ink}` : muted}`}
               >
                 {name}
@@ -83,7 +84,7 @@ export function StageStrip({
               >
                 <span className="flex min-w-0 items-start gap-1">{name}</span>
                 <span className={`shrink-0 font-normal tabular-nums ${muted}`}>
-                  {`${(at + 1).toLocaleString(copy.locale)}/${stages.length.toLocaleString(copy.locale)}`}
+                  {`${numberFormat(copy.locale).format(at + 1)}/${numberFormat(copy.locale).format(stages.length)}`}
                 </span>
               </span>
             ) : (

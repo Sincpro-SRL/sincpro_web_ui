@@ -2,6 +2,7 @@
 
 import { allocatedTotal } from "@sincpro/web-ui/components/allocation/spread";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
 import type { Tone } from "@sincpro/web-ui/foundations/types";
 import { Tag } from "@sincpro/web-ui/primitives/tag/Tag";
 import { ArrowDown, ArrowRight, ChevronRight, type LucideIcon } from "lucide-react";
@@ -79,7 +80,7 @@ export function Settlement({ from, to, current, format }: SettlementProps) {
   const write =
     typeof format === "function"
       ? format
-      : new Intl.NumberFormat(copy.locale, {
+      : numberFormat(copy.locale, {
           minimumFractionDigits: 2,
           maximumFractionDigits: 2,
           ...format,

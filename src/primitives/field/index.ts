@@ -81,12 +81,11 @@ export {
   CameraCapture,
   type CameraCaptureProps,
 } from "@sincpro/web-ui/primitives/field/CameraCapture";
-export {
-  type CameraOptions,
-  DropZone,
-  type DropZoneProps,
-  type MicrophoneOptions,
-} from "@sincpro/web-ui/primitives/field/DropZone";
+export { DropZone, type DropZoneProps } from "@sincpro/web-ui/primitives/field/DropZone";
+export type {
+  CameraOptions,
+  MicrophoneOptions,
+} from "@sincpro/web-ui/primitives/field/DropZoneParts";
 export {
   VoiceCapture,
   type VoiceCaptureProps,
@@ -115,11 +114,11 @@ export {
 } from "@sincpro/web-ui/primitives/field/layout";
 export { PasswordInput } from "@sincpro/web-ui/primitives/field/PasswordInput";
 /* Formatted text (an Odoo `html` field): Tiptap, loaded only on editing. */
-export {
-  type MentionItem,
-  type RichTextImages,
-  RichTextInput,
-} from "@sincpro/web-ui/primitives/field/RichTextInput";
+export type {
+  MentionItem,
+  RichTextImages,
+} from "@sincpro/web-ui/primitives/field/RichTextEditor";
+export { RichTextInput } from "@sincpro/web-ui/primitives/field/RichTextInput";
 /* An identifier with a fixed shape: NIT, CI, account, IBAN. */
 export {
   formatPattern,

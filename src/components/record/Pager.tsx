@@ -1,6 +1,7 @@
 "use client";
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
 import type { Keys } from "@sincpro/web-ui/foundations/keys";
 import { useKeysHint, useShortcuts } from "@sincpro/web-ui/foundations/shortcut";
 import { useSurface } from "@sincpro/web-ui/foundations/surface";
@@ -11,6 +12,9 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
  *  THE PAGER
  * ---------------------------------------------------------------- */
 
+/** The combinations a pager answers by default: Odoo's — Alt+P the previous, Alt+N the next. */
+const PAGER_KEYS = { prev: "Alt+P", next: "Alt+N" } as const;
+
 /** Where I am inside the set I came from, and how I move to the next one.
  *
  *  **It turns a record into a position.** Without this, opening the third of a
@@ -20,9 +24,6 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
  *  It goes far from the actions on purpose: moving between records is not doing
  *  something to this record. Stuck next to «Eliminar», one extra click on the
  *  wrong arrow is a destructive action. */
-/** The combinations a pager answers by default: Odoo's — Alt+P the previous, Alt+N the next. */
-const PAGER_KEYS = { prev: "Alt+P", next: "Alt+N" } as const;
-
 export function Pager({
   index,
   total,
@@ -50,7 +51,7 @@ export function Pager({
   labels?: { prev: string; next: string };
 }) {
   const copy = useUiCopy();
-  const { prev, next } = labels ?? copy.record;
+  const { prev: previous, next } = labels ?? copy.record;
   const surface = useSurface(surfaceProp);
   const isChrome = surface === "chrome";
   const pill = look === "pill";
@@ -62,7 +63,7 @@ export function Pager({
       : [
           {
             keys: keys.prev,
-            label: prev,
+            label: previous,
             run: () => onPrev?.(),
             enabled: onPrev !== undefined && !atStart,
           },
@@ -116,7 +117,7 @@ export function Pager({
       <span
         className={`tabular-nums ${pill ? `px-2 text-meta font-semibold ${faint}` : `text-micro ${faint}`}`}
       >
-        {index} / {total.toLocaleString(copy.locale)}
+        {index} / {numberFormat(copy.locale).format(total)}
       </span>
       {/* At the ends the arrow TURNS OFF, it does not disappear: a control that
           hides shifts the others, and whoever was going to press «previous»
@@ -127,8 +128,8 @@ export function Pager({
         type="button"
         onClick={atStart ? undefined : onPrev}
         aria-disabled={atStart || undefined}
-        aria-label={prev}
-        title={titled(prev, prevHint)}
+        aria-label={previous}
+        title={titled(previous, prevHint)}
         aria-keyshortcuts={prevHint?.aria}
         className={arrow}
       >

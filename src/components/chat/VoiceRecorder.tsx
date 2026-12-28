@@ -1,7 +1,8 @@
 "use client";
 
 import { formatClock, peaksOf } from "@sincpro/web-ui/components/chat/blocks";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { Button, IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import {
   useCanRecord,
@@ -61,6 +62,7 @@ async function waveformOf(blob: Blob): Promise<number[]> {
   }
 }
 
+/** The microphone of a composer: press, speak, stop, and the note joins the draft. */
 export function VoiceRecorder({
   onRecorded,
   disabled = false,

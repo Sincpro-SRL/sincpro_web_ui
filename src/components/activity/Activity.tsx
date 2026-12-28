@@ -14,21 +14,22 @@ import {
 import {
   EditingScope,
   MessageProvider,
+  useMessage,
 } from "@sincpro/web-ui/components/chat/messageContext";
 import { dayKey, dayLabel, instant } from "@sincpro/web-ui/components/chat/model";
 import { usePagination } from "@sincpro/web-ui/components/listing/pages";
 import { Pagination } from "@sincpro/web-ui/components/listing/Pagination";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { useFormStyle } from "@sincpro/web-ui/foundations/form";
 import { lazyComponent } from "@sincpro/web-ui/foundations/lazyComponent";
 import type { Tone } from "@sincpro/web-ui/foundations/types";
-import { cn } from "@sincpro/web-ui/foundations/variants";
+import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import { IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import { type NoteEntry, useNoteEntries } from "@sincpro/web-ui/primitives/field/note";
 import { Callout, type CalloutProps } from "@sincpro/web-ui/primitives/notice/Callout";
 import { Tag } from "@sincpro/web-ui/primitives/tag/Tag";
 import { DateValue } from "@sincpro/web-ui/primitives/value/DateValue";
-import type { LucideIcon } from "lucide-react";
 import {
   Activity as ActivityIcon,
   ArrowRight,
@@ -44,6 +45,7 @@ import {
   Layers,
   LayoutList,
   Lock,
+  type LucideIcon,
   MessageSquare,
   OctagonAlert,
   PanelRightClose,
@@ -51,7 +53,7 @@ import {
   PencilLine,
   TriangleAlert,
 } from "lucide-react";
-import { Fragment, type ReactNode, Suspense, useId, useMemo, useState } from "react";
+import { Fragment, type ReactNode, useId, useMemo, useState } from "react";
 
 /* ==================================================================== *
  *  ACTIVITY — everything AROUND a record, in one column.
@@ -159,8 +161,6 @@ export type ActivityLayout = "auto" | "below";
 
 /** What the timeline shows: everything, or one kind of entry. */
 type StreamFilter = "all" | "conversation" | "notes" | "events";
-
-export type { ActivityPlan };
 
 export type ActivityProps = {
   /** What people wrote. Absent —not empty— while there is no service behind it:
@@ -514,9 +514,15 @@ function EventEntry({ event }: { event: ActivityEvent }) {
 /* The row's drawing —the files, the reactions, the floating bar— is not in a record's first
    load. A streaming server render (Next.js) waits for it, so the messages arrive drawn; in
    the browser the panel opens at once and a message a moment later. */
-const MessageView = lazyComponent(() =>
-  import("@sincpro/web-ui/components/chat/MessageView").then((one) => one.MessageView),
+const MessageView = lazyComponent(
+  () => import("@sincpro/web-ui/components/chat/MessageView").then((one) => one.MessageView),
+  MessageAuthor,
 );
+
+/** Until the row's code arrives, who wrote it — never an empty gap that jumps. */
+function MessageAuthor() {
+  return <p className="text-body text-muted">{useMessage().message.author}</p>;
+}
 
 /* What only some records have arrives when one has it. */
 const PlannedSection = lazyComponent(() =>
@@ -554,14 +560,7 @@ function ActivityMessage({
   return (
     <div className="min-w-0">
       <MessageProvider value={value}>
-        {Own === undefined ? (
-          /* Until the row's code arrives, who wrote it — never an empty gap that jumps. */
-          <Suspense fallback={<p className="text-body text-muted">{message.author}</p>}>
-            <MessageView />
-          </Suspense>
-        ) : (
-          <Own />
-        )}
+        {Own === undefined ? <MessageView /> : <Own />}
       </MessageProvider>
       {thread == null ? null : <div className="mt-2 mb-3 ml-8 min-w-0">{thread}</div>}
     </div>
@@ -765,7 +764,7 @@ function StreamFilters({
             type="button"
             aria-pressed={selected}
             onClick={() => onFilter(option.value)}
-            className={cn(
+            className={mergeClasses(
               FILTER_CHIP,
               selected
                 ? "bg-surface font-semibold text-ink shadow-raised"
@@ -781,6 +780,8 @@ function StreamFilters({
   );
 }
 
+/** Everything around a record, in one column: what people write about it, what the system
+ *  logged, its notices and what is planned. Odoo's chatter. */
 export function Activity({
   messages,
   events,
@@ -854,8 +855,8 @@ export function Activity({
   );
   const notices = alerts.length + notes.length;
   const tones = [
-    ...alerts.map((a) => a.tone ?? "info"),
-    ...notes.map((n) => n.note.tone ?? "info"),
+    ...alerts.map((alert) => alert.tone ?? "info"),
+    ...notes.map((note) => note.note.tone ?? "info"),
   ];
   const alertTone =
     tones.length === 0 ? undefined : mostUrgent(tones.map((tone) => ({ tone })));
@@ -869,7 +870,7 @@ export function Activity({
       ? []
       : filter === "all"
         ? said
-        : said.filter((m) => (filter === "notes") === (m.internal === true));
+        : said.filter((message) => (filter === "notes") === (message.internal === true));
   const keptEvents = filter === "all" || filter === "events" ? logged : [];
   const kept: StreamItem<Message, ActivityEvent>[] = activityStream(
     keptMessages,
@@ -881,8 +882,8 @@ export function Activity({
   const empty = said.length + logged.length === 0;
   const pages = usePagination(kept, { pageSize: 20 });
   const counts = {
-    conversation: said.filter((m) => m.internal !== true).length,
-    notes: said.filter((m) => m.internal === true).length,
+    conversation: said.filter((one) => one.internal !== true).length,
+    notes: said.filter((one) => one.internal === true).length,
     events: logged.length,
   };
 
@@ -891,10 +892,10 @@ export function Activity({
   const SHOWN = 3;
 
   /* A count with its shape and, for a screen reader, its word: «💬 1» is «Conversación 1». */
-  const counted = (Icon: LucideIcon, n: number, word: string) => (
+  const counted = (Icon: LucideIcon, count: number, word: string) => (
     <span className="inline-flex shrink-0 items-center gap-1 text-micro text-muted tabular-nums">
       <Icon className="size-3.5" strokeWidth={2} aria-hidden />
-      {n}
+      {count}
       <span className="sr-only">{word}</span>
     </span>
   );
@@ -910,7 +911,7 @@ export function Activity({
         title={fillCopy(copy.activity.open, { label })}
         aria-expanded={false}
         data-activity="folded"
-        className={cn(
+        className={mergeClasses(
           "flex w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-box border border-line bg-surface px-3 py-2.5 text-left transition-colors duration-(--duration-instant) hover:bg-ink/3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
           /* Beside the sheet it folds to a slim column JOINED to it: the toggle on top
              where the eye starts, and under it the counts, stacked — nothing hidden
@@ -920,18 +921,20 @@ export function Activity({
           auto && joined && "@beside/page:rounded-l-none @beside/page:border-l-0",
         )}
       >
-        <span className={cn("hidden shrink-0 text-muted", auto && "@beside/page:block")}>
+        <span
+          className={mergeClasses("hidden shrink-0 text-muted", auto && "@beside/page:block")}
+        >
           <PanelRightOpen className="size-(--size-icon-md)" aria-hidden />
         </span>
         <ActivityIcon
-          className={cn(
+          className={mergeClasses(
             "size-(--size-icon-md) shrink-0 text-muted",
             auto && "@beside/page:hidden",
           )}
           aria-hidden
         />
         <span
-          className={cn(
+          className={mergeClasses(
             "min-w-0 truncate text-meta font-medium text-ink",
             auto && "@beside/page:sr-only",
           )}
@@ -943,12 +946,15 @@ export function Activity({
             {/* In the slim column the word goes and the tone's SHAPE stays with the number —
                 never the colour alone; a screen reader still hears «2 avisos». */}
             <span
-              className={cn("hidden items-center gap-1", auto && "@beside/page:inline-flex")}
+              className={mergeClasses(
+                "hidden items-center gap-1",
+                auto && "@beside/page:inline-flex",
+              )}
             >
               <AlertIcon className="size-3" strokeWidth={2.5} aria-hidden />
               {notices}
             </span>
-            <span className={cn(auto && "@beside/page:sr-only")}>
+            <span className={mergeClasses(auto && "@beside/page:sr-only")}>
               {fillCopy(notices === 1 ? copy.record.noticeOne : copy.record.noticeMany, {
                 count: notices,
               })}
@@ -959,7 +965,12 @@ export function Activity({
           ? null
           : counted(MessageSquare, said.length, copy.activity.conversation)}
         {events === undefined ? null : counted(History, logged.length, copy.activity.history)}
-        <span className={cn("ml-auto shrink-0 text-muted", auto && "@beside/page:hidden")}>
+        <span
+          className={mergeClasses(
+            "ml-auto shrink-0 text-muted",
+            auto && "@beside/page:hidden",
+          )}
+        >
           <ChevronDown className="size-(--size-icon-md)" aria-hidden />
         </span>
       </button>
@@ -972,7 +983,7 @@ export function Activity({
         <section
           aria-labelledby={titleId}
           data-activity="open"
-          className={cn(
+          className={mergeClasses(
             "flex w-full min-w-0 flex-col rounded-box border border-line bg-surface",
             /* Beside the sheet: its column, joined to it — the sheet's right edge is the line. */
             auto && "@beside/page:w-(--container-activity-fluid)",
@@ -988,7 +999,7 @@ export function Activity({
               {/* The fold says where the panel goes: up when it is below the sheet, to the
               right when it is beside it. One of the two is drawn, by the same query that
               placed the panel. */}
-              <span className={cn("flex", auto && "@beside/page:hidden")}>
+              <span className={mergeClasses("flex", auto && "@beside/page:hidden")}>
                 <IconButton
                   icon={ChevronUp}
                   label={fillCopy(copy.activity.fold, { label })}
@@ -1027,8 +1038,8 @@ export function Activity({
               </h3>
               {(() => {
                 const rows: { key: string; node: ReactNode }[] = [
-                  ...alerts.map(({ children, ...alert }, i) => ({
-                    key: `a${i}`,
+                  ...alerts.map(({ children, ...alert }, index) => ({
+                    key: `a${index}`,
                     node: (
                       <Callout {...alert} dismissLabel={copy.shell.closeNotice}>
                         {children}
@@ -1071,14 +1082,12 @@ export function Activity({
           )}
 
           {pinned.length === 0 ? null : (
-            <Suspense fallback={null}>
-              <PinnedSection
-                messages={pinned}
-                renderMessage={(message) => (
-                  <ActivityMessage message={message} first extra={undefined} />
-                )}
-              />
-            </Suspense>
+            <PinnedSection
+              messages={pinned}
+              renderMessage={(message) => (
+                <ActivityMessage message={message} first extra={undefined} />
+              )}
+            />
           )}
 
           {/* WHAT HAPPENED — always in sight: it is what everybody comes to read. */}
@@ -1114,9 +1123,9 @@ export function Activity({
                   aria-label={copy.activity.viewTimeline}
                   className="-mx-1 flex min-w-0 flex-col"
                 >
-                  {pages.pageItems.map((entry, i) => {
+                  {pages.pageItems.map((entry, index) => {
                     const day = dayKey(new Date(entry.at));
-                    const before = pages.pageItems[i - 1];
+                    const before = pages.pageItems[index - 1];
                     const newDay =
                       before === undefined || dayKey(new Date(before.at)) !== day;
                     return (

@@ -1,10 +1,9 @@
 "use client";
 
-import { cn, focusRing } from "@sincpro/web-ui/foundations/variants";
 import { Popover } from "@sincpro/web-ui/primitives/overlay/Popover";
 import { Pencil } from "lucide-react";
-import { type ReactNode, useEffect, useRef } from "react";
-import { Button as AriaButton, Dialog, DialogTrigger } from "react-aria-components";
+import { type ReactNode, type RefObject, useEffect, useId, useRef, useState } from "react";
+import { Dialog } from "react-aria-components";
 
 /* ==================================================================== *
  *  CELL EDITOR — change one value of a list without leaving the list.
@@ -25,9 +24,13 @@ import { Button as AriaButton, Dialog, DialogTrigger } from "react-aria-componen
  *  shown. That is also why an editable column must not draw links: they would be a button
  *  inside a button.
  *
- *  ── React Aria's dialog trigger ─────────────────────────────────────
+ *  ── One popover for the whole table ─────────────────────────────────
  *
- *  `DialogTrigger` + `Popover` + `Dialog`: Escape and a click outside close it, and the
+ *  A cell is only a button (`EditableCell`): one editor is open at a time, so the table keeps
+ *  which one and draws it once (`CellEditorPopover`), anchored to the cell that was pressed —
+ *  eighty rows had eighty popovers waiting to be opened.
+ *
+ *  React Aria's `Popover` + `Dialog`: Escape and a click outside close it, and the
  *  focus goes back to the cell it came from, so the keyboard continues down the column.
  *  What commits is the editor's own gesture (choosing a person, pressing a day), and then
  *  it calls `done`. Closing without that gesture changes nothing — Escape is «cancel».
@@ -64,71 +67,142 @@ function useFocusFirst(scope: { current: HTMLElement | null }) {
   }, [scope]);
 }
 
+/** The cell being changed in place. */
+export type CellEdit = {
+  readonly row: string;
+  readonly column: string;
+  /** `false` while its popover fades: it closes with what it was showing. */
+  readonly open: boolean;
+};
+
+/** Which cell of a table is being changed: one at a time. */
+export function useCellEdit() {
+  const [edit, setEdit] = useState<CellEdit | null>(null);
+  const cell = useRef<HTMLElement | null>(null);
+  const id = useId();
+  return {
+    edit,
+    /** The cell's button: where the popover hangs from, and where the focus goes back. */
+    cell,
+    /** The popover's id, for the button that opens it. */
+    id,
+    start: (row: string, column: string, button: HTMLElement) => {
+      cell.current = button;
+      setEdit({ row, column, open: true });
+    },
+    close: () => setEdit((now) => (now === null ? null : { ...now, open: false })),
+    /** Its cell is gone, or cannot be changed any more: there is nothing to go back to. */
+    drop: () => setEdit(null),
+  };
+}
+
+/** The editor, mounted while it is open: it is asked for what to draw then, not before. */
 function EditorDialog({
+  id,
   label,
   editor,
+  onDone,
 }: {
+  id: string;
   label: string;
   editor: (done: () => void) => ReactNode;
+  onDone: () => void;
 }) {
   const ref = useRef<HTMLElement>(null);
   useFocusFirst(ref);
   return (
     <Dialog
       ref={ref}
+      id={id}
       aria-label={label}
       className="max-h-[inherit] max-w-sm min-w-56 overflow-auto p-2 outline-0"
     >
-      {({ close }) => editor(close)}
+      {editor(onDone)}
     </Dialog>
   );
 }
 
+/** The editor of the cell that was pressed. Internal to the table, like `EditableCell`. */
+export function CellEditorPopover({
+  id,
+  label,
+  cell,
+  numeric,
+  open,
+  onClose,
+  editor,
+}: {
+  id: string;
+  /** The verb and the column: «Editar vencimiento». */
+  label: string;
+  cell: RefObject<HTMLElement | null>;
+  numeric: boolean;
+  open: boolean;
+  onClose: () => void;
+  editor: (done: () => void) => ReactNode;
+}) {
+  return (
+    <Popover
+      triggerRef={cell}
+      isOpen={open}
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
+      placement={numeric ? "bottom end" : "bottom start"}
+    >
+      <EditorDialog id={id} label={label} editor={editor} onDone={onClose} />
+    </Popover>
+  );
+}
+
 /**
- * One cell of a `DataTable` that edits in place: its drawing becomes a button that opens
- * `editor` in a popover anchored to the cell.
+ * One cell of a `DataTable` that edits in place: its drawing is a button, and a press asks the
+ * table to open the column's editor under it.
  *
  * Internal to the table family: a column asks for it with `DataColumn.edit`.
  */
-export function CellEditor({
+export function EditableCell({
   label,
   numeric,
   editor,
+  onEdit,
   children,
 }: {
   /** The verb and the column: «Editar vencimiento». Names the button and the popover. */
   label: string;
   numeric: boolean;
-  editor: (done: () => void) => ReactNode;
+  /** The id of its editor, while it is the one open. */
+  editor: string | undefined;
+  onEdit: (cell: HTMLElement) => void;
   children: ReactNode;
 }) {
   return (
-    /* The row may open its record on click; changing one cell must not also open it. */
-    <div onClick={(event) => event.stopPropagation()} className="-mx-1 min-w-0">
-      <DialogTrigger>
-        <AriaButton
-          className={({ isFocusVisible }) =>
-            cn(
-              "group/edit flex w-full min-w-0 cursor-pointer items-center gap-1.5 rounded-mark px-1 text-inherit outline-0 transition-colors duration-(--duration-instant) hover:bg-ink/6 pressed:bg-ink/10 aria-expanded:bg-primary/8",
-              numeric ? "flex-row-reverse text-right" : "text-left",
-              focusRing({ isFocusVisible }),
-            )
-          }
-        >
-          {/* Named by what it shows, with the verb read first («Editar vencimiento
-              15/11»): a name that is not the visible text hides it from voice control. */}
-          <span className="sr-only">{`${label} `}</span>
-          <span className="min-w-0 flex-1 truncate">{children}</span>
-          <Pencil
-            aria-hidden
-            strokeWidth={2}
-            className="size-(--size-icon-sm) shrink-0 text-muted opacity-0 transition-opacity duration-(--duration-instant) group-hover/edit:opacity-100 group-focus-visible/edit:opacity-100 group-aria-expanded/edit:opacity-100"
-          />
-        </AriaButton>
-        <Popover placement={numeric ? "bottom end" : "bottom start"}>
-          <EditorDialog label={label} editor={editor} />
-        </Popover>
-      </DialogTrigger>
+    <div className="-mx-1 min-w-0">
+      <button
+        type="button"
+        aria-expanded={editor !== undefined}
+        aria-controls={editor}
+        onClick={(event) => {
+          /* The row may open its record on click; changing one cell must not also open it. */
+          event.stopPropagation();
+          /* Where the popover gives the focus back: Safari does not focus a pressed button. */
+          event.currentTarget.focus();
+          onEdit(event.currentTarget);
+        }}
+        className={`group/edit flex w-full min-w-0 cursor-pointer items-center gap-1.5 rounded-mark px-1 text-inherit outline-0 outline-offset-2 outline-primary transition-colors duration-(--duration-instant) hover:bg-ink/6 focus-visible:outline-2 active:bg-ink/10 aria-expanded:bg-primary/8 forced-colors:outline-[Highlight] ${
+          numeric ? "flex-row-reverse text-right" : "text-left"
+        }`}
+      >
+        {/* Named by what it shows, with the verb read first («Editar vencimiento
+            15/11»): a name that is not the visible text hides it from voice control. */}
+        <span className="sr-only">{`${label} `}</span>
+        <span className="min-w-0 flex-1 truncate">{children}</span>
+        <Pencil
+          aria-hidden
+          strokeWidth={2}
+          className="size-(--size-icon-sm) shrink-0 text-muted opacity-0 transition-opacity duration-(--duration-instant) group-hover/edit:opacity-100 group-focus-visible/edit:opacity-100 group-aria-expanded/edit:opacity-100"
+        />
+      </button>
     </div>
   );
 }

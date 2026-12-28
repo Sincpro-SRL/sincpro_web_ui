@@ -71,6 +71,7 @@ export type PreviewProps = {
   disabled?: boolean;
 };
 
+/** A look at something without leaving where one is: it opens over a name on hover or focus. */
 export function Preview({
   trigger,
   label,

@@ -1,6 +1,5 @@
 "use client";
 
-import { byDensity } from "@sincpro/web-ui/foundations/pickBy";
 import type { Density } from "@sincpro/web-ui/foundations/types";
 import { createContext, type ReactNode, useContext } from "react";
 
@@ -39,13 +38,7 @@ import { createContext, type ReactNode, useContext } from "react";
  *  and not five.
  * ==================================================================== */
 
-/* `Density` is a shared type (`types.ts`) and `byDensity` a plain function (`pickBy.ts`), both
-   without the directive, so a server component reads them; re-exported so every path that
-   read them here keeps reading them. */
-export type { Density };
-export { byDensity };
-
-const Ctx = createContext<Density>("comfortable");
+const DensityContext = createContext<Density>("comfortable");
 
 /** The surface declares it: `Peek` and the narrow dialogs set it to `compact`;
  *  a panel leaves it at `comfortable`. */
@@ -56,9 +49,9 @@ export function DensityProvider({
   value: Density;
   children: ReactNode;
 }) {
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+  return <DensityContext.Provider value={value}>{children}</DensityContext.Provider>;
 }
 
 export function useDensity(): Density {
-  return useContext(Ctx);
+  return useContext(DensityContext);
 }

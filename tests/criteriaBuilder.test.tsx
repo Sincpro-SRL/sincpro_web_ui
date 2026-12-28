@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 
 import { CriteriaBuilder } from "@sincpro/web-ui";
 import type { ModelDefinition } from "@sincpro/web-ui/components/search/model";
-import { installCopy } from "@sincpro/web-ui/foundations/copy";
+import { installCopy } from "@sincpro/web-ui/foundations/uiCopy";
 import { renderToStaticMarkup } from "react-dom/server";
 import { test } from "vitest";
 
@@ -76,7 +76,7 @@ test("los niveles se encadenan, con su corte", () => {
     />,
   );
   assert.ok(out.includes("registered_at"));
-  assert.ok(out.includes("month"), "el corte va adentro de la ficha");
+  assert.ok(out.includes("Month"), "el corte va adentro de la ficha, con su palabra");
   assert.ok(out.includes("›"));
 });
 

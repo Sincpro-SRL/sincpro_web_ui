@@ -4,10 +4,12 @@ import { NAMED_STAGES, type Stage } from "@sincpro/web-ui/components/record/stag
 import { StageStrip } from "@sincpro/web-ui/components/record/StageStrip";
 import { ByScreen } from "@sincpro/web-ui/foundations/ByScreen";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { byDensity, useDensity } from "@sincpro/web-ui/foundations/density";
+import { useDensity } from "@sincpro/web-ui/foundations/density";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
+import { byDensity } from "@sincpro/web-ui/foundations/pickBy";
 import { useSurface } from "@sincpro/web-ui/foundations/surface";
 import type { Surface } from "@sincpro/web-ui/foundations/types";
-import { cn, focusRing, tv } from "@sincpro/web-ui/foundations/variants";
+import { focusRing, mergeClasses, recipe } from "@sincpro/web-ui/foundations/variants";
 import { MenuList } from "@sincpro/web-ui/primitives/menu/Menu";
 import { Popover } from "@sincpro/web-ui/primitives/overlay/Popover";
 import { Check, ChevronDown, CircleAlert } from "lucide-react";
@@ -22,7 +24,7 @@ import { Button as AriaButton, MenuTrigger, Radio, RadioGroup } from "react-aria
  *  surface: a tinted well with a hairline, and on the chrome TRANSLUCENT —ink at 8 %
  *  over the navy— so the header's brand wash goes across it and it reads as a layer,
  *  not as one more box stuck on top. */
-const trackStyles = tv({
+const trackStyles = recipe({
   base: "min-w-0 gap-0.5 border p-0.5",
   variants: {
     surface: {
@@ -55,7 +57,7 @@ const trackStyles = tv({
  *  (never a fill), and the stage being viewed is an underline under its label: a
  *  mark of a different KIND, so it can sit on any of the three steps — the current
  *  one included — without competing with the fill. */
-const stageStyles = tv({
+const stageStyles = recipe({
   extend: focusRing,
   base: "relative flex min-w-0 items-center gap-1.5 text-meta whitespace-nowrap transition-colors duration-(--duration-instant)",
   variants: {
@@ -105,37 +107,6 @@ const stageStyles = tv({
   ],
 });
 
-/** Which step something is on, **with the steps that come next in sight**.
- *
- *  ── One track, one language ──────────────────────────────────────────
- *
- *  The stages are segments of ONE track, Odoo's statusbar: the order is the
- *  direction. What is behind is ink with a check, what comes next is muted, and the
- *  current stage is the only FILLED segment — `primary` on the canvas, the chrome's
- *  ink inverted on the rail. With `failed` that fill turns `danger` and carries an
- *  alert mark, so the failure is not only a color.
- *
- *  A clipped arrow per step was tried and dropped: the notch between two arrows
- *  reads as a gap — four chips, not a path.
- *
- *  ── Narrow: it STACKS, it does not hide ──────────────────────────────
- *
- *  Four stages side by side do not fit in a 480 px drawer, and the answer is not
- *  tucking them behind a chevron: a state you have to open stops answering «where
- *  is this at?», which is the only question it has. It stacks — one stage per row —
- *  in the same track, with the same three paints and the same marks. What changes
- *  is the DIRECTION, not how much is shown nor how it is painted.
- *
- *  ── And it can be CHOSEN ─────────────────────────────────────────────
- *
- *  With `onSelect` the track is a React Aria `RadioGroup`: one stage at a time,
- *  arrow keys move between them, Tab enters at the chosen one. It is not
- *  «advancing» — a stage does not change by pressing it — it is choosing which
- *  stage we are talking about: in a list grouped by stage, pressing «generando» asks
- *  for those. So the record's CURRENT stage (`current`, the fill, `aria-current`)
- *  and the stage being VIEWED (`selected`, the underline, the checked radio) are two
- *  different things and are painted differently. Without `onSelect` it is a plain
- *  ordered list and the current stage is `aria-current="step"`. */
 /**
  * How the state is drawn — the same stages, four widgets:
  *
@@ -177,6 +148,37 @@ export interface StageState {
   index: number;
 }
 
+/** Which step something is on, **with the steps that come next in sight**.
+ *
+ *  ── One track, one language ──────────────────────────────────────────
+ *
+ *  The stages are segments of ONE track, Odoo's statusbar: the order is the
+ *  direction. What is behind is ink with a check, what comes next is muted, and the
+ *  current stage is the only FILLED segment — `primary` on the canvas, the chrome's
+ *  ink inverted on the rail. With `failed` that fill turns `danger` and carries an
+ *  alert mark, so the failure is not only a color.
+ *
+ *  A clipped arrow per step was tried and dropped: the notch between two arrows
+ *  reads as a gap — four chips, not a path.
+ *
+ *  ── Narrow: it STACKS, it does not hide ──────────────────────────────
+ *
+ *  Four stages side by side do not fit in a 480 px drawer, and the answer is not
+ *  tucking them behind a chevron: a state you have to open stops answering «where
+ *  is this at?», which is the only question it has. It stacks — one stage per row —
+ *  in the same track, with the same three paints and the same marks. What changes
+ *  is the DIRECTION, not how much is shown nor how it is painted.
+ *
+ *  ── And it can be CHOSEN ─────────────────────────────────────────────
+ *
+ *  With `onSelect` the track is a React Aria `RadioGroup`: one stage at a time,
+ *  arrow keys move between them, Tab enters at the chosen one. It is not
+ *  «advancing» — a stage does not change by pressing it — it is choosing which
+ *  stage we are talking about: in a list grouped by stage, pressing «generando» asks
+ *  for those. So the record's CURRENT stage (`current`, the fill, `aria-current`)
+ *  and the stage being VIEWED (`selected`, the underline, the checked radio) are two
+ *  different things and are painted differently. Without `onSelect` it is a plain
+ *  ordered list and the current stage is `aria-current="step"`. */
 export function StatusBar({
   stages,
   current,
@@ -219,11 +221,11 @@ export function StatusBar({
    */
   renderStage?: (stage: Stage, state: StageState) => ReactNode;
 }) {
-  const d = useDensity();
+  const density = useDensity();
   const surface = useSurface(surfaceProp);
   const copy = useUiCopy();
-  const at = stages.findIndex((s) => s.id === current);
-  const shape = layout ?? byDensity(d, "trail", "stacked");
+  const at = stages.findIndex((stage) => stage.id === current);
+  const shape = layout ?? byDensity(density, "trail", "stacked");
   const stacked = shape === "stacked";
   const selectable = onSelect !== undefined;
   /* Stages drawn by the application are not a phone's `StageStrip`: they stay in the bar. Past
@@ -237,9 +239,9 @@ export function StatusBar({
     at >= 0 &&
     stages.length > NAMED_STAGES;
 
-  function stepOf(i: number): "done" | "current" | "next" {
-    if (i === at) return "current";
-    return at >= 0 && i < at ? "done" : "next";
+  function stepOf(index: number): "done" | "current" | "next" {
+    if (index === at) return "current";
+    return at >= 0 && index < at ? "done" : "next";
   }
 
   /** The icon a stage wears now: its `activeIcon` when it is current or looked at. */
@@ -272,10 +274,10 @@ export function StatusBar({
   }
 
   /** On a phone, a stage whose name is only said and that has no icon shows its number. */
-  function numberOnPhone(i: number) {
+  function numberOnPhone(index: number) {
     return (
       <span aria-hidden className="min-w-(--size-icon-sm) text-center tabular-nums sm:hidden">
-        {(i + 1).toLocaleString(copy.locale)}
+        {numberFormat(copy.locale).format(index + 1)}
       </span>
     );
   }
@@ -283,7 +285,12 @@ export function StatusBar({
   /** The alert, the stage's icon, the check, its number — or nothing. Stacked keeps the slot
    *  even when it is empty, so the labels line up in a column; side by side an empty slot
    *  would only be a gap. */
-  function mark(stage: Stage, i: number, step: "done" | "current" | "next", viewed: boolean) {
+  function mark(
+    stage: Stage,
+    index: number,
+    step: "done" | "current" | "next",
+    viewed: boolean,
+  ) {
     const icon = "size-(--size-icon-sm) shrink-0";
     if (step === "current" && failed) {
       return <CircleAlert className={icon} strokeWidth={2} aria-hidden />;
@@ -295,7 +302,7 @@ export function StatusBar({
     if (!nameShown(step, viewed)) {
       return (
         <span aria-hidden className="min-w-(--size-icon-sm) text-center tabular-nums">
-          {(i + 1).toLocaleString(copy.locale)}
+          {numberFormat(copy.locale).format(index + 1)}
         </span>
       );
     }
@@ -305,7 +312,7 @@ export function StatusBar({
           {step === "done" ? (
             <Check className={`${icon} max-sm:hidden`} strokeWidth={2} aria-hidden />
           ) : null}
-          {numberOnPhone(i)}
+          {numberOnPhone(index)}
         </>
       );
     }
@@ -319,14 +326,14 @@ export function StatusBar({
   function countOf(stage: Stage) {
     return stage.count === undefined ? null : (
       <span className="shrink-0 tabular-nums opacity-70">
-        {stage.count.toLocaleString(copy.locale)}
+        {numberFormat(copy.locale).format(stage.count)}
       </span>
     );
   }
 
   function content(
     stage: Stage,
-    i: number,
+    index: number,
     step: "done" | "current" | "next",
     viewed: boolean,
   ) {
@@ -335,7 +342,7 @@ export function StatusBar({
         step,
         failed: step === "current" && failed,
         viewed,
-        index: i,
+        index,
       });
     }
     const seen = nameShown(step, viewed);
@@ -345,11 +352,11 @@ export function StatusBar({
         className="flex min-w-0 items-center gap-1.5"
         title={seen ? undefined : (stage.hint ?? stage.label)}
       >
-        {mark(stage, i, step, viewed)}
+        {mark(stage, index, step, viewed)}
         <span
           title={seen ? stage.hint : undefined}
           aria-current={step === "current" && selectable ? "step" : undefined}
-          className={cn(
+          className={mergeClasses(
             nameClass(step, viewed, "min-w-0 truncate"),
             viewed &&
               "underline decoration-2 underline-offset-4 " +
@@ -425,7 +432,7 @@ export function StatusBar({
       <MenuTrigger>
         <AriaButton
           className={({ isFocusVisible }) =>
-            cn(
+            mergeClasses(
               frame,
               "cursor-pointer transition-colors duration-(--duration-instant)",
               chrome
@@ -459,7 +466,7 @@ export function StatusBar({
                     : { icon: stage.icon }),
                   ...(stage.count === undefined
                     ? {}
-                    : { hint: stage.count.toLocaleString(copy.locale) }),
+                    : { hint: numberFormat(copy.locale).format(stage.count) }),
                   checked: stage.id === (selected ?? current),
                 })),
               },
@@ -499,14 +506,14 @@ export function StatusBar({
           : chrome
             ? "text-chrome-muted"
             : "text-muted";
-    const segment = (stage: Stage, i: number, viewed: boolean) => {
-      const where = stepOf(i);
+    const segment = (stage: Stage, index: number, viewed: boolean) => {
+      const where = stepOf(index);
       return (
         <>
           <span aria-hidden className={`block h-1.5 w-full rounded-pill ${barOf(where)}`} />
           <span
             aria-current={where === "current" && selectable ? "step" : undefined}
-            className={cn(
+            className={mergeClasses(
               "mt-1 flex min-w-0 items-center gap-1 text-micro whitespace-nowrap",
               labelOf(where),
               viewed && "underline decoration-2 underline-offset-4",
@@ -535,14 +542,14 @@ export function StatusBar({
     if (!selectable) {
       return (
         <ol aria-label={copy.record.status} data-look="progress" className={row}>
-          {stages.map((stage, i) => (
+          {stages.map((stage, index) => (
             <li
               key={stage.id}
-              aria-current={stepOf(i) === "current" ? "step" : undefined}
-              data-failed={stepOf(i) === "current" && failed ? true : undefined}
+              aria-current={stepOf(index) === "current" ? "step" : undefined}
+              data-failed={stepOf(index) === "current" && failed ? true : undefined}
               className="flex w-24 min-w-0 flex-col"
             >
-              {segment(stage, i, false)}
+              {segment(stage, index, false)}
             </li>
           ))}
         </ol>
@@ -557,18 +564,18 @@ export function StatusBar({
         data-look="progress"
         className={row}
       >
-        {stages.map((stage, i) => (
+        {stages.map((stage, index) => (
           <Radio
             key={stage.id}
             value={stage.id}
             className={({ isFocusVisible }) =>
-              cn(
+              mergeClasses(
                 "flex w-24 min-w-0 cursor-pointer flex-col rounded-mark",
                 isFocusVisible && "outline-2 outline-offset-2 outline-primary",
               )
             }
           >
-            {({ isSelected }) => segment(stage, i, isSelected)}
+            {({ isSelected }) => segment(stage, index, isSelected)}
           </Radio>
         ))}
       </RadioGroup>
@@ -597,27 +604,27 @@ export function StatusBar({
           : chrome
             ? "text-chrome-muted"
             : "text-muted";
-    const joinOf = (i: number) =>
-      i <= at
+    const joinOf = (index: number) =>
+      index <= at
         ? chrome
           ? "bg-chrome-ink/45"
           : "bg-ink/35"
         : chrome
           ? "bg-chrome-muted/35"
           : "bg-line-strong";
-    const step = (stage: Stage, i: number, viewed: boolean) => {
-      const where = stepOf(i);
+    const step = (stage: Stage, index: number, viewed: boolean) => {
+      const where = stepOf(index);
       if (renderStage !== undefined) {
         return (
           <>
-            {i === 0 ? null : (
-              <span aria-hidden className={`h-px w-5 shrink-0 ${joinOf(i)}`} />
+            {index === 0 ? null : (
+              <span aria-hidden className={`h-px w-5 shrink-0 ${joinOf(index)}`} />
             )}
             {renderStage(stage, {
               step: where,
               failed: where === "current" && failed,
               viewed,
-              index: i,
+              index,
             })}
           </>
         );
@@ -625,7 +632,9 @@ export function StatusBar({
       const StepIcon = display === "label" ? undefined : iconOf(stage, where, viewed);
       return (
         <>
-          {i === 0 ? null : <span aria-hidden className={`h-px w-5 shrink-0 ${joinOf(i)}`} />}
+          {index === 0 ? null : (
+            <span aria-hidden className={`h-px w-5 shrink-0 ${joinOf(index)}`} />
+          )}
           <span aria-hidden className={`size-2 shrink-0 rounded-pill ${dotOf(where)}`} />
           {where === "current" && failed ? (
             <CircleAlert
@@ -643,7 +652,7 @@ export function StatusBar({
           <span
             title={stage.hint}
             aria-current={where === "current" && selectable ? "step" : undefined}
-            className={cn(
+            className={mergeClasses(
               nameClass(where, viewed, "min-w-0 truncate text-meta whitespace-nowrap"),
               labelOf(where),
               viewed && "underline decoration-2 underline-offset-4",
@@ -663,14 +672,14 @@ export function StatusBar({
           aria-label={copy.record.status}
           className="flex min-w-0 shrink-0 items-center gap-2"
         >
-          {stages.map((stage, i) => (
+          {stages.map((stage, index) => (
             <li
               key={stage.id}
-              aria-current={stepOf(i) === "current" ? "step" : undefined}
-              data-failed={stepOf(i) === "current" && failed ? true : undefined}
+              aria-current={stepOf(index) === "current" ? "step" : undefined}
+              data-failed={stepOf(index) === "current" && failed ? true : undefined}
               className="flex min-w-0 items-center gap-2"
             >
-              {step(stage, i, false)}
+              {step(stage, index, false)}
             </li>
           ))}
         </ol>
@@ -684,18 +693,18 @@ export function StatusBar({
         onChange={onSelect}
         className="flex min-w-0 shrink-0 items-center gap-2"
       >
-        {stages.map((stage, i) => (
+        {stages.map((stage, index) => (
           <Radio
             key={stage.id}
             value={stage.id}
             className={({ isFocusVisible }) =>
-              cn(
+              mergeClasses(
                 "flex min-w-0 cursor-pointer items-center gap-2 rounded-mark",
                 isFocusVisible && "outline-2 outline-offset-2 outline-primary",
               )
             }
           >
-            {({ isSelected }) => step(stage, i, isSelected)}
+            {({ isSelected }) => step(stage, index, isSelected)}
           </Radio>
         ))}
       </RadioGroup>
@@ -705,14 +714,14 @@ export function StatusBar({
   if (!selectable) {
     const bar = (
       <ol aria-label={copy.record.status} className={track}>
-        {stages.map((stage, i) => {
-          const step = stepOf(i);
+        {stages.map((stage, index) => {
+          const step = stepOf(index);
           return (
             <li
               key={stage.id}
               aria-current={step === "current" ? "step" : undefined}
               data-failed={step === "current" && failed ? true : undefined}
-              className={cn(
+              className={mergeClasses(
                 stageStyles({
                   surface,
                   step,
@@ -724,10 +733,10 @@ export function StatusBar({
                 folds && step !== "current" && "max-sm:sr-only",
               )}
             >
-              {content(stage, i, step, false)}
+              {content(stage, index, step, false)}
               {folds && step === "current" ? (
                 <span aria-hidden className="shrink-0 tabular-nums opacity-70 sm:hidden">
-                  {`${(at + 1).toLocaleString(copy.locale)}/${stages.length.toLocaleString(copy.locale)}`}
+                  {`${numberFormat(copy.locale).format(at + 1)}/${numberFormat(copy.locale).format(stages.length)}`}
                 </span>
               ) : null}
             </li>
@@ -765,8 +774,8 @@ export function StatusBar({
       onChange={onSelect}
       className={track}
     >
-      {stages.map((stage, i) => {
-        const step = stepOf(i);
+      {stages.map((stage, index) => {
+        const step = stepOf(index);
         return (
           <Radio
             key={stage.id}
@@ -784,7 +793,7 @@ export function StatusBar({
               })
             }
           >
-            {({ isSelected }) => content(stage, i, step, isSelected)}
+            {({ isSelected }) => content(stage, index, step, isSelected)}
           </Radio>
         );
       })}

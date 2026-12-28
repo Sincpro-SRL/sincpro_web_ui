@@ -7,25 +7,25 @@ import type { CardWays, ListSet } from "@sincpro/web-ui/components/listing/listS
 import type { RecordCompareProps } from "@sincpro/web-ui/components/listing/RecordCompare";
 import type { RecordReviewProps } from "@sincpro/web-ui/components/listing/RecordReview";
 import type { ListPresent } from "@sincpro/web-ui/components/listing/set";
-import type { SortField } from "@sincpro/web-ui/components/listing/SortMenu";
+import type { SortField } from "@sincpro/web-ui/components/listing/SortPanel";
 import type { ViewIcon } from "@sincpro/web-ui/components/listing/ViewSwitcher";
 import type { FloorPlanProps } from "@sincpro/web-ui/components/plan/FloorPlan";
 import type { RecordQueueProps } from "@sincpro/web-ui/components/queue/RecordQueue";
 import type { DockLook } from "@sincpro/web-ui/components/record/ActionDock";
 import type { DockAction } from "@sincpro/web-ui/components/record/dock";
-import type { PileChoice } from "@sincpro/web-ui/primitives/table/DataTable";
-import type { PivotTableProps } from "@sincpro/web-ui/primitives/table/PivotTable";
-
-export type { PileChoice };
 import type { RecordTimelineProps } from "@sincpro/web-ui/components/timeline/RecordTimeline";
 import type { ChartKind, ChartOrder } from "@sincpro/web-ui/foundations/chart";
-import type { GroupableField } from "@sincpro/web-ui/foundations/grouping";
-import type { Grouping, GroupLevel } from "@sincpro/web-ui/foundations/grouping";
+import type {
+  GroupableField,
+  Grouping,
+  GroupLevel,
+} from "@sincpro/web-ui/foundations/grouping";
 import type { Pivot, PivotKey, PivotSpec } from "@sincpro/web-ui/foundations/pivot";
-import type { OpenTarget } from "@sincpro/web-ui/foundations/types";
-import type { Surface, Tone } from "@sincpro/web-ui/foundations/types";
+import type { OpenTarget, Surface, Tone } from "@sincpro/web-ui/foundations/types";
 import type { ColumnLayout } from "@sincpro/web-ui/primitives/table/columnLayout";
-import type { DataColumn, DataTableCreate } from "@sincpro/web-ui/primitives/table/DataTable";
+import type { DataColumn } from "@sincpro/web-ui/primitives/table/dataColumn";
+import type { DataTableCreate } from "@sincpro/web-ui/primitives/table/DraftRow";
+import type { PivotTableProps } from "@sincpro/web-ui/primitives/table/PivotTable";
 import type {
   ReportCell,
   ReportColumn,
@@ -34,19 +34,11 @@ import type {
 import type { RowAction } from "@sincpro/web-ui/primitives/table/RowActions";
 import type { SheetCell, SheetColumn } from "@sincpro/web-ui/primitives/table/SheetTable";
 import type { SortState } from "@sincpro/web-ui/primitives/table/sorting";
+import type { PileChoice } from "@sincpro/web-ui/primitives/table/tableEntries";
 import type { TableTree } from "@sincpro/web-ui/primitives/table/treeRows";
+import type { SortingMode } from "@sincpro/web-ui/primitives/table/useTableSet";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
-
-/**
- * The six ways of looking at a set. The union lives in `list/set.ts`, which
- * is where its copy already lived.
- *
- * The six are the SAME set looked at differently, and that is why they share a bar.
- * What changes between them is what the code knows about the columns — and, in the
- * pivot, that the screen's rows are no longer the set's rows.
- */
-export type { ListPresent };
 
 /** What an item looks like when the presentation is rows. */
 export type RowOf = {
@@ -60,10 +52,6 @@ export type RowOf = {
   children?: ReactNode;
   actions?: ReactNode;
 };
-
-/* The set a presentation draws from lives in listing, so a component can take it without
-   importing a view. Re-exported here: whoever already read it from the view keeps reading it. */
-export type { CardWays, ListSet };
 
 /** A presentation the application writes, as the list receives it from `List.Present`. */
 export type ListFace<T> = {
@@ -100,7 +88,7 @@ export type ListEmpty = {
 };
 
 /**
- * A list's grouping: the CONTRACT of `system/grouping.ts` plus the only thing
+ * A list's grouping: the CONTRACT of `foundations/grouping.ts` plus the only thing
  * a table needs on top.
  *
  * The six presentations split the set with the SAME tree and the same
@@ -200,7 +188,7 @@ export type ListPivot<T> = {
   folded?: Pivot;
   /**
    * How to build it in here. The measures bring their fold, and the margins come
-   * from the BASE and not from summing cells — see `system/pivot.ts`.
+   * from the BASE and not from summing cells — see `foundations/pivot.ts`.
    *
    * Whoever also needs the grid IN HAND —to download it as a sheet with
    * `downloadPivot`, for example— folds it with `pivotFrom` and passes it through
@@ -284,179 +272,90 @@ export type ListDock = {
   selectionLabel?: string;
 };
 
-export type ListViewProps<T extends object> = {
+/** What is chosen of the set, kept by the screen: it holds in every face. */
+export type ListSelection = {
+  has: (id: string) => boolean;
+  toggle: (id: string) => void;
+  count: number;
+  clear: () => void;
+  /** What is done to the chosen ones, in the bar. As data, and floating: `List.Dock`. */
+  actions?: ReactNode;
+  /** Every record that matches, not just the page: «Elegir los 187 que coinciden». The total
+   *  is the server's; `onSelect` makes the selection mean «all of them». */
+  matching?: { total: number; onSelect: () => void };
+  /** A whole group, from the check on its band — while the set is grouped. `key` is the
+   *  pile's `pathKey`; `state` is `"some"` while only part of it is chosen. Whoever keeps the
+   *  selection decides what «the group» means (its question on the server, not the rows in
+   *  hand: a closed group holds none). */
+  groups?: PileChoice;
+};
+
+/** How the set stands. Every view used to assemble these with three nested ternaries, and
+ *  «empty because of a filter» and «really empty» got mixed up in half the screens. */
+export type ListState = {
+  /** The FIRST reading: there are no rows yet, and the skeleton is drawn. */
+  loading?: boolean;
+  /** Asking again with rows in hand —something was typed in the search, the page changed—: the
+   *  rows stay and a discreet bar says that a question is being asked. Swapping them for a
+   *  skeleton on every question made the table flicker, and a click could land on a row that
+   *  was no longer there. */
+  refreshing?: boolean;
+  error?: string | null;
+  /** Asks the failed question again: with it, the failure offers «Reintentar». */
+  onRetry?: (() => void) | undefined;
+};
+
+/** The set a list is of, and what is true of it in every face: its records, their order and
+ *  groups, which are chosen, how it stands, and what a press on one does. */
+export type ListSetProps<T extends object> = {
   items: readonly T[];
   keyOf: (item: T) => string;
-  identity?: ListIdentity;
 
-  /** Where I came from. It goes above the bar, and only when the bar is chrome. */
-  crumbs?: readonly ListCrumb[];
-  /** The metrics that also NARROW: «2 por confirmar», «41 por entregar». They go
-   *  below the bar and above the rows — they belong to the set, not to the frame. */
-  metrics?: ReactNode;
-  /** The quick filters (`List.Filters`): a row under the bar, before the metrics. */
-  filters?: ReactNode;
-  /** The list is a FIELD of a record (a one2many / many2many) and not a screen: the bar
-   *  is one line — search, count, sort, columns, switcher, actions —, it does not stick
-   *  and it does not move into the frame's header. Identity and crumbs are not drawn: the
-   *  record around it already says them. See `ListingBar`'s header. */
+  /** The list is a FIELD of a record (a one2many / many2many) and not a screen: the bar is one
+   *  line — search, count, sort, columns, switcher, actions —, it does not stick and it does
+   *  not move into the frame's header. Identity and crumbs are not drawn: the record around it
+   *  already says them. See `List`'s header. */
   embedded?: boolean;
-  /** Which surface the BAR sits on. `canvas` (the default) is a light control bar;
-   *  `chrome` turns it into a dark band — an explicit choice, since the application bar
-   *  is the screen's one dark band (same as the rail of a record). */
+
+  /** Which surface the BAR sits on. `canvas` (the default) is a light control bar; `chrome`
+   *  turns it into a dark band, an explicit choice: the application bar is the screen's only
+   *  dark band, same as a record's rail. */
   surface?: Surface;
 
-  /** The search field, already assembled. It is assembled by whoever holds the
-   *  domain declarations — the system does not know what a provenance is. */
-  search?: ReactNode;
-  pagination?: ReactNode;
-  /** Escape hatch: a custom switcher. Prefer `presents` so the archetype draws it. */
-  views?: ReactNode;
-  actions?: ReactNode;
-  /** The actions floating: see `ListDock`. */
-  dock?: ListDock;
+  /** How the set is split. It belongs to the SET and not to a face: switching presentation
+   *  cannot lose it. */
+  group?: ListGroup<T>;
+  selection?: ListSelection;
 
-  row: (item: T) => RowOf;
-  /**
-   * The labels of a row's zones, above all of them. Without this there is no
-   * header: `rows` is not a table and not every list has something to label
-   * —a list of five files with the name and nothing else does not need it.
-   *
-   * They are not columns. A row has a name, ONE already formatted `meta`
-   * string and a column of chips: that is what is labelled, and that is why the
-   * labels are written by the view and do not come from `columns`.
-   */
-  rowHeader?: { name: string; meta?: string; tags?: string };
-  /** The table presentation. With this, `present="table"` draws a `DataTable`. */
-  columns?: readonly DataColumn<T>[];
-  /** EXACTLY which table columns are on screen, when the screen decides it: a column added later
-   *  is not among them. Required columns stay even if omitted. What each person hides or brings is
-   *  kept by the list, or by the application in `columnLayout`. */
-  visibleColumnIds?: readonly string[];
-  onVisibleColumnIdsChange?: (ids: readonly string[]) => void;
-  /** The person makes the columns theirs: their order and which ones stay at the left, in the
-   *  columns panel; their widths, dragging the edge of a header. The list remembers it while it
-   *  is mounted; with `onColumnLayoutChange` the application keeps it — with the saved view —
-   *  and gives it back in `columnLayout`, which alone is an arrangement nobody changes. `false`
-   *  with `onColumnLayoutChange`: only which ones are on screen. */
-  arrangeable?: boolean;
-  columnLayout?: ColumnLayout;
-  onColumnLayoutChange?: (next: ColumnLayout) => void;
-  /** The order of the set, outermost first: «by date, then by customer». It lives outside
-   *  because it belongs to the SET and not to the presentation: switching from table to
-   *  rows has no reason to lose it. Empty or absent is «as they came». */
+  /** The order of the set, outermost first: «by date, then by customer». It belongs to the SET
+   *  and not to the presentation: switching from table to rows has no reason to lose it. Empty
+   *  or absent is «as they came». */
   sort?: readonly SortState[];
   onSortChange?: (next: SortState[]) => void;
   /**
-   * Which fields it can be sorted by, for the presentations that do NOT have
-   * headers to click on.
+   * Which fields it can be sorted by, for the faces that do NOT have headers to click on.
    *
-   * Without this, sorting exists only in the table — and then switching to rows or to
-   * a board does not lose the order set, it loses the ability to sort. The
-   * table also keeps its headers: they are two doors to the same thing, and
-   * the headers' one is faster where it exists.
+   * Without this, sorting exists only in the table — and then switching to rows or to a board
+   * does not lose the order set, it loses the ability to sort. The table also keeps its
+   * headers: they are two doors to the same thing, and the headers' one is faster where it
+   * exists.
    */
   sortable?: readonly SortField<T>[];
-  /** The footer with the aggregates of the columns that declared one. */
-  totals?: boolean;
-  /** What gets done to ONE row without entering it, in the table and in the rows: the same
-   *  actions in both, so switching presentation loses none. They are drawn hidden and appear
-   *  on the row being pointed at (always on touch). */
-  rowActions?: (item: T) => readonly RowAction[];
-  /** Write a new record as a row of the table presentation — Odoo's editable list. The
-   *  columns that declare `input` get a control in that row. See `DataTable`'s header.
-   *  While a record is being written the table shows even if the set is empty. */
-  create?: DataTableCreate<T>;
-  /** The records are in an order a person sets by hand (a `sequence`): a grip at the start of
-   *  each row of the table drags it, Alt + ↑ / ↓ moves it. `before` is the row it lands in
-   *  front of, `null` the end. Off while grouped or sorted by a column, and in the phone's
-   *  rows — see `DataTable`'s `onReorder`. */
-  onReorder?: (id: string, before: string | null) => void;
-  /** What a row of the table holds, opened under it by an arrow — see `DataTable`'s `detail`. */
-  detail?: (item: T) => ReactNode;
-  /** The records hang from one another: `items` are the first level and the table opens each
-   *  one in place. See `DataTable`'s `tree`. */
-  tree?: TableTree<T>;
-  /** The board presentation: the card of one record, with what a press on it does. */
-  card?: (item: T, ways: CardWays) => ReactNode;
-  /** The board by stages: one column each, cards moved between them. */
-  boardStages?: BoardStages<T>;
-  /** The tiles presentation: a grid of tiles, and the tile of one record. */
-  tiles?: {
-    card?: (item: T, ways: CardWays) => ReactNode;
-    size?: "sm" | "md" | "lg";
-  };
-  /** The calendar presentation: when each record happens. */
-  calendar?: ListCalendar<T>;
-  /** The Gantt presentation: each record as a span on a timeline. */
-  gantt?: ListGantt<T>;
-  /** The planning presentation: records grouped in rows across time (Odoo's Gantt). */
-  timeline?: ListTimeline<T>;
-  /** Chosen records side by side. */
-  compare?: ListCompare<T>;
-  /** Walk the list one record at a time. */
-  review?: ListReview<T>;
-  /** Records on a drawing of the place. */
-  plan?: ListPlan<T>;
-  /** Records waiting, categorized into lanes. */
-  queue?: ListQueue<T>;
-
   /**
-   * The SHEET. With this, `present="sheet"` draws a `SheetTable`.
+   * Who puts the records in the order `sort` says.
    *
-   * It is the presentation of raw data, and that is why it does not receive `DataColumn`:
-   * the columns come from the file and the code does not know which they are or how many.
-   * The value is requested by index —like `SheetTable`, which is virtualised—
-   * so a million rows are not copied into any other structure.
+   * `client`: the list, once for every face, by what the field's `value` reads in `sortable` —
+   * else its column's. `server`: they come in it — a page of a longer set, which nobody can put
+   * in order from here —, and the list only draws it and says what was asked.
+   *
+   * Absent, the table goes by its columns and the other faces by `sortable`, where a field with
+   * no `value` says that they come in order: sorted by one, nothing is moved.
    */
-  sheet?: ListSheet<T>;
+  sortingMode?: SortingMode;
 
-  /**
-   * The REPORT: a hierarchy that ends in totals. With this,
-   * `present="report"` draws a `ReportTable`.
-   *
-   * The rows go apart from `items` and that is deliberate: a balance is NOT the flat
-   * grouped list —«Total Activos» is not a bucket of accounts, it is a sum of
-   * sums— and the archetype cannot invent that hierarchy from the
-   * set. Whoever knows the domain builds it, as they already build `columns`.
-   */
-  report?: ListReport;
-
-  /**
-   * The PIVOT: two axes at once. With this, `present="pivot"` draws a
-   * `PivotTable`.
-   *
-   * It goes apart from `group` and not derived from it although both split the set,
-   * because a pivot splits by TWO axes and a grouped list by one: the
-   * levels of `group` do not say which of them would be the horizontal axis, and
-   * choosing it here would be guessing the question.
-   */
-  pivot?: ListPivot<T>;
-  /** The CHART: the pivot drawn. With this, `present="chart"` draws a `ChartExplorer`. */
-  chart?: ListChart<T>;
-  /** The presentations the application wrote (`List.Present`), by id. */
-  faces?: readonly ListFace<T>[];
+  /** Which face is being looked at. Without this, the first one written. */
   present?: ListPresent;
-  /** Which presentations this list offers. Two or more draw the switcher. */
-  presents?: readonly ListPresent[];
   onPresentChange?: (next: ListPresent) => void;
-
-  group?: ListGroup<T>;
-  selection?: {
-    has: (id: string) => boolean;
-    toggle: (id: string) => void;
-    count: number;
-    clear: () => void;
-    actions?: ReactNode;
-    /** Every record that matches, not just the page: «Elegir los 187 que coinciden». The total
-     *  is the server's; `onSelect` makes the selection mean «all of them». */
-    matching?: { total: number; onSelect: () => void };
-    /** A whole group, from the check on its band — while the set is grouped. `key` is the
-     *  pile's `pathKey`; `state` is `"some"` while only part of it is chosen. Whoever keeps the
-     *  selection decides what «the group» means (its question on the server, not the rows in
-     *  hand: a closed group holds none). */
-    groups?: PileChoice;
-  };
 
   onOpen?: (item: T) => void;
   onPeek?: (item: T) => void;
@@ -475,29 +374,140 @@ export type ListViewProps<T extends object> = {
    *  For several at once, give `selection` too and toggle it here. */
   onChoose?: (item: T) => void;
 
-  /** The three states, in a single place. Every view used to re-assemble them
-   *  with three nested ternaries, and that is why «empty because of a filter»
-   *  and «really empty» got mixed up in half the screens. */
-  /** The set's states, in a single place.
-   *
-   *  `loading` is the FIRST reading: there are no rows yet, and the skeleton is drawn.
-   *  `refreshing` is asking again with rows in hand —something was typed in the search, the
-   *  page changed—: the rows stay and a discreet bar says that a question is
-   *  being asked. Swapping them for a skeleton on every question made the table flicker, and a
-   *  click could land on a row that was no longer there. */
-  state?: {
-    loading?: boolean;
-    refreshing?: boolean;
-    error?: string | null;
-    /** Asks the failed question again: with it the failure offers «Reintentar». */
-    onRetry?: (() => void) | undefined;
-  };
+  state?: ListState;
+  /** Empty BECAUSE OF A FILTER is another situation: content is not missing, a cut is in
+   *  excess. */
   filtered?: boolean;
   empty?: ListEmpty;
-
-  /** The escape hatch. */
-  children?: ReactNode;
 };
+
+/** `List.Rows`: a record as a line. */
+export type ListRows<T> = {
+  row: (item: T) => RowOf;
+  /**
+   * The labels of a row's zones, above all of them. Without this there is no header: a list of
+   * five files with the name and nothing else does not need it.
+   *
+   * They are not columns. A row has a name, ONE already formatted `meta` string and a column of
+   * chips: that is what is labelled, and why the view writes them and `columns` does not.
+   */
+  header?: { name: string; meta?: string; tags?: string };
+  /** What is done to ONE row without entering it, for a list without a table. With a
+   *  `List.Table` that declares its own, those are the set's: the rows draw them too. */
+  rowActions?: ((item: T) => readonly RowAction[]) | undefined;
+};
+
+/** `List.Table`: a record as a row of columns. */
+export type ListTable<T extends object> = {
+  columns: readonly DataColumn<T>[];
+  /** EXACTLY which columns are on screen, when the screen decides it: a column added later is
+   *  not among them. Required ones stay even if omitted. What each person hides or brings is in
+   *  `columnLayout`. */
+  visibleColumnIds?: readonly string[];
+  onVisibleColumnIdsChange?: (ids: readonly string[]) => void;
+  /** The person makes the columns theirs: their order and which ones stay at the left, in the
+   *  columns panel; their widths, dragging the edge of a header. The list remembers it while it
+   *  is mounted; with `onColumnLayoutChange` the application keeps it — with the saved view —
+   *  and gives it back in `columnLayout`, which alone is an arrangement nobody changes. `false`
+   *  with `onColumnLayoutChange`: only which ones are on screen. */
+  arrangeable?: boolean;
+  columnLayout?: ColumnLayout;
+  onColumnLayoutChange?: (next: ColumnLayout) => void;
+  /** The footer with the aggregates of the columns that declared one. */
+  totals?: boolean;
+  /** What is done to ONE row without entering it — in the table AND in the rows, which draw the
+   *  same ones, so switching presentation loses none. They are drawn hidden and appear on the
+   *  row being pointed at (always on touch). */
+  rowActions?: (item: T) => readonly RowAction[];
+  /** Write a new record as one more row of the table — Odoo's editable list. The columns that
+   *  declare `input` get a control in that row. While a record is being written the table shows
+   *  even if the set is empty. See `DataTable`'s header. */
+  create?: DataTableCreate<T>;
+  /** The records are in an order a person sets by hand (a `sequence`): a grip at the start of
+   *  each row of the table drags it, Alt + ↑ / ↓ moves it. `before` is the row it lands in
+   *  front of, `null` the end. Off while grouped or sorted by a column, and in the phone's
+   *  rows — see `DataTable`'s `onReorder`. */
+  onReorder?: (id: string, before: string | null) => void;
+  /** What a row holds, opened under it by an arrow — an invoice's lines. `null` = no arrow.
+   *  Mounted when the row opens: see `DataTable`'s `detail`. Of the table only. */
+  detail?: (item: T) => ReactNode;
+  /** The records hang from one another — a chart of accounts, the parts of an assembly —: the
+   *  list's `items` are the first level and the table opens each one in place, with the same
+   *  columns. On a phone it stays a table: read as loose rows, a tree is not one. See
+   *  `DataTable`'s `tree`. */
+  tree?: TableTree<T>;
+};
+
+/** `List.Board`: a record as a card of a board. Without `card`, the card comes from what
+ *  `List.Rows` already says — the name, the `meta` and the chips —; writing it anyway is
+ *  declaring that THIS list can be seen as a board. */
+export type ListBoard<T> = {
+  /** `ways` carries the list's rule of what a press does — call `ways.press` from the card. */
+  card?: (item: T, ways: CardWays) => ReactNode;
+  /** One column per stage, with drag (and Alt + ← / →) to move a card between them. */
+  stages?: BoardStages<T>;
+};
+
+/** `List.Tiles`: a grid of `RecordCard layout="tile"` — a till's products, a shop's items.
+ *  Without `card`, the tile comes from what `List.Rows` says (name, meta, chips). */
+export type ListTiles<T> = {
+  /** `ways` carries the list's rule of what a press does — call `ways.press` from the tile. */
+  card?: (item: T, ways: CardWays) => ReactNode;
+  /** How wide a tile gets at least — `sm` a dense back office, `md` a till, `lg` a shop's
+   *  storefront. The grid fits as many as the width takes. */
+  size?: "sm" | "md" | "lg";
+};
+
+/** What the bar of a list holds: everything that belongs to the SET and not to a row. */
+export type ListBar = {
+  identity?: ListIdentity;
+  /** Where I came from. It goes above the bar, and only when the bar is chrome. */
+  crumbs?: readonly ListCrumb[];
+  /** The search field, already assembled by whoever holds the domain's declarations. */
+  search?: ReactNode;
+  pagination?: ReactNode;
+  /** The switcher's escape hatch: a selector of one's own. */
+  views?: ReactNode;
+  actions?: ReactNode;
+  /** The actions floating: see `ListDock`. */
+  dock?: ListDock;
+};
+
+/** The list as it is drawn (`ListView`): the set, its bar, and what each face draws from. Its
+ *  slots write the same types, so what a slot can say and what is drawn cannot drift apart. */
+export type ListViewProps<T extends object> = ListSetProps<T> &
+  ListBar &
+  Partial<ListTable<T>> & {
+    row: (item: T) => RowOf;
+    rowHeader?: ListRows<T>["header"];
+    /** The metrics that also NARROW: «2 por confirmar», «41 por entregar». They go below the bar
+     *  and above the rows — they belong to the set, not to the frame. */
+    metrics?: ReactNode;
+    /** The quick filters (`List.Filters`): a row under the bar, before the metrics. */
+    filters?: ReactNode;
+
+    card?: ListBoard<T>["card"];
+    boardStages?: ListBoard<T>["stages"];
+    tiles?: ListTiles<T>;
+    sheet?: ListSheet<T>;
+    report?: ListReport;
+    pivot?: ListPivot<T>;
+    chart?: ListChart<T>;
+    calendar?: ListCalendar<T>;
+    gantt?: ListGantt<T>;
+    timeline?: ListTimeline<T>;
+    compare?: ListCompare<T>;
+    review?: ListReview<T>;
+    plan?: ListPlan<T>;
+    queue?: ListQueue<T>;
+    /** The presentations the application wrote (`List.Present`, `List.Map`), by id. */
+    faces?: readonly ListFace<T>[];
+    /** Which presentations this list offers. Two or more draw the switcher. */
+    presents?: readonly ListPresent[];
+
+    /** What the archetype did not foresee: drawn anyway, below. */
+    children?: ReactNode;
+  };
 
 /** `List.Calendar`: the calendar's own props; the records, their key and «open» are the list's. */
 export type ListCalendar<T> = Omit<RecordCalendarProps<T>, "items" | "keyOf" | "onOpen">;
@@ -509,7 +519,7 @@ export type ListGantt<T> = Omit<RecordGanttProps<T>, "items" | "keyOf" | "onOpen
 export type ListTimeline<T> = Omit<RecordTimelineProps<T>, "items" | "keyOf" | "onOpen">;
 
 /** `List.Compare`: the comparison's own props; the set is the list's. */
-export type ListCompare<T, R = never> = Omit<RecordCompareProps<T, R>, "set">;
+export type ListCompare<T, Row = never> = Omit<RecordCompareProps<T, Row>, "set">;
 
 /** `List.Review`: the review's own props; the set is the list's. */
 export type ListReview<T> = Omit<RecordReviewProps<T>, "set">;

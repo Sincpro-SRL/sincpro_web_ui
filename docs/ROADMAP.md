@@ -477,4 +477,51 @@ every public name stays, with the same type.
   are gone, and ten barrels load no module for a type. Lint holds both in `src/`.
 
 **Left, in the order they would pay:** `LineItems`, `Record` and `DropZone` are the most branched pieces
-left; `EditableTable` (1242 lines) and `DataTable` (924) the longest.
+left; `EditableTable` (1242 lines) and `DataTable` (924) the longest. — Done the day after, below.
+
+## The debt, paid (2026-12-28, SP-2026-2691)
+
+What the reading above left, and what measuring it brought up. An application changes nothing.
+
+- **A table draws the rows that say something else.** Ticking one row, reading the same page again or a
+  parent drawing again cost every row; `DataTable`, `EditableTable` and `LineItems` compare what a row
+  draws and read what it runs at the press (docs/ARCHITECTURE.md §4). 80 rows of 10 columns: 12.4 → 3.1 ms
+  to read again, 12.5 → 3.3 to tick one, 43 → 28 to appear. One letter in 190 document lines: 14.4 →
+  1.8 ms. A document of 20 lines appears 1.5–2 ms later than before: that is the price of comparing.
+- **A formatter is made once.** `new Intl.NumberFormat` costs thirty times what formatting with it does, and
+  every cell made its own on every draw. A table of 80 rows appears in 4.6 ms with two columns of dates,
+  17.1 before, and in 5.0 with three of numbers, 9.3 before (`foundations/formatters`, and lint).
+- **A page downloads what it draws.** Charts, sheets, the pivot, the timeline and the code editor come when
+  they are drawn; two dependencies are gone (`@tanstack/react-table`, `tailwind-variants`). `List` 307 →
+  169 KB gzip, `Record` 145 → 128, `DataTable` 142 → 112, a field with its text 72 → 57.
+- **A chart is its frame, and its marks come after.** `Chart` (695 lines) brought Recharts to every page
+  that named it and drew every mark again when its parent did. It is a frame with its legend, its total and
+  its words now; the bars, the lines and the ring are pieces of their own, fetched together and drawn once
+  per change: a page with a chart 129 → 14 KB, a parent that draws again 4.7 → 0.2 ms. The first chart of
+  a page shows its marks one frame after its frame — a test that counts bars waits for them.
+- **A refusal with nothing in hand is all that is said.** A pivot whose question failed drew an empty grid
+  beside the refusal, and an empty grid reads as «there is nothing». A table keeps its headers.
+- **What is downloaded shows as soon as it comes.** React holds for 300 ms what follows a `Suspense`
+  fallback: a calendar whose code took 40 ms was drawn at 300. `lazyComponent` tells it another way, is
+  public, takes what is drawn meanwhile, and asks again for a chunk that failed — until now one lost
+  download was an error until the page was loaded again. The activity drew its planned things with nothing
+  meanwhile: the first record with one blanked the view around it.
+- **`EditableTable` (1,814 lines), `Record`, `List`, `LineItems`, `DropZone` and the list's bar are frames**
+  over parts and hooks of their own, with the same HTML in 100,608 combinations of props.
+- **A filter the server resolves is kept.** `{"$": "today"}` and its like were read as text and written back
+  broken; they are said in words now, and kept.
+- **What was written twice has one home** (28 repeated blocks → 5), a control has one contract
+  (`ControlProps`, `useControl`), and a name comes from the module that declares it or from its family's
+  index, never from a third place (`ONE_DOOR`, lint).
+
+**Waiting for someone else:**
+
+- React Aria marked `Radio`, `Switch` and `Checkbox` as deprecated for `RadioField` + `RadioButton` and
+  their like, and Recharts its `Cell` for a `shape`. What they draw is the same today; it is worth
+  doing when one of them is taken out.
+- **React Aria brings its words in thirty-odd languages**, 40 KB gzip of a list's 169. Its bundler plugin
+  (`@react-aria/optimize-locales-plugin`) leaves the ones an application names, and only the application
+  can install it. Not proved here with version 3.53.
+
+**Left, in the order they would pay:** the activity, `StatusBar`, `RecordCard` and
+`CriteriaBuilder` are the most branched pieces; what waits for a major is in docs/API.md.

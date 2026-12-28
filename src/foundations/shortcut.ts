@@ -6,21 +6,10 @@ import {
   keysAria,
   keysLabel,
   matchesKeys,
-  type ModShortcut,
-  modShortcut,
   needsModifier,
   writesText,
 } from "@sincpro/web-ui/foundations/keys";
 import { createContext, useContext, useEffect, useRef, useSyncExternalStore } from "react";
-
-/**
- * Context: a shortcut is drawn the way the person's keyboard says it — «⌘K» on a Mac, «Ctrl K»
- * everywhere else. A «Ctrl K» on a Mac is a shortcut that does not work, and people stop
- * reading the others. Only the browser knows the platform: on the server and while hydrating
- * it is `null`, and the shortcut appears right after instead of being drawn wrong and
- * corrected in front of the person.
- */
-export type { KeyboardPlatform };
 
 type NavigatorWithHints = Navigator & { userAgentData?: { platform?: string } };
 
@@ -34,15 +23,17 @@ function readPlatform(): KeyboardPlatform {
 
 const unchanging = () => () => {};
 
-/** The keyboard the page is being used with; `null` on the server and while hydrating. */
+/**
+ * The keyboard the page is being used with; `null` on the server and while hydrating.
+ *
+ * Context: a shortcut is drawn the way the person's keyboard says it — «⌘K» on a Mac, «Ctrl K»
+ * everywhere else. A «Ctrl K» on a Mac is a shortcut that does not work, and people stop
+ * reading the others. Only the browser knows the platform, so the shortcut appears right after
+ * the first draw instead of being drawn wrong and corrected in front of the person.
+ */
 export function useKeyboardPlatform(): KeyboardPlatform | null {
   return useSyncExternalStore(unchanging, readPlatform, () => null);
 }
-
-/* `modShortcut` is a plain function (`keys.ts`), without the directive, so a server component
-   draws a shortcut too; re-exported so every path that read it here keeps reading it. */
-export type { ModShortcut };
-export { modShortcut };
 
 /* ==================================================================== *
  *  SHORTCUTS THAT RUN — not only drawn.

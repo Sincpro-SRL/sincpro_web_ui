@@ -356,7 +356,8 @@ export const Timeline: Story = {
   render: () => <CatalogList start="timeline" />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText("Andrés Gutiérrez")).toBeVisible();
+    /* The planning is fetched when it is drawn. */
+    await expect(await canvas.findByText("Andrés Gutiérrez")).toBeVisible();
   },
 };
 

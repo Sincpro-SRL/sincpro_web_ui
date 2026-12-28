@@ -1,4 +1,4 @@
-import type { GroupGrain, GroupLevel } from "@sincpro/web-ui/foundations/grouping";
+import type { GroupLevel } from "@sincpro/web-ui/foundations/grouping";
 
 /* ==================================================================== *
  *  WHAT THE BAR HAS SET: criteria instances.
@@ -286,7 +286,9 @@ export function restoreRemoval(
 ): SearchCriteria[] | null {
   if (removal.removed.every((one) => one.path.length === 1)) {
     const next = [...current];
-    const ordered = [...removal.removed].sort((a, b) => (a.path[0] ?? 0) - (b.path[0] ?? 0));
+    const ordered = [...removal.removed].sort(
+      (one, other) => (one.path[0] ?? 0) - (other.path[0] ?? 0),
+    );
     for (const one of ordered) {
       if (next.some((each) => each.id === one.node.id)) continue;
       next.splice(Math.min(one.path[0] ?? next.length, next.length), 0, one.node);
@@ -325,7 +327,7 @@ export function filterCriteria(
     id: id ?? criteriaId("f"),
     kind: "filter",
     label,
-    ...(selection === undefined ? {} : { selection }),
+    selection,
   };
 }
 
@@ -366,8 +368,6 @@ function expressionOf(one: SearchCriteria): BuiltFilter | undefined {
 export function levelsOf(all: readonly SearchCriteria[]): GroupLevel[] {
   return groupsOf(all).flatMap((one) => (one.kind === "group" ? [one.level] : []));
 }
-
-export type { GroupGrain, GroupLevel };
 
 /* ---------------------------------------------------------------- *
  *  The two operations every consumer needs
@@ -421,13 +421,13 @@ function namedGroupChip(
     id: `named:${group}`,
     kind: "filter",
     label: members.map((one) => one.label).join(` ${or} `),
-    ...(selection === undefined ? {} : { selection }),
+    selection,
     named: {
       group,
       members: members.map(({ id, label, selection: kept }) => ({
         id,
         label,
-        ...(kept === undefined ? {} : { selection: kept }),
+        selection: kept,
       })),
     },
   };

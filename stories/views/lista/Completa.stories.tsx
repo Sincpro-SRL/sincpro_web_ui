@@ -21,7 +21,6 @@ import {
   orderName,
   STAGE_LABEL as LABEL,
 } from "../../support/erp-lists";
-import type { Item } from "./shared";
 import {
   AGRUPABLES,
   COLUMNAS,
@@ -29,6 +28,7 @@ import {
   FACETAS,
   filaDe,
   FILTROS,
+  type Item,
   ITEMS,
   MIEMBROS,
   ORDENABLES,

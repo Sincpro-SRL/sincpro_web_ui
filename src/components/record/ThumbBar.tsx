@@ -65,6 +65,9 @@ import { cloneElement, isValidElement, type ReactElement, type ReactNode } from 
  *  `safe-bottom` keeps the buttons clear of a phone's home indicator.
  * ==================================================================== */
 
+/** The one action a view leads with: the element written with `role="primary"` — the
+ *  same prop that paints it gold and that `make smoke` counts, so there is no second way to
+ *  say «this is the main one» that could disagree with the first. */
 export function isPrimary(
   node: ReactNode,
 ): node is ReactElement<{ role?: string; surface?: Surface; size?: string }> {

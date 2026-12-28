@@ -24,10 +24,16 @@ type StreamEvent = {
 };
 
 /** One line of the activity, newest first. A `fold` is a run of events read as one. */
-export type StreamItem<M extends StreamMessage, E extends StreamEvent> =
-  | { kind: "message"; at: number; id: string; message: M; first: boolean }
-  | { kind: "event"; at: number; id: string; event: E }
-  | { kind: "fold"; at: number; id: string; by: string | undefined; events: readonly E[] };
+export type StreamItem<Message extends StreamMessage, Happening extends StreamEvent> =
+  | { kind: "message"; at: number; id: string; message: Message; first: boolean }
+  | { kind: "event"; at: number; id: string; event: Happening }
+  | {
+      kind: "fold";
+      at: number;
+      id: string;
+      by: string | undefined;
+      events: readonly Happening[];
+    };
 
 /** How many consecutive events of one author fold into one line. Two still read as two. */
 export const FOLD_FROM = 3;
@@ -44,12 +50,12 @@ export const FOLD_GAP_MS = 15 * 60 * 1000;
  * on the same day, each within `FOLD_GAP_MS` of the next. A failure never folds: what went
  * wrong stays in sight, and it breaks the run around it.
  */
-export function foldEvents<M extends StreamMessage, E extends StreamEvent>(
-  items: readonly StreamItem<M, E>[],
+export function foldEvents<Message extends StreamMessage, Happening extends StreamEvent>(
+  items: readonly StreamItem<Message, Happening>[],
   from = FOLD_FROM,
-): StreamItem<M, E>[] {
-  const out: StreamItem<M, E>[] = [];
-  let run: Extract<StreamItem<M, E>, { kind: "event" }>[] = [];
+): StreamItem<Message, Happening>[] {
+  const out: StreamItem<Message, Happening>[] = [];
+  let run: Extract<StreamItem<Message, Happening>, { kind: "event" }>[] = [];
 
   const flush = () => {
     if (run.length >= from) {
@@ -91,11 +97,11 @@ export function foldEvents<M extends StreamMessage, E extends StreamEvent>(
  * run of its author (the face and the name are drawn only then), and the events folded.
  * `fold: false` keeps every event on its own line.
  */
-export function activityStream<M extends StreamMessage, E extends StreamEvent>(
-  messages: readonly M[],
-  events: readonly E[],
+export function activityStream<Message extends StreamMessage, Happening extends StreamEvent>(
+  messages: readonly Message[],
+  events: readonly Happening[],
   options: { fold?: boolean } = {},
-): StreamItem<M, E>[] {
+): StreamItem<Message, Happening>[] {
   const merged = [
     ...messages.map((message) => ({
       kind: "message" as const,
@@ -113,9 +119,9 @@ export function activityStream<M extends StreamMessage, E extends StreamEvent>(
   ].sort((x, y) => y.at - x.at);
 
   /* A run is broken by anything drawn between two messages, and by the day's rule. */
-  const marked: StreamItem<M, E>[] = merged.map((item, i) => {
+  const marked: StreamItem<Message, Happening>[] = merged.map((item, index) => {
     if (item.kind !== "message") return item;
-    const above = merged[i - 1];
+    const above = merged[index - 1];
     const continues =
       above?.kind === "message" &&
       dayKey(new Date(above.at)) === dayKey(new Date(item.at)) &&

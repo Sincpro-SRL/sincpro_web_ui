@@ -1,15 +1,12 @@
 "use client";
 
+import type { RecordOption } from "@sincpro/web-ui/components/search/criteria";
 import type {
   FieldDefinition,
   ModelDefinition,
 } from "@sincpro/web-ui/components/search/model";
 import type { LoadModel } from "@sincpro/web-ui/components/search/paths";
-import type {
-  BrowseRecords,
-  RecordOption,
-  SearchRecords,
-} from "@sincpro/web-ui/components/search/records";
+import type { BrowseRecords, SearchRecords } from "@sincpro/web-ui/components/search/records";
 import { createContext, type ReactNode, useContext, useMemo } from "react";
 
 /* ==================================================================== *
@@ -80,6 +77,8 @@ export interface SearchSettings {
 
 const SearchContext = createContext<SearchSettings>({});
 
+/** What an application gives its searches once — how to find records, how to load a model —
+ *  for every bar and builder inside. */
 export function SearchProvider({
   searchRecords,
   browseRecords,

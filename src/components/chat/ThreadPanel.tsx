@@ -14,16 +14,17 @@ import {
 import {
   EditingScope,
   MessageProvider,
-  MessageView,
-} from "@sincpro/web-ui/components/chat/MessageView";
+} from "@sincpro/web-ui/components/chat/messageContext";
+import { MessageView } from "@sincpro/web-ui/components/chat/MessageView";
 import {
   type AnyMessage,
   type ChatMessage,
   instant,
   startsRun,
 } from "@sincpro/web-ui/components/chat/model";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { cn } from "@sincpro/web-ui/foundations/variants";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import { Button, IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import { Checkbox } from "@sincpro/web-ui/primitives/field/Checks";
 import { Tag } from "@sincpro/web-ui/primitives/tag/Tag";
@@ -101,6 +102,8 @@ function asChat(message: AnyMessage): ChatMessage {
     : { ...message, at: new Date(instant(message.at)) };
 }
 
+/** The answers to one message, apart from the conversation it belongs to, with the box to
+ *  answer in. */
 export function ThreadPanel({
   root,
   replies,
@@ -204,10 +207,10 @@ export function ThreadPanel({
               </span>
             </div>
             <ol className="flex min-w-0 flex-col">
-              {answers.map((message, i) => (
+              {answers.map((message, index) => (
                 <li key={message.id} className="min-w-0">
                   <MessageProvider
-                    value={{ message, first: startsRun(answers, i), variant: "entry" }}
+                    value={{ message, first: startsRun(answers, index), variant: "entry" }}
                   >
                     <MessageView />
                   </MessageProvider>
@@ -253,7 +256,9 @@ export function ThreadPanel({
           onLoadOlder={onLoadOlder}
           loadingOlder={loadingOlder}
         />
-        <div className={cn("border-t border-line p-3", box === null && "hidden")}>{box}</div>
+        <div className={mergeClasses("border-t border-line p-3", box === null && "hidden")}>
+          {box}
+        </div>
       </section>
     </ChatScope>
   );

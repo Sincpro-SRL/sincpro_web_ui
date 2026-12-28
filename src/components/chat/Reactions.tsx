@@ -2,9 +2,17 @@
 
 import { EmojiPicker } from "@sincpro/web-ui/components/chat/EmojiPicker";
 import type { ChatReaction } from "@sincpro/web-ui/components/chat/model";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { cn } from "@sincpro/web-ui/foundations/variants";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import type { ReactNode } from "react";
+
+/** A child that draws nothing — `null`, `false`, an empty list — is not an action. */
+function drawn(children: ReactNode): boolean {
+  if (children == null || children === false || children === true) return false;
+  if (Array.isArray(children)) return children.some(drawn);
+  return true;
+}
 
 /**
  * The reactions under a message: how many, and whether the viewer already added one.
@@ -14,13 +22,6 @@ import type { ReactNode } from "react";
  * shows what people felt and does not ask again. The add button stays visible: hiding
  * it until hover drops it for a keyboard and for a finger.
  */
-/** A child that draws nothing — `null`, `false`, an empty list — is not an action. */
-function drawn(children: ReactNode): boolean {
-  if (children == null || children === false || children === true) return false;
-  if (Array.isArray(children)) return children.some(drawn);
-  return true;
-}
-
 export function MessageReactions({
   reactions,
   onReact,
@@ -46,13 +47,13 @@ export function MessageReactions({
   const list = reactions ?? [];
   if (list.length === 0 && (onReact === undefined || !add) && !drawn(children)) return null;
   return (
-    <div className={cn("flex flex-wrap items-center gap-1.5", className)}>
+    <div className={mergeClasses("flex flex-wrap items-center gap-1.5", className)}>
       {list.map((reaction) => {
         const name = fillCopy(copy.chat.reaction, {
           emoji: reaction.emoji,
           count: reaction.count,
         });
-        const look = cn(
+        const look = mergeClasses(
           "inline-flex min-h-(--size-control-sm) items-center gap-1.5 rounded-pill border px-2.5 text-micro",
           reaction.mine === true
             ? "border-primary/40 bg-primary/12 font-medium text-ink"
@@ -80,7 +81,7 @@ export function MessageReactions({
             aria-pressed={reaction.mine === true}
             aria-label={name}
             onClick={() => onReact(reaction.emoji)}
-            className={cn(
+            className={mergeClasses(
               look,
               "cursor-pointer hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-primary",
             )}

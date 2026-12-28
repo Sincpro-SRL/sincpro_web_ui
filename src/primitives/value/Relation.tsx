@@ -1,20 +1,23 @@
 "use client";
 
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { FieldIdsContext } from "@sincpro/web-ui/foundations/form";
-import { type FormMode, useFormMode } from "@sincpro/web-ui/foundations/form";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import {
+  FieldIdsContext,
+  type FormMode,
+  useFormMode,
+} from "@sincpro/web-ui/foundations/form";
 import type { OpenTarget, Tone } from "@sincpro/web-ui/foundations/types";
-import { cn, focusRing } from "@sincpro/web-ui/foundations/variants";
+import { focusRing, mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import { Button, ButtonLink, IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import { CellStack, Thumb } from "@sincpro/web-ui/primitives/cell/CellStack";
-import { Menu } from "@sincpro/web-ui/primitives/menu/Menu";
+import { OpenElsewhere } from "@sincpro/web-ui/primitives/menu/OpenElsewhere";
 import { PopoverTrigger } from "@sincpro/web-ui/primitives/overlay/PopoverTrigger";
 import { Preview } from "@sincpro/web-ui/primitives/overlay/Preview";
 import { Tag } from "@sincpro/web-ui/primitives/tag/Tag";
 import { Avatar } from "@sincpro/web-ui/primitives/value/Avatar";
 import { ContactRows, type PersonContact } from "@sincpro/web-ui/primitives/value/contact";
-import type { LucideIcon } from "lucide-react";
-import { ArrowRight, Ellipsis, Info } from "lucide-react";
+import { ArrowRight, Info, type LucideIcon } from "lucide-react";
 import { type ReactNode, useContext } from "react";
 import { Link } from "react-aria-components";
 
@@ -109,27 +112,13 @@ export function RelationCard({
   const first = openTargets[0];
   const onOpen =
     onOpenIn !== undefined && first !== undefined ? () => onOpenIn(first) : onOpenOwn;
-  const more =
-    onOpenIn === undefined || openTargets.length < 2 ? null : (
-      <Menu
-        label={copy.picker.openMore}
-        chevron={false}
-        variant="text"
-        groups={[
-          {
-            options: openTargets.slice(1).map((to) => ({
-              id: to,
-              label: copy.picker.openIn[to],
-            })),
-          },
-        ]}
-        onSelect={(to) => onOpenIn(to as OpenTarget)}
-      />
-    );
   return (
     /* React events bubble through the popover's portal to the React parents of the link —
        a table row that opens on click among them. A click inside the card stays here. */
-    <div className="flex w-72 max-w-full flex-col gap-3" onClick={(e) => e.stopPropagation()}>
+    <div
+      className="flex w-72 max-w-full flex-col gap-3"
+      onClick={(event) => event.stopPropagation()}
+    >
       <div className="flex min-w-0 items-start gap-3">
         {media === undefined ? null : media.person === true ? (
           /* The name is written beside it: the photo's `alt` would say it twice. */
@@ -173,7 +162,7 @@ export function RelationCard({
         </div>
       ) : onOpen !== undefined ? (
         <div className="flex items-center justify-end gap-1 border-t border-line pt-2">
-          {more}
+          <OpenElsewhere targets={openTargets} onOpen={onOpenIn} inWords />
           <Button role="ghost" size="sm" icon={ArrowRight} onClick={onOpen}>
             {copy.relation.open}
           </Button>
@@ -280,7 +269,7 @@ export function RelationValue({
       href={href}
       onPress={onOpen}
       className={({ isFocusVisible }) =>
-        cn(
+        mergeClasses(
           "cursor-pointer rounded-mark text-primary no-underline underline-offset-2 hover:underline",
           focusRing({ isFocusVisible }),
         )
@@ -313,27 +302,10 @@ export function RelationValue({
         {...(media === undefined
           ? {}
           : media.person === true
-            ? { avatar: { name, ...(media.src === undefined ? {} : { src: media.src }) } }
+            ? { avatar: { name, src: media.src } }
             : { media })}
       />
-      {onOpenIn === undefined || openTargets.length < 2 ? null : (
-        <Menu
-          label={copy.picker.openMore}
-          icon={Ellipsis}
-          iconOnly
-          chevron={false}
-          variant="text"
-          groups={[
-            {
-              options: openTargets.slice(1).map((to) => ({
-                id: to,
-                label: copy.picker.openIn[to],
-              })),
-            },
-          ]}
-          onSelect={(to) => onOpenIn(to as OpenTarget)}
-        />
-      )}
+      <OpenElsewhere targets={openTargets} onOpen={onOpenIn} />
       {info === undefined ? null : (
         <PopoverTrigger
           label={summaryLabel}

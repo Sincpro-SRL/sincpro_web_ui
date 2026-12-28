@@ -53,7 +53,7 @@ export function ContextMenu({
   const [at, setAt] = useState<{ x: number; y: number } | null>(null);
   const anchor = useRef<HTMLSpanElement>(null);
   const hold = useRef<{ timer: number; x: number; y: number } | null>(null);
-  const byId = indexOptions(groups.flatMap((g) => g.options));
+  const byId = indexOptions(groups.flatMap((group) => group.options));
 
   const cancelHold = () => {
     if (hold.current !== null) window.clearTimeout(hold.current.timer);

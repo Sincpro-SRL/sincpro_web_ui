@@ -22,12 +22,13 @@ export type FieldLayout = "stacked" | "horizontal";
 /** The name the sheet knows it by. */
 export type SheetLayout = FieldLayout;
 
-const LayoutCtx = createContext<FieldLayout>("stacked");
+const FieldLayoutContext = createContext<FieldLayout>("stacked");
 
 export function useSheetLayout(): FieldLayout {
-  return useContext(LayoutCtx);
+  return useContext(FieldLayoutContext);
 }
 
+/** Whether every field inside has its label above or beside it. */
 export function FieldLayoutProvider({
   value,
   children,
@@ -35,5 +36,5 @@ export function FieldLayoutProvider({
   value: FieldLayout;
   children: ReactNode;
 }) {
-  return <LayoutCtx.Provider value={value}>{children}</LayoutCtx.Provider>;
+  return <FieldLayoutContext.Provider value={value}>{children}</FieldLayoutContext.Provider>;
 }

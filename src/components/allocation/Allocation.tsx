@@ -8,8 +8,10 @@ import {
   spreadByWeight,
   spreadInOrder,
 } from "@sincpro/web-ui/components/allocation/spread";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { FieldBoundary, type FormMode, useFormMode } from "@sincpro/web-ui/foundations/form";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
 import { Button } from "@sincpro/web-ui/primitives/button/Button";
 import { NumberInput } from "@sincpro/web-ui/primitives/field/Field";
 import { type ReactNode, useId } from "react";
@@ -60,6 +62,8 @@ export type AllocationProps = {
  *  counted in whole cents (`spread.ts`); whether it can be saved with something left is the
  *  application's rule — `allocationLeft` answers how much, `allocationProblems` what is wrong.
  * ==================================================================== */
+/** One amount over several things: a payment over invoices, a freight over lines. It says how
+ *  much each takes and what is left. */
 export function Allocation({
   amount,
   items,
@@ -78,9 +82,9 @@ export function Allocation({
   const read = useFormMode(mode) === "read" || onChange === undefined;
   const decimals = givenDecimals ?? centsOf(format, copy.locale);
   const figures = { minimumFractionDigits: decimals, maximumFractionDigits: decimals };
-  const written = new Intl.NumberFormat(copy.locale, { ...figures, ...format });
+  const written = numberFormat(copy.locale, { ...figures, ...format });
   // The column is a narrow one of figures: what they are is said beside it, empty or not.
-  const nothing = new Intl.NumberFormat(copy.locale, figures).format(0);
+  const nothing = numberFormat(copy.locale, figures).format(0);
   const say = (figure: number) => written.format(figure);
   const left = allocationLeft(amount, value, decimals);
   const limited = items.some((item) => item.limit !== undefined);
@@ -286,5 +290,5 @@ function centsOf(format: Intl.NumberFormatOptions | undefined, locale: string): 
     format?.minimumFractionDigits !== undefined ||
     format?.maximumFractionDigits !== undefined;
   if (!says) return 2;
-  return new Intl.NumberFormat(locale, format).resolvedOptions().maximumFractionDigits ?? 2;
+  return numberFormat(locale, format).resolvedOptions().maximumFractionDigits ?? 2;
 }

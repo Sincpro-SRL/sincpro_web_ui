@@ -2,12 +2,11 @@
 
 import type { GroupingControl } from "@sincpro/web-ui/components/listing/grouping";
 import { FieldPath, type PathPick } from "@sincpro/web-ui/components/search/FieldPath";
-import { grainName } from "@sincpro/web-ui/foundations/calendar";
+import { grainName, type GroupGrain } from "@sincpro/web-ui/foundations/calendar";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import {
   GRAIN_ORDER,
   type GroupableField,
-  type GroupGrain,
   levelKey,
 } from "@sincpro/web-ui/foundations/grouping";
 import { CheckMark } from "@sincpro/web-ui/primitives/field/Checks";
@@ -15,6 +14,23 @@ import { Count } from "@sincpro/web-ui/primitives/tag/Count";
 import { chosenTone } from "@sincpro/web-ui/primitives/tag/Tag";
 import { ChevronDown, ChevronRight, ChevronUp, Plus, X } from "lucide-react";
 import { useState } from "react";
+
+export type GroupingLevelsProps = {
+  /** Which fields it can be split by. With none nothing is drawn: an empty
+   *  column in the panel is worse than a column that is not there. */
+  fields: readonly GroupableField[];
+  control: GroupingControl;
+  /** What each grain is called, when the product says it in other words.
+   *  Without this, the copy's words in the active language. */
+  grainLabel?: (grain: GroupGrain) => string;
+  /** «Agrupar por otro campo»: a `FieldPath` that walks relations («Cliente > País»).
+   *  It returns the path; which level is set with it is decided by whoever orchestrates the screen. */
+  addPath?: PathPick;
+};
+
+function fieldLabel(fields: readonly GroupableField[], field: string): string {
+  return fields.find((one) => one.field === field)?.label ?? field;
+}
 
 /**
  * «AGRUPAR POR», inside the cuts panel.
@@ -39,24 +55,6 @@ import { useState } from "react";
  * by day leaves a month level that splits nothing. The direction is set by the
  * calendar and that is why the system sets it — see `normalizeLevels`.
  */
-
-export type GroupingLevelsProps = {
-  /** Which fields it can be split by. With none nothing is drawn: an empty
-   *  column in the panel is worse than a column that is not there. */
-  fields: readonly GroupableField[];
-  control: GroupingControl;
-  /** What each grain is called, when the product says it in other words.
-   *  Without this, the copy's words in the active language. */
-  grainLabel?: (grain: GroupGrain) => string;
-  /** «Agrupar por otro campo»: a `FieldPath` that walks relations («Cliente > País»).
-   *  It returns the path; which level is set with it is decided by whoever orchestrates the screen. */
-  addPath?: PathPick;
-};
-
-function fieldLabel(fields: readonly GroupableField[], field: string): string {
-  return fields.find((one) => one.field === field)?.label ?? field;
-}
-
 export function GroupingLevels({
   fields,
   control,
@@ -164,7 +162,7 @@ export function GroupingLevels({
 
         /* A DATE: it unfolds and offers its cuts as checkboxes. */
         const open = isOpen(one.field);
-        const puestos = placed.filter((level) => level.field === one.field);
+        const levelsOfField = placed.filter((level) => level.field === one.field);
         return (
           <div key={one.field} className="flex flex-col">
             <button
@@ -182,24 +180,24 @@ export function GroupingLevels({
               />
               <span
                 className={`min-w-0 flex-1 truncate text-meta ${
-                  puestos.length > 0 ? "font-medium text-ink" : "text-ink"
+                  levelsOfField.length > 0 ? "font-medium text-ink" : "text-ink"
                 }`}
               >
                 {one.label}
               </span>
               {/* How many cuts it has set, so you do not have to open it. */}
-              {puestos.length === 0 ? null : <Count value={puestos.length} />}
+              {levelsOfField.length === 0 ? null : <Count value={levelsOfField.length} />}
             </button>
 
             {!open ? null : (
               <div className="flex flex-col pl-(--spacing-indent)">
-                {GRAIN_ORDER.filter((g) => grains.includes(g)).map((g) => {
-                  const on = control.has(one.field, g);
+                {GRAIN_ORDER.filter((grain) => grains.includes(grain)).map((each) => {
+                  const on = control.has(one.field, each);
                   return (
                     <button
-                      key={g}
+                      key={each}
                       type="button"
-                      onClick={() => control.toggle(one.field, g)}
+                      onClick={() => control.toggle(one.field, each)}
                       aria-pressed={on}
                       className="flex items-center gap-2 rounded-ui-option px-1.5 py-1 text-left transition-colors duration-(--duration-instant) hover:bg-ui-option-active"
                     >
@@ -209,7 +207,7 @@ export function GroupingLevels({
                           on ? "font-medium text-ink" : "text-muted"
                         }`}
                       >
-                        {grain(g)}
+                        {grain(each)}
                       </span>
                     </button>
                   );

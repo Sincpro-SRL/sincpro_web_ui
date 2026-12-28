@@ -30,6 +30,12 @@ const NOISE = [
   /The current testing environment is not configured to support act/,
   /* What pdf.js writes besides answering that a file is no PDF: the story is about that answer. */
   /InvalidPDFException/,
+  /*
+   * Not an error: something that measures itself grew in the frame it was measured in — the
+   * calendar does, so that it is never painted at the wrong height —, and whatever measures the
+   * box around it is told one frame later. The browser says so through `window.onerror`.
+   */
+  /ResizeObserver loop completed with undelivered notifications/,
 ];
 
 let said: string[] = [];

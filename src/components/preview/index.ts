@@ -2,6 +2,7 @@
 export {
   FilePreview,
   FilePreviewDialog,
+  type FilePreviewDialogProps,
   type FilePreviewProps,
   type PreviewFile,
 } from "@sincpro/web-ui/components/preview/FilePreview";

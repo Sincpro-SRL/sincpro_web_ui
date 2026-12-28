@@ -1,6 +1,7 @@
 "use client";
 
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { Tag } from "@sincpro/web-ui/primitives/tag/Tag";
 import { formatWith } from "@sincpro/web-ui/primitives/value/format";
 import { discountPercent, formatPrice } from "@sincpro/web-ui/primitives/value/priceFormat";
@@ -43,7 +44,8 @@ export type PriceProps = {
  */
 export function Price({ value, currency, compareAt, per, size = "md", format }: PriceProps) {
   const copy = useUiCopy();
-  const write = (n: number | string) => formatPrice(n, { currency, format }, copy.locale);
+  const write = (amount: number | string) =>
+    formatPrice(amount, { currency, format }, copy.locale);
   const off = discountPercent(value, compareAt);
   const before = off === undefined ? undefined : compareAt;
   return (

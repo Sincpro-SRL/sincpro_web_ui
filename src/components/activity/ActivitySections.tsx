@@ -2,16 +2,16 @@
 
 import type { Message } from "@sincpro/web-ui/components/activity/Messages";
 import { instant, replyExcerpt } from "@sincpro/web-ui/components/chat/model";
+import { useBusy } from "@sincpro/web-ui/foundations/busy";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import { Tag } from "@sincpro/web-ui/primitives/tag/Tag";
 import { DateValue } from "@sincpro/web-ui/primitives/value/DateValue";
-import type { LucideIcon } from "lucide-react";
-import { CalendarClock, Check, ChevronRight, Pin } from "lucide-react";
+import { CalendarClock, Check, ChevronRight, type LucideIcon, Pin } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
 /* The parts of the record's activity that only some records have — what is planned, what
-   is pinned. `Activity` reaches them with `lazy(import())`: a record without plans or pins
+   is pinned. `Activity` reaches them with `lazyComponent`: a record without plans or pins
    never loads them, and one with them draws them a moment after the panel. */
 
 /**
@@ -51,8 +51,8 @@ function PlanNode({ icon: Icon, tone }: { icon: LucideIcon; tone: "bad" | "warn"
 
 /** Midnight of the day an instant falls on, here. */
 function startOfDay(time: number): number {
-  const d = new Date(time);
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const date = new Date(time);
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
 }
 
 /** One plan: what, when — overdue in words, not only in red — whose, and its «hecha». */
@@ -66,22 +66,12 @@ function PlanLine({
   onDone: ((plan: ActivityPlan) => void | Promise<unknown>) | undefined;
 }) {
   const copy = useUiCopy();
-  const [busy, setBusy] = useState(false);
+  const { isBusy, run } = useBusy();
   const due = instant(plan.due);
   const today = startOfDay(now);
   const overdue = due < today;
   const isToday = !overdue && startOfDay(due) === today;
   const tone = overdue ? ("bad" as const) : isToday ? ("warn" as const) : ("info" as const);
-
-  async function done() {
-    if (onDone === undefined || busy) return;
-    setBusy(true);
-    try {
-      await onDone(plan);
-    } finally {
-      setBusy(false);
-    }
-  }
 
   return (
     <li
@@ -114,8 +104,8 @@ function PlanLine({
         <IconButton
           icon={Check}
           label={copy.activity.markDone}
-          busy={busy}
-          onClick={() => void done()}
+          busy={isBusy}
+          onClick={() => void run(() => onDone(plan))}
         />
       )}
     </li>

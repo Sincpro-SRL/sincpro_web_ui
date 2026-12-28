@@ -57,7 +57,7 @@ export function maskedChange({
 export function caretAfter(
   drawn: string,
   count: number,
-  significant: (char: string) => boolean,
+  significant: (character: string) => boolean,
 ) {
   let seen = 0;
   let at = 0;
@@ -74,7 +74,7 @@ export function caretAfter(
  */
 export function useMaskCaret(
   drawn: string,
-  significant: (char: string) => boolean,
+  significant: (character: string) => boolean,
 ): { input: RefObject<HTMLInputElement | null>; keep: (count: number) => void } {
   const input = useRef<HTMLInputElement>(null);
   const pending = useRef<number | null>(null);

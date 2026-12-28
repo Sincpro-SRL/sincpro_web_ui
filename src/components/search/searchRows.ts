@@ -6,7 +6,7 @@ import {
 } from "@sincpro/web-ui/components/search/query";
 import type { RecentSearch } from "@sincpro/web-ui/components/search/useRecentSearches";
 import type { RecordsFound } from "@sincpro/web-ui/components/search/useRecordsFound";
-import type { UiCopy } from "@sincpro/web-ui/foundations/copy";
+import type { UiCopy } from "@sincpro/web-ui/foundations/uiCopy";
 
 /**
  * A row of the dropdown: what `suggest` offers, the values a row unfolded into, and the rows

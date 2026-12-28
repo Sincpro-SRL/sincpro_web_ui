@@ -24,14 +24,14 @@ import {
  *  chip —; this piece is only the behaviour and the list.
  * ==================================================================== */
 
-export interface WordOption<K extends string> {
-  id: K;
+export interface WordOption<Word extends string> {
+  id: Word;
   label: string;
   /** What tells it apart when the word alone does not: «<=» beside «como mucho». */
   note?: string;
 }
 
-export function WordChoice<K extends string>({
+export function WordChoice<Word extends string>({
   value,
   options,
   onChange,
@@ -39,9 +39,9 @@ export function WordChoice<K extends string>({
   word,
   className,
 }: {
-  value: K;
-  options: readonly WordOption<K>[];
-  onChange: (next: K) => void;
+  value: Word;
+  options: readonly WordOption<Word>[];
+  onChange: (next: Word) => void;
   /** What the word decides — the trigger's and the list's name. */
   label: string;
   /** The word as it reads in the bar —«como mucho», «todas»—. It STARTS the trigger's name
@@ -63,7 +63,7 @@ export function WordChoice<K extends string>({
           selectedKeys={[value]}
           disallowEmptySelection
           autoFocus="first"
-          onAction={(key) => onChange(String(key) as K)}
+          onAction={(key) => onChange(String(key) as Word)}
           className="flex max-h-72 flex-col gap-0.5 overflow-y-auto outline-0"
         >
           {options.map((one) => (

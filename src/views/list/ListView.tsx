@@ -9,7 +9,7 @@ import { Empty, Failed, Skeleton } from "@sincpro/web-ui/primitives/notice/Notic
 import { ProgressBar } from "@sincpro/web-ui/primitives/value/ProgressBar";
 import { WIDE_PRESENTS } from "@sincpro/web-ui/views/list/columns";
 import { ListBody } from "@sincpro/web-ui/views/list/ListBody";
-import { useListBar, useListStats } from "@sincpro/web-ui/views/list/ListViewBar";
+import { useListBar, useListStatistics } from "@sincpro/web-ui/views/list/ListViewBar";
 import type { ListViewProps } from "@sincpro/web-ui/views/list/types";
 import { useListColumns } from "@sincpro/web-ui/views/list/useListColumns";
 import { useListDock } from "@sincpro/web-ui/views/list/useListDock";
@@ -68,7 +68,7 @@ export function ListView<T extends object>(list: ListViewProps<T>) {
   const set = useListSet(list, present);
   const dock = useListDock(list);
   const bar = useListBar({ list, columns, present, offered, surface, dock });
-  const stats = useListStats(list);
+  const statistics = useListStatistics(list);
   /* Something floats on this list: it reaches the bottom of what scrolls it, so the pill has one
      place — the bottom of the screen — however few the rows (`useReachBottom`). */
   const reach = useReachBottom(frame, dock.reachesBottom);
@@ -90,7 +90,11 @@ export function ListView<T extends object>(list: ListViewProps<T>) {
   const isLoading = state?.loading === true;
   const isRefreshing = state?.refreshing === true && !isLoading;
   const error = state?.error ?? null;
-  const isEmpty = !isLoading && error === null && hasNothingToDraw(list, present, folded);
+  const hasNothing = !isLoading && hasNothingToDraw(list, present, folded);
+  const isEmpty = hasNothing && error === null;
+  /* Refused with nothing in hand, the refusal is all there is to say: beside it an empty grid
+     reads as «there is nothing». A table keeps its headers, which say what was asked for. */
+  const isBare = hasNothing && (error === null || present !== "table");
 
   return (
     /* The list is its own container (`@container`: the presentations adapt to the width
@@ -112,7 +116,9 @@ export function ListView<T extends object>(list: ListViewProps<T>) {
            for a collection of a dozen rows. */
         sticky={!embedded}
         surface={surface}
-        metrics={stats === undefined ? undefined : <div className="px-3.5">{stats}</div>}
+        metrics={
+          statistics === undefined ? undefined : <div className="px-3.5">{statistics}</div>
+        }
       >
         {isLoading ? (
           <Skeleton label={copy.failed.loading} shape={SHAPES[present] ?? "rows"} />
@@ -148,7 +154,7 @@ export function ListView<T extends object>(list: ListViewProps<T>) {
               <ProgressBar label={copy.list.refreshing} width="w-full" />
             </div>
           ) : null}
-          {isLoading || isEmpty ? null : (
+          {isLoading || isBare ? null : (
             <ListBody
               list={list}
               set={set}

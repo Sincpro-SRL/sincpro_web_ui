@@ -1,7 +1,9 @@
 import {
   Composer,
   type ComposerSkin,
+  type IconProps,
   installComposerCopy,
+  ModalWindow,
   type ResourceRef,
   SPANISH_COMPOSER_COPY,
   useWorkspace,
@@ -16,6 +18,7 @@ import {
   Peek,
   type Pointer,
   POINTER_ATTRIBUTE,
+  ShortcutScope,
   ToastProvider,
 } from "@sincpro/web-ui";
 import {
@@ -23,6 +26,7 @@ import {
   ArrowLeft,
   Ellipsis,
   Eye,
+  type LucideIcon,
   Maximize2,
   Minimize2,
   Minus,
@@ -45,26 +49,41 @@ import { type ReactNode, useEffect, useMemo, useState } from "react";
  * - `Workspace` — a composer over a registry, started on a reference.
  */
 
+/** A lucide icon at the composer's size, 16 px: lucide's own is 24, wider than the control. */
+function sized(Icon: LucideIcon) {
+  function Sized({ className, strokeWidth = 2 }: IconProps) {
+    return <Icon size={16} strokeWidth={strokeWidth} className={className} aria-hidden />;
+  }
+  return Sized;
+}
+
 export const webUiSkin: ComposerSkin = {
   icons: {
-    more: Ellipsis,
-    expand: SquareArrowOutUpRight,
-    minimize: Minus,
-    maximize: Maximize2,
-    restore: Minimize2,
-    close: X,
-    left: PanelLeft,
-    right: PanelRight,
-    bottom: PanelBottom,
-    window: AppWindow,
-    back: ArrowLeft,
-    search: Search,
-    peek: Eye,
+    more: sized(Ellipsis),
+    expand: sized(SquareArrowOutUpRight),
+    minimize: sized(Minus),
+    maximize: sized(Maximize2),
+    restore: sized(Minimize2),
+    close: sized(X),
+    left: sized(PanelLeft),
+    right: sized(PanelRight),
+    bottom: sized(PanelBottom),
+    window: sized(AppWindow),
+    back: sized(ArrowLeft),
+    search: sized(Search),
+    peek: sized(Eye),
   },
   Peek: ({ title, onClose, actions, children }) => (
-    <Peek open title={title} onClose={onClose} actions={actions}>
-      {children}
-    </Peek>
+    <ShortcutScope>
+      <Peek open title={title} onClose={onClose} actions={actions}>
+        {children}
+      </Peek>
+    </ShortcutScope>
+  ),
+  Modal: ({ children, ...window }) => (
+    <ShortcutScope alone>
+      <ModalWindow {...window}>{children}</ModalWindow>
+    </ShortcutScope>
   ),
   Confirm: ({ open, title, detail, keep, discard, onAnswer }) => (
     <Dialog

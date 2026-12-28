@@ -1,31 +1,9 @@
 "use client";
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { Check, Copy, Eye, EyeOff } from "lucide-react";
-import { type ReactNode, useEffect, useRef, useState } from "react";
-
-/**
- * A VALUE THAT GETS COPIED.
- *
- * Context: half the values in this product exist to be pasted somewhere
- * else —a tax ID, an invoice CUF, a bank reference, a 26-character
- * authorisation code—. Selecting them by hand fails precisely with the ones
- * where it matters most not to make a mistake: they are long, monospaced and get cut off.
- *
- * ── It confirms, and that is why the state lives here ───────────────
- *
- * Copying has no visible effect: the clipboard is off the screen. A
- * button that does not answer gets pressed three times «just in case». That is why the icon
- * turns into a tick for two seconds — the minimum to believe it without staying
- * to watch.
- *
- * ── And it can fail ─────────────────────────────────────────────────
- *
- * `navigator.clipboard` does not exist outside a secure context, and in some
- * browsers it demands a permission that can be denied. That is handled: if it fails, the
- * button says so instead of pretending it copied. A false confirmation is worse than
- * none, because someone pastes what they had before and never finds out.
- */
+import { type CopyOutcome, useCopyText } from "@sincpro/web-ui/primitives/value/useCopyText";
+import { Check, Eye, EyeOff } from "lucide-react";
+import { type ReactNode, useState } from "react";
 
 export type CopyableProps = {
   /** What is copied. Always text: the clipboard has no types. */
@@ -46,9 +24,52 @@ export type CopyableProps = {
 
 const COVER = "••••••••••••";
 
-/** How long the tick lasts. Two seconds: enough to see it without the button
- *  staying in a state that is no longer true. */
-const CONFIRMED_FOR = 2000;
+/**
+ * The button as it is drawn, for whoever keeps what it does: at rest the mark is the
+ * stylesheet's (`copy-mark`), because a table carries one in every cell; pressed, it says how it
+ * went — a tick, or itself in red — and its name says it too.
+ */
+export function CopyTrigger({
+  label,
+  outcome,
+  tabIndex,
+  className,
+  onPress,
+}: {
+  /** Its name, already with what went wrong or right in it. */
+  label: string;
+  outcome: CopyOutcome | undefined;
+  tabIndex?: number;
+  className?: string;
+  onPress: (button: HTMLButtonElement) => void;
+}) {
+  return (
+    <button
+      type="button"
+      tabIndex={tabIndex}
+      onClick={(event) => {
+        /* Inside a row that opens or a link: copying is not opening. */
+        event.stopPropagation();
+        onPress(event.currentTarget);
+      }}
+      aria-label={label}
+      title={label}
+      data-print="none"
+      /* `relative`: over the reach of what is beside it — a field's hint answers around its mark. */
+      className={`relative inline-flex shrink-0 items-center justify-center rounded-control ${
+        outcome === "done"
+          ? "p-0.5 text-good"
+          : outcome === undefined
+            ? "copy-mark text-muted hover:bg-ink/6 hover:text-ink"
+            : "copy-mark text-bad"
+      } ${className ?? "transition-colors duration-(--duration-instant)"}`}
+    >
+      {outcome === "done" ? (
+        <Check className="size-(--size-icon-sm)" strokeWidth={2.5} aria-hidden />
+      ) : null}
+    </button>
+  );
+}
 
 /**
  * The button alone, for a value that is only known when it is pressed — what a field shows
@@ -69,77 +90,34 @@ export function CopyButton({
    *  action and Tab reaches it. */
   tabIndex?: number;
 }) {
-  const copy = useUiCopy();
-  const [state, setState] = useState<"idle" | "done" | "failed" | "empty">("idle");
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  /* Cleared on unmount: without this, copying and closing the panel before the two
-     seconds leaves a `setState` pointing at a component that no longer exists. */
-  useEffect(
-    () => () => {
-      if (timer.current !== null) clearTimeout(timer.current);
-    },
-    [],
-  );
-
-  async function run() {
-    if (timer.current !== null) clearTimeout(timer.current);
-    const text = typeof value === "function" ? value() : value;
-    if (text.trim() === "") {
-      /* Nothing on screen to copy: said, not a check mark over an empty clipboard. */
-      setState("empty");
-      timer.current = setTimeout(() => setState("idle"), CONFIRMED_FOR);
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(text);
-      setState("done");
-    } catch {
-      /* Without a clipboard —insecure context, permission denied— it SAYS so. Pretending
-         it copied makes someone paste what they had before without knowing. */
-      setState("failed");
-    }
-    timer.current = setTimeout(() => setState("idle"), CONFIRMED_FOR);
-  }
-
-  const said =
-    state === "done"
-      ? copy.copyable.done
-      : state === "failed"
-        ? copy.copyable.failed
-        : state === "empty"
-          ? copy.copyable.empty
-          : (label ?? copy.copyable.label);
-
+  const words = useUiCopy().copyable;
+  const { outcome, copyText } = useCopyText();
   return (
-    <button
-      type="button"
+    <CopyTrigger
+      label={outcome === undefined ? (label ?? words.label) : words[outcome]}
+      outcome={outcome}
       tabIndex={tabIndex}
-      onClick={(e) => {
-        /* Inside a row that opens or a link: copying is not opening. */
-        e.stopPropagation();
-        void run();
-      }}
-      aria-label={said}
-      title={said}
-      data-print="none"
-      className={`inline-flex shrink-0 items-center justify-center rounded-control p-0.5 transition-colors duration-(--duration-instant) ${
-        state === "done"
-          ? "text-good"
-          : state === "failed" || state === "empty"
-            ? "text-bad"
-            : "text-muted hover:bg-ink/6 hover:text-ink"
-      }`}
-    >
-      {state === "done" ? (
-        <Check className="size-(--size-icon-sm)" strokeWidth={2.5} />
-      ) : (
-        <Copy className="size-(--size-icon-sm)" strokeWidth={2} />
-      )}
-    </button>
+      onPress={() => copyText(typeof value === "function" ? value() : value)}
+    />
   );
 }
 
+/**
+ * A VALUE THAT GETS COPIED.
+ *
+ * Context: half the values in this product exist to be pasted somewhere
+ * else —a tax ID, an invoice CUF, a bank reference, a 26-character
+ * authorisation code—. Selecting them by hand fails precisely with the ones
+ * where it matters most not to make a mistake: they are long, monospaced and get cut off.
+ *
+ * ── It confirms, and it can fail (`useCopyText`) ────────────────────
+ *
+ * Copying has no visible effect: the clipboard is off the screen. A
+ * button that does not answer gets pressed three times «just in case». That is why the icon
+ * turns into a tick for two seconds — the minimum to believe it without staying
+ * to watch. And if it could not copy it says so instead of pretending: a false confirmation
+ * is worse than none, because someone pastes what they had before and never finds out.
+ */
 export function Copyable({
   value,
   children,

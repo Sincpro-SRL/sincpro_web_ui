@@ -1,10 +1,13 @@
 "use client";
 
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { bySurface, useSurface } from "@sincpro/web-ui/foundations/surface";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
+import { bySurface } from "@sincpro/web-ui/foundations/pickBy";
+import { useSurface } from "@sincpro/web-ui/foundations/surface";
 import type { Tone } from "@sincpro/web-ui/foundations/types";
 import { ArrowDownRight, ArrowUpRight, ChevronRight, type LucideIcon } from "lucide-react";
-import { Children, type ReactNode, useMemo } from "react";
+import { Children, type ReactNode } from "react";
 
 /**
  * A metric that also FILTERS: «2 por confirmar», «41 por entregar».
@@ -68,6 +71,7 @@ const TONE: Record<Tone, { background: string; text: string; edge: string }> = {
   accent: { background: "bg-accent/20", text: "text-ink", edge: "border-accent/50" },
 };
 
+/** A number that filters: «2 to confirm». Pressed, the set is only those. */
 export function Metric({
   value,
   label,
@@ -80,25 +84,21 @@ export function Metric({
   loading = false,
 }: MetricProps) {
   const copy = useUiCopy();
-  const sup = useSurface();
-  const t = TONE[tone];
-  const percent = useMemo(
-    () =>
-      new Intl.NumberFormat(copy.locale, {
-        style: "percent",
-        maximumFractionDigits: 1,
-        signDisplay: "exceptZero",
-      }),
-    [copy.locale],
-  );
+  const drawnOn = useSurface();
+  const look = TONE[tone];
+  const percent = numberFormat(copy.locale, {
+    style: "percent",
+    maximumFractionDigits: 1,
+    signDisplay: "exceptZero",
+  });
 
   /* At rest the box is the sheet with a hair of border: that is what makes four
      metrics read as one row and not as four notices. Lit up it gets tinted, and
      there the color says which one is applied. */
   const skin = active
-    ? `${t.background} ${t.edge}`
+    ? `${look.background} ${look.edge}`
     : bySurface(
-        sup,
+        drawnOn,
         "bg-ui-card border-ui-card-border",
         "bg-chrome-ink/6 border-chrome-ink/15",
       );
@@ -113,13 +113,13 @@ export function Metric({
     value === undefined
       ? "—"
       : typeof value === "number"
-        ? value.toLocaleString(copy.locale)
+        ? numberFormat(copy.locale).format(value)
         : value;
 
   const content = (
     <>
       <span
-        className={`flex items-center gap-1.5 text-title font-semibold tabular-nums ${t.text}`}
+        className={`flex items-center gap-1.5 text-title font-semibold tabular-nums ${look.text}`}
       >
         {Icon === undefined ? null : (
           <Icon className="size-(--size-icon-md)" strokeWidth={2} aria-hidden />
@@ -130,7 +130,7 @@ export function Metric({
           <span
             aria-hidden
             className={`inline-block h-lh w-16 animate-reveal-late rounded-control ${bySurface(
-              sup,
+              drawnOn,
               "bg-ink/8",
               "bg-chrome-ink/12",
             )}`}
@@ -139,7 +139,7 @@ export function Metric({
           figure
         )}
       </span>
-      <span className={`text-micro ${bySurface(sup, "text-muted", "text-chrome-muted")}`}>
+      <span className={`text-micro ${bySurface(drawnOn, "text-muted", "text-chrome-muted")}`}>
         {label}
       </span>
       {/* Hidden while the figure loads, like the change: an amount beside a skeleton reads
@@ -147,7 +147,7 @@ export function Metric({
       {detail === undefined || loading ? null : (
         <span
           data-ui="metric.detail"
-          className={`text-micro tabular-nums ${bySurface(sup, "text-muted", "text-chrome-muted")}`}
+          className={`text-micro tabular-nums ${bySurface(drawnOn, "text-muted", "text-chrome-muted")}`}
         >
           {detail}
         </span>
@@ -201,7 +201,7 @@ export function MetricChange({
   format: (value: number) => string;
 }) {
   const copy = useUiCopy();
-  const sup = useSurface();
+  const drawnOn = useSurface();
   const up = change.by > 0;
   const flat = change.by === 0;
   const good = flat ? null : up === ((change.better ?? "up") === "up");
@@ -209,15 +209,15 @@ export function MetricChange({
   /* On the chrome the states have their own steps; on the canvas, the usual ones. */
   const color =
     good === null
-      ? bySurface(sup, "text-muted", "text-chrome-muted")
+      ? bySurface(drawnOn, "text-muted", "text-chrome-muted")
       : good
-        ? bySurface(sup, "text-good", "text-chrome-good")
-        : bySurface(sup, "text-bad", "text-chrome-bad");
+        ? bySurface(drawnOn, "text-good", "text-chrome-good")
+        : bySurface(drawnOn, "text-bad", "text-chrome-bad");
   return (
     <span className={`flex items-center gap-1 text-micro tabular-nums ${color}`}>
       {flat ? null : <Arrow className="size-(--size-icon-sm)" strokeWidth={2} aria-hidden />}
       {format(change.by)}
-      <span className={bySurface(sup, "text-muted", "text-chrome-muted")}>
+      <span className={bySurface(drawnOn, "text-muted", "text-chrome-muted")}>
         {fillCopy(copy.chart.against, { name: change.against })}
       </span>
     </span>
@@ -258,11 +258,11 @@ export function Metrics({ children, label, ordered = false }: MetricsProps) {
       data-ordered=""
       className="metric-way flex min-w-0 flex-wrap items-stretch gap-x-6 gap-y-2 max-sm:grid max-sm:w-full max-sm:grid-cols-3 max-sm:gap-x-4"
     >
-      {Children.toArray(children).map((child, i) => (
+      {Children.toArray(children).map((child, index) => (
         /* The mark lives in the gap BEFORE its figure: at the start of a row it falls outside
            the box, which clips it. */
-        <div key={i} className="relative grid min-w-0">
-          {i === 0 ? null : (
+        <div key={index} className="relative grid min-w-0">
+          {index === 0 ? null : (
             <ChevronRight
               aria-hidden
               strokeWidth={2}

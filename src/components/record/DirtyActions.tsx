@@ -1,9 +1,12 @@
 "use client";
 
 import { DockMessage } from "@sincpro/web-ui/components/record/DockMessage";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
+import { bySurface } from "@sincpro/web-ui/foundations/pickBy";
 import { useKeysHint, useShortcuts } from "@sincpro/web-ui/foundations/shortcut";
-import { bySurface, SurfaceProvider, useSurface } from "@sincpro/web-ui/foundations/surface";
+import { SurfaceProvider, useSurface } from "@sincpro/web-ui/foundations/surface";
 import { Button } from "@sincpro/web-ui/primitives/button/Button";
 import { Check, Save, Undo2 } from "lucide-react";
 import { type CSSProperties, useEffect, useId, useRef, useState } from "react";
@@ -111,17 +114,42 @@ export function DirtyActions({
         {copy.record.saveAndNew}
       </Button>
     );
+  const pending = counted
+    ? fillCopy(changes === 1 ? copy.record.unsavedOne : copy.record.unsavedMany, {
+        count: numberFormat(copy.locale).format(changes),
+      })
+    : undefined;
+  /* Never drawn: in the rail the changed fields are in sight, and in the pill the screen may
+     have written its own sentence. It describes Save for whoever cannot see the fields. */
+  const count =
+    pending === undefined ? null : (
+      <span id={changesId} hidden>
+        {pending}
+      </span>
+    );
+  /* Busy, not disabled, while it saves: the focus stays on it and a second press is not a
+     second save. The reason it cannot be saved is written beside it, and it names the button
+     too. The pill's sentence already says that it is saving; the rail has only the button. */
+  const save = (
+    <Button
+      role="primary"
+      surface={surface}
+      onClick={onSave}
+      busy={saving}
+      disabled={blocked !== undefined}
+      icon={Save}
+      title={saveHint === undefined ? undefined : `${copy.record.save} (${saveHint.label})`}
+      aria-keyshortcuts={saveHint?.aria}
+      aria-describedby={describedBy === "" ? undefined : describedBy}
+    >
+      {saving && !floating ? copy.record.saving : (label ?? copy.record.save)}
+    </Button>
+  );
   if (floating) {
     /* The pill's sentence (`DockMessage`), the same one a record's state uses: what is
        pending, and under it why it cannot be saved yet or what saving will do. The dot is the
        accent of a field's own «changed» mark; it turns warn while saving is not possible. */
-    const said =
-      message ??
-      (counted
-        ? fillCopy(changes === 1 ? copy.record.unsavedOne : copy.record.unsavedMany, {
-            count: changes.toLocaleString(copy.locale),
-          })
-        : copy.record.unsavedAny);
+    const said = message ?? pending ?? copy.record.unsavedAny;
     const help = blocked ?? detail;
     return (
       <>
@@ -138,29 +166,8 @@ export function DirtyActions({
           {copy.record.discard}
         </Button>
         {next}
-        <Button
-          role="primary"
-          surface={surface}
-          onClick={onSave}
-          busy={saving}
-          disabled={blocked !== undefined}
-          icon={Save}
-          title={
-            saveHint === undefined ? undefined : `${copy.record.save} (${saveHint.label})`
-          }
-          aria-keyshortcuts={saveHint?.aria}
-          aria-describedby={describedBy === "" ? undefined : describedBy}
-        >
-          {label ?? copy.record.save}
-        </Button>
-        {/* The count describes Save even when the screen wrote its own sentence. */}
-        {counted ? (
-          <span id={changesId} hidden>
-            {fillCopy(changes === 1 ? copy.record.unsavedOne : copy.record.unsavedMany, {
-              count: changes.toLocaleString(copy.locale),
-            })}
-          </span>
-        ) : null}
+        {save}
+        {count}
       </>
     );
   }
@@ -179,45 +186,15 @@ export function DirtyActions({
           {blocked}
         </span>
       )}
-      {counted ? (
-        <span
-          id={changesId}
-          /* In the rail the changed fields are in sight and the count only describes Save;
-             in the floating bar it is written. */
-          hidden
-        >
-          {fillCopy(changes === 1 ? copy.record.unsavedOne : copy.record.unsavedMany, {
-            count: changes.toLocaleString(copy.locale),
-          })}
-        </span>
-      ) : null}
+      {count}
       <Button surface={surface} onClick={onDiscard} disabled={saving} icon={Undo2}>
         {copy.record.discard}
       </Button>
       {next}
-      {/* Busy, not disabled, while it saves: the focus stays on it and a second press is
-          not a second save. The reason it cannot be saved is written at the left, and it
-          names the button too. */}
-      <Button
-        role="primary"
-        surface={surface}
-        onClick={onSave}
-        busy={saving}
-        disabled={blocked !== undefined}
-        icon={Save}
-        title={saveHint === undefined ? undefined : `${copy.record.save} (${saveHint.label})`}
-        aria-keyshortcuts={saveHint?.aria}
-        aria-describedby={describedBy === "" ? undefined : describedBy}
-      >
-        {saving ? copy.record.saving : (label ?? copy.record.save)}
-      </Button>
+      {save}
     </>
   );
 }
-
-/** The one action a view leads with: the element written with `role="primary"` — the
- *  same prop that paints it gold and that `make smoke` counts, so there is no second way to
- *  say «this is the main one» that could disagree with the first. */
 
 /** How long «Guardado» stays: long enough to be seen without looking for it, short enough
  *  not to stay as one more thing on the rail. */

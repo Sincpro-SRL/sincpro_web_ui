@@ -1,4 +1,5 @@
 import { dateKeysBetween, dateKeyYear, dateTick } from "@sincpro/web-ui/foundations/calendar";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { pathKey } from "@sincpro/web-ui/foundations/grouping";
 import {
   axisLabels,
@@ -7,7 +8,7 @@ import {
   type PivotCell,
   type PivotKey,
 } from "@sincpro/web-ui/foundations/pivot";
-import { currentCopy, fillCopy } from "@sincpro/web-ui/foundations/uiCopy";
+import { currentCopy } from "@sincpro/web-ui/foundations/uiCopy";
 
 /**
  * THE CHART: a pivot read as marks.
@@ -120,8 +121,8 @@ export function chartMeasures(pivot: Pivot): ChartMeasure[] {
     ...pivot.measures.map((one) => ({
       id: one.id,
       header: one.header,
-      ...(one.format === undefined ? {} : { format: one.format }),
-      ...(one.formatShort === undefined ? {} : { formatShort: one.formatShort }),
+      format: one.format,
+      formatShort: one.formatShort,
       additive: one.additive === true,
     })),
   ];
@@ -147,11 +148,11 @@ function sum(values: readonly (number | null)[]): number | null {
 
 /** Biggest first; a hole goes last, because «nothing there» is not «less than zero». */
 function byTotal(totals: readonly (number | null)[], order: ChartOrder) {
-  return (a: number, b: number) => {
-    const x = totals[a] ?? null;
-    const y = totals[b] ?? null;
-    if (x === null || y === null) return x === y ? a - b : x === null ? 1 : -1;
-    return order === "asc" ? x - y || a - b : y - x || a - b;
+  return (one: number, other: number) => {
+    const x = totals[one] ?? null;
+    const y = totals[other] ?? null;
+    if (x === null || y === null) return x === y ? one - other : x === null ? 1 : -1;
+    return order === "asc" ? x - y || one - other : y - x || one - other;
   };
 }
 
@@ -209,7 +210,7 @@ export function chartFromPivot(pivot: Pivot, reading: ChartReading = {}): ChartD
     const dated = categories
       .map((point, at) => ({ point, at, key: point.key[0] ?? "" }))
       .filter((one) => one.key !== "")
-      .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+      .sort((one, other) => (one.key < other.key ? -1 : one.key > other.key ? 1 : 0));
     const first = dated[0]?.key;
     const last = dated[dated.length - 1]?.key;
     const full =
@@ -311,7 +312,9 @@ export function chartFromPivot(pivot: Pivot, reading: ChartReading = {}): ChartD
             label: fillCopy(words.chart.rest, { count: cut.rest.length }),
             rest: true,
           },
-          values: series.map((_, s) => sum(cut.rest.map((at) => values[at]?.[s] ?? null))),
+          values: series.map((_, index) =>
+            sum(cut.rest.map((at) => values[at]?.[index] ?? null)),
+          ),
           total: sum(cut.rest.map((at) => totals[at] ?? null)),
         };
       } else {
@@ -340,9 +343,9 @@ export function chartFromPivot(pivot: Pivot, reading: ChartReading = {}): ChartD
   if (reading.cumulative === true && measure.additive) {
     const running: (number | null)[] = series.map(() => null);
     values = values.map((row) =>
-      row.map((value, s) => {
-        if (value !== null) running[s] = (running[s] ?? 0) + value;
-        return running[s] ?? null;
+      row.map((value, index) => {
+        if (value !== null) running[index] = (running[index] ?? 0) + value;
+        return running[index] ?? null;
       }),
     );
     let total: number | null = null;
@@ -453,8 +456,8 @@ export function chartFromRecord(
     measure: {
       id: "value",
       header: measure.header,
-      ...(measure.format === undefined ? {} : { format: measure.format }),
-      ...(measure.formatShort === undefined ? {} : { formatShort: measure.formatShort }),
+      format: measure.format,
+      formatShort: measure.formatShort,
       additive: measure.additive ?? true,
     },
     categoryTitle: "",

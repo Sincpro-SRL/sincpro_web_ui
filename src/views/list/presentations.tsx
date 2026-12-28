@@ -1,33 +1,21 @@
 "use client";
 
+import type { ListSet } from "@sincpro/web-ui/components/listing/listSet";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import type { OpenTarget } from "@sincpro/web-ui/foundations/types";
-import { type DataColumn, DataTable } from "@sincpro/web-ui/primitives/table/DataTable";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
+import { OPEN_ICON } from "@sincpro/web-ui/primitives/menu/openTargets";
+import type { DataColumn } from "@sincpro/web-ui/primitives/table/dataColumn";
+import { DataTable } from "@sincpro/web-ui/primitives/table/DataTable";
 import type { RowAction } from "@sincpro/web-ui/primitives/table/RowActions";
 import { type SheetColumn, SheetTable } from "@sincpro/web-ui/primitives/table/SheetTable";
-import { treeRows } from "@sincpro/web-ui/primitives/table/treeRows";
+import { choiceByRows } from "@sincpro/web-ui/primitives/table/tableEntries";
+import { holdsRows, treeRows } from "@sincpro/web-ui/primitives/table/treeRows";
 import { groupLevelsOf, sheetRowsOf } from "@sincpro/web-ui/views/list/derive";
-import type { ListSet, ListSheet, ListViewProps } from "@sincpro/web-ui/views/list/types";
+import type { ListSheet, ListViewProps } from "@sincpro/web-ui/views/list/types";
 import type { ListColumns } from "@sincpro/web-ui/views/list/useListColumns";
-import {
-  AppWindow,
-  Ellipsis,
-  Eye,
-  type LucideIcon,
-  PanelRight,
-  PictureInPicture2,
-  SquareArrowOutUpRight,
-} from "lucide-react";
+import { useListOrder } from "@sincpro/web-ui/views/list/useListSet";
+import { Ellipsis, Eye, SquareArrowOutUpRight } from "lucide-react";
 import { useMemo } from "react";
-
-/** The icon of each place a record opens — the same as a many2one's (`Picker`). */
-const OPEN_ICON: Record<OpenTarget, LucideIcon> = {
-  modal: PictureInPicture2,
-  peek: Eye,
-  page: SquareArrowOutUpRight,
-  side: PanelRight,
-  window: AppWindow,
-};
 
 /**
  * Context: the two presentations whose body is an adapter between the list's vocabulary
@@ -41,7 +29,7 @@ const OPEN_ICON: Record<OpenTarget, LucideIcon> = {
  *  this archetype exists to avoid, that switching presentation loses capabilities. */
 export function TablePresentation<T extends object>({
   list,
-  set: { keyOf, press, peek, open },
+  set: { items, piles, keyOf, press, peek, open },
   columns: { control },
   shown,
 }: {
@@ -51,8 +39,7 @@ export function TablePresentation<T extends object>({
   /** The columns on screen, in the person's order. */
   shown: readonly DataColumn<T>[];
 }) {
-  /* The rows as they came: the table sorts them itself. */
-  const { items, columns: declared, group, selection, rowActions, tree } = list;
+  const { columns: declared, group, selection, rowActions, tree } = list;
   const isChoosing = list.onChoose !== undefined;
   const openIn = isChoosing ? undefined : list.onOpenIn;
   const levels = useMemo(() => groupLevelsOf(group, declared), [group, declared]);
@@ -115,8 +102,26 @@ export function TablePresentation<T extends object>({
   /* What can be chosen: what hangs from the records too, folded or not. */
   const inHand =
     tree === undefined || levels.length > 0 ? items : treeRows(items, tree.childrenOf);
-  /* Piles counted by whoever keeps the data go through as they are: the table draws those,
-     not the ones it would build from the page. */
+  const selected =
+    selection === undefined
+      ? undefined
+      : new Set(inHand.filter((item) => selection.has(keyOf(item))).map(keyOf));
+  /* `DataTable` sends the whole set; the view's selection speaks one at a time. It is translated
+     here and not there because the one who knows what changed is the one holding the before and
+     the after. */
+  const onSelectedChange =
+    selection === undefined
+      ? undefined
+      : (next: Set<string>) => {
+          for (const item of inHand) {
+            const id = keyOf(item);
+            if (next.has(id) !== selection.has(id)) selection.toggle(id);
+          }
+        };
+  /* The groups made here are their rows, all of them in hand. One counted elsewhere brings a page
+     of its rows: what choosing it means is whoever keeps the selection's to say. */
+  const isCountedHere = piles !== null && group?.piles === undefined;
+  const inOrder = useListOrder(list, "table");
   return (
     <DataTable
       data={items}
@@ -126,43 +131,43 @@ export function TablePresentation<T extends object>({
       getRowId={keyOf}
       sort={list.sort}
       onSortChange={list.onSortChange}
+      /* The list put them in order, for every face at once. */
+      sortingMode="server"
       levels={levels.length === 0 ? undefined : levels}
       collapsed={group?.collapsed}
       onGroupToggle={group?.onToggle}
-      piles={group?.piles === undefined || levels.length === 0 ? undefined : group.piles}
+      piles={piles ?? undefined}
       onMore={group?.onMore}
       onPage={group?.onPage}
       pilesCount={group?.pilesCount}
       morePiles={group?.morePiles}
       onMorePiles={group?.onMorePiles}
-      pileChoice={selection?.groups}
-      selected={
-        selection === undefined
-          ? undefined
-          : new Set(inHand.filter((i) => selection.has(keyOf(i))).map(keyOf))
+      pileChoice={
+        selection?.groups ??
+        (isCountedHere && selected !== undefined && onSelectedChange !== undefined
+          ? choiceByRows(piles, keyOf, selected, onSelectedChange)
+          : undefined)
       }
-      onSelectedChange={
-        selection === undefined
-          ? undefined
-          : (next: Set<string>) => {
-              /* `DataTable` sends the whole set; the view's selection speaks
-                 one at a time. It is translated here and not there because the
-                 one who knows what changed is the one holding the before and
-                 the after. */
-              for (const item of inHand) {
-                const id = keyOf(item);
-                if (next.has(id) !== selection.has(id)) selection.toggle(id);
-              }
-            }
-      }
+      selected={selected}
+      onSelectedChange={onSelectedChange}
       totals={list.totals === true ? true : undefined}
       rowActions={withOpeners}
       create={list.create}
       onReorder={isChoosing ? undefined : list.onReorder}
       detail={list.detail}
-      /* The first column as DECLARED: `shown` come in the person's order. */
       tree={
-        tree === undefined ? undefined : { ...tree, column: tree.column ?? declared?.[0]?.id }
+        tree === undefined
+          ? undefined
+          : {
+              ...tree,
+              /* As DECLARED: `shown` come in the person's order. */
+              column: tree.column ?? declared?.[0]?.id,
+              hasChildren: (item) => holdsRows(tree, item),
+              childrenOf: (item) => {
+                const children = tree.childrenOf(item);
+                return children === undefined ? undefined : inOrder(children);
+              },
+            }
       }
       /* `onPeek` with `onOpen` as a fallback — see the same comment in
          `Listing.tsx`: without peek turned on, a click on the row
@@ -258,8 +263,8 @@ export function SheetPresentation<T extends object>({
           ? {}
           : {
               rowLabel: (index: number) => {
-                const n = entries[index]?.n;
-                return n === undefined ? "" : n.toLocaleString(copy.locale);
+                const count = entries[index]?.position;
+                return count === undefined ? "" : numberFormat(copy.locale).format(count);
               },
             })}
       onCommit={

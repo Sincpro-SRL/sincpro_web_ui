@@ -1,6 +1,8 @@
 "use client";
 
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
 import type { Tone } from "@sincpro/web-ui/foundations/types";
 import { Button } from "@sincpro/web-ui/primitives/button/Button";
 import { Sparkline } from "@sincpro/web-ui/primitives/chart/Sparkline";
@@ -9,50 +11,7 @@ import type { Live } from "@sincpro/web-ui/primitives/notice/live";
 import { Failed } from "@sincpro/web-ui/primitives/notice/Notice";
 import { MetricChange, type MetricProps } from "@sincpro/web-ui/primitives/value/Metric";
 import type { LucideIcon } from "lucide-react";
-import { type CSSProperties, type ReactNode, useMemo } from "react";
-
-/**
- * A BOARD: the tiles of a dashboard — Odoo's «Tableros», a BI page — over one slice of data.
- *
- * Context: a board is not a third view. Each tile is a piece that already exists (a `Chart`,
- * a `List`, a `PivotTable`, `Metrics`); what the board adds is the ORDER of the page, and two
- * rules that a page of loose cards breaks:
- *
- *  1. **One filter row, above everything it scopes.** The period and the branch are chosen
- *     once and every tile re-reads the same slice. A filter inside one tile would make two
- *     tiles of the same page answer about two different sets, and nothing on screen would
- *     say so.
- *  2. **The headline numbers first**, then the tiles. What is read in two seconds goes where
- *     the eye lands.
- *
- * The grid asks the CONTAINER and not the window (`@container`): a board inside a panel of
- * the workspace is as narrow as the panel, whatever the screen measures.
- *
- * It knows no domain and folds nothing: the application reads its data with the filters and
- * hands each tile what to draw — the same `Pivot` the list's chart and pivot read.
- *
- * ── Each tile reads on its own, and says so ─────────────────────────
- *
- * N tiles are N readings, and they land one at a time. A board that waited for all of them
- * blanked the page for its slowest tile; one that drew nothing for a failed tile left a hole
- * nobody could explain. So a tile takes its `state` — reading, ready, or failed with the
- * server's refusal and a way to ask again — and draws it in ITS OWN space, the height of the
- * chart it will hold (`--size-tile-body`), so a neighbour landing never moves the grid. The
- * board's own `state` is the same for what the board reads as a whole: its headline numbers.
- * The application (or web-framework's boards) decides each state; web-ui only draws it.
- *
- * ── A tile is a panel of the page, and looks like one ──────────────────
- *
- * A tile used to be a box with a hard border (`line-strong`) and 16 px of air, the radius of
- * a card inside a form: on the near-white ground the border did all the separating, and a
- * page of them read as a wireframe. A tile is a PANEL — the panel's radius, the soft
- * hairline every card has, more air — and its look is its own tokens (`--ui-tile-*`),
- * falling back to the card's.
- *
- * The headline numbers are `BoardStat`s in a `BoardStats` row: tiles too, the same width as
- * the columns under them, the figure in its own type step (`figure`, `hero`) and the trend
- * beside it. `Metric` stays what it is — the chip that filters a list.
- */
+import type { CSSProperties, ReactNode } from "react";
 
 /** What a tile — or the board's own headline reading — is doing. */
 export type BoardState =
@@ -103,9 +62,9 @@ function MetricsReading() {
   return (
     <div className="flex min-w-0 animate-reveal-late flex-wrap gap-2">
       <span className="sr-only">{copy.failed.loading}</span>
-      {[0, 1, 2].map((i) => (
+      {[0, 1, 2].map((one) => (
         <span
-          key={i}
+          key={one}
           aria-hidden
           className="h-(--size-metric) w-(--container-metric) rounded-box border border-line bg-ink/4"
         />
@@ -129,6 +88,48 @@ export type BoardProps = {
   children: ReactNode;
 };
 
+/**
+ * A BOARD: the tiles of a dashboard — Odoo's «Tableros», a BI page — over one slice of data.
+ *
+ * Context: a board is not a third view. Each tile is a piece that already exists (a `Chart`,
+ * a `List`, a `PivotTable`, `Metrics`); what the board adds is the ORDER of the page, and two
+ * rules that a page of loose cards breaks:
+ *
+ *  1. **One filter row, above everything it scopes.** The period and the branch are chosen
+ *     once and every tile re-reads the same slice. A filter inside one tile would make two
+ *     tiles of the same page answer about two different sets, and nothing on screen would
+ *     say so.
+ *  2. **The headline numbers first**, then the tiles. What is read in two seconds goes where
+ *     the eye lands.
+ *
+ * The grid asks the CONTAINER and not the window (`@container`): a board inside a panel of
+ * the workspace is as narrow as the panel, whatever the screen measures.
+ *
+ * It knows no domain and folds nothing: the application reads its data with the filters and
+ * hands each tile what to draw — the same `Pivot` the list's chart and pivot read.
+ *
+ * ── Each tile reads on its own, and says so ─────────────────────────
+ *
+ * N tiles are N readings, and they land one at a time. A board that waited for all of them
+ * blanked the page for its slowest tile; one that drew nothing for a failed tile left a hole
+ * nobody could explain. So a tile takes its `state` — reading, ready, or failed with the
+ * server's refusal and a way to ask again — and draws it in ITS OWN space, the height of the
+ * chart it will hold (`--size-tile-body`), so a neighbour landing never moves the grid. The
+ * board's own `state` is the same for what the board reads as a whole: its headline numbers.
+ * The application (or web-framework's boards) decides each state; web-ui only draws it.
+ *
+ * ── A tile is a panel of the page, and looks like one ──────────────────
+ *
+ * A tile used to be a box with a hard border (`line-strong`) and 16 px of air, the radius of
+ * a card inside a form: on the near-white ground the border did all the separating, and a
+ * page of them read as a wireframe. A tile is a PANEL — the panel's radius, the soft
+ * hairline every card has, more air — and its look is its own tokens (`--ui-tile-*`),
+ * falling back to the card's.
+ *
+ * The headline numbers are `BoardStat`s in a `BoardStats` row: tiles too, the same width as
+ * the columns under them, the figure in its own type step (`figure`, `hero`) and the trend
+ * beside it. `Metric` stays what it is — the chip that filters a list.
+ */
 export function Board({
   title,
   description,
@@ -362,21 +363,17 @@ export function BoardStat({
   span = 1,
 }: BoardStatProps) {
   const copy = useUiCopy();
-  const percent = useMemo(
-    () =>
-      new Intl.NumberFormat(copy.locale, {
-        style: "percent",
-        maximumFractionDigits: 1,
-        signDisplay: "exceptZero",
-      }),
-    [copy.locale],
-  );
+  const percent = numberFormat(copy.locale, {
+    style: "percent",
+    maximumFractionDigits: 1,
+    signDisplay: "exceptZero",
+  });
   const loading = state.status === "loading";
   const missing = value === undefined;
   const figure = missing
     ? copy.board.noData
     : typeof value === "number"
-      ? value.toLocaleString(copy.locale)
+      ? numberFormat(copy.locale).format(value)
       : value;
   const shade = tone === undefined ? "" : TONE[tone].tile;
   return (

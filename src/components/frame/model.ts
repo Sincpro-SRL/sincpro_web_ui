@@ -1,4 +1,7 @@
-import { currentCopy, currentCopyLocale, fillCopy } from "@sincpro/web-ui/foundations/uiCopy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { extremesOf } from "@sincpro/web-ui/foundations/extremes";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
+import { currentCopy, currentCopyLocale } from "@sincpro/web-ui/foundations/uiCopy";
 
 /**
  * A FRAME is a rectangle of values: columns × rows.
@@ -77,8 +80,8 @@ export function withColumns(frame: Frame, ids: readonly string[]): Frame {
 export function cellNumber(cell: FrameCell): number | null {
   if (typeof cell === "number" && Number.isFinite(cell)) return cell;
   if (typeof cell === "string" && cell.trim() !== "") {
-    const n = Number(cell.replace(",", "."));
-    return Number.isFinite(n) ? n : null;
+    const value = Number(cell.replace(",", "."));
+    return Number.isFinite(value) ? value : null;
   }
   return null;
 }
@@ -103,7 +106,7 @@ export function columnSeries(frame: Frame, columnId: string): SeriesBar[] {
   }
 
   const numbers = cells.map(cellNumber);
-  const numeric = numbers.filter((n): n is number => n !== null);
+  const numeric = numbers.filter((number): number is number => number !== null);
   const filled = cells.filter(present).length;
   if (filled === 0) return [];
 
@@ -127,9 +130,9 @@ function niceStep(raw: number): number {
  * than twelve. A stretch with nothing in it stays — it is part of the shape — and counts 0.
  */
 function histogram(values: number[]): SeriesBar[] {
-  if (values.length === 0) return [];
-  const min = Math.min(...values);
-  const max = Math.max(...values);
+  const extremes = extremesOf(values);
+  if (extremes === null) return [];
+  const { least: min, most: max } = extremes;
   if (min === max) return [{ label: formatTick(min), count: values.length }];
 
   const target = Math.min(BINS, Math.max(2, Math.ceil(Math.log2(values.length)) + 1));
@@ -165,7 +168,7 @@ function categories(cells: FrameCell[]): SeriesBar[] {
     tally.set(label, (tally.get(label) ?? 0) + 1);
   }
   const ranked = [...tally.entries()]
-    .sort((a, b) => b[1] - a[1])
+    .sort((one, other) => other[1] - one[1])
     .map(([label, count]) => ({
       label: label === "" ? currentCopy().cell.emptyBin : label,
       count,
@@ -184,6 +187,6 @@ function categories(cells: FrameCell[]): SeriesBar[] {
   ];
 }
 
-function formatTick(n: number): string {
-  return n.toLocaleString(currentCopyLocale(), { maximumFractionDigits: 2 });
+function formatTick(value: number): string {
+  return numberFormat(currentCopyLocale(), { maximumFractionDigits: 2 }).format(value);
 }

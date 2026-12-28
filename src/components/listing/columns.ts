@@ -8,7 +8,6 @@ import {
   layoutShowing,
   reconcileVisible,
   toggleColumn,
-  visibleColumns,
 } from "@sincpro/web-ui/components/listing/columnSpecs";
 import {
   type ColumnLayout,
@@ -18,20 +17,6 @@ import {
   resizeColumn,
 } from "@sincpro/web-ui/primitives/table/columnLayout";
 import { useState } from "react";
-
-/**
- * Which FIELDS of a set are on screen.
- *
- * Odoo lists split columns in two: fields without `optional` cannot leave the
- * view; fields with `optional="show"|"hide"` appear in the columns submenu
- * and can be added or removed. ListView and FrameView were inventing that
- * menu each on their own — FrameView let every column hide, ListView had no
- * menu at all — so the same question («may I hide this?») had two answers.
- *
- * This hook is the third knob of a SET, next to `useSetControl` (how I look)
- * and `useSelection` (which rows). Presentation can change; the visible
- * field set stays.
- */
 
 /** The columns arranged by the person: what the columns panel moves, fixes and widens. */
 export type ColumnArrange = {
@@ -69,22 +54,23 @@ export type ColumnControl = {
 
 const AS_DECLARED: ColumnLayout = {};
 
-/* The spec and the rules over it — `defaultVisibleIds`, `reconcileVisible`, `toggleColumn`,
-   `laidOutIds`, `visibleColumns` — are plain (`columnSpecs.ts`), without the directive, so a server
-   component reads them; re-exported so every path that read them here keeps reading them. */
-export type { ColumnSpec };
-export {
-  defaultVisibleIds,
-  isRequiredColumn,
-  reconcileVisible,
-  toggleColumn,
-  visibleColumns,
-};
-
-function sameSet(a: readonly string[], b: readonly string[]): boolean {
-  return a.length === b.length && a.every((id) => b.includes(id));
+function sameSet(one: readonly string[], other: readonly string[]): boolean {
+  return one.length === other.length && one.every((id) => other.includes(id));
 }
 
+/**
+ * Which FIELDS of a set are on screen.
+ *
+ * Odoo lists split columns in two: fields without `optional` cannot leave the
+ * view; fields with `optional="show"|"hide"` appear in the columns submenu
+ * and can be added or removed. ListView and FrameView were inventing that
+ * menu each on their own — FrameView let every column hide, ListView had no
+ * menu at all — so the same question («may I hide this?») had two answers.
+ *
+ * This hook is the third knob of a SET, next to `useSetControl` (how I look)
+ * and `useSelection` (which rows). Presentation can change; the visible
+ * field set stays.
+ */
 export function useColumnControl(
   columns: readonly ColumnSpec[],
   options: {

@@ -2,8 +2,9 @@
 
 import { DateFormatter } from "@internationalized/date";
 import { choiceOf, type Clearable } from "@sincpro/web-ui/foundations/clearable";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { focusRing, tv } from "@sincpro/web-ui/foundations/variants";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { focusRing, recipe } from "@sincpro/web-ui/foundations/variants";
 import {
   monthIn,
   monthOf,
@@ -60,7 +61,7 @@ type Shared = PopoverControl & {
   today?: string;
 };
 
-const monthCell = tv({
+const monthCell = recipe({
   extend: focusRing,
   base: "flex h-(--size-control-md) cursor-default items-center justify-center rounded-control border text-meta text-ink transition-colors duration-(--duration-instant) outline-0 select-none first-letter:uppercase forced-color-adjust-none",
   variants: {
@@ -75,7 +76,7 @@ const monthCell = tv({
   },
 });
 
-const jump = tv({
+const jump = recipe({
   extend: focusRing,
   base: "inline-flex h-(--size-control-md) min-w-(--size-control-md) items-center justify-center rounded-control px-1.5 text-meta text-muted transition-colors duration-(--duration-instant) hover:bg-ink/6 hover:text-ink pressed:bg-ink/10",
   variants: { isDisabled: { true: "text-line-strong hover:bg-transparent" } },
@@ -136,9 +137,9 @@ function MonthGrid({
   const wholeYear = reach({ start: monthOf(year, 1), end: monthOf(year, 12) });
   /* Keyed by the number of the month and not by `YYYY-MM`: changing the year with the keyboard
      keeps the focus on the same month instead of dropping it with the row. */
-  const months = Array.from({ length: 12 }, (_, i) => ({
-    id: i + 1,
-    value: monthOf(year, i + 1),
+  const months = Array.from({ length: 12 }, (_, index) => ({
+    id: index + 1,
+    value: monthOf(year, index + 1),
   }));
   const isIn = (month: string) =>
     value !== null && month >= value.start && month <= value.end;
@@ -285,13 +286,18 @@ function limitsOf({ min, max, today }: Shared) {
   };
 }
 
+/** With `clearable`, a × empties it: `onChange(null)`. */
+export type MonthPickerProps<MayBeEmpty extends boolean = false> = Shared & {
+  value: string | null;
+} & Clearable<string, MayBeEmpty>;
+
 /** One month: an accounting period, a payroll. The value is `YYYY-MM`. */
 export function MonthPicker<MayBeEmpty extends boolean = false>({
   value,
   onChange,
   clearable,
   ...control
-}: Shared & { value: string | null } & Clearable<string, MayBeEmpty>) {
+}: MonthPickerProps<MayBeEmpty>) {
   const { choose, clear } = choiceOf<string>({ clearable, onChange });
   const copy = useUiCopy();
   const words = useMonthWords();
@@ -319,6 +325,11 @@ export function MonthPicker<MayBeEmpty extends boolean = false>({
   );
 }
 
+/** With `clearable`, a × empties it: `onChange(null)`. */
+export type MonthRangePickerProps<MayBeEmpty extends boolean = false> = Shared & {
+  value: MonthRangeValue | null;
+} & Clearable<MonthRangeValue, MayBeEmpty>;
+
 /** A span of months: a quarter, a year to date, the months a report compares. Both ends are
  *  included. */
 export function MonthRangePicker<MayBeEmpty extends boolean = false>({
@@ -326,7 +337,7 @@ export function MonthRangePicker<MayBeEmpty extends boolean = false>({
   onChange,
   clearable,
   ...control
-}: Shared & { value: MonthRangeValue | null } & Clearable<MonthRangeValue, MayBeEmpty>) {
+}: MonthRangePickerProps<MayBeEmpty>) {
   const { choose, clear } = choiceOf<MonthRangeValue>({ clearable, onChange });
   const copy = useUiCopy();
   const words = useMonthWords();

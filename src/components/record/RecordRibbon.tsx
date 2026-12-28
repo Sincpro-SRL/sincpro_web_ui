@@ -11,6 +11,8 @@ const RIBBON: Record<Tone, string> = {
   accent: "bg-accent text-on-accent",
 };
 
+export type RecordRibbonProps = { label: string; tone?: Tone };
+
 /**
  * The band across the paper's corner: «PAGADA», «ARCHIVADA», «CANCELADA».
  *
@@ -22,7 +24,7 @@ const RIBBON: Record<Tone, string> = {
  * On a phone it is a flat band across the paper's top: the diagonal needs a corner nobody
  * writes in, and there the name reaches it — the band lay over the end of the record's name.
  */
-export function RecordRibbon({ label, tone = "neutral" }: { label: string; tone?: Tone }) {
+export function RecordRibbon({ label, tone = "neutral" }: RecordRibbonProps) {
   return (
     <span
       role="status"

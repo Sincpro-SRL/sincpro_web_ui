@@ -1,6 +1,7 @@
 "use client";
 
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { useSurface } from "@sincpro/web-ui/foundations/surface";
 import { IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import { Menu } from "@sincpro/web-ui/primitives/menu/Menu";
@@ -57,7 +58,7 @@ export function ReloadControl({
   const offered =
     seconds === null || choices.includes(seconds)
       ? choices
-      : [...choices, seconds].sort((a, b) => a - b);
+      : [...choices, seconds].sort((one, other) => one - other);
   return (
     <span className="inline-flex min-w-0 items-center" data-ui="reload">
       {/* Drawn, not left to the tooltip: a button that is off shows none, so whoever looks would

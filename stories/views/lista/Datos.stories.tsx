@@ -1,4 +1,3 @@
-import type { Record } from "@sincpro/web-ui";
 import {
   Button,
   compareBy,
@@ -7,6 +6,7 @@ import {
   NumberInput,
   Picker,
   type Pile,
+  type Record,
   Select,
   type SortState,
   TextInput,
@@ -16,16 +16,17 @@ import { useEffect, useState } from "react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 import { orderName, STAGE_LABEL as LABEL } from "../../support/erp-lists";
-import type { Item, Tasa } from "./shared";
 import {
   APLICA,
   COLUMNAS,
   CONTADOS,
   CUENTAS,
   filaDe,
+  type Item,
   ITEMS,
   PAGINA,
   POR_VARIOS,
+  type Tasa,
   TASAS,
   TOPE,
 } from "./shared";
@@ -82,7 +83,8 @@ export const OrdenarPorVarios: Story = {
     /* La barra cuenta los dos, y agrega un tercero. */
     await userEvent.click(canvas.getByRole("button", { name: /fecha \+1/ }));
     const panel = within(await within(document.body).findByRole("dialog"));
-    await expect(panel.getAllByRole("row")).toHaveLength(2);
+    /* What it opens is fetched the first time. */
+    await expect(await panel.findAllByRole("row")).toHaveLength(2);
     await userEvent.click(panel.getByRole("button", { name: /Agregar criterio/ }));
     await userEvent.click(
       await within(document.body).findByRole("menuitem", { name: "vendedor" }),

@@ -1,8 +1,14 @@
 "use client";
 
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { Button, IconButton } from "@sincpro/web-ui/primitives/button/Button";
-import { emailHref, telHref, urlHref } from "@sincpro/web-ui/primitives/field/contact";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { useLatest } from "@sincpro/web-ui/foundations/latest";
+import { IconButton } from "@sincpro/web-ui/primitives/button/Button";
+import {
+  LinkForm,
+  PROVIDER_NAME,
+  VideoForm,
+} from "@sincpro/web-ui/primitives/field/RichTextForms";
 import { PopoverTrigger } from "@sincpro/web-ui/primitives/overlay/PopoverTrigger";
 import { Toolbar, ToolbarSeparator } from "@sincpro/web-ui/primitives/toolbar/Toolbar";
 import {
@@ -96,8 +102,6 @@ export type RichTextEditorProps = {
   onInserted?: (() => void) | undefined;
 };
 
-const PROVIDER_NAME: Record<EmbedProvider, string> = { youtube: "YouTube", vimeo: "Vimeo" };
-
 /** A video's player as one block: drawn as `<div data-embed><iframe></div>`, read back only
  *  from an address the policy turns into an allowed player. */
 function embedNode(providers: readonly EmbedProvider[], title: (provider: string) => string) {
@@ -124,7 +128,7 @@ function embedNode(providers: readonly EmbedProvider[], title: (provider: string
         [
           "iframe",
           {
-            src: node.attrs["src"],
+            src: node.attrs["src"] as string | null,
             title: title(PROVIDER_NAME[provider] ?? provider),
             ...EMBED_IFRAME_ATTRIBUTES,
           },
@@ -146,143 +150,6 @@ type Asking = {
   pick: (item: MentionItem) => void;
 };
 
-/** A link address as people write it: a website, an email, a phone — or nothing valid. */
-function linkHref(text: string): string | null {
-  const clean = text.trim();
-  if (clean === "") return null;
-  if (clean.includes("@") && !clean.includes("/"))
-    return emailHref(clean.replace(/^mailto:/i, ""));
-  if (/^(?:tel:)?\+?[\d\s().-]{6,}$/i.test(clean)) return telHref(clean);
-  return urlHref(clean);
-}
-
-function LinkForm({ editor, close }: { editor: Editor; close: () => void }) {
-  const copy = useUiCopy().richText;
-  const current = (editor.getAttributes("link")["href"] as string | undefined) ?? "";
-  const [text, setText] = useState(current);
-  const [tried, setTried] = useState(false);
-  const inputId = useId();
-  const href = linkHref(text);
-
-  const apply = () => {
-    setTried(true);
-    if (href === null) return;
-    editor.chain().focus().extendMarkRange("link").setLink({ href }).run();
-    close();
-  };
-
-  return (
-    <form
-      className="flex w-72 max-w-full flex-col gap-2"
-      onSubmit={(event) => {
-        /* For React the window is inside the form that opened it: this is not its submit. */
-        event.stopPropagation();
-        event.preventDefault();
-        apply();
-      }}
-    >
-      <label htmlFor={inputId} className="text-micro font-medium text-muted">
-        {copy.linkUrl}
-      </label>
-      <input
-        id={inputId}
-        value={text}
-        autoFocus
-        inputMode="url"
-        spellCheck={false}
-        aria-invalid={tried && href === null}
-        aria-describedby={tried && href === null ? `${inputId}-error` : undefined}
-        onChange={(event) => setText(event.target.value)}
-        className="h-(--size-control-md) w-full min-w-0 rounded-control border border-line-strong bg-surface px-2.5 text-meta text-ink outline-0 focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-      />
-      {tried && href === null ? (
-        <p id={`${inputId}-error`} role="alert" className="text-micro text-danger">
-          {copy.badLink}
-        </p>
-      ) : null}
-      <div className="flex items-center justify-end gap-2">
-        {current === "" ? null : (
-          <Button
-            role="ghost"
-            size="sm"
-            onClick={() => {
-              editor.chain().focus().extendMarkRange("link").unsetLink().run();
-              close();
-            }}
-          >
-            {copy.removeLink}
-          </Button>
-        )}
-        <Button role="secondary" size="sm" type="submit">
-          {copy.applyLink}
-        </Button>
-      </div>
-    </form>
-  );
-}
-
-function VideoForm({
-  editor,
-  providers,
-  close,
-}: {
-  editor: Editor;
-  providers: readonly EmbedProvider[];
-  close: () => void;
-}) {
-  const copy = useUiCopy().richText;
-  const [text, setText] = useState("");
-  const [tried, setTried] = useState(false);
-  const inputId = useId();
-  const found = embedOf(text, providers);
-
-  const apply = () => {
-    setTried(true);
-    if (found === null) return;
-    editor.chain().focus().insertContent({ type: "embed", attrs: found }).run();
-    close();
-  };
-
-  return (
-    <form
-      className="flex w-72 max-w-full flex-col gap-2"
-      onSubmit={(event) => {
-        /* For React the window is inside the form that opened it: this is not its submit. */
-        event.stopPropagation();
-        event.preventDefault();
-        apply();
-      }}
-    >
-      <label htmlFor={inputId} className="text-micro font-medium text-muted">
-        {copy.videoUrl}
-      </label>
-      <input
-        id={inputId}
-        value={text}
-        autoFocus
-        inputMode="url"
-        spellCheck={false}
-        aria-invalid={tried && found === null}
-        aria-describedby={tried && found === null ? `${inputId}-error` : undefined}
-        onChange={(event) => setText(event.target.value)}
-        className="h-(--size-control-md) w-full min-w-0 rounded-control border border-line-strong bg-surface px-2.5 text-meta text-ink outline-0 focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-      />
-      {tried && found === null ? (
-        <p id={`${inputId}-error`} role="alert" className="text-micro text-danger">
-          {fillCopy(copy.badVideo, {
-            providers: providers.map((one) => PROVIDER_NAME[one]).join(", "),
-          })}
-        </p>
-      ) : null}
-      <div className="flex items-center justify-end gap-2">
-        <Button role="secondary" size="sm" type="submit">
-          {copy.insertVideo}
-        </Button>
-      </div>
-    </form>
-  );
-}
-
 /** What the bar offers beyond formatting, when the application opted in. */
 type Media = {
   /** Opens the file chooser; absent without `images`. */
@@ -295,19 +162,19 @@ function Bar({ editor, full, media }: { editor: Editor; full: boolean; media: Me
   const copy = useUiCopy().richText;
   const on = useEditorState({
     editor,
-    selector: ({ editor: e }) => ({
-      bold: e.isActive("bold"),
-      italic: e.isActive("italic"),
-      underline: e.isActive("underline"),
-      strike: e.isActive("strike"),
-      h2: e.isActive("heading", { level: 2 }),
-      h3: e.isActive("heading", { level: 3 }),
-      bullet: e.isActive("bulletList"),
-      ordered: e.isActive("orderedList"),
-      quote: e.isActive("blockquote"),
-      link: e.isActive("link"),
-      undo: e.can().undo(),
-      redo: e.can().redo(),
+    selector: ({ editor: current }) => ({
+      bold: current.isActive("bold"),
+      italic: current.isActive("italic"),
+      underline: current.isActive("underline"),
+      strike: current.isActive("strike"),
+      h2: current.isActive("heading", { level: 2 }),
+      h3: current.isActive("heading", { level: 3 }),
+      bullet: current.isActive("bulletList"),
+      ordered: current.isActive("orderedList"),
+      quote: current.isActive("blockquote"),
+      link: current.isActive("link"),
+      undo: current.can().undo(),
+      redo: current.can().redo(),
     }),
   });
   const chain = () => editor.chain().focus();
@@ -506,16 +373,8 @@ export function RichTextEditor({
   onInserted,
 }: RichTextEditorProps) {
   const copy = useUiCopy().richText;
-  const changed = useRef(onChange);
-  changed.current = onChange;
-  const searching = useRef(mentions);
-  searching.current = mentions;
-  /* `useEditor` keeps `editorProps` from the first render, so Enter and the insert callback
-     are read through refs — the same way `onChange` already is. */
-  const enterRef = useRef(onEnter);
-  enterRef.current = onEnter;
-  const insertedRef = useRef(onInserted);
-  insertedRef.current = onInserted;
+  /* `useEditor` keeps what it is given on the first render, so what it calls is read here. */
+  const latest = useLatest({ onChange, mentions, onEnter, onInserted });
 
   /* Pictures on their way to the application: how many, and the last failure. */
   const [uploading, setUploading] = useState(0);
@@ -526,10 +385,7 @@ export function RichTextEditor({
 
   const [asking, setAsking] = useState<Asking | null>(null);
   const [active, setActive] = useState(0);
-  const activeRef = useRef(0);
-  activeRef.current = active;
-  const askingRef = useRef<Asking | null>(null);
-  askingRef.current = asking;
+  const list = useLatest({ asking, active });
   const listId = useId();
 
   const editor = useEditor({
@@ -559,7 +415,9 @@ export function RichTextEditor({
               renderText: ({ node }) => `@${String(node.attrs["label"] ?? node.attrs["id"])}`,
               suggestion: {
                 char: "@",
-                items: async ({ query }) => [...((await searching.current?.(query)) ?? [])],
+                items: async ({ query }) => [
+                  ...((await latest.current.mentions?.(query)) ?? []),
+                ],
                 render: () => {
                   const show = (
                     props: SuggestionProps<MentionItem, { id: string; label: string }>,
@@ -576,7 +434,7 @@ export function RichTextEditor({
                     onUpdate: show,
                     onExit: () => setAsking(null),
                     onKeyDown: ({ event }: SuggestionKeyDownProps) => {
-                      const now = askingRef.current;
+                      const now = list.current.asking;
                       if (now === null) return false;
                       const count = now.items.length;
                       if (event.key === "Escape") {
@@ -585,15 +443,15 @@ export function RichTextEditor({
                       }
                       if (count === 0) return false;
                       if (event.key === "ArrowDown") {
-                        setActive((activeRef.current + 1) % count);
+                        setActive((list.current.active + 1) % count);
                         return true;
                       }
                       if (event.key === "ArrowUp") {
-                        setActive((activeRef.current - 1 + count) % count);
+                        setActive((list.current.active - 1 + count) % count);
                         return true;
                       }
                       if (event.key === "Enter" || event.key === "Tab") {
-                        const item = now.items[activeRef.current];
+                        const item = now.items[list.current.active];
                         if (item !== undefined) now.pick(item);
                         return true;
                       }
@@ -608,9 +466,9 @@ export function RichTextEditor({
     editorProps: {
       handleKeyDown: (_view, event) => {
         /* A mention list that is open owns Enter: it picks the person, it does not send. */
-        if (askingRef.current !== null) return false;
+        if (list.current.asking !== null) return false;
         if (event.key !== "Enter" || event.shiftKey || event.isComposing) return false;
-        const send = enterRef.current;
+        const send = latest.current.onEnter;
         if (send === undefined) return false;
         event.preventDefault();
         send();
@@ -637,7 +495,8 @@ export function RichTextEditor({
         "aria-multiline": "true",
       },
     },
-    onUpdate: ({ editor: e }) => changed.current?.(e.isEmpty ? "" : e.getHTML()),
+    onUpdate: ({ editor: current }) =>
+      latest.current.onChange?.(current.isEmpty ? "" : current.getHTML()),
   });
 
   /* The field's wiring on the editable element itself — React Aria-style ids from `Field`,
@@ -743,8 +602,8 @@ export function RichTextEditor({
     const before = from > 0 ? editor.state.doc.textBetween(from - 1, from, "\n", "\n") : "";
     const gap = before !== "" && !/\s/.test(before) ? " " : "";
     editor.chain().focus().insertContent(`${gap}${insert}`).run();
-    insertedRef.current?.();
-  }, [editor, insert]);
+    latest.current.onInserted?.();
+  }, [editor, insert, latest]);
 
   const media: Media = {
     pickImage: images === undefined ? undefined : () => fileInput.current?.click(),

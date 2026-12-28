@@ -1,6 +1,5 @@
 "use client";
 
-import { bySurface } from "@sincpro/web-ui/foundations/pickBy";
 import type { Surface } from "@sincpro/web-ui/foundations/types";
 import { createContext, type ReactNode, useContext } from "react";
 
@@ -17,12 +16,9 @@ import { createContext, type ReactNode, useContext } from "react";
  * context is only the default value. That way a one-off decision can be audited
  * by reading the JSX, which is the system's rule for color.
  */
-const Ctx = createContext<Surface>("canvas");
+const SurfaceContext = createContext<Surface>("canvas");
 
-/* `bySurface` is a plain function (`pickBy.ts`), without the directive, so a server component
-   reads it; re-exported so every path that read it here keeps reading it. */
-export { bySurface };
-
+/** Which surface what is inside is drawn on: the canvas, or the dark bars of the application. */
 export function SurfaceProvider({
   value,
   children,
@@ -30,10 +26,10 @@ export function SurfaceProvider({
   value: Surface;
   children: ReactNode;
 }) {
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+  return <SurfaceContext.Provider value={value}>{children}</SurfaceContext.Provider>;
 }
 
 export function useSurface(explicit?: Surface): Surface {
-  const inherited = useContext(Ctx);
+  const inherited = useContext(SurfaceContext);
   return explicit ?? inherited;
 }

@@ -14,24 +14,24 @@
  * ==================================================================== */
 
 /** What changes, at any depth. A word is replaced; a section is merged. */
-export type CopyOverride<C> = {
-  [K in keyof C]?: C[K] extends string
+export type CopyOverride<Copy> = {
+  [Key in keyof Copy]?: Copy[Key] extends string
     ? string
-    : C[K] extends readonly unknown[]
-      ? C[K]
-      : C[K] extends object
-        ? CopyOverride<C[K]>
-        : C[K];
+    : Copy[Key] extends readonly unknown[]
+      ? Copy[Key]
+      : Copy[Key] extends object
+        ? CopyOverride<Copy[Key]>
+        : Copy[Key];
 };
 
 const isSection = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** `base` with `over` on top: sections merge, everything else is replaced. */
-export function mergeCopyOver<C extends object>(
-  base: C,
-  over: CopyOverride<C> | undefined,
-): C {
+export function mergeCopyOver<Copy extends object>(
+  base: Copy,
+  over: CopyOverride<Copy> | undefined,
+): Copy {
   if (over === undefined) return base;
   const out = { ...base } as Record<string, unknown>;
   for (const [key, value] of Object.entries(over)) {
@@ -39,7 +39,7 @@ export function mergeCopyOver<C extends object>(
     const under = out[key];
     out[key] = isSection(under) && isSection(value) ? mergeCopyOver(under, value) : value;
   }
-  return out as C;
+  return out as Copy;
 }
 
 /** `{name}` → value. A missing key stays visible in the template. */
@@ -52,18 +52,18 @@ export function fillCopy(template: string, params: Record<string, string | numbe
 
 /** A catalog's words outside React. Not public: `createCopy` hands them out with its
  *  `Provider`, and web-ui's own are `installCopy` / `currentCopy` / `mergeCopy`. */
-export type CopyStore<C extends object> = {
+export type CopyStore<Copy extends object> = {
   /** The factory words: what is there before anything is installed. */
-  english: C;
+  english: Copy;
   /** Sets the session's words — English with `over` on top — and returns them. */
-  install: (over?: CopyOverride<C>) => C;
+  install: (over?: CopyOverride<Copy>) => Copy;
   /** The installed words: for what is not a component. */
-  current: () => C;
+  current: () => Copy;
   /** English with `over` on top, without installing it. */
-  merge: (over?: CopyOverride<C>) => C;
+  merge: (over?: CopyOverride<Copy>) => Copy;
 };
 
-export function copyStore<C extends object>(english: C): CopyStore<C> {
+export function copyStore<Copy extends object>(english: Copy): CopyStore<Copy> {
   let installed = english;
   return {
     english,

@@ -7,7 +7,6 @@ export {
   type ActionDockProps,
   type DockLook,
   type DockPlacement,
-  type RecordDockPlacement,
   type RecordDockProps,
 } from "@sincpro/web-ui/components/record/ActionDock";
 /* Where a record is and the way out of it: the trail, and on a phone the way back alone. */
@@ -29,6 +28,7 @@ export {
   dockPlan,
   type DockSection,
   moreGroups,
+  type RecordDockPlacement,
 } from "@sincpro/web-ui/components/record/dock";
 export { DockMessage } from "@sincpro/web-ui/components/record/DockMessage";
 export { Pager } from "@sincpro/web-ui/components/record/Pager";

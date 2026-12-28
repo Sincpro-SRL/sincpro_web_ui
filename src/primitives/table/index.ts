@@ -1,5 +1,5 @@
-/* The presentation (`Table`) is ours and is used on its own; `DataTable` is the
-   wiring to TanStack for grouping and sorting. See the note in `DataTable.tsx`. */
+/* `Table` draws and is used on its own — glancing at an invoice's lines needs no grouping —;
+   `DataTable` is a set of records: ordered, grouped, chosen. */
 export { CELL_TONE } from "@sincpro/web-ui/primitives/table/cellTone";
 export {
   arrangeColumns,
@@ -9,27 +9,14 @@ export {
   pinColumn,
   resizeColumn,
 } from "@sincpro/web-ui/primitives/table/columnLayout";
-export {
-  type Aggregate,
-  type DataColumn,
-  DataTable,
-  type DataTableCreate,
-  type GroupColumn,
-  type PileChoice,
-  type YesNoColumn,
-} from "@sincpro/web-ui/primitives/table/DataTable";
-export {
-  EditableTable,
-  type EditAdd,
-  type EditBands,
-  type EditCellState,
-  type EditColumn,
-  type EditFlag,
-  type EditLayout,
-  type EditRowState,
-  type PastedAt,
-  type PastedRange,
-} from "@sincpro/web-ui/primitives/table/EditableTable";
+export type {
+  Aggregate,
+  DataColumn,
+  YesNoColumn,
+} from "@sincpro/web-ui/primitives/table/dataColumn";
+export { DataTable, type DataTableProps } from "@sincpro/web-ui/primitives/table/DataTable";
+export type { DataTableCreate } from "@sincpro/web-ui/primitives/table/DraftRow";
+export { EditableTable } from "@sincpro/web-ui/primitives/table/EditableTable";
 export {
   sectionLines,
   type StackPlace,
@@ -37,6 +24,18 @@ export {
   type TabTarget,
   tabTarget,
 } from "@sincpro/web-ui/primitives/table/editRules";
+export type {
+  EditableTableProps,
+  EditAdd,
+  EditBands,
+  EditCellState,
+  EditColumn,
+  EditFlag,
+  EditLayout,
+  EditRowState,
+  PastedAt,
+  PastedRange,
+} from "@sincpro/web-ui/primitives/table/editTypes";
 export { levelNameOf } from "@sincpro/web-ui/primitives/table/levels";
 export { PileFootLine } from "@sincpro/web-ui/primitives/table/PileFootLine";
 export {
@@ -71,8 +70,10 @@ export {
   type SortState,
 } from "@sincpro/web-ui/primitives/table/sorting";
 export { Table, Td, Th, THead, Tr } from "@sincpro/web-ui/primitives/table/Table";
+export type { GroupColumn, PileChoice } from "@sincpro/web-ui/primitives/table/tableEntries";
 export {
   openToLevel,
   type TableTree,
   treeRows,
 } from "@sincpro/web-ui/primitives/table/treeRows";
+export type { SortingMode } from "@sincpro/web-ui/primitives/table/useTableSet";

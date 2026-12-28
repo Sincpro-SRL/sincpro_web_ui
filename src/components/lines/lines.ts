@@ -1,6 +1,16 @@
+import type { DataColumn } from "@sincpro/web-ui/primitives/table/dataColumn";
+
 /* The decisions of `LineItems` that do not need a screen: which lines a search leaves, where a
    removed line was and who takes the focus after it, and what «Listo» hands to the owner of
    the lines. Pure, so a test reads them without a browser. */
+
+/** What a column says of a line, in plain text: what a search reads, and what names the line. */
+export function columnText<T>(
+  column: Pick<DataColumn<T>, "text" | "value">,
+  line: T,
+): string {
+  return column.text?.(line) ?? String(column.value(line) ?? "");
+}
 
 /** The lines whose text contains the query, case and locale aware. An empty query is all. */
 export function filterLines<T>(
@@ -9,9 +19,9 @@ export function filterLines<T>(
   textOf: (line: T) => string,
   locale: string,
 ): readonly T[] {
-  const q = query.trim().toLocaleLowerCase(locale);
-  if (q === "") return lines;
-  return lines.filter((line) => textOf(line).toLocaleLowerCase(locale).includes(q));
+  const wanted = query.trim().toLocaleLowerCase(locale);
+  if (wanted === "") return lines;
+  return lines.filter((line) => textOf(line).toLocaleLowerCase(locale).includes(wanted));
 }
 
 /**
@@ -25,8 +35,8 @@ export function planRemoval<T>(
   id: string,
   getId: (line: T) => string,
 ): { index: number; focus: string | null } {
-  const index = lines.findIndex((l) => getId(l) === id);
-  const at = shown.findIndex((l) => getId(l) === id);
+  const index = lines.findIndex((line) => getId(line) === id);
+  const at = shown.findIndex((line) => getId(line) === id);
   const neighbour = shown[at + 1] ?? (at > 0 ? shown[at - 1] : undefined);
   return { index, focus: neighbour === undefined ? null : getId(neighbour) };
 }

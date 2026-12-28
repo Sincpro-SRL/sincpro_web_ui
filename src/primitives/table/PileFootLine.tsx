@@ -1,6 +1,8 @@
 "use client";
 
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
 import type { PileFoot } from "@sincpro/web-ui/foundations/grouping";
 
 /**
@@ -23,7 +25,7 @@ export function PileFootLine({
   of?: "rows" | "piles";
 }) {
   const copy = useUiCopy();
-  const n = (value: number) => value.toLocaleString(copy.locale);
+  const write = (value: number) => numberFormat(copy.locale).format(value);
   const words =
     of === "piles"
       ? {
@@ -42,7 +44,7 @@ export function PileFootLine({
   if (foot.kind === "end") {
     return (
       <span className="text-meta text-muted">
-        {fillCopy(words.shown, { shown: n(foot.shown), count: n(foot.count) })}
+        {fillCopy(words.shown, { shown: write(foot.shown), count: write(foot.count) })}
       </span>
     );
   }
@@ -53,8 +55,8 @@ export function PileFootLine({
       className="rounded-control text-meta text-primary transition-colors duration-(--duration-instant) hover:underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
     >
       {foot.next === undefined
-        ? fillCopy(words.more, { count: n(foot.left) })
-        : fillCopy(words.moreOf, { count: n(foot.next), left: n(foot.left) })}
+        ? fillCopy(words.more, { count: write(foot.left) })
+        : fillCopy(words.moreOf, { count: write(foot.next), left: write(foot.left) })}
     </button>
   );
 }

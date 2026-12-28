@@ -2,6 +2,7 @@
 
 import { useChat } from "@sincpro/web-ui/components/chat/context";
 import type { AnyMessage } from "@sincpro/web-ui/components/chat/model";
+import { useBusy } from "@sincpro/web-ui/foundations/busy";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { Button } from "@sincpro/web-ui/primitives/button/Button";
 import { TextArea } from "@sincpro/web-ui/primitives/field/Field";
@@ -9,7 +10,7 @@ import { RichTextInput } from "@sincpro/web-ui/primitives/field/RichTextInput";
 import { isRichTextEmpty } from "@sincpro/web-ui/primitives/value/richTextPlain";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 
-/* The words of a message, edited in place. Its own module, reached with `lazy(import())`:
+/* The words of a message, edited in place. Its own module, reached with `lazyComponent`:
    the rich editor brings the HTML reader and DOMPurify, and a record's first load draws
    messages, it does not edit them. */
 
@@ -32,19 +33,18 @@ export function EditBox({
   const { call } = useChat();
   const rich = message.format === "html";
   const [text, setText] = useState(message.body);
-  const [busy, setBusy] = useState(false);
+  const { isBusy, run } = useBusy();
   const empty = rich ? isRichTextEmpty(text) : text.trim() === "";
 
   async function save() {
-    if (empty || busy) return;
-    setBusy(true);
+    if (empty) return;
     try {
-      await call.onEdit(message, rich ? text : text.trim());
-      onDone();
+      await run(async () => {
+        await call.onEdit(message, rich ? text : text.trim());
+        onDone();
+      });
     } catch {
       /* It failed: the words stay, so they can be saved again. */
-    } finally {
-      setBusy(false);
     }
   }
 
@@ -88,7 +88,7 @@ export function EditBox({
         <Button
           role="secondary"
           size="sm"
-          busy={busy}
+          busy={isBusy}
           disabled={empty}
           onClick={() => void save()}
         >

@@ -3,7 +3,7 @@
 import type { CriteriaJoin } from "@sincpro/web-ui/components/search/criteria";
 import { opLabel, type QueryDraft } from "@sincpro/web-ui/components/search/query";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { bySurface } from "@sincpro/web-ui/foundations/surface";
+import { bySurface } from "@sincpro/web-ui/foundations/pickBy";
 import type { Surface } from "@sincpro/web-ui/foundations/types";
 import { Kbd } from "@sincpro/web-ui/primitives/hint/Kbd";
 import { Tags } from "@sincpro/web-ui/primitives/tag/Tags";
@@ -23,7 +23,7 @@ import type { ComponentProps } from "react";
  * × returns to step 1, the comparison's to step 2.
  */
 export function DraftChips({
-  draft: { field, op },
+  draft: { field, op: operator },
   landsIn,
   surface,
   onStep,
@@ -61,11 +61,11 @@ export function DraftChips({
       onRemove: () => onStep({}),
       removeLabel: copy.search.dropField,
     });
-  if (field !== undefined && op !== undefined)
+  if (field !== undefined && operator !== undefined)
     chips.push({
       id: "draft-op",
-      label: opLabel(op),
-      note: op,
+      label: opLabel(operator),
+      note: operator,
       selected: true,
       onRemove: () => onStep({ field }),
       removeLabel: copy.search.dropOp,

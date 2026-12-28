@@ -26,11 +26,12 @@ type FieldSuggestion = Extract<QuerySuggestion, { kind: "field" }>;
 /** Whose records are searched, and for what: the relation chosen with `#` (its records ARE
  *  the value step), or the relation row unfolded. */
 function recordsListed(
-  { field, op, text }: QueryDraft,
+  { field, op: operator, text }: QueryDraft,
   unfolded: Unfoldable | undefined,
   typed: string,
 ): RecordsListed | undefined {
-  if (field?.relation !== undefined && op !== undefined) return { field, text: text.trim() };
+  if (field?.relation !== undefined && operator !== undefined)
+    return { field, text: text.trim() };
   if (unfolded?.field.relation === undefined) return undefined;
   return {
     field: unfolded.field,
@@ -90,7 +91,7 @@ export function useSearchOffer({
    *  two lists open are two places to look for the same thing. */
   const [unfoldedId, setUnfoldedId] = useState<string | null>(null);
 
-  const { field, op, text } = draft;
+  const { field, op: operator, text } = draft;
   const hasRecords = searchRecords !== undefined;
   const suggestions = suggest(draft, fields, { literal: hasLiteral, records: hasRecords });
   /* What was typed, already read: needed here to know whether an
@@ -98,7 +99,7 @@ export function useSearchOffer({
   const asked = readTyped(text);
   /* CHIPS are chosen when what is chosen is an attribute or a comparison, and
      rows when what is chosen is a whole question. */
-  const asTags = asked.attribute === true || (field !== undefined && op === undefined);
+  const asTags = asked.attribute === true || (field !== undefined && operator === undefined);
   /* The unfolded row, while it is still offered: typing more keeps it open —«andr», «andres»
      narrow the same records— and a row that left the list takes its values with it. */
   const unfolded = suggestions.filter(isUnfoldable).find((one) => one.id === unfoldedId);

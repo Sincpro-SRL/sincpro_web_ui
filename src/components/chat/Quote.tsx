@@ -1,7 +1,8 @@
 "use client";
 
 import type { ChatReply } from "@sincpro/web-ui/components/chat/model";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 
 /**
  * The message this one answers, as a quote. The excerpt is plain: a quote is a reminder

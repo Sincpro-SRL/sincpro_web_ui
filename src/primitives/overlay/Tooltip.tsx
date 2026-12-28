@@ -1,6 +1,6 @@
 "use client";
 
-import { tv } from "@sincpro/web-ui/foundations/variants";
+import { recipe } from "@sincpro/web-ui/foundations/variants";
 import {
   Children,
   createContext,
@@ -41,7 +41,7 @@ import {
  * `TooltipTrigger` by hand only for a control that is not an icon target, or to say more
  * than the label.
  */
-const tooltip = tv({
+const tooltip = recipe({
   base: "group max-w-64 rounded-control bg-chrome px-2 py-1 text-micro text-chrome-ink shadow-float transition-[opacity,translate] duration-(--duration-quick) ease-(--ease-out) forced-colors:border forced-colors:border-[ButtonBorder] forced-colors:bg-[Canvas] forced-colors:text-[CanvasText]",
   variants: {
     isEntering: {
@@ -61,6 +61,7 @@ export type TooltipProps = Omit<AriaTooltipProps, "children" | "offset"> & {
   arrow?: boolean;
 };
 
+/** What a control says when it is pointed at or focused: what it does, and its shortcut. */
 export function Tooltip({ children, arrow = true, className, ...props }: TooltipProps) {
   return (
     <AriaTooltip

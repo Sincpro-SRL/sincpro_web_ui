@@ -1,27 +1,62 @@
 "use client";
 
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { byDensity, useDensity } from "@sincpro/web-ui/foundations/density";
+import {
+  BarAbout,
+  BarActions,
+  BarCenter,
+  BarCount,
+  BarHeading,
+  BarSelection,
+  BarViews,
+  type ListCounter,
+  type ListingBarSelection,
+  useLineGap,
+} from "@sincpro/web-ui/components/listing/ListingBarParts";
+import { useDensity } from "@sincpro/web-ui/foundations/density";
+import { byDensity } from "@sincpro/web-ui/foundations/pickBy";
 import { SurfaceProvider, useSurface } from "@sincpro/web-ui/foundations/surface";
-import type { Surface, Tone } from "@sincpro/web-ui/foundations/types";
+import type { Surface } from "@sincpro/web-ui/foundations/types";
 import type { ViewStyle } from "@sincpro/web-ui/foundations/viewStyle";
 import { Line } from "@sincpro/web-ui/primitives/block/Line";
 import { Hint } from "@sincpro/web-ui/primitives/hint/Hint";
-import { X } from "lucide-react";
 import type { ReactNode } from "react";
 
-/**
- * One count of what the list is made of — «64 cotizaciones». With `onClick` it also NARROWS
- * the list to them (a quick filter that already says how many it will leave), and `active`
- * says it is applied: a number that leads somewhere is pressed, as a `Metric` is.
- */
-export type ListCounter = {
-  label: string;
-  value: number | string;
-  onClick?: () => void;
-  active?: boolean;
-  /** What the count means — overdue in `bad`. The figure takes it; the label stays muted. */
-  tone?: Tone;
+/** What a list says it is: its name, its sentence and what it is made of. */
+export type ListIdentity = {
+  title?: string;
+  /** One sentence: what this list is made of, or what can be done with it. It
+   *  goes below the title and that is why it can be a real sentence. */
+  description?: string;
+  /** The totals per category. The ones in the pagination say how many there
+   *  are; these say what they are made of, which is another question. */
+  counters?: readonly ListCounter[];
+};
+
+export type ListingBarProps = ListIdentity & {
+  /** How the bar is drawn: `modern` makes the trail the heading and puts the search on the
+   *  row of the controls (see the header). The list passes its view style. */
+  look?: ViewStyle;
+  /** What starts something new. It stays visible even when there is a selection. */
+  actions?: ReactNode;
+  /** When there are selected rows. It replaces the search, in the same place. */
+  selection?: ListingBarSelection;
+  search?: ReactNode;
+  pagination?: ReactNode;
+  /** Columns menu and presentation switcher. They sit on the actions row, on
+   *  the right: they are how I look at the set, not how many of it I see. */
+  views?: ReactNode;
+  /** Where I come from. */
+  crumbs?: ReactNode;
+  /** `chrome` paints the whole band navy and everything inside inherits it:
+   *  the search box, the pagination and the switcher. See `foundations/surface.tsx`. */
+  surface?: Surface;
+  /** One line, for a collection inside a record: search, count, views, actions. The
+   *  description, the counters and the crumbs are not drawn — the record around it
+   *  already says them. Always on the canvas. See the header. */
+  inline?: boolean;
+  /** How many records there are, said on the inline line when there is no
+   *  `pagination` to say it. Ignored by the two-row bar: its identity has counters. */
+  count?: number;
 };
 
 /** THE BAR — two rows, two questions.
@@ -109,321 +144,193 @@ export type ListCounter = {
  *  The count is a live region: typing in the search changes it, and somebody
  *  who cannot see the rows thin out hears how many are left. With
  *  `pagination` the page range replaces it — it already says how many. */
-/* A count's figure in its tone — text on the canvas, so the readable ones. */
-const COUNTER_TONE: Record<Exclude<Tone, "neutral">, string> = {
-  info: "text-info",
-  good: "text-good",
-  warn: "text-warn",
-  bad: "text-bad",
-  accent: "text-ink",
-};
+export function ListingBar(props: ListingBarProps) {
+  const { selection, search, surface, inline = false, look = "traditional" } = props;
+  const isRoomy = useDensity() === "comfortable";
+  const activeSurface = useSurface(inline ? "canvas" : surface);
+  /* Selecting replaces the search box: what gets selected is over what is ALREADY filtered, so
+     searching there would change the set underneath the selection. */
+  const center =
+    selection !== undefined && selection.count > 0 ? (
+      <BarSelection {...selection} />
+    ) : search === undefined ? null : (
+      <div className="w-full min-w-0">{search}</div>
+    );
 
-export function ListingBar({
-  actions,
+  if (inline)
+    return (
+      <SurfaceProvider value="canvas">
+        <InlineBar {...props} center={center} />
+      </SurfaceProvider>
+    );
+
+  /* The modern bar only with room for an identity: compact (a drawer, a phone) keeps the
+     traditional one. */
+  const Shape = look === "modern" && isRoomy ? ModernBar : TraditionalBar;
+  return (
+    <SurfaceProvider value={activeSurface}>
+      <Band onChrome={activeSurface === "chrome"}>
+        <Shape {...props} center={center} />
+      </Band>
+    </SurfaceProvider>
+  );
+}
+
+/** A shape of the bar: what the bar was given, and what goes in its centre — the search, or
+ *  the selection in its place. */
+type ShapeProps = ListingBarProps & { center: ReactNode };
+
+/**
+ * The band the bar stands on, and it IS the bar's surface: the background reaches the edges and
+ * everything inside inherits it, so there is no way to forget to pass it — which is how the
+ * status bar ended up with the canvas palette on top of the navy.
+ *
+ * On the canvas it is a light control band: white, a hairline below, the same padding as the
+ * dark one — a list inside an application whose bar is already dark keeps ONE dark band per
+ * screen. Without its own band the bar sat flush on the page and its controls had nothing to
+ * belong to.
+ */
+function Band({ onChrome, children }: { onChrome: boolean; children: ReactNode }) {
+  const padding = byDensity(useDensity(), "px-5 py-3", "px-2.5 py-2");
+  return (
+    <div
+      className={`flex min-w-0 flex-col ${onChrome ? "bg-chrome" : "border-b border-line bg-surface"} ${padding}`}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** ONE line, for a collection that is a field of a record. */
+function InlineBar({ title, center, pagination, count, views, actions }: ShapeProps) {
+  const density = useDensity();
+  return (
+    <div
+      className={`flex min-w-0 flex-wrap items-center gap-y-1.5 ${byDensity(density, "gap-x-3", "gap-x-2")}`}
+    >
+      {/* Its name, when it has one to say: inside a tab the tab names it and nothing is
+          written; standing alone among the record's sections it needs one, at the level of
+          a group title — a heading of the record, not of a screen. */}
+      {title === undefined ? null : (
+        <h2 className="min-w-0 shrink-0 truncate text-body font-semibold text-ink">
+          {title}
+        </h2>
+      )}
+      {/* `basis` is what the search asks for before the line breaks; `flex-1` is what makes
+          it fill once it has its line. `overflow-x-clip` for `BarCenter`'s reason: the filter
+          panel hangs out of this box. */}
+      {center === null ? null : (
+        <div className="flex min-w-0 flex-1 basis-(--container-name) items-center overflow-x-clip overflow-y-visible">
+          {center}
+        </div>
+      )}
+      {pagination ?? (count === undefined ? null : <BarCount count={count} />)}
+      <BarViews>{views}</BarViews>
+      <BarActions className={views === undefined ? "ml-auto" : ""}>{actions}</BarActions>
+    </div>
+  );
+}
+
+/**
+ * TWO rows, and the split is the same one as in a record:
+ *   1 · WHERE I AM and HOW MANY THERE ARE — crumbs, search, page range.
+ *   2 · WHAT I CAN DO and HOW I LOOK — actions, identity, columns / views.
+ *
+ * Views used to sit next to the pagination. On a narrow window the search field and
+ * «1–80 / 211» painted over each other; columns and the switcher were the extra weight on a
+ * line that only needed how MANY.
+ */
+function TraditionalBar({
   title,
   description,
   counters,
-  selection,
-  search,
-  pagination,
-  views,
   crumbs,
-  surface,
-  inline = false,
-  count,
-  look = "traditional",
-}: {
-  /** How the bar is drawn: `modern` makes the trail the heading and puts the search on the
-   *  row of the controls (see the header). The list passes its view style. */
-  look?: ViewStyle;
-  /** What starts something new. It stays visible even when there is a selection. */
-  actions?: ReactNode;
-  title?: string;
-  /** One sentence: what this list is made of, or what can be done with it. It
-   *  goes below the title and that is why it can be a real sentence. */
-  description?: string;
-  /** The totals per category. The ones in the pagination say how many there
-   *  are; these say what they are made of, which is another question. */
-  counters?: readonly ListCounter[];
-  /** When there are selected rows. It replaces the identity, in the same place. */
-  selection?: {
-    count: number;
-    onClear?: () => void;
-    actions?: ReactNode;
-    /** More match than are chosen: offer to choose them all. */
-    matching?: { total: number; onSelect: () => void };
-  };
-  search?: ReactNode;
-  pagination?: ReactNode;
-  /** Columns menu and presentation switcher. They sit on the actions row, on
-   *  the right: they are how I look at the set, not how many of it I see. */
-  views?: ReactNode;
-  /** Where I come from. It goes above the row and only on the chrome. */
-  crumbs?: ReactNode;
-  /** `chrome` paints the whole band navy and everything inside inherits it:
-   *  the search box, the pagination and the switcher. See `system/surface.tsx`. */
-  surface?: Surface;
-  /** One line, for a collection inside a record: search, count, views, actions. The
-   *  title, the description, the counters and the crumbs are not drawn — the record
-   *  around it already says them. Always on the canvas. See the header. */
-  inline?: boolean;
-  /** How many records there are, said on the inline line when there is no
-   *  `pagination` to say it. Ignored by the two-row bar: its identity has counters. */
-  count?: number;
-}) {
-  const selecting = selection !== undefined && selection.count > 0;
-  const d = useDensity();
-  const copy = useUiCopy();
-  const activeSurface = useSurface(inline ? "canvas" : surface);
-  const isChrome = activeSurface === "chrome";
+  center,
+  pagination,
+  actions,
+  views,
+}: ShapeProps) {
+  const density = useDensity();
+  const onChrome = useSurface() === "chrome";
+  const lineGap = useLineGap();
+  /* In compact the title and the description are NOT drawn, and it is not for lack of room: in
+     a preview or on a phone, the surface header already says what I am looking at. Repeating it
+     here burns the only line there is for the search box — which is what is actually needed. */
+  const hasIdentity = density === "comfortable";
+  const hasControls = actions !== undefined || hasIdentity || views !== undefined;
+  /* A list that is only its name has no first row: empty, its hairline was a stray line. */
+  const hasPlace = crumbs !== undefined || center !== null || pagination !== undefined;
 
-  /* In compact the title and the description are NOT drawn, and it is not for
-     lack of room: in a preview or on a phone, the surface header already says
-     what I am looking at. Repeating it here burns the only line there is for
-     the search box — which is what is actually needed. */
-  const withIdentity = d === "comfortable";
-
-  /* Two rows, and the split is the same one as in a record:
-       1 · WHERE I AM and HOW MANY THERE ARE — crumbs, search, page range.
-       2 · WHAT I CAN DO and HOW I LOOK — actions, identity, columns / views.
-
-     Views used to sit next to the pagination. On a narrow window the search
-     field and «1–80 / 211» painted over each other; columns and the switcher
-     were the extra weight on a line that only needed how MANY. */
-  const center = selecting ? (
-    <div className="flex min-w-0 items-center gap-x-2">
-      {/* The count follows the bar's surface: the canvas tint on the dark chrome was ink on
-          navy — the one thing the person just did, unreadable. */}
-      <span
-        className={`inline-flex h-(--size-control-md) shrink-0 items-center gap-1.5 rounded-control pr-1 pl-2.5 text-meta font-medium ${
-          isChrome ? "bg-chrome-ink/14 text-chrome-ink" : "bg-ink/8 text-ink"
-        }`}
-      >
-        <span className="tabular-nums">{selection?.count.toLocaleString(copy.locale)}</span>
-        {selection?.count === 1 ? copy.selection.chosenOne : copy.selection.chosen}
-        <button
-          type="button"
-          onClick={selection?.onClear}
-          aria-label={copy.selection.clear}
-          title={copy.selection.clear}
-          className={`hit-target inline-flex size-5 items-center justify-center rounded-pill transition-colors duration-(--duration-instant) ${
-            isChrome ? "hover:bg-chrome-ink/20" : "hover:bg-primary/20"
-          }`}
-        >
-          <X className="size-3" strokeWidth={2.5} />
-        </button>
-      </span>
-      {/* Ticking the header box chose THIS page; the bulk action may be meant for all that
-          match. Said with the number, Gmail's way, and only while it is not already so. */}
-      {selection?.matching === undefined ||
-      selection.matching.total <= selection.count ? null : (
-        <button
-          type="button"
-          onClick={selection.matching.onSelect}
-          className={`shrink-0 rounded-control px-1 text-meta font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary ${
-            isChrome ? "text-chrome-link" : "text-primary"
-          }`}
-        >
-          {fillCopy(copy.selection.allMatching, {
-            count: selection.matching.total.toLocaleString(copy.locale),
-          })}
-        </button>
-      )}
-      {/* The bulk actions do NOT exist outside the selection: they appear here,
-          in the center, and they go away when it gets deselected. */}
-      {selection?.actions === undefined ? null : (
-        <div className="flex min-w-0 items-center gap-1.5">{selection.actions}</div>
-      )}
-    </div>
-  ) : search === undefined ? null : (
-    /* Selecting replaces the search box: what gets selected is over what is
-       ALREADY filtered, so searching there would change the set underneath the
-       selection. */
-    <div className="w-full min-w-0">{search}</div>
-  );
-
-  if (inline) {
-    const howMany =
-      pagination ??
-      (count === undefined ? null : (
-        <span role="status" className="shrink-0 text-meta text-muted tabular-nums">
-          {count === 1
-            ? copy.list.countOne
-            : fillCopy(copy.list.count, { count: count.toLocaleString(copy.locale) })}
-        </span>
-      ));
-    return (
-      <SurfaceProvider value="canvas">
-        <div
-          className={`flex min-w-0 flex-wrap items-center gap-y-1.5 ${byDensity(d, "gap-x-3", "gap-x-2")}`}
-        >
-          {/* Its name, when it has one to say: inside a tab the tab names it and nothing is
-              written; standing alone among the record's sections it needs one, at the level of
-              a group title — a heading of the record, not of a screen. */}
-          {title === undefined ? null : (
-            <h2 className="min-w-0 shrink-0 truncate text-body font-semibold text-ink">
-              {title}
-            </h2>
-          )}
-          {/* `basis` is what the search asks for before the line breaks; `flex-1` is what
-              makes it fill once it has its line. `overflow-x-clip` for the reason given
-              on the two-row bar below: the filter panel hangs out of this box. */}
-          {center === null ? null : (
-            <div className="flex min-w-0 flex-1 basis-(--container-name) items-center overflow-x-clip overflow-y-visible">
-              {center}
-            </div>
-          )}
-          {howMany}
-          {views === undefined ? null : (
-            <div className="ml-auto flex shrink-0 items-center gap-2">{views}</div>
-          )}
-          {actions === undefined ? null : (
-            <div
-              className={`flex shrink-0 items-center gap-1.5 ${views === undefined ? "ml-auto" : ""}`}
-            >
-              {actions}
-            </div>
-          )}
-        </div>
-      </SurfaceProvider>
-    );
-  }
-
-  /* The search field goes in the CENTRE of the line, centred against the
-     line: it asks for `--container-search` and the two sides share what is left
-     in equal halves. Before, it took the rest, so a long trail on the
-     left pushed it —and two lists in a row drew their search box in two
-     different places—. See `primitives/block/Line.tsx`. */
-  const topRow = (
+  /* The search field goes in the CENTRE of the line, centred against the line: it asks for
+     `--container-search` and the two sides share what is left in equal halves. Before, it took
+     the rest, so a long trail on the left pushed it —and two lists in a row drew their search
+     box in two different places—. See `primitives/block/Line.tsx`. */
+  const where = (
     <Line
       asks="var(--container-crumb)"
       centerAsks={center === null ? "auto" : "var(--container-search)"}
-      gap={byDensity(d, "gap-x-4 gap-y-2", "gap-x-2 gap-y-1.5")}
+      gap={lineGap}
       align="items-start"
       start={crumbs}
-      /* `overflow-x-clip` and NOT `overflow-hidden`: what has to be clipped is the
-         width —so the field does not paint over «1–80»—, and `hidden` on one axis
-         forces `auto` on the other, so it also clipped DOWNWARD. The
-         `SearchBar`'s filter panel hangs with `absolute top-full`, that is
-         just outside this box: pressing the funnel opened a panel nobody
-         saw. `clip` is the only value that leaves the other axis `visible`. */
-      center={
-        center === null ? null : (
-          <div className="flex w-full min-w-0 items-center overflow-x-clip overflow-y-visible">
-            {center}
-          </div>
-        )
-      }
+      center={center === null ? null : <BarCenter>{center}</BarCenter>}
       end={pagination}
     />
   );
 
-  /* The list's name. No `truncate`: it may wrap onto two lines — a list that cannot be
-     named in full is indistinguishable from the one next to it. `title` and semibold: it is
-     the entry point of the screen; at `lead` it was smaller than the metrics under it, so the
-     largest thing on a list page was a number (measured 1.46:1 over the body, below the ~1.5
-     an eye needs to find where to start). */
-  const heading =
-    title === undefined ? null : (
-      <h2
-        className={`text-title leading-tight font-semibold ${isChrome ? "text-chrome-ink" : "text-ink"}`}
-      >
-        {title}
-      </h2>
-    );
-  /* What the list is made of: its counters and its sentence. Under the title in the
-     traditional bar; at the start of the controls' row in the modern one. */
-  const about =
-    description === undefined && counters === undefined ? null : (
-      <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
-        {counters?.map((c) => {
-          const inside = (
-            <>
-              <span
-                className={`text-meta font-medium tabular-nums ${
-                  c.active === true
-                    ? isChrome
-                      ? "text-chrome-link"
-                      : "text-primary"
-                    : c.tone !== undefined && c.tone !== "neutral" && !isChrome
-                      ? COUNTER_TONE[c.tone]
-                      : isChrome
-                        ? "text-chrome-ink"
-                        : "text-ink"
-                }`}
-              >
-                {typeof c.value === "number" ? c.value.toLocaleString(copy.locale) : c.value}
-              </span>
-              <span className={`text-micro ${isChrome ? "text-chrome-muted" : "text-muted"}`}>
-                {c.label}
-              </span>
-            </>
-          );
-          return c.onClick === undefined ? (
-            <span key={c.label} className="flex items-baseline gap-1">
-              {inside}
-            </span>
-          ) : (
-            /* Pressed like a link and not like a button: it sits in a sentence about the
-               list. Applied, it says so in the primary and with `aria-pressed`. */
-            <button
-              key={c.label}
-              type="button"
-              onClick={c.onClick}
-              aria-pressed={c.active === true}
-              className={`hit-target flex items-baseline gap-1 rounded-control underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
-                c.active === true ? "underline" : ""
-              }`}
-            >
-              {inside}
-            </button>
-          );
-        })}
-        {description === undefined ? null : (
-          <span
-            className={`min-w-0 text-micro ${isChrome ? "text-chrome-muted" : "text-muted"}`}
-          >
-            {description}
-          </span>
-        )}
-      </div>
-    );
+  return (
+    <div className={`flex min-w-0 flex-col ${byDensity(density, "gap-2", "gap-1.5")}`}>
+      {/* On the light bar the two rows are two questions — where I am / what I can do — and a
+          hairline between them says so; without it the crumbs, the search and the actions
+          read as one crowded line under the sidebar. */}
+      {!hasPlace ? null : !onChrome && hasControls ? (
+        <div className="border-b border-line pb-2">{where}</div>
+      ) : (
+        where
+      )}
+      {!hasControls ? null : (
+        /* On a narrow list (a phone, a drawer) the name and its counters take the whole first
+           line and the action and the controls go below: squeezed between them, the
+           description wrapped one word per line. */
+        <div
+          className={`flex min-w-0 flex-wrap items-center gap-y-2 ${byDensity(density, "gap-x-4", "gap-x-2")}`}
+        >
+          <BarActions>{actions}</BarActions>
+          {!hasIdentity ? null : (
+            <div className="flex min-w-0 flex-1 flex-col @max-2xl:order-first @max-2xl:basis-full">
+              {title === undefined ? null : <BarHeading title={title} />}
+              <BarAbout description={description} counters={counters} />
+            </div>
+          )}
+          <BarViews>{views}</BarViews>
+        </div>
+      )}
+    </div>
+  );
+}
 
-  const bottomRow =
-    actions === undefined && !withIdentity && views === undefined ? null : (
-      /* On a narrow list (a phone, a drawer) the name and its counters take the whole first
-         line and the action and the controls go below: squeezed between them, the
-         description wrapped one word per line. */
-      <div
-        className={`flex min-w-0 flex-wrap items-center gap-y-2 ${byDensity(d, "gap-x-4", "gap-x-2")}`}
-      >
-        {actions === undefined ? null : (
-          <div className="flex shrink-0 items-center gap-1.5">{actions}</div>
-        )}
-
-        {!withIdentity ? null : (
-          <div className="flex min-w-0 flex-1 flex-col @max-2xl:order-first @max-2xl:basis-full">
-            {heading}
-            {about === null ? null : <div className="mt-0.5">{about}</div>}
-          </div>
-        )}
-
-        {views === undefined ? null : (
-          <div className="ml-auto flex shrink-0 items-center gap-2">{views}</div>
-        )}
-      </div>
-    );
-
-  /* THE MODERN BAR — see «The modern style» above. Only with room for an identity:
-     compact (a drawer, a phone) keeps the one bar. */
-  const modern = look === "modern" && withIdentity;
-  const modernBar = !modern ? null : (
-    <div className={`flex min-w-0 flex-col ${byDensity(d, "gap-2", "gap-1.5")}`}>
+/** The trail as the heading, and the search on the row of the controls — see «The modern
+ *  style» above. */
+function ModernBar({
+  title,
+  description,
+  crumbs,
+  center,
+  pagination,
+  actions,
+  views,
+}: ShapeProps) {
+  const density = useDensity();
+  const onChrome = useSurface() === "chrome";
+  const lineGap = useLineGap();
+  return (
+    <div className={`flex min-w-0 flex-col ${byDensity(density, "gap-2", "gap-1.5")}`}>
       <Line
         start={
           <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
             {crumbs === undefined ? (
-              heading
+              title === undefined ? null : (
+                <BarHeading title={title} />
+              )
             ) : (
               <>
                 {/* The trail says the name; the outline still has the list's heading. */}
@@ -446,84 +353,23 @@ export function ListingBar({
         wholeEnd
         asks="var(--container-label)"
         centerAsks={center === null ? "auto" : "var(--container-search)"}
-        gap={byDensity(d, "gap-x-4 gap-y-2", "gap-x-2 gap-y-1.5")}
+        gap={lineGap}
         start={
           actions !== undefined ? (
-            <div className="flex shrink-0 items-center gap-1.5">{actions}</div>
+            <BarActions>{actions}</BarActions>
           ) : description === undefined ? null : (
             /* What the list is made of, beside the search — the side the actions leave when
                they float. Not the title: the trail's last crumb already says it. */
             <p
-              className={`line-clamp-2 min-w-0 text-micro ${isChrome ? "text-chrome-muted" : "text-muted"}`}
+              className={`line-clamp-2 min-w-0 text-micro ${onChrome ? "text-chrome-muted" : "text-muted"}`}
             >
               {description}
             </p>
           )
         }
-        center={
-          center === null ? null : (
-            /* `overflow-x-clip`: the same reason as the traditional top row's. */
-            <div className="flex w-full min-w-0 items-center overflow-x-clip overflow-y-visible">
-              {center}
-            </div>
-          )
-        }
-        end={
-          views === undefined ? null : (
-            <div className="ml-auto flex shrink-0 items-center gap-2">{views}</div>
-          )
-        }
+        center={center === null ? null : <BarCenter>{center}</BarCenter>}
+        end={<BarViews>{views}</BarViews>}
       />
     </div>
   );
-
-  const bar = modernBar ?? (
-    <div className={`flex min-w-0 flex-col ${byDensity(d, "gap-2", "gap-1.5")}`}>
-      {/* On the light bar the two rows are two questions — where I am / what I can do — and a
-          hairline between them says so; without it the crumbs, the search and the actions
-          read as one crowded line under the sidebar. */}
-      {!isChrome && bottomRow !== null ? (
-        <div className="border-b border-line pb-2">{topRow}</div>
-      ) : (
-        topRow
-      )}
-      {bottomRow}
-    </div>
-  );
-
-  /* On the canvas the bar is a light control band: white, a hairline below, the same
-     padding as the dark one — a list inside an application whose bar is already dark keeps
-     ONE dark band per screen. Without its own band the bar sat flush on the page and its
-     controls had nothing to belong to. */
-  if (!isChrome) {
-    return (
-      <SurfaceProvider value="canvas">
-        <div
-          className={`flex min-w-0 flex-col border-b border-line bg-surface ${byDensity(d, "px-5 py-3", "px-2.5 py-2")}`}
-        >
-          {bar}
-        </div>
-      </SurfaceProvider>
-    );
-  }
-
-  /* On the chrome the bar IS the band: the background reaches the edges and
-     everything inside inherits the surface, so there is no way to forget to
-     pass it — which is how the status bar ended up with the canvas palette on
-     top of the navy. */
-  return (
-    <SurfaceProvider value="chrome">
-      <div
-        className={`flex min-w-0 flex-col bg-chrome ${byDensity(d, "px-5 py-3", "px-2.5 py-2")}`}
-      >
-        {bar}
-      </div>
-    </SurfaceProvider>
-  );
 }
-
-export type ListIdentity = {
-  title?: string;
-  description?: string;
-  counters?: readonly ListCounter[];
-};

@@ -7,11 +7,13 @@ import {
   type TemplateButton,
 } from "@sincpro/web-ui/components/chat/blocks";
 import { VideoClip } from "@sincpro/web-ui/components/chat/VideoClip";
+import { useBusy } from "@sincpro/web-ui/foundations/busy";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { cn } from "@sincpro/web-ui/foundations/variants";
+import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import { Menu, type MenuGroup } from "@sincpro/web-ui/primitives/menu/Menu";
+import { useCopyText } from "@sincpro/web-ui/primitives/value/useCopyText";
 import { Check, Copy, CornerUpLeft, ExternalLink, FileText, List, Phone } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 
 /* ==================================================================== *
  *  A TEMPLATE, DRAWN — WhatsApp's interactive message.
@@ -76,9 +78,7 @@ function ButtonRow({
   act: ((action: BlockAction) => Promise<void>) | undefined;
   preview: boolean;
 }) {
-  const copy = useUiCopy();
-  const [busy, setBusy] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const { isBusy, run } = useBusy();
   /* A link, a call and a code need nobody to answer: they work in any conversation, read
      only or not. Only a preview —the message not sent yet— is a picture. */
   const live = !preview;
@@ -92,7 +92,7 @@ function ButtonRow({
         target={button.kind === "url" ? "_blank" : undefined}
         rel="noreferrer"
         aria-disabled={live ? undefined : true}
-        className={cn(ROW, "text-primary", live && "hover:bg-primary/6")}
+        className={mergeClasses(ROW, "text-primary", live && "hover:bg-primary/6")}
       >
         <Icon className="size-3.5 shrink-0" aria-hidden />
         <span className="truncate">{button.label}</span>
@@ -101,23 +101,7 @@ function ButtonRow({
   }
 
   if (button.kind === "copy") {
-    return (
-      <button
-        type="button"
-        disabled={!live}
-        onClick={() => {
-          void navigator.clipboard?.writeText(button.value).then(() => setCopied(true));
-        }}
-        className={cn(ROW, "text-primary enabled:hover:bg-primary/6")}
-      >
-        {copied ? (
-          <Check className="size-3.5 shrink-0" aria-hidden />
-        ) : (
-          <Copy className="size-3.5 shrink-0" aria-hidden />
-        )}
-        <span className="truncate">{copied ? copy.copyable.done : button.label}</span>
-      </button>
-    );
+    return <CopyRow label={button.label} value={button.value} disabled={!live} />;
   }
 
   const chosen = answer === button.id;
@@ -125,25 +109,19 @@ function ButtonRow({
   return (
     <button
       type="button"
-      disabled={preview || act === undefined || answered || busy}
+      disabled={preview || act === undefined || answered || isBusy}
       aria-pressed={answered ? chosen : undefined}
-      onClick={async () => {
-        if (act === undefined) return;
-        setBusy(true);
-        try {
-          await act({ id: button.id, label: button.label, value: button.id });
-        } finally {
-          setBusy(false);
-        }
-      }}
-      className={cn(
+      onClick={() =>
+        void run(() => act?.({ id: button.id, label: button.label, value: button.id }))
+      }
+      className={mergeClasses(
         ROW,
         chosen
           ? "text-ink"
           : answered
             ? "text-muted"
             : "text-primary enabled:hover:bg-primary/6",
-        busy && "opacity-60",
+        isBusy && "opacity-60",
       )}
     >
       {chosen ? (
@@ -152,6 +130,38 @@ function ButtonRow({
         <CornerUpLeft className="size-3.5 shrink-0" aria-hidden />
       )}
       <span className="truncate">{button.label}</span>
+    </button>
+  );
+}
+
+/** The row that copies a code, which says for a moment how it went. */
+function CopyRow({
+  label,
+  value,
+  disabled,
+}: {
+  label: string;
+  value: string;
+  disabled: boolean;
+}) {
+  const copy = useUiCopy();
+  const { outcome, copyText } = useCopyText();
+  const Icon = outcome === "done" ? Check : Copy;
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={() => copyText(value)}
+      className={mergeClasses(
+        ROW,
+        outcome === "failed" ? "text-bad" : "text-primary",
+        "enabled:hover:bg-primary/6",
+      )}
+    >
+      <Icon className="size-3.5 shrink-0" aria-hidden />
+      <span className="truncate">
+        {outcome === undefined ? label : copy.copyable[outcome]}
+      </span>
     </button>
   );
 }
@@ -171,7 +181,7 @@ function ListRow({
   const chosen = rows.find((row) => row.id === answer);
   if (act === undefined || chosen !== undefined) {
     return (
-      <span className={cn(ROW, chosen === undefined ? "text-primary" : "text-ink")}>
+      <span className={mergeClasses(ROW, chosen === undefined ? "text-primary" : "text-ink")}>
         {chosen === undefined ? (
           <List className="size-3.5 shrink-0" aria-hidden />
         ) : (
@@ -233,9 +243,9 @@ export function TemplateCard({
         )}
         {aside}
       </div>
-      {buttons.map((button, i) => (
+      {buttons.map((button, index) => (
         <ButtonRow
-          key={button.id ?? `${button.kind}-${String(i)}`}
+          key={button.id ?? `${button.kind}-${String(index)}`}
           button={button}
           answer={block.answer}
           act={act}

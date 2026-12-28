@@ -1,16 +1,14 @@
 import assert from "node:assert/strict";
 
-import { installCopy } from "@sincpro/web-ui/foundations/copy";
 import { SPANISH_COPY } from "@sincpro/web-ui/foundations/copy.es";
+import { applyTheme, ThemeProvider, useTheme } from "@sincpro/web-ui/foundations/theme";
 import {
-  applyTheme,
   isTheme,
   resolveTheme,
   THEME_ATTRIBUTE,
-  ThemeProvider,
   THEMES,
-  useTheme,
-} from "@sincpro/web-ui/foundations/theme";
+} from "@sincpro/web-ui/foundations/themeChoice";
+import { installCopy } from "@sincpro/web-ui/foundations/uiCopy";
 import { ThemeSwitcher } from "@sincpro/web-ui/primitives/choice/ThemeSwitcher";
 import { renderToStaticMarkup } from "react-dom/server";
 import { test } from "vitest";

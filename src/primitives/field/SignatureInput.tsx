@@ -1,15 +1,16 @@
 "use client";
 
+import { controlName } from "@sincpro/web-ui/foundations/controlName";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { useFieldIds, useFormMode } from "@sincpro/web-ui/foundations/form";
-import { cn } from "@sincpro/web-ui/foundations/variants";
-import { Button } from "@sincpro/web-ui/primitives/button/Button";
 import {
-  controlClasses,
   type ControlProps,
-  nameOf,
-  ReadValue,
-} from "@sincpro/web-ui/primitives/field/Field";
+  useFieldIds,
+  useFormMode,
+} from "@sincpro/web-ui/foundations/form";
+import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
+import { Button } from "@sincpro/web-ui/primitives/button/Button";
+import { controlClasses } from "@sincpro/web-ui/primitives/field/classes";
+import { ReadValue } from "@sincpro/web-ui/primitives/field/Field";
 import {
   capturePointer,
   fitFontSize,
@@ -29,60 +30,60 @@ const INSET = 16;
 
 /** The pen's colour: the INK token of the paper the canvas is on, read when it paints. The
  *  pad is a light subtree (see below), so this is the dark ink in either theme. */
-function inkOf(el: Element) {
-  const style = getComputedStyle(el);
+function inkOf(element: Element) {
+  const style = getComputedStyle(element);
   return style.getPropertyValue("--color-ink").trim() || style.color;
 }
 
 function paint(canvas: HTMLCanvasElement, strokes: readonly (readonly Point[])[]) {
-  const ctx = canvas.getContext("2d");
-  if (ctx === null) return;
-  const dpr = canvas.clientWidth === 0 ? 1 : canvas.width / canvas.clientWidth;
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const context = canvas.getContext("2d");
+  if (context === null) return;
+  const pixelRatio = canvas.clientWidth === 0 ? 1 : canvas.width / canvas.clientWidth;
+  context.setTransform(1, 0, 0, 1, 0, 0);
+  context.clearRect(0, 0, canvas.width, canvas.height);
+  context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
   const ink = inkOf(canvas);
-  ctx.strokeStyle = ink;
-  ctx.fillStyle = ink;
-  ctx.lineWidth = PEN;
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
+  context.strokeStyle = ink;
+  context.fillStyle = ink;
+  context.lineWidth = PEN;
+  context.lineCap = "round";
+  context.lineJoin = "round";
   for (const stroke of strokes) {
-    ctx.beginPath();
+    context.beginPath();
     for (const step of strokeSteps(stroke)) {
       if (step.kind === "dot") {
-        ctx.arc(step.at.x, step.at.y, PEN / 2, 0, Math.PI * 2);
-        ctx.fill();
-      } else if (step.kind === "move") ctx.moveTo(step.to.x, step.to.y);
+        context.arc(step.at.x, step.at.y, PEN / 2, 0, Math.PI * 2);
+        context.fill();
+      } else if (step.kind === "move") context.moveTo(step.to.x, step.to.y);
       else if (step.kind === "quad") {
-        ctx.quadraticCurveTo(step.control.x, step.control.y, step.to.x, step.to.y);
-      } else ctx.lineTo(step.to.x, step.to.y);
+        context.quadraticCurveTo(step.control.x, step.control.y, step.to.x, step.to.y);
+      } else context.lineTo(step.to.x, step.to.y);
     }
-    ctx.stroke();
+    context.stroke();
   }
 }
 
 /** A typed name, written as a signature: the system's font in italic, on the line, as big as
  *  the pad allows and smaller when the name is long. */
 function typedSignature(text: string, pad: HTMLElement): string {
-  const dpr = window.devicePixelRatio || 1;
+  const pixelRatio = window.devicePixelRatio || 1;
   const width = pad.clientWidth || 480;
   const height = pad.clientHeight || 128;
   const canvas = document.createElement("canvas");
-  canvas.width = Math.round(width * dpr);
-  canvas.height = Math.round(height * dpr);
-  const ctx = canvas.getContext("2d");
-  if (ctx === null) return "";
-  ctx.scale(dpr, dpr);
+  canvas.width = Math.round(width * pixelRatio);
+  canvas.height = Math.round(height * pixelRatio);
+  const context = canvas.getContext("2d");
+  if (context === null) return "";
+  context.scale(pixelRatio, pixelRatio);
   const family = getComputedStyle(pad).fontFamily;
   const font = (size: number) => `italic 400 ${size}px ${family}`;
   const base = Math.round(height * 0.42);
-  ctx.font = font(base);
-  const size = fitFontSize(ctx.measureText(text).width, base, width - INSET * 2);
-  ctx.font = font(size);
-  ctx.fillStyle = inkOf(pad);
-  ctx.textBaseline = "alphabetic";
-  ctx.fillText(text, INSET, height * BASELINE - 2);
+  context.font = font(base);
+  const size = fitFontSize(context.measureText(text).width, base, width - INSET * 2);
+  context.font = font(size);
+  context.fillStyle = inkOf(pad);
+  context.textBaseline = "alphabetic";
+  context.fillText(text, INSET, height * BASELINE - 2);
   return canvas.toDataURL("image/png");
 }
 
@@ -155,17 +156,17 @@ export function SignatureInput({
   /* The canvas is as many device pixels as it is drawn at, or the line blurs on a dense
      screen; a resize repaints the strokes, which are kept in CSS pixels. */
   useEffect(() => {
-    const el = canvas.current;
-    if (el === null) return;
+    const element = canvas.current;
+    if (element === null) return;
     const fit = () => {
-      const dpr = window.devicePixelRatio || 1;
-      el.width = Math.max(1, Math.round(el.clientWidth * dpr));
-      el.height = Math.max(1, Math.round(el.clientHeight * dpr));
-      paint(el, strokes.current);
+      const pixelRatio = window.devicePixelRatio || 1;
+      element.width = Math.max(1, Math.round(element.clientWidth * pixelRatio));
+      element.height = Math.max(1, Math.round(element.clientHeight * pixelRatio));
+      paint(element, strokes.current);
     };
     fit();
     const observer = new ResizeObserver(fit);
-    observer.observe(el);
+    observer.observe(element);
     return () => observer.disconnect();
   }, [typing, stored, readMode]);
 
@@ -250,7 +251,7 @@ export function SignatureInput({
     }
   }
 
-  const paper = cn(
+  const paper = mergeClasses(
     "relative h-32 w-full overflow-clip rounded-control border bg-surface font-sans text-ink",
     invalid ? "border-danger" : "border-line-strong",
     disabled ? "bg-ground" : "",
@@ -261,7 +262,7 @@ export function SignatureInput({
       id={id}
       role="group"
       aria-labelledby={labelledBy}
-      aria-label={nameOf(labelledBy, ariaLabel)}
+      aria-label={controlName(labelledBy, ariaLabel)}
       aria-describedby={describedBy}
       className="flex w-full min-w-0 flex-col gap-2"
     >
@@ -282,7 +283,7 @@ export function SignatureInput({
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
             onPointerCancel={onPointerUp}
-            className={cn(
+            className={mergeClasses(
               "absolute inset-0 size-full touch-none",
               disabled ? "cursor-not-allowed" : "cursor-crosshair",
             )}

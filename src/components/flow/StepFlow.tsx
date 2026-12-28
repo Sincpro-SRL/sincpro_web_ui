@@ -1,7 +1,8 @@
 "use client";
 
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { flatten, propsOf, slot, slotOf } from "@sincpro/web-ui/foundations/slots";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { flatten, readSlots, slot } from "@sincpro/web-ui/foundations/slots";
 import { Button } from "@sincpro/web-ui/primitives/button/Button";
 import { Check, ChevronRight, CircleAlert } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
@@ -129,13 +130,6 @@ export type StepFlowProps = {
   children?: ReactNode;
 };
 
-/** The steps as written, in order. */
-function readSteps(children: ReactNode): StepFlowStepProps[] {
-  return flatten(children)
-    .filter((node) => slotOf<"step">(node) === "step")
-    .map((node) => propsOf<StepFlowStepProps>(node)!);
-}
-
 type Position = "done" | "current" | "pending";
 
 const DISC: Readonly<Record<Position, string>> = {
@@ -144,6 +138,8 @@ const DISC: Readonly<Record<Position, string>> = {
   pending: "bg-ink/8 text-muted",
 };
 
+/** One operation done in several steps and one sitting: an import, a closing. It says where
+ *  one is and what is left. */
 export function StepFlow({
   current: controlled,
   defaultCurrent,
@@ -154,12 +150,12 @@ export function StepFlow({
   children,
 }: StepFlowProps) {
   const words = useUiCopy().stepFlow;
-  const steps = readSteps(children);
+  const steps = readSlots(flatten(children), Step);
   const [own, setOwn] = useState<string | undefined>(defaultCurrent);
   const wanted = controlled ?? own;
   /* An id that is not (or no longer) a step falls back to the first: a flow that draws
      nothing because a step was renamed is a blank modal with no way out. */
-  const found = steps.findIndex((s) => s.id === wanted);
+  const found = steps.findIndex((step) => step.id === wanted);
   const at = found === -1 ? 0 : found;
   const step = steps[at];
   const currentId = step?.id;
@@ -204,8 +200,8 @@ export function StepFlow({
         data-ui="step-flow.steps"
         className="flex min-w-0 shrink-0 flex-wrap items-center gap-x-1 gap-y-1 border-b border-line px-4 py-2.5"
       >
-        {steps.map((s, i) => {
-          const state: Position = i < at ? "done" : i === at ? "current" : "pending";
+        {steps.map((step, index) => {
+          const state: Position = index < at ? "done" : index === at ? "current" : "pending";
           const content = (
             <>
               <span
@@ -215,10 +211,10 @@ export function StepFlow({
                 {state === "done" ? (
                   <Check className="size-(--size-icon-sm)" strokeWidth={2.5} />
                 ) : (
-                  i + 1
+                  index + 1
                 )}
               </span>
-              <span className="min-w-0 truncate">{s.title}</span>
+              <span className="min-w-0 truncate">{step.title}</span>
               {state === "current" ? null : (
                 <span className="sr-only">
                   {` (${state === "done" ? words.done : words.pending})`}
@@ -228,13 +224,13 @@ export function StepFlow({
           );
           return (
             <li
-              key={s.id}
+              key={step.id}
               data-ui="step-flow.step"
-              data-key={s.id}
+              data-key={step.id}
               data-state={state}
               className="flex min-w-0 items-center gap-1"
             >
-              {i === 0 ? null : (
+              {index === 0 ? null : (
                 <ChevronRight
                   aria-hidden
                   className="size-(--size-icon-sm) shrink-0 text-muted"
@@ -243,7 +239,7 @@ export function StepFlow({
               {state === "done" && !busy ? (
                 <button
                   type="button"
-                  onClick={() => go(s.id)}
+                  onClick={() => go(step.id)}
                   className="inline-flex min-w-0 items-center gap-1.5 rounded-control px-1.5 py-1 text-micro text-ink transition-colors duration-(--duration-instant) hover:bg-ink/6 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
                 >
                   {content}

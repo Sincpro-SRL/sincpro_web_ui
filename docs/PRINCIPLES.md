@@ -109,7 +109,7 @@ Full keyboard, visible focus, accessible names, AA contrast as a minimum.
 | How the system applies it                                                            | Where                  |
 | ------------------------------------------------------------------------------------ | ---------------------- |
 | Keyboard behavior, focus and ARIA from React Aria.                                   | interactive primitives |
-| Each control inside a `Field` is named by its label and described by help and error. | `useFieldIds`          |
+| Each control inside a `Field` is named by its label and described by help and error. | `useControl`           |
 
 **Enforced by**: Storybook runs a11y as an error; `make smoke` opens every story in Chrome.
 

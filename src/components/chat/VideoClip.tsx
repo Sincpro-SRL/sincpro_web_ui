@@ -28,6 +28,7 @@ export type VideoClipProps = {
   duration?: number;
 };
 
+/** A video played inside the message that brought it. */
 export function VideoClip({ src, url, poster, title, duration }: VideoClipProps) {
   const copy = useUiCopy();
   const alone = usePlaysAlone<HTMLVideoElement>();

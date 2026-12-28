@@ -1,9 +1,12 @@
 "use client";
 
-import { PAGE_SIZES } from "@sincpro/web-ui/components/listing/pages";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { byDensity, useDensity } from "@sincpro/web-ui/foundations/density";
-import { bySurface, useSurface } from "@sincpro/web-ui/foundations/surface";
+import { PAGE_SIZES } from "@sincpro/web-ui/components/listing/pageSizes";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { useDensity } from "@sincpro/web-ui/foundations/density";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
+import { byDensity, bySurface } from "@sincpro/web-ui/foundations/pickBy";
+import { useSurface } from "@sincpro/web-ui/foundations/surface";
 import type { Surface } from "@sincpro/web-ui/foundations/types";
 import { useViewStyle } from "@sincpro/web-ui/foundations/viewStyle";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -62,7 +65,7 @@ export function Pagination({
    *  pager's translucent primary pill. Absent, the view style's: `modern` → `pill`. */
   look?: "plain" | "pill";
 }) {
-  const d = useDensity();
+  const density = useDensity();
   const copy = useUiCopy();
   const activeSurface = useSurface(surface);
   const [editing, setEditing] = useState(false);
@@ -103,7 +106,7 @@ export function Pagination({
   }`;
 
   const canEdit =
-    pageSize !== undefined && onPageSizeChange !== undefined && d === "comfortable";
+    pageSize !== undefined && onPageSizeChange !== undefined && density === "comfortable";
   const sizes =
     pageSize !== undefined && !pageSizes.includes(pageSize)
       ? [...pageSizes, pageSize]
@@ -125,7 +128,7 @@ export function Pagination({
     <div
       data-ui="pagination"
       data-look={pill ? "pill" : "plain"}
-      className={`flex shrink-0 items-center ${byDensity(d, "gap-1", "gap-0.5")} ${
+      className={`flex shrink-0 items-center ${byDensity(density, "gap-1", "gap-0.5")} ${
         pill
           ? `rounded-pill border p-0.5 pl-2.5 ${bySurface(
               activeSurface,
@@ -147,14 +150,14 @@ export function Pagination({
             step={1}
             list={listId}
             value={draft}
-            onChange={(e) => setDraft(e.target.value)}
+            onChange={(event) => setDraft(event.target.value)}
             onBlur={() => commitSize(draft)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
                 commitSize(draft);
               }
-              if (e.key === "Escape") setEditing(false);
+              if (event.key === "Escape") setEditing(false);
             }}
             aria-label={copy.pager.size}
             /* Inside the pill it is a pill: a square box there broke the one shape the
@@ -172,8 +175,8 @@ export function Pagination({
             )}`}
           />
           <datalist id={listId}>
-            {sizes.map((n) => (
-              <option key={n} value={n} />
+            {sizes.map((size) => (
+              <option key={size} value={size} />
             ))}
           </datalist>
         </>
@@ -207,15 +210,15 @@ export function Pagination({
                     )}`
               } focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary`}
             >
-              {from.toLocaleString(copy.locale)}–{to.toLocaleString(copy.locale)}
+              {numberFormat(copy.locale).format(from)}–{numberFormat(copy.locale).format(to)}
             </button>
           ) : (
             <span className={strong}>
-              {from.toLocaleString(copy.locale)}–{to.toLocaleString(copy.locale)}
+              {numberFormat(copy.locale).format(from)}–{numberFormat(copy.locale).format(to)}
             </span>
           )}
           <span className="mx-1">/</span>
-          {total.toLocaleString(copy.locale)}
+          {numberFormat(copy.locale).format(total)}
         </span>
       )}
 

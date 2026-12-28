@@ -1,10 +1,9 @@
 "use client";
 
 import { AriaLocale } from "@sincpro/web-ui/foundations/aria";
-import { useFieldIds } from "@sincpro/web-ui/foundations/form";
-import { type FormMode, useFormMode } from "@sincpro/web-ui/foundations/form";
+import { type ControlProps, useControl, useFormMode } from "@sincpro/web-ui/foundations/form";
 import { FieldGroup, listOptionStyles } from "@sincpro/web-ui/primitives/field/aria";
-import { nameOf, ReadValue } from "@sincpro/web-ui/primitives/field/Field";
+import { ReadValue } from "@sincpro/web-ui/primitives/field/Field";
 import { Popover } from "@sincpro/web-ui/primitives/overlay/Popover";
 import {
   ComboBox as AriaComboBox,
@@ -13,6 +12,20 @@ import {
   ListBoxItem,
   useFilter,
 } from "react-aria-components";
+
+export type SuggestProps = ControlProps & {
+  value: string;
+  onChange?: (next: string) => void;
+  /** What already exists. Short: if they are hundreds, what is needed is a `Picker`. */
+  suggestions: readonly string[];
+  placeholder?: string;
+  mono?: boolean;
+  /** How many are shown at once. More than this is a list to be read, and reading a list
+   *  is what this control exists to avoid. */
+  max?: number;
+};
+
+const MAX = 8;
 
 /**
  * A text with suggestions: the open field that proposes.
@@ -42,28 +55,6 @@ import {
  * field that also proposes: the list is short, it is of values and not of records, and what
  * is stored is what was written.
  */
-
-export type SuggestProps = {
-  id?: string;
-  value: string;
-  onChange?: (next: string) => void;
-  /** What already exists. Short: if they are hundreds, what is needed is a `Picker`. */
-  suggestions: readonly string[];
-  placeholder?: string;
-  describedBy?: string;
-  invalid?: boolean;
-  disabled?: boolean;
-  mono?: boolean;
-  mode?: FormMode;
-  /** How many are shown at once. More than this is a list to be read, and reading a list
-   *  is what this control exists to avoid. */
-  max?: number;
-  /** The name of the field when it is not inside a `Field`. */
-  "aria-label"?: string;
-};
-
-const MAX = 8;
-
 export function Suggest({ mode, ...props }: SuggestProps) {
   if (useFormMode(mode) === "read")
     return <ReadValue value={props.value} mono={props.mono} />;
@@ -77,23 +68,15 @@ export function Suggest({ mode, ...props }: SuggestProps) {
 }
 
 function EditableSuggest({
-  id: ownId,
   value,
   onChange,
   suggestions,
   placeholder,
-  describedBy: ownDescribedBy,
-  invalid: ownInvalid,
-  disabled = false,
   mono = false,
   max = MAX,
-  "aria-label": ariaLabel,
+  ...control
 }: Omit<SuggestProps, "mode">) {
-  const { id, labelledBy, describedBy, invalid } = useFieldIds({
-    id: ownId,
-    describedBy: ownDescribedBy,
-    invalid: ownInvalid,
-  });
+  const { controlProps, describedBy } = useControl(control, placeholder);
   const { contains } = useFilter({ sensitivity: "base" });
 
   /* Filtered by what is typed, hiding the one that ALREADY is exactly the value: offering
@@ -111,9 +94,7 @@ function EditableSuggest({
 
   return (
     <AriaComboBox
-      id={id}
-      aria-labelledby={labelledBy}
-      aria-label={nameOf(labelledBy, ariaLabel, placeholder)}
+      {...controlProps}
       /* An open field: what is typed is the value, a suggestion only fills it faster. */
       allowsCustomValue
       inputValue={value}
@@ -122,8 +103,6 @@ function EditableSuggest({
       /* It proposes as soon as the field is entered, like the hand-written one did: the
          suggestions are most useful BEFORE anything is typed. */
       menuTrigger="focus"
-      isInvalid={invalid}
-      isDisabled={disabled}
       className="w-full min-w-0"
     >
       <FieldGroup>

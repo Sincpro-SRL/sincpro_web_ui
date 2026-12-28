@@ -1,11 +1,13 @@
 "use client";
 
 import { AriaLocale } from "@sincpro/web-ui/foundations/aria";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { controlName, useFieldIds } from "@sincpro/web-ui/foundations/form";
-import { type FormMode, useFormMode } from "@sincpro/web-ui/foundations/form";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { type ControlProps, useControl, useFormMode } from "@sincpro/web-ui/foundations/form";
+import { collator } from "@sincpro/web-ui/foundations/formatters";
+import { useLatest } from "@sincpro/web-ui/foundations/latest";
 import type { OpenTarget } from "@sincpro/web-ui/foundations/types";
-import { cn } from "@sincpro/web-ui/foundations/variants";
+import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import { fieldGroupStyles, listOptionStyles } from "@sincpro/web-ui/primitives/field/aria";
 import { ReadValue } from "@sincpro/web-ui/primitives/field/Field";
 import { Popover } from "@sincpro/web-ui/primitives/overlay/Popover";
@@ -18,7 +20,7 @@ import {
 } from "@sincpro/web-ui/primitives/picker/tagChoices";
 import { useOpensOnArrival } from "@sincpro/web-ui/primitives/picker/useOpensOnArrival";
 import { type TagItem, Tags } from "@sincpro/web-ui/primitives/tag/Tags";
-import { Avatar } from "@sincpro/web-ui/primitives/value/Person";
+import { Avatar } from "@sincpro/web-ui/primitives/value/Avatar";
 import { Plus, Search } from "lucide-react";
 import {
   type CSSProperties,
@@ -27,7 +29,6 @@ import {
   type RefObject,
   useContext,
   useEffect,
-  useMemo,
   useRef,
   useState,
 } from "react";
@@ -77,7 +78,7 @@ const CREATE = "\u0000create";
 /** The key of the «Buscar más…» row. */
 const BROWSE = "\u0000browse";
 
-export type TagsFieldProps = {
+export type TagsFieldProps = ControlProps & {
   /** The ids of the chosen tags, in the order they were added. */
   value: readonly string[];
   onChange?: (next: string[]) => void;
@@ -116,34 +117,30 @@ export type TagsFieldProps = {
   renderOption?: (option: TagOption, state: { query: string }) => ReactNode;
   /** The input's placeholder while no tag is chosen. Defaults to the copy table's «Add…». */
   placeholder?: string;
-  disabled?: boolean;
-  id?: string;
-  describedBy?: string;
-  invalid?: boolean;
-  /** The name of the control when it is NOT inside a `Field` — a cell of an editable table.
-   *  Inside a field, the field's label names it. */
-  "aria-label"?: string;
-  /** Forces the mode. By default it inherits the form's: in read mode it draws `Tags`. */
-  mode?: FormMode;
 };
 
-/** What a chip needs to open its record: the press, and the place it opens named as its title. */
-function useChipOpening(
-  onOpen: TagsFieldProps["onOpen"],
-  to: OpenTarget = "peek",
-): (id: string) => Pick<TagItem, "onSelect" | "title"> {
+/** The chosen tags as chips, in the order of `value`: a press opens its record, and the place
+ *  it opens is the chip's title. An id missing from `options` is still drawn (as itself):
+ *  hiding it would hide data the record has. */
+function useChips({
+  options,
+  value,
+  onOpen,
+  openTarget = "peek",
+}: Pick<TagsFieldProps, "options" | "value" | "onOpen" | "openTarget">): TagItem[] {
   const copy = useUiCopy();
-  return (id) =>
-    onOpen === undefined
-      ? {}
-      : { onSelect: () => onOpen(id, to), title: copy.picker.openIn[to] };
-}
-
-/** The chosen tags as chips, in the order of `value`. An id missing from `options` is still
- *  drawn (as itself): hiding it would hide data the record has. */
-function chosenOptions(options: readonly TagOption[], value: readonly string[]): TagOption[] {
   const byId = new Map(options.map((option) => [option.value, option]));
-  return value.map((id) => byId.get(id) ?? { value: id, label: id });
+  return value.map((id) => {
+    const option = byId.get(id);
+    return {
+      id,
+      label: option?.label ?? id,
+      tone: option?.tone,
+      avatar: option?.avatar,
+      onSelect: onOpen === undefined ? undefined : () => onOpen(id, openTarget),
+      title: onOpen === undefined ? undefined : copy.picker.openIn[openTarget],
+    };
+  });
 }
 
 /**
@@ -153,21 +150,12 @@ function chosenOptions(options: readonly TagOption[], value: readonly string[]):
  * chips, and its hint and error describe the input. In read mode it is `Tags`.
  */
 export function TagsField({ mode, ...props }: TagsFieldProps) {
-  const opening = useChipOpening(props.onOpen, props.openTarget);
+  const chips = useChips(props);
   if (useFormMode(mode) === "read") {
-    const chosen = chosenOptions(props.options, props.value);
-    if (chosen.length === 0) return <ReadValue value={null} />;
+    if (chips.length === 0) return <ReadValue value={null} />;
     return (
       <span className="flex min-h-(--size-control-md) items-center">
-        <Tags
-          items={chosen.map((option) => ({
-            id: option.value,
-            label: option.label,
-            ...(option.tone === undefined ? {} : { tone: option.tone }),
-            ...(option.avatar === undefined ? {} : { avatar: option.avatar }),
-            ...opening(option.value),
-          }))}
-        />
+        <Tags items={chips} />
       </span>
     );
   }
@@ -191,25 +179,14 @@ function EditableTagsField({
   openTarget,
   renderOption,
   placeholder,
-  disabled = false,
-  id: ownId,
-  describedBy: ownDescribedBy,
-  invalid: ownInvalid,
-  "aria-label": ariaLabel,
+  ...control
 }: Omit<TagsFieldProps, "mode">) {
-  const { id, labelledBy, describedBy, invalid } = useFieldIds({
-    id: ownId,
-    describedBy: ownDescribedBy,
-    invalid: ownInvalid,
-  });
+  const { controlProps, labelledBy, describedBy, invalid, disabled } = useControl(control);
   const copy = useUiCopy();
-  const opening = useChipOpening(onOpen, openTarget);
+  const chosen = useChips({ options, value, onOpen, openTarget });
   const { contains } = useFilter({ sensitivity: "base" });
   const { locale } = useLocale();
-  const collator = useMemo(
-    () => new Intl.Collator(locale, { sensitivity: "base", usage: "search" }),
-    [locale],
-  );
+  const texts = collator(locale, { sensitivity: "base", usage: "search" });
   const [text, setTextOnly] = useState("");
   /* What the consumer last heard: an add or a reopen starts the search over, and telling it
      `""` twice would ask the server twice for the same page. */
@@ -227,14 +204,13 @@ function EditableTagsField({
   const arrival = useOpensOnArrival();
   /* The value after an `await` is the one of THEN, not the one of the render that started
      creating: a tag removed meanwhile must not come back. */
-  const latest = useRef(value);
-  latest.current = value;
+  const latest = useLatest(value);
 
   const { available, create } = tagChoices(
     options,
     value,
     text,
-    { contains, same: (a, b) => collator.compare(a.trim(), b) === 0 },
+    { contains, same: (one, other) => texts.compare(one.trim(), other) === 0 },
     onCreate !== undefined && !disabled,
     onSearch !== undefined,
   );
@@ -276,14 +252,9 @@ function EditableTagsField({
     if (next.length === 0) inputRef.current?.focus();
   };
 
-  const chips: TagItem[] = chosenOptions(options, value).map((option) => ({
-    id: option.value,
-    label: option.label,
-    ...(option.tone === undefined ? {} : { tone: option.tone }),
-    ...(option.avatar === undefined ? {} : { avatar: option.avatar }),
-    ...opening(option.value),
-    ...(disabled ? {} : { onRemove: () => remove(option.value) }),
-  }));
+  const chips = disabled
+    ? chosen
+    : chosen.map((chip) => ({ ...chip, onRemove: () => remove(chip.id) }));
 
   return (
     /* The chips sit beside the combobox, not inside it: React Aria builds the combobox's
@@ -305,23 +276,14 @@ function EditableTagsField({
       }
     >
       {chips.length === 0 ? null : (
-        <Tags
-          items={chips}
-          {...(labelledBy === undefined
-            ? ariaLabel === undefined
-              ? {}
-              : { label: ariaLabel }
-            : { labelledBy })}
-        />
+        <Tags items={chips} label={controlProps["aria-label"]} labelledBy={labelledBy} />
       )}
       <AriaComboBox
-        id={id}
-        aria-labelledby={labelledBy}
-        aria-label={controlName(labelledBy, ariaLabel)}
+        {...controlProps}
         aria-describedby={describedBy}
         items={listed}
-        selectedKey={null}
-        onSelectionChange={commit}
+        value={null}
+        onChange={commit}
         inputValue={text}
         onInputChange={setText}
         /* Arriving at the field shows what can still be added, the way a many2one opens its
@@ -331,8 +293,6 @@ function EditableTagsField({
         onOpenChange={(isOpen) => {
           if (isOpen) setWidth(boxRef.current?.getBoundingClientRect().width ?? null);
         }}
-        isInvalid={invalid}
-        isDisabled={disabled}
         className="flex min-w-24 flex-1"
       >
         <TagInput
@@ -371,7 +331,7 @@ function EditableTagsField({
                 id={item.value}
                 textValue={item.label}
                 className={(state) =>
-                  cn(
+                  mergeClasses(
                     listOptionStyles(state),
                     item.value === CREATE || item.value === BROWSE ? "text-primary" : "",
                   )

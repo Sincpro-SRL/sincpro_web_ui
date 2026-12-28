@@ -1,9 +1,11 @@
 "use client";
 
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { stickyTop, useScrollBox } from "@sincpro/web-ui/foundations/sticky";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { useScrollBox } from "@sincpro/web-ui/foundations/sticky";
+import { stickyTop } from "@sincpro/web-ui/foundations/stickyStyle";
 import type { Tone } from "@sincpro/web-ui/foundations/types";
-import { cn } from "@sincpro/web-ui/foundations/variants";
+import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import { CELL_TONE } from "@sincpro/web-ui/primitives/table/cellTone";
 import type { WindowedRow } from "@sincpro/web-ui/primitives/table/rowWindow";
 import {
@@ -52,6 +54,7 @@ import { createContext, type MouseEventHandler, type ReactNode, useContext } fro
  *  and nothing to stick to.
  * ==================================================================== */
 
+/** The frame of a table written by hand with `Tr` and `Td`. A set of records is `DataTable`. */
 export function Table({
   children,
   /** With a height, the table scrolls on its own and the header sticks.
@@ -68,7 +71,7 @@ export function Table({
    *  «row 12 of 40». Leave it out when every row is drawn. */
   rowCount?: number;
 }) {
-  const caja = useScrollBox<HTMLDivElement>(height === undefined ? {} : { height });
+  const scrollBox = useScrollBox<HTMLDivElement>(height === undefined ? {} : { height });
 
   return (
     /* When this box is a scroll container and when it is not is decided by
@@ -76,10 +79,10 @@ export function Table({
        three tables of the system solved it with three copies of the same
        measurement. */
     <div
-      ref={caja.ref}
-      tabIndex={caja.tabIndex}
-      className={`min-w-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary ${caja.className}`}
-      style={caja.style}
+      ref={scrollBox.ref}
+      tabIndex={scrollBox.tabIndex}
+      className={`min-w-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary ${scrollBox.className}`}
+      style={scrollBox.style}
     >
       <table
         data-ui="table"
@@ -108,7 +111,7 @@ export function THead({
     /* It sticks BELOW whatever is already stuck —the application bar and the
        list's— and not at `top: 0`, which tucked it behind both. Without a height on
        `Table` the page is what scrolls, and there the difference is exactly
-       what made the column names disappear. See `system/sticky.tsx`. */
+       what made the column names disappear. See `foundations/sticky.tsx`. */
     <thead className="sticky z-10 bg-ui-table-head" style={stickyTop} data-ui="table.head">
       <tr aria-rowindex={rowIndex}>{children}</tr>
     </thead>
@@ -155,13 +158,14 @@ export function Th({
 }) {
   const copy = useUiCopy();
   const at = sortKey === undefined ? null : sortPosition(sort, sortKey);
-  const dir = at?.direction;
+  const direction = at?.direction;
   /* The place is drawn only when there is more than one criterion: «1» alone says nothing
      the arrow did not. */
   const ranked = at !== null && (sort?.length ?? 0) > 1;
   const right = (align ?? (numeric ? "right" : "left")) === "right";
 
-  const Icon = dir === "asc" ? ArrowUp : dir === "desc" ? ArrowDown : ChevronsUpDown;
+  const Icon =
+    direction === "asc" ? ArrowUp : direction === "desc" ? ArrowDown : ChevronsUpDown;
 
   return (
     <th
@@ -179,11 +183,11 @@ export function Th({
             ? "none"
             : at.index > 0
               ? undefined
-              : dir === "asc"
+              : direction === "asc"
                 ? "ascending"
                 : "descending"
       }
-      className={cn(
+      className={mergeClasses(
         "border-b border-line-strong px-3 py-2",
         HEADER_TEXT,
         right ? "text-right" : "text-left",
@@ -225,7 +229,7 @@ export function Th({
             <span className="sr-only">
               {fillCopy(copy.sorting.place, {
                 place: String(at.index + 1),
-                direction: dir === "asc" ? copy.sorting.asc : copy.sorting.desc,
+                direction: direction === "asc" ? copy.sorting.asc : copy.sorting.desc,
               })}
             </span>
           ) : null}
@@ -256,6 +260,7 @@ function rowWash({ selected, interactive }: { selected: boolean; interactive: bo
   return selected ? ROW_ON : interactive ? ROW_WASH : "";
 }
 
+/** A row of a `Table`; with `onClick`, one that opens, with the keyboard too. */
 export function Tr({
   children,
   onClick,
@@ -281,7 +286,7 @@ export function Tr({
       value={{
         selected,
         interactive: onClick !== undefined,
-        ...(line === undefined ? {} : { line }),
+        line,
       }}
     >
       <tr
@@ -295,10 +300,6 @@ export function Tr({
     </RowMark.Provider>
   );
 }
-
-/* `CELL_TONE` is a plain table (`cellTone.ts`), without the directive, so a server component
-   reads it; re-exported so every path that read it here keeps reading it. */
-export { CELL_TONE };
 
 /* A pinned cell passes over the ones that scroll, so it has a ground of its own and what the
    row or the cell is painted with goes on top of it — `before:`, since a background has only one
@@ -321,6 +322,8 @@ export function useRowWash(): string {
   return rowWash(useContext(RowMark));
 }
 
+/** A cell of a `Table`, by what it holds: a figure to the right, a code in mono, a text that
+ *  cuts. */
 export function Td({
   children,
   numeric = false,
@@ -361,7 +364,7 @@ export function Td({
     ? tone === undefined
       ? rowWash(mark)
       : CELL_TONE[tone]
-    : cn(
+    : mergeClasses(
         PINNED,
         tone !== undefined
           ? PINNED_TONE[tone]
@@ -412,18 +415,18 @@ export function SelectBox({
        row, which would open the record instead of choosing it. */
     <label
       className="hit-target inline-flex shrink-0 cursor-pointer"
-      onClick={(e) => e.stopPropagation()}
+      onClick={(event) => event.stopPropagation()}
     >
       <input
         type="checkbox"
         checked={checked}
         disabled={disabled}
         aria-label={label}
-        ref={(el) => {
-          if (el !== null) el.indeterminate = indeterminate && !checked;
+        ref={(element) => {
+          if (element !== null) element.indeterminate = indeterminate && !checked;
         }}
-        onChange={(e) => onChange?.(e.target.checked)}
-        onClick={(e) => e.stopPropagation()}
+        onChange={(event) => onChange?.(event.target.checked)}
+        onClick={(event) => event.stopPropagation()}
         className="size-3.5 shrink-0 cursor-pointer accent-primary disabled:cursor-default touch:size-5"
       />
     </label>

@@ -1,6 +1,8 @@
 "use client";
 
 import type { ListSet } from "@sincpro/web-ui/components/listing/listSet";
+import { PickedRecord } from "@sincpro/web-ui/components/listing/PickedRecord";
+import { RecordSelectBox } from "@sincpro/web-ui/components/listing/RecordSelectBox";
 import {
   boxAtPercent,
   clampBox,
@@ -9,14 +11,14 @@ import {
   type FloorRoute,
   nudgeBox,
 } from "@sincpro/web-ui/components/plan/plan";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { useShortcuts } from "@sincpro/web-ui/foundations/shortcut";
 import type { Tone } from "@sincpro/web-ui/foundations/types";
 import { Button } from "@sincpro/web-ui/primitives/button/Button";
 import { Empty } from "@sincpro/web-ui/primitives/notice/Notice";
-import { SelectBox } from "@sincpro/web-ui/primitives/table/Table";
-import { DOT_TONE } from "@sincpro/web-ui/primitives/tag/Tag";
-import { useRef, useState } from "react";
+import { DOT_TONE } from "@sincpro/web-ui/primitives/tag/dotTone";
+import { type DragEvent, type PointerEvent, useRef, useState } from "react";
 
 export type FloorPlanProps<T> = {
   set: ListSet<T>;
@@ -81,9 +83,9 @@ export function FloorPlan<T>({
   const unplaced = set.items.filter((item) => boxOf(item) === null);
 
   const percentOf = (event: { clientX: number; clientY: number }) => {
-    const el = stage.current;
-    if (el === null) return { x: 50, y: 50 };
-    const rect = el.getBoundingClientRect();
+    const element = stage.current;
+    if (element === null) return { x: 50, y: 50 };
+    const rect = element.getBoundingClientRect();
     return {
       x: ((event.clientX - rect.left) / rect.width) * 100,
       y: ((event.clientY - rect.top) / rect.height) * 100,
@@ -136,9 +138,9 @@ export function FloorPlan<T>({
       setGhost(null);
       return;
     }
-    const stageEl = stage.current;
-    if (stageEl !== null) {
-      const rect = stageEl.getBoundingClientRect();
+    const stageElement = stage.current;
+    if (stageElement !== null) {
+      const rect = stageElement.getBoundingClientRect();
       const inside =
         event.clientX >= rect.left &&
         event.clientX <= rect.right &&
@@ -157,7 +159,6 @@ export function FloorPlan<T>({
   const focusItem =
     picked === null ? undefined : set.items.find((item) => set.keyOf(item) === picked);
   const focusBox = focusItem === undefined ? null : boxOf(focusItem);
-  const chosen = focusItem !== undefined && set.selection?.has(set.keyOf(focusItem)) === true;
 
   const nudge = (dx: number, dy: number) => {
     if (focusItem === undefined || onPlace === undefined || focusBox === null) return;
@@ -182,9 +183,33 @@ export function FloorPlan<T>({
     return <Empty sentence={copy.plan.empty} />;
   }
 
-  const pick = (item: T) => {
-    setPicked(set.keyOf(item));
-    set.press?.(item);
+  /** What a record answers to, drawn on the plan or named beside it: pressed, reached with the
+   *  keyboard, or dragged to its place. */
+  const gesturesOf = (item: T) => {
+    const id = set.keyOf(item);
+    return {
+      draggable: onPlace !== undefined,
+      onClick: () => {
+        // The press that ends a drag is not a press on the record.
+        if (skipClick.current) {
+          skipClick.current = false;
+          return;
+        }
+        setPicked(id);
+        set.press?.(item);
+      },
+      onFocus: () => setPicked(id),
+      onPointerDown: (event: PointerEvent<HTMLElement>) => {
+        event.currentTarget.setPointerCapture(event.pointerId);
+        beginDrag(item, event);
+      },
+      onPointerMove: moveDrag,
+      onPointerUp: endDrag,
+      onDragStart: (event: DragEvent<HTMLElement>) => {
+        event.dataTransfer.setData("text/plain", id);
+        setPicked(id);
+      },
+    };
   };
 
   return (
@@ -199,14 +224,14 @@ export function FloorPlan<T>({
             <Button
               role="secondary"
               size="sm"
-              onClick={() => setZoom((z) => Math.max(0.5, z - 0.25))}
+              onClick={() => setZoom((now) => Math.max(0.5, now - 0.25))}
             >
               {copy.plan.zoomOut}
             </Button>
             <Button
               role="secondary"
               size="sm"
-              onClick={() => setZoom((z) => Math.min(3, z + 0.25))}
+              onClick={() => setZoom((now) => Math.min(3, now + 0.25))}
             >
               {copy.plan.zoomIn}
             </Button>
@@ -278,7 +303,6 @@ export function FloorPlan<T>({
                   <button
                     key={id}
                     type="button"
-                    draggable={onPlace !== undefined}
                     data-ui="floor-plan.shape"
                     data-tone={tone}
                     aria-pressed={picked === id || selected}
@@ -293,24 +317,7 @@ export function FloorPlan<T>({
                       width: `${box.w}%`,
                       height: `${box.h}%`,
                     }}
-                    onClick={() => {
-                      if (skipClick.current) {
-                        skipClick.current = false;
-                        return;
-                      }
-                      pick(item);
-                    }}
-                    onFocus={() => setPicked(id)}
-                    onPointerDown={(event) => {
-                      event.currentTarget.setPointerCapture(event.pointerId);
-                      beginDrag(item, event);
-                    }}
-                    onPointerMove={moveDrag}
-                    onPointerUp={endDrag}
-                    onDragStart={(event) => {
-                      event.dataTransfer.setData("text/plain", id);
-                      setPicked(id);
-                    }}
+                    {...gesturesOf(item)}
                     onDrag={(event) => {
                       if (event.clientX === 0 && event.clientY === 0) return;
                       const at = percentOf(event);
@@ -343,37 +350,17 @@ export function FloorPlan<T>({
             </div>
           </div>
           {focusItem === undefined ? null : (
-            <div
-              role="group"
-              aria-label={labelOf(focusItem)}
-              className="flex flex-wrap items-center gap-2 border-t border-line pt-2"
-            >
-              <span className="min-w-0 flex-1 text-meta font-semibold wrap-anywhere text-ink">
-                {labelOf(focusItem)}
-              </span>
-              {set.selection === undefined ? null : (
-                <SelectBox
-                  checked={chosen}
-                  onChange={() => set.selection?.toggle(set.keyOf(focusItem))}
-                  label={fillCopy(copy.selection.named, { name: labelOf(focusItem) })}
-                />
-              )}
-              {focusBox === null && onPlace !== undefined ? (
-                <Button role="secondary" size="sm" onClick={() => dropAt(focusItem, 50, 50)}>
-                  {copy.plan.place}
-                </Button>
-              ) : null}
-              {set.peek === undefined ? null : (
-                <Button role="ghost" size="sm" onClick={() => set.peek?.(focusItem)}>
-                  {copy.plan.peek}
-                </Button>
-              )}
-              {set.open === undefined ? null : (
-                <Button role="ghost" size="sm" onClick={() => set.open?.(focusItem)}>
-                  {copy.plan.open}
-                </Button>
-              )}
-            </div>
+            <PickedRecord
+              set={set}
+              item={focusItem}
+              name={labelOf(focusItem)}
+              words={copy.plan}
+              onPlace={
+                focusBox === null && onPlace !== undefined
+                  ? () => dropAt(focusItem, 50, 50)
+                  : undefined
+              }
+            />
           )}
         </div>
         {unplaced.length > 0 && (
@@ -395,35 +382,11 @@ export function FloorPlan<T>({
                     data-key={id}
                     className="flex min-w-0 items-center gap-2 rounded-ui-plan-shape px-1 py-0.5 hover:bg-ink/4"
                   >
-                    {set.selection === undefined ? null : (
-                      <SelectBox
-                        checked={set.selection.has(id)}
-                        onChange={() => set.selection?.toggle(id)}
-                        label={fillCopy(copy.selection.named, { name: labelOf(item) })}
-                      />
-                    )}
+                    <RecordSelectBox set={set} item={item} name={labelOf(item)} />
                     <button
                       type="button"
-                      draggable={onPlace !== undefined}
                       className="hit-target flex min-w-0 flex-1 items-center rounded-ui-plan-shape px-1 py-1 text-left text-meta text-ink"
-                      onClick={() => {
-                        if (skipClick.current) {
-                          skipClick.current = false;
-                          return;
-                        }
-                        pick(item);
-                      }}
-                      onFocus={() => setPicked(id)}
-                      onPointerDown={(event) => {
-                        event.currentTarget.setPointerCapture(event.pointerId);
-                        beginDrag(item, event);
-                      }}
-                      onPointerMove={moveDrag}
-                      onPointerUp={endDrag}
-                      onDragStart={(event) => {
-                        event.dataTransfer.setData("text/plain", id);
-                        setPicked(id);
-                      }}
+                      {...gesturesOf(item)}
                     >
                       {labelOf(item)}
                     </button>

@@ -17,10 +17,10 @@ const UNITS_EN =
   );
 const TENS_EN = "twenty thirty forty fifty sixty seventy eighty ninety".split(" ");
 
-function underThousandSpanish(n: number): string {
-  if (n === 100) return "cien";
-  const hundreds = Math.floor(n / 100);
-  const rest = n % 100;
+function underThousandSpanish(value: number): string {
+  if (value === 100) return "cien";
+  const hundreds = Math.floor(value / 100);
+  const rest = value % 100;
   const small =
     rest === 0
       ? ""
@@ -35,8 +35,8 @@ function beforeNoun(words: string): string {
   return words.replace(/veintiuno$/, "veintiún").replace(/uno$/, "un");
 }
 
-function spanish(n: number): string {
-  if (n === 0) return UNITS_ES[0]!;
+function spanish(value: number): string {
+  if (value === 0) return UNITS_ES[0]!;
   /* The long scale: a million is a thousand thousands, a billion is a million millions. */
   const underMillion = (part: number): string => {
     const thousands = Math.floor(part / 1000);
@@ -52,9 +52,9 @@ function spanish(n: number): string {
       .filter(Boolean)
       .join(" ");
   };
-  const billions = Math.floor(n / 1e12);
-  const millions = Math.floor((n % 1e12) / 1e6);
-  const rest = n % 1e6;
+  const billions = Math.floor(value / 1e12);
+  const millions = Math.floor((value % 1e12) / 1e6);
+  const rest = value % 1e6;
   const scale = (count: number, one: string, many: string) =>
     count === 0
       ? ""
@@ -70,8 +70,8 @@ function spanish(n: number): string {
     .join(" ");
 }
 
-function english(n: number): string {
-  if (n === 0) return UNITS_EN[0]!;
+function english(value: number): string {
+  if (value === 0) return UNITS_EN[0]!;
   const underThousand = (part: number): string => {
     const hundreds = Math.floor(part / 100);
     const rest = part % 100;
@@ -87,7 +87,7 @@ function english(n: number): string {
   };
   return ["trillion", "billion", "million", "thousand", ""]
     .map((name, at) => {
-      const part = Math.floor(n / 1000 ** (4 - at)) % 1000;
+      const part = Math.floor(value / 1000 ** (4 - at)) % 1000;
       return part === 0 ? "" : `${underThousand(part)}${name === "" ? "" : ` ${name}`}`;
     })
     .filter(Boolean)

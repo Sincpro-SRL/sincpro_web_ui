@@ -2,8 +2,9 @@
 
 import { AriaLocale } from "@sincpro/web-ui/foundations/aria";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { byDensity, useDensity } from "@sincpro/web-ui/foundations/density";
-import { cn, focusRing, tv } from "@sincpro/web-ui/foundations/variants";
+import { useDensity } from "@sincpro/web-ui/foundations/density";
+import { byDensity } from "@sincpro/web-ui/foundations/pickBy";
+import { focusRing, mergeClasses, recipe } from "@sincpro/web-ui/foundations/variants";
 import { Check, ChevronRight, type LucideIcon } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 import {
@@ -111,7 +112,7 @@ export type TreeProps = TreeName & {
   empty?: string;
 };
 
-const row = tv({
+const row = recipe({
   extend: focusRing,
   base: "group relative flex min-w-0 cursor-default items-center rounded-control text-meta text-ink -outline-offset-2 select-none forced-color-adjust-none",
   variants: {
@@ -125,7 +126,7 @@ const row = tv({
 
 /* The chevron column is exactly one indent step wide, so a child's chevron lands under its
    parent's name and the levels read as columns, not as a ragged edge. */
-const chevronButton = tv({
+const chevronButton = recipe({
   extend: focusRing,
   base: "inline-flex size-(--spacing-indent) shrink-0 items-center justify-center rounded-mark text-muted transition-colors duration-(--duration-instant) hover:bg-ink/6 hover:text-ink pressed:bg-ink/10",
 });
@@ -186,7 +187,7 @@ export function Tree({
         textValue={node.label}
         isDisabled={node.disabled === true}
         className={({ isSelected, isHovered, isFocusVisible }) =>
-          cn(row({ isSelected, isHovered, isFocusVisible }), pad)
+          mergeClasses(row({ isSelected, isHovered, isFocusVisible }), pad)
         }
         style={indent}
       >
@@ -221,7 +222,7 @@ export function Tree({
                 {/* A group reads as the heading of what it holds; a record that cannot be
                     chosen is quieter, so the eye skips it while looking for one that can. */}
                 <span
-                  className={cn(
+                  className={mergeClasses(
                     "min-w-0 flex-1 truncate",
                     group ? "font-medium" : "",
                     isSelected ? "font-medium" : "",
@@ -295,7 +296,7 @@ function SelectionCheck() {
       {({ isSelected, isFocusVisible }) => (
         <span
           aria-hidden
-          className={cn(
+          className={mergeClasses(
             "inline-flex size-4 items-center justify-center rounded-mark border transition-colors duration-(--duration-instant) forced-color-adjust-none",
             isSelected
               ? "border-primary bg-primary text-surface forced-colors:border-[Highlight] forced-colors:bg-[Highlight] forced-colors:text-[HighlightText]"

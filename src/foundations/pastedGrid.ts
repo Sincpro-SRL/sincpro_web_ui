@@ -24,18 +24,18 @@ export function pastedGrid(text: string): string[][] {
     row = [];
   };
   const source = text.replace(/\r\n?/g, "\n");
-  for (let i = 0; i < source.length; i += 1) {
-    const char = source[i]!;
+  for (let index = 0; index < source.length; index += 1) {
+    const character = source[index]!;
     if (quoted) {
-      if (char !== '"') cell += char;
-      else if (source[i + 1] === '"') {
+      if (character !== '"') cell += character;
+      else if (source[index + 1] === '"') {
         cell += '"';
-        i += 1;
+        index += 1;
       } else quoted = false;
-    } else if (char === '"' && cell === "" && closes(source, i)) quoted = true;
-    else if (char === "\t") endCell();
-    else if (char === "\n") endRow();
-    else cell += char;
+    } else if (character === '"' && cell === "" && closes(source, index)) quoted = true;
+    else if (character === "\t") endCell();
+    else if (character === "\n") endRow();
+    else cell += character;
   }
   /* The last line usually ends in a break: that is not one more, empty, row. */
   if (cell !== "" || row.length > 0) endRow();
@@ -45,13 +45,13 @@ export function pastedGrid(text: string): string[][] {
 /** A quote that opens a cell has one that closes it: `"` before a tab, a break or the end.
  *  `12" pipe` or a cell that only starts with a quote is text, not a quoted cell. */
 function closes(source: string, from: number): boolean {
-  for (let i = from + 1; i < source.length; i += 1) {
-    if (source[i] !== '"') continue;
-    if (source[i + 1] === '"') {
-      i += 1;
+  for (let index = from + 1; index < source.length; index += 1) {
+    if (source[index] !== '"') continue;
+    if (source[index + 1] === '"') {
+      index += 1;
       continue;
     }
-    const after = source[i + 1];
+    const after = source[index + 1];
     return after === undefined || after === "\t" || after === "\n";
   }
   return false;

@@ -1,9 +1,9 @@
 "use client";
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { useFieldIds, useFormMode } from "@sincpro/web-ui/foundations/form";
+import { type ControlProps, useControl } from "@sincpro/web-ui/foundations/form";
 import { FieldGroup } from "@sincpro/web-ui/primitives/field/aria";
-import { type ControlProps, nameOf, ReadValue } from "@sincpro/web-ui/primitives/field/Field";
+import { ReadValue } from "@sincpro/web-ui/primitives/field/Field";
 import {
   ColorField,
   ColorSwatch,
@@ -37,16 +37,11 @@ const SWATCH = "size-(--size-icon-md) shrink-0 rounded-mark border border-line-s
  * from the tokens; everything around them is the system's.
  */
 export function ColorInput({
-  id: ownId,
   value,
   onChange,
   swatches,
   placeholder = "#RRGGBB",
-  describedBy: ownDescribedBy,
-  invalid: ownInvalid,
-  disabled = false,
-  mode,
-  "aria-label": ariaLabel,
+  ...control
 }: ControlProps & {
   /** «#RRGGBB»; `""` is no colour. */
   value: string;
@@ -56,14 +51,13 @@ export function ColorInput({
   placeholder?: string;
 }) {
   const copy = useUiCopy();
-  const { id, labelledBy, describedBy, invalid } = useFieldIds({
-    id: ownId,
-    describedBy: ownDescribedBy,
-    invalid: ownInvalid,
-  });
+  const { isRead, controlProps, describedBy, invalid, disabled } = useControl(
+    control,
+    placeholder,
+  );
   const color = colorOf(value);
 
-  if (useFormMode(mode) === "read") {
+  if (isRead) {
     return (
       <ReadValue
         mono
@@ -101,13 +95,9 @@ export function ColorInput({
         </ColorSwatchPicker>
       )}
       <ColorField
-        id={id}
-        aria-labelledby={labelledBy}
-        aria-label={nameOf(labelledBy, ariaLabel, placeholder)}
+        {...controlProps}
         value={color}
         onChange={(next) => onChange?.(next === null ? "" : next.toString("hex"))}
-        isInvalid={invalid}
-        isDisabled={disabled}
         className="w-full min-w-0"
       >
         <FieldGroup isInvalid={invalid} isDisabled={disabled}>

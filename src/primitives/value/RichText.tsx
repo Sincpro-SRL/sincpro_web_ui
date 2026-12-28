@@ -53,11 +53,6 @@ export function sanitizeRichText(
   return sanitizeRichTextWith(DOMPurify, html, options);
 }
 
-/* `richTextPlain` and `isRichTextEmpty` are plain functions (`richTextPlain.ts`), without the
-   directive, so a server component reads them; re-exported so every path that read them here
-   keeps reading them. `sanitizeRichText` stays: DOMPurify needs a DOM. */
-export { isRichTextEmpty, richTextPlain };
-
 const subscribe = () => () => {};
 
 /** The HTML of a note, read: cleaned, in the system's text style (`rich-text` in tokens.css). */

@@ -1,5 +1,4 @@
 /* The data and the pieces the stories of this folder share. Not a story file. */
-import type { Record } from "@sincpro/web-ui";
 import {
   Button,
   type CardWays,
@@ -17,6 +16,7 @@ import {
   PileFootLine,
   type PivotFold,
   ProgressBar,
+  type Record,
   SearchBar,
   type SearchCriteria,
   type SheetColumn,
@@ -92,8 +92,8 @@ export const ORDENABLES = [
     field: "total",
     label: "total",
     value: (one: Item) => one.total,
-    ascLabel: "de menor a mayor",
-    descLabel: "de mayor a menor",
+    ascendingLabel: "de menor a mayor",
+    descendingLabel: "de mayor a menor",
   },
   { field: "date", label: "fecha", value: (one: Item) => one.date },
 ];
@@ -665,7 +665,7 @@ export const POR_VARIOS = [
     field: "total",
     label: "total",
     value: (one: Item) => one.total,
-    ascLabel: "de menor a mayor",
-    descLabel: "de mayor a menor",
+    ascendingLabel: "de menor a mayor",
+    descendingLabel: "de mayor a menor",
   },
 ];

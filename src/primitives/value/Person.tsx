@@ -19,9 +19,6 @@ import type { ComponentPropsWithRef, ReactNode } from "react";
  *  that person: a person IS a related record, and one card answers for all of them.
  * ==================================================================== */
 
-export { Avatar, type AvatarSize } from "@sincpro/web-ui/primitives/value/Avatar";
-export type { PersonContact } from "@sincpro/web-ui/primitives/value/contact";
-
 /** The chip as the opener of its card. A native button that takes what `PopoverTrigger`
  *  hands its trigger — `ref`, the press handlers, `expanded` and `haspopup` — the same
  *  contract the system's buttons keep. */
@@ -114,7 +111,7 @@ export function UserChip({
     onOpen !== undefined ||
     onOpenIn !== undefined ||
     (contact !== undefined &&
-      Object.values(contact).some((v) => v !== undefined && v !== ""));
+      Object.values(contact).some((value) => value !== undefined && value !== ""));
   if (!reachable) {
     return <span className="inline-flex min-w-0 items-center gap-2">{face}</span>;
   }
@@ -124,7 +121,7 @@ export function UserChip({
       {(close) => (
         <RelationCard
           name={name}
-          media={{ person: true, ...(src === undefined ? {} : { src }) }}
+          media={{ person: true, src }}
           secondary={role}
           contact={contact}
           onOpen={
@@ -181,10 +178,10 @@ export function UserStack({
 
   return (
     <span className="inline-flex items-center" title={names.join(", ")}>
-      {visible.map((n, i) => (
-        <span key={n} className={i === 0 ? "" : OVERLAP[size]}>
+      {visible.map((one, index) => (
+        <span key={one} className={index === 0 ? "" : OVERLAP[size]}>
           <span className="block rounded-pill ring-1 ring-surface">
-            <Avatar name={n} size={size} />
+            <Avatar name={one} size={size} />
           </span>
         </span>
       ))}

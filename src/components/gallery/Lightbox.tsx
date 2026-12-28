@@ -1,10 +1,11 @@
 "use client";
 
 import { usePlaysAlone } from "@sincpro/web-ui/components/media/onePlaying";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { ShortcutScope } from "@sincpro/web-ui/foundations/ShortcutScope";
 import { SurfaceProvider } from "@sincpro/web-ui/foundations/surface";
-import { tv } from "@sincpro/web-ui/foundations/variants";
+import { recipe } from "@sincpro/web-ui/foundations/variants";
 import { IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useEffect } from "react";
@@ -34,7 +35,7 @@ export type LightboxProps = {
 /* Almost the scrim itself, not a dialog's 40 % veil: the page under it is not what the window
    is about — the image is. At 90 % the page still showed around a light photo and competed with
    it (seen in the gallery's story). Never 100 %: a veil is a share of the scrim (tokens.test). */
-const overlay = tv({
+const overlay = recipe({
   base: "fixed inset-0 z-50 bg-scrim/95 transition-opacity duration-(--duration-quick) ease-(--ease-out)",
   variants: {
     isEntering: { true: "opacity-0" },

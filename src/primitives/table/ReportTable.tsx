@@ -1,8 +1,13 @@
 "use client";
 
-import { ENGLISH_COPY, fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { byDensity, useDensity } from "@sincpro/web-ui/foundations/density";
-import { stickyTop, useScrollBox } from "@sincpro/web-ui/foundations/sticky";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { useDensity } from "@sincpro/web-ui/foundations/density";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
+import { byDensity } from "@sincpro/web-ui/foundations/pickBy";
+import { useScrollBox } from "@sincpro/web-ui/foundations/sticky";
+import { stickyTop } from "@sincpro/web-ui/foundations/stickyStyle";
+import { ENGLISH_COPY } from "@sincpro/web-ui/foundations/uiCopy";
 import { HEADER_TEXT } from "@sincpro/web-ui/primitives/table/Table";
 import { ChevronRight, Info } from "lucide-react";
 import { type ReactNode, useState } from "react";
@@ -83,7 +88,7 @@ export interface ReportColumn {
    `2023,04` next to `258.015,31` in es-ES— and in a column of amounts that
    inconsistency reads as a data error. */
 function amountFormat(locale: string) {
-  return new Intl.NumberFormat(locale, {
+  return numberFormat(locale, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
     /* `true` is not enough: it still leaves four-digit numbers without a separator. */
@@ -114,7 +119,13 @@ const SKIN: Record<ReportRowKind, { row: string; cell: string; text: string }> =
   },
 };
 
-function Amount({ value, format }: { value: number | null; format?: (v: number) => string }) {
+function Amount({
+  value,
+  format,
+}: {
+  value: number | null;
+  format?: (value: number) => string;
+}) {
   const { locale } = useUiCopy();
   if (value === null) return <span className="text-line-strong">·</span>;
 
@@ -182,8 +193,8 @@ function ReportLine({
             {collapsible ? (
               <button
                 type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
+                onClick={(event) => {
+                  event.stopPropagation();
                   onToggle(row.id);
                 }}
                 aria-expanded={isOpen}
@@ -220,13 +231,13 @@ function ReportLine({
           </span>
         </th>
 
-        {columns.map((c, i) => {
-          const value = row.values[i] ?? null;
-          const amount = <Amount value={value} format={c.format} />;
+        {columns.map((column, index) => {
+          const value = row.values[index] ?? null;
+          const amount = <Amount value={value} format={column.format} />;
           return (
             <td
-              key={c.id}
-              className={`text-right text-meta whitespace-nowrap ${c.projected ? "border-l border-dashed border-line" : ""} ${clickable ? "relative" : ""} ${skin.cell} ${compact ? "px-2 py-1" : "px-3 py-1.5"}`}
+              key={column.id}
+              className={`text-right text-meta whitespace-nowrap ${column.projected ? "border-l border-dashed border-line" : ""} ${clickable ? "relative" : ""} ${skin.cell} ${compact ? "px-2 py-1" : "px-3 py-1.5"}`}
             >
               {clickable ? (
                 <span
@@ -242,13 +253,13 @@ function ReportLine({
                     <button
                       type="button"
                       className="w-full rounded-control text-right hover:underline focus-visible:outline-2 focus-visible:outline-primary"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onCell({ row, column: c, value });
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onCell({ row, column, value });
                       }}
                     >
                       <span className="sr-only">
-                        {row.label} · {c.header} ·{" "}
+                        {row.label} · {column.header} ·{" "}
                       </span>
                       {amount}
                     </button>
@@ -298,6 +309,8 @@ function ReportLine({
   );
 }
 
+/** A table that adds up — a balance, sales per customer — whose lines unfold and whose figures
+ *  lead to what they sum. */
 export function ReportTable({
   columns,
   rows,
@@ -319,8 +332,8 @@ export function ReportTable({
   height?: number;
 }) {
   const copy = useUiCopy();
-  const d = useDensity();
-  const compact = d === "compact";
+  const density = useDensity();
+  const compact = density === "compact";
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set(defaultOpen ?? []));
   // Avoid repeating the same forecast label under every month. Adjacent
   // periods form a band, even when actual and forecast columns alternate.
@@ -333,14 +346,14 @@ export function ReportTable({
       else bands.push({ id: column.id, projected, span: 1 });
     }
   }
-  const caja = useScrollBox<HTMLDivElement>(height === undefined ? {} : { height });
+  const scrollBox = useScrollBox<HTMLDivElement>(height === undefined ? {} : { height });
 
   function toggle(id: string) {
-    setOpen((prev) => {
-      const n = new Set(prev);
-      if (n.has(id)) n.delete(id);
-      else n.add(id);
-      return n;
+    setOpen((previous) => {
+      const next = new Set(previous);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
     });
   }
 
@@ -353,15 +366,15 @@ export function ReportTable({
        own box — a blank band on top and column titles falling between
        the rows. */
     <div
-      ref={caja.ref}
-      tabIndex={caja.tabIndex}
-      className={`min-w-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary ${caja.className}`}
-      style={caja.style}
+      ref={scrollBox.ref}
+      tabIndex={scrollBox.tabIndex}
+      className={`min-w-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary ${scrollBox.className}`}
+      style={scrollBox.style}
     >
       <table data-ui="table" className="w-full border-collapse px-1">
         {caption === undefined ? null : (
           <caption
-            className={`text-left text-meta text-muted ${byDensity(d, "px-3 pb-2", "px-2 pb-1.5")}`}
+            className={`text-left text-meta text-muted ${byDensity(density, "px-3 pb-2", "px-2 pb-1.5")}`}
           >
             {caption}
           </caption>
@@ -395,23 +408,23 @@ export function ReportTable({
             >
               <span className={HEADER_TEXT}>{copy.report.concept}</span>
             </th>
-            {columns.map((c) => (
+            {columns.map((column) => (
               <th
-                key={c.id}
+                key={column.id}
                 scope="col"
-                className={`text-right ${c.projected ? "bg-info/8" : ""} ${HEADER_TEXT} ${compact ? "px-2 py-1.5" : "px-3 py-2"}`}
+                className={`text-right ${column.projected ? "bg-info/8" : ""} ${HEADER_TEXT} ${compact ? "px-2 py-1.5" : "px-3 py-2"}`}
               >
-                {c.header}
+                {column.header}
               </th>
             ))}
             <td className="w-0" />
           </tr>
         </thead>
         <tbody>
-          {rows.map((r) => (
+          {rows.map((row) => (
             <ReportLine
-              key={r.id}
-              row={r}
+              key={row.id}
+              row={row}
               columns={columns}
               open={open}
               onCell={onCell}

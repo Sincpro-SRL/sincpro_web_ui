@@ -13,13 +13,13 @@ import { useState } from "react";
 import { expect, userEvent, within } from "storybook/test";
 
 import { orderName } from "../../support/erp-lists";
-import type { Item } from "./shared";
 import {
   AGRUPABLES,
   COLUMNAS,
   FACETAS,
   filaDe,
   Galeria,
+  type Item,
   ITEMS,
   ORDENABLES,
   pileOf,

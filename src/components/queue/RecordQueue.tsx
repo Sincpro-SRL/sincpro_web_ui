@@ -1,8 +1,10 @@
 "use client";
 
 import type { ListSet } from "@sincpro/web-ui/components/listing/listSet";
+import { RecordSelectBox } from "@sincpro/web-ui/components/listing/RecordSelectBox";
 import { GroupHeader } from "@sincpro/web-ui/components/listing/Row";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import {
   pathKey,
   type Pile,
@@ -13,7 +15,6 @@ import {
 import { Empty } from "@sincpro/web-ui/primitives/notice/Notice";
 import { PileFootLine } from "@sincpro/web-ui/primitives/table/PileFootLine";
 import { PilePager } from "@sincpro/web-ui/primitives/table/PilePager";
-import { SelectBox } from "@sincpro/web-ui/primitives/table/Table";
 import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -137,13 +138,7 @@ export function RecordQueue<T>({
               data-key={id}
               className={`flex w-full min-w-0 items-center gap-2 px-3 py-2 ${set.selection?.has(id) ? "bg-primary/8" : "hover:bg-ground focus-within:bg-ground"}`}
             >
-              {set.selection === undefined ? null : (
-                <SelectBox
-                  checked={set.selection.has(id)}
-                  onChange={() => set.selection?.toggle(id)}
-                  label={fillCopy(copy.selection.named, { name })}
-                />
-              )}
+              <RecordSelectBox set={set} item={item} name={name} />
               <Trigger
                 type={set.press ? "button" : undefined}
                 className="hit-target flex min-w-0 flex-1 items-start gap-2 text-left"

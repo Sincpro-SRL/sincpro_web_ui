@@ -1,6 +1,6 @@
 "use client";
 
-import { tv } from "@sincpro/web-ui/foundations/variants";
+import { recipe } from "@sincpro/web-ui/foundations/variants";
 import type { ReactNode } from "react";
 import {
   Separator as AriaSeparator,
@@ -22,7 +22,7 @@ import {
  * record header. The gap is the one between buttons of a row; a `ToolbarSeparator` splits
  * the groups (edit · insert · export) so a long bar still reads as a few decisions.
  */
-const toolbar = tv({
+const toolbar = recipe({
   base: "flex gap-1",
   variants: {
     orientation: {
@@ -32,6 +32,7 @@ const toolbar = tv({
   },
 });
 
+/** A row of controls that is one stop for the keyboard: the arrows move inside it. */
 export function Toolbar({
   label,
   children,

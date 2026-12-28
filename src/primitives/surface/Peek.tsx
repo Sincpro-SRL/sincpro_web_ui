@@ -3,7 +3,7 @@
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { DensityProvider } from "@sincpro/web-ui/foundations/density";
 import { usePrintTarget } from "@sincpro/web-ui/foundations/print";
-import { cn } from "@sincpro/web-ui/foundations/variants";
+import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import { Button, IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import { Tag } from "@sincpro/web-ui/primitives/tag/Tag";
 import { SquareArrowOutUpRight, X } from "lucide-react";
@@ -81,9 +81,9 @@ export function Peek({
 }: PeekProps) {
   const copy = useUiCopy();
   const { keyboardProps } = useKeyboard({
-    onKeyDown: (e) => {
-      if (e.key === "Escape") onClose();
-      else e.continuePropagation();
+    onKeyDown: (event) => {
+      if (event.key === "Escape") onClose();
+      else event.continuePropagation();
     },
   });
 
@@ -149,7 +149,7 @@ export function Peek({
           {/* The density is declared by the surface, which is the only one that
             knows its own width. */}
           <div
-            className={cn(
+            className={mergeClasses(
               "min-h-0 flex-1 overflow-y-auto px-3 py-3",
               !hasActions && "max-sm:safe-bottom",
             )}
