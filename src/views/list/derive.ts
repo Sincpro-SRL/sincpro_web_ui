@@ -18,7 +18,7 @@ import {
   aggregateText,
   type DataColumn,
   pileAggregate,
-} from "@sincpro/web-ui/primitives/table/DataTable";
+} from "@sincpro/web-ui/primitives/table/dataColumn";
 import { levelNameOf } from "@sincpro/web-ui/primitives/table/levels";
 import type { ReportColumn, ReportRow } from "@sincpro/web-ui/primitives/table/ReportTable";
 import type { SheetColumn, SheetFoot } from "@sincpro/web-ui/primitives/table/SheetTable";

@@ -4,8 +4,10 @@ import { usePrinting } from "@sincpro/web-ui/foundations/print";
 import { SHOW_ROW } from "@sincpro/web-ui/primitives/table/showRow";
 import { useVirtualizer, useWindowVirtualizer } from "@tanstack/react-virtual";
 import {
+  type FocusEvent,
   type ReactNode,
   type RefObject,
+  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -66,13 +68,17 @@ const OVERSCAN = 10;
 /** Rows drawn before the scroller is known — the first frame only. */
 const FIRST_FRAME = 40;
 
-/** What a drawn row has to carry: spread on its `<tr>`. */
+/** What a drawn row has to carry: spread on its `<tr>`. Its functions are the same on every
+ *  render: a row that says the same is not drawn again because the window moved. */
 export type WindowedRow = {
   ref: (node: HTMLTableRowElement | null) => void;
   "data-index": number;
   "aria-rowindex": number;
-  onFocus: () => void;
+  onFocus: (event: FocusEvent<HTMLElement>) => void;
 };
+
+/** Before the scroller is known there is nothing to measure against. */
+const notMeasured = () => {};
 
 type Scroller = HTMLElement | "page";
 
@@ -133,6 +139,9 @@ export function useRowWindow({
   const [scroller, setScroller] = useState<Scroller | null>(null);
   const [margin, setMargin] = useState(0);
   const pinned = useRef<number | null>(null);
+  const keepDrawn = useCallback((event: FocusEvent<HTMLElement>) => {
+    pinned.current = Number(event.currentTarget.dataset["index"]);
+  }, []);
 
   /* Every render, before paint: which box scrolls and where the body starts in it. The
      window re-renders on scroll, so what moves above the table — metrics that loaded,
@@ -215,6 +224,7 @@ export function useRowWindow({
           start: item.start - margin,
           end: item.end - margin,
         }));
+  const measure = scroller === null ? notMeasured : v.measureElement;
   const total = !on ? 0 : scroller === null ? count * ESTIMATE : v.getTotalSize();
 
   const spacer = (height: number, columns: number, key: string) =>
@@ -232,12 +242,10 @@ export function useRowWindow({
       !on
         ? undefined
         : {
-            ref: scroller === null ? () => {} : v.measureElement,
+            ref: measure,
             "data-index": index,
             "aria-rowindex": index + rowsBefore + 1,
-            onFocus: () => {
-              pinned.current = index;
-            },
+            onFocus: keepDrawn,
           },
     pad: (from, to, columns, key) => (on ? spacer(to - from, columns, key) : null),
     tail: (columns) => {

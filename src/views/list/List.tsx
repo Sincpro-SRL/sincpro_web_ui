@@ -14,10 +14,12 @@ import {
 import type { Surface } from "@sincpro/web-ui/foundations/types";
 import type { OpenTarget } from "@sincpro/web-ui/foundations/types";
 import type { ColumnLayout } from "@sincpro/web-ui/primitives/table/columnLayout";
-import type { DataColumn, DataTableCreate } from "@sincpro/web-ui/primitives/table/DataTable";
+import type { DataColumn } from "@sincpro/web-ui/primitives/table/dataColumn";
+import type { DataTableCreate } from "@sincpro/web-ui/primitives/table/DraftRow";
 import type { RowAction } from "@sincpro/web-ui/primitives/table/RowActions";
 import type { SortState } from "@sincpro/web-ui/primitives/table/sorting";
 import type { TableTree } from "@sincpro/web-ui/primitives/table/treeRows";
+import type { SortingMode } from "@sincpro/web-ui/primitives/table/useTableSet";
 import { ListView } from "@sincpro/web-ui/views/list/ListView";
 import type {
   CardWays,
@@ -440,6 +442,9 @@ export type ListProps<T extends object> = {
   /** Which fields can be sorted by in the faces that do NOT have headers
    *  to click on. */
   sortable?: readonly SortField<T>[];
+  /** Who puts the records in that order. `client`, the default: the list, the same way in every
+   *  face. `server`: they come in it, as a page of a longer set does — see `ListViewProps`. */
+  sortingMode?: SortingMode;
 
   /** Which face is being looked at. Without this, the first one written. */
   present?: ListPresent;
@@ -498,6 +503,7 @@ export function List<T extends object>({
   sort,
   onSortChange,
   sortable,
+  sortingMode,
   present,
   onPresentChange,
   onOpen: openWith,
@@ -661,6 +667,7 @@ export function List<T extends object>({
       sort={sort}
       onSortChange={onSortChange}
       sortable={sortable}
+      sortingMode={sortingMode}
       onOpen={onOpen}
       onPeek={onPeek}
       isPeeked={isPeeked}

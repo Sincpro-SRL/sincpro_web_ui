@@ -5,9 +5,9 @@ import type { Pile } from "@sincpro/web-ui/foundations/grouping";
 import {
   columnFormat,
   type DataColumn,
-  DataTable,
   pileAggregate,
-} from "@sincpro/web-ui/primitives/table/DataTable";
+} from "@sincpro/web-ui/primitives/table/dataColumn";
+import { DataTable } from "@sincpro/web-ui/primitives/table/DataTable";
 import { reportRowsOf } from "@sincpro/web-ui/views/list/derive";
 import { Truck } from "lucide-react";
 import { renderToStaticMarkup } from "react-dom/server";

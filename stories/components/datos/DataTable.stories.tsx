@@ -1,9 +1,13 @@
-import { CellInline, CellStack, IconButton, NumberInput } from "@sincpro/web-ui";
 import {
+  Button,
+  CellInline,
+  CellStack,
   type DataColumn,
   DataTable,
   GroupingLevels,
+  IconButton,
   levelKey,
+  NumberInput,
   ProgressBar,
   SearchBar,
   type SearchCriteria,
@@ -14,7 +18,7 @@ import {
 } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Ban, Check, Copy, FileDown, Pencil, X } from "lucide-react";
-import { useState } from "react";
+import { Profiler, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import {
@@ -102,7 +106,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          "La lógica la pone `@tanstack/react-table`; la presentación, nuestras primitivas. `Table`/`Th`/`Td` siguen siendo usables sin la librería — las líneas de una factura no necesitan agrupar. Si mañana TanStack no alcanza, se cambia un archivo y el sistema visual no se entera.",
+          "Un conjunto de registros: ordenado, agrupado, elegido, abierto y escrito en su lugar. `Table`/`Th`/`Td` se usan solas —las líneas de una factura no necesitan agrupar—. Las columnas, las acciones y lo que hace cada toque se escriben ahí mismo, sin memorizar nada: la tabla le pregunta a cada columna qué dice y vuelve a dibujar sólo la fila que dice otra cosa.",
       },
     },
   },
@@ -523,5 +527,143 @@ export const Inventario: Story = {
     await expect(c.getByTestId("opened")).toHaveTextContent(
       "Lector de código de barras inalámbrico",
     );
+  },
+};
+
+/* Las filas que se volvieron a dibujar, por su número. React le avisa a un `Profiler` cada vez
+   que dibuja lo que tiene adentro, y sólo entonces. */
+const dibujadasDeNuevo = new Set<string>();
+const anotar = (number: string) => {
+  dibujadasDeNuevo.add(number);
+};
+
+/** Todo escrito en el momento, como lo escribe cualquier pantalla: las columnas, las acciones y
+ *  lo que hace cada toque son otras funciones en cada dibujo. */
+export const SeDibujaLoQueCambia: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "La pantalla se dibuja de nuevo y ninguna fila lo hace; elegir una dibuja esa sola. Y lo que se aprieta corre siempre la última función que escribió la pantalla, aunque su fila no se haya vuelto a dibujar.",
+      },
+    },
+  },
+  render: function Render() {
+    const [rows, setRows] = useState(ITEMS);
+    const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+    const [turn, setTurn] = useState(1);
+    const [done, setDone] = useState("");
+    return (
+      <div className="flex flex-col gap-3 bg-surface p-4">
+        <div className="flex items-center gap-2">
+          <Button onClick={() => setTurn((now) => now + 1)}>Dibujar de nuevo</Button>
+          <Button
+            onClick={() =>
+              setRows((all) =>
+                all.map((row, at) => (at === 1 ? { ...row, customer: "Otro cliente" } : row)),
+              )
+            }
+          >
+            Cambiar la segunda
+          </Button>
+          <output data-testid="done" className="text-meta text-muted">
+            {done}
+          </output>
+        </div>
+        <DataTable
+          data={rows}
+          getRowId={(row) => row.id}
+          selected={selected}
+          onSelectedChange={setSelected}
+          onRowClick={(row) => setDone(`abrir ${row.number} · turno ${turn}`)}
+          rowActions={(row) => [
+            {
+              id: "cancel",
+              label: "Anular",
+              icon: Ban,
+              onSelect: () => setDone(`anular ${row.number} · turno ${turn}`),
+            },
+          ]}
+          columns={[
+            {
+              id: "number",
+              header: "número",
+              value: (row) => row.number,
+              cell: (row) => (
+                <Profiler id={row.number} onRender={anotar}>
+                  {row.number}
+                </Profiler>
+              ),
+            },
+            {
+              id: "customer",
+              header: "cliente",
+              value: (row) => row.customer,
+              edit: {
+                render: () => (
+                  <Button onClick={() => setTurn((now) => now + 1)}>{`Turno ${turn}`}</Button>
+                ),
+              },
+            },
+            {
+              id: "total",
+              header: "total",
+              numeric: true,
+              value: (row) => subtotalOf(row),
+              cell: (row) => money(subtotalOf(row)),
+            },
+          ]}
+        />
+      </div>
+    );
+  },
+  play: async ({ canvasElement, step }) => {
+    const canvas = within(canvasElement);
+    const [first, second] = [ITEMS[0]!, ITEMS[1]!];
+    const rowOf = (item: Item) => canvas.getByText(item.number).closest("tr")!;
+    const done = canvas.getByTestId("done");
+    /* Qué filas dibuja de nuevo un gesto. */
+    const redrawn = async (gesture: () => Promise<void>) => {
+      dibujadasDeNuevo.clear();
+      await gesture();
+      return [...dibujadasDeNuevo];
+    };
+
+    await step("La pantalla se dibuja de nuevo: ninguna fila", async () => {
+      const rows = await redrawn(() =>
+        userEvent.click(canvas.getByRole("button", { name: "Dibujar de nuevo" })),
+      );
+      await expect(rows).toEqual([]);
+    });
+    await step("Y lo que se aprieta es lo último que se escribió", async () => {
+      await userEvent.click(within(rowOf(first)).getByText(first.number));
+      await expect(done).toHaveTextContent(`abrir ${first.number} · turno 2`);
+      await userEvent.click(within(rowOf(second)).getByRole("button", { name: "Anular" }));
+      await expect(done).toHaveTextContent(`anular ${second.number} · turno 2`);
+    });
+    await step("Elegir una dibuja esa sola; cambiar un registro, el suyo", async () => {
+      const chosen = await redrawn(() =>
+        userEvent.click(within(rowOf(first)).getByRole("checkbox")),
+      );
+      await expect(chosen).toEqual([first.number]);
+      const changed = await redrawn(() =>
+        userEvent.click(canvas.getByRole("button", { name: "Cambiar la segunda" })),
+      );
+      await expect(changed).toEqual([second.number]);
+      await expect(within(rowOf(second)).getByText("Otro cliente")).toBeVisible();
+    });
+    await step("Un editor abierto dice lo que la pantalla sabe ahora", async () => {
+      await userEvent.click(
+        within(rowOf(first)).getByRole("button", { name: /Editar cliente/ }),
+      );
+      const editor = within(await within(document.body).findByRole("dialog"));
+      await userEvent.click(editor.getByRole("button", { name: "Turno 2" }));
+      await expect(await editor.findByRole("button", { name: "Turno 3" })).toBeVisible();
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() => expect(within(document.body).queryByRole("dialog")).toBeNull());
+      await expect(
+        within(rowOf(first)).getByRole("button", { name: /Editar cliente/ }),
+      ).toHaveFocus();
+    });
   },
 };

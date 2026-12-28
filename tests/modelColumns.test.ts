@@ -8,7 +8,7 @@ import {
   readModelValue,
 } from "@sincpro/web-ui/components/listing/modelColumns";
 import type { ModelDefinition } from "@sincpro/web-ui/components/search/model";
-import type { DataColumn } from "@sincpro/web-ui/primitives/table/DataTable";
+import type { DataColumn } from "@sincpro/web-ui/primitives/table/dataColumn";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { test } from "vitest";

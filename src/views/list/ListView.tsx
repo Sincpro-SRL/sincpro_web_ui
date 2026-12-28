@@ -65,7 +65,7 @@ export function ListView<T extends object>(list: ListViewProps<T>) {
   const surface = embedded ? undefined : list.surface;
 
   const columns = useListColumns(list);
-  const set = useListSet(list, present);
+  const set = useListSet(list);
   const dock = useListDock(list);
   const bar = useListBar({ list, columns, present, offered, surface, dock });
   const stats = useListStats(list);

@@ -1,6 +1,7 @@
 "use client";
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { sameProps } from "@sincpro/web-ui/foundations/sameContent";
 import { useScreen } from "@sincpro/web-ui/foundations/screen";
 import { useViewStyle } from "@sincpro/web-ui/foundations/viewStyle";
 import { IconButton } from "@sincpro/web-ui/primitives/button/Button";
@@ -48,6 +49,40 @@ export interface RowAction {
   way?: boolean;
   /** Its choices: the action is a menu (`icon` its trigger) — «Abrir en…» with the places. */
   menu?: readonly Pick<RowAction, "id" | "label" | "icon" | "onSelect">[];
+}
+
+/** Whether two sets of actions are DRAWN the same. What each one runs is left out: a table reads
+ *  it when it is pressed, and `rowActions` writes other functions on every render. */
+export function sameActions(
+  one: readonly RowAction[] | undefined,
+  other: readonly RowAction[] | undefined,
+): boolean {
+  if (one === other) return true;
+  return (
+    one !== undefined &&
+    one.length === other?.length &&
+    one.every((action, at) =>
+      sameProps(action, other[at] as RowAction, {
+        onSelect: () => true,
+        menu: sameActions,
+      }),
+    )
+  );
+}
+
+/** The same actions, each running what `run` finds when it is pressed. */
+export function lateActions(
+  actions: readonly RowAction[],
+  run: (action: string, choice?: string) => void,
+): readonly RowAction[] {
+  return actions.map((action) => ({
+    ...action,
+    onSelect: () => run(action.id),
+    menu: action.menu?.map((choice) => ({
+      ...choice,
+      onSelect: () => run(action.id, choice.id),
+    })),
+  }));
 }
 
 /* ── The ways in, in the modern style ─────────────────────────────────

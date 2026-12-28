@@ -5,10 +5,10 @@ import type { Surface } from "@sincpro/web-ui/foundations/types";
 import { Menu, menuTriggerClasses } from "@sincpro/web-ui/primitives/menu/Menu";
 import { Popover } from "@sincpro/web-ui/primitives/overlay/Popover";
 import {
-  compareBy,
   flipSort,
   moveSort,
   type SortState,
+  type SortValue,
 } from "@sincpro/web-ui/primitives/table/sorting";
 import {
   ArrowDownUp,
@@ -66,7 +66,7 @@ export type SortField<T = unknown> = {
    * sorted here —sorting twelve rows out of a hundred and eighty-seven gives a false
    * order— so there the order travels in the read and this only reflects it.
    */
-  value?: (item: T) => string | number | null | undefined;
+  value?: (item: T) => SortValue;
   /** What «ascendente» means for this field. Without this, «ascendente».
    *  A date ascends from old to new and an amount from small to large, and
    *  saying so avoids the trial click. */
@@ -82,27 +82,6 @@ export type SortMenuProps = {
   onSortChange: (next: SortState[]) => void;
   surface?: Surface;
 };
-
-/**
- * The rows, sorted here, by each criterion in its order.
- *
- * Only by the fields that declare `value`; the rest are skipped —sorting a
- * page of a set paginated elsewhere produces an order that is a lie,
- * because it sorts the twelve that arrived and not the hundred and eighty-seven. With
- * no readable criterion, they are returned as is.
- *
- * The missing ones go ALWAYS at the end, whether the order goes up or down (see `compareBy`).
- */
-export function sortItems<T>(
-  items: readonly T[],
-  fields: readonly SortField<T>[],
-  sort: readonly SortState[] | undefined,
-): readonly T[] {
-  if (sort === undefined || sort.length === 0) return items;
-  const read = (key: string) => fields.find((one) => one.field === key)?.value;
-  if (!sort.some((one) => read(one.key) !== undefined)) return items;
-  return [...items].sort(compareBy(sort, read));
-}
 
 export function SortMenu({ fields, sort, onSortChange, surface }: SortMenuProps) {
   const copy = useUiCopy();

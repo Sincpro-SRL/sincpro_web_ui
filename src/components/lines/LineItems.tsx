@@ -22,7 +22,7 @@ import { TextInput } from "@sincpro/web-ui/primitives/field/Field";
 import type { FlagTone } from "@sincpro/web-ui/primitives/notice/Flag";
 import { Empty } from "@sincpro/web-ui/primitives/notice/Notice";
 import { useToast } from "@sincpro/web-ui/primitives/notice/Toast";
-import type { DataColumn } from "@sincpro/web-ui/primitives/table/DataTable";
+import type { DataColumn } from "@sincpro/web-ui/primitives/table/dataColumn";
 import {
   EditableTable,
   type EditAdd,

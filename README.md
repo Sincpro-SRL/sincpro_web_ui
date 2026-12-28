@@ -71,7 +71,7 @@ What a prop is called and hands back, and what to write now after a major, is in
 ## Using it
 
 ```bash
-yarn add @sincpro/web-ui react react-dom tailwindcss @tanstack/react-table @tanstack/react-virtual
+yarn add @sincpro/web-ui react react-dom tailwindcss @tanstack/react-virtual
 ```
 
 A map is optional. Install Leaflet only when the application draws `RecordMap` or writes `List.Map`:

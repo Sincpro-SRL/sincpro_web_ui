@@ -1833,6 +1833,41 @@
   }
 }
 
+/* «Copy», drawn by the stylesheet: two squares, the one behind cut where the one in front covers
+   it — lucide's `Copy`, in its proportions (24 units, a stroke of 2).
+
+   Every cell of a table carries this button. Eighty rows of ten columns were eight hundred SVGs
+   of three elements each, half of what the table cost to draw, to show one at a time. Not a
+   `mask` either, which is as light: its picture would be a `data:` address, and an application
+   whose policy does not allow them (`img-src`) would lose the mark. A border takes the colour of
+   the text, and the system's in forced colours. The square it is drawn in carries the padding
+   an icon button has, and stands on the line where the drawing would. */
+@utility copy-mark {
+  position: relative;
+  vertical-align: -0.125rem;
+  width: calc(var(--size-icon-sm) + 0.25rem);
+  height: calc(var(--size-icon-sm) + 0.25rem);
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    box-sizing: border-box;
+    width: calc(var(--size-icon-sm) * 2 / 3);
+    height: calc(var(--size-icon-sm) * 2 / 3);
+    border: calc(var(--size-icon-sm) / 12) solid;
+    border-radius: calc(var(--size-icon-sm) / 8);
+  }
+  &::before {
+    top: calc(0.125rem + var(--size-icon-sm) / 24);
+    left: calc(0.125rem + var(--size-icon-sm) / 24);
+    clip-path: polygon(0 0, 100% 0, 100% 25%, 25% 25%, 25% 100%, 0 100%);
+  }
+  &::after {
+    top: calc(0.125rem + var(--size-icon-sm) * 7 / 24);
+    left: calc(0.125rem + var(--size-icon-sm) * 7 / 24);
+  }
+}
+
 /* A label written down a narrow strip: the name of a folded board column, read bottom-up
    like a book's spine. Tailwind has no writing-mode utility. */
 @utility text-vertical {

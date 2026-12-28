@@ -540,7 +540,7 @@ export function EditRow({
        in must not be unmounted under the person's hands. */
     const own = props.onFocus;
     props.onFocus = (event) => {
-      windowed.onFocus();
+      windowed.onFocus(event);
       own?.(event);
     };
   }

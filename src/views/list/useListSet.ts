@@ -1,53 +1,77 @@
 "use client";
 
-import type { ListPresent } from "@sincpro/web-ui/components/listing/set";
-import { sortItems } from "@sincpro/web-ui/components/listing/SortMenu";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import {
   pathKey,
   type Pile,
   pileIsOpen,
   pilesOf,
 } from "@sincpro/web-ui/foundations/grouping";
+import { sortReaderOf } from "@sincpro/web-ui/primitives/table/dataColumn";
+import { sortRows } from "@sincpro/web-ui/primitives/table/sorting";
+import { sortPiles } from "@sincpro/web-ui/primitives/table/tableEntries";
 import type { ListSet, ListViewProps } from "@sincpro/web-ui/views/list/types";
 import { useCallback, useMemo } from "react";
 
 /**
- * The set as every face draws it, decided once: in which order, in which piles, and what a press
- * does. One hand-off for all of them — a `List.Present` of the application's, a floor plan, the
- * rows —, so switching face changes none of it.
+ * Puts records of the list in the order it has — all of them, or what hangs from one.
+ *
+ * As they came when the screen says so (`sortingMode`), and when it sorts by a field of
+ * `sortable` that does not say what it is read by: whoever keeps the set put them in order, and
+ * going by the criteria that are left would undo it.
  */
-export function useListSet<T extends object>(
-  {
+export function useListOrder<T extends object>({
+  sort,
+  sortable,
+  sortingMode,
+  columns,
+}: Pick<ListViewProps<T>, "sort" | "sortable" | "sortingMode" | "columns">): (
+  records: readonly T[],
+) => readonly T[] {
+  const { locale } = useUiCopy();
+  return useMemo(() => {
+    const fields = new Map(sortable?.map((one) => [one.field, one]));
+    const comesInOrder =
+      sortingMode === "server" ||
+      sort?.some(({ key }) => fields.has(key) && fields.get(key)?.value === undefined) ===
+        true;
+    if (comesInOrder) return (records) => records;
+    const byColumn = sortReaderOf(columns);
+    return (records) =>
+      sortRows(records, sort, (key) => fields.get(key)?.value ?? byColumn(key), locale);
+  }, [sort, sortable, sortingMode, columns, locale]);
+}
+
+/**
+ * The set as every face draws it, decided once: in which order, in which piles, and what a press
+ * does. One hand-off for all of them — the table, the rows, a floor plan, a `List.Present` of the
+ * application's —, so switching face changes none of it.
+ */
+export function useListSet<T extends object>(list: ListViewProps<T>): ListSet<T> {
+  const {
     items,
     keyOf,
     sort,
-    sortable,
+    columns,
     group,
     selection,
     onOpen,
     onPeek,
     onChoose,
     rowClick = "peek",
-  }: ListViewProps<T>,
-  present: ListPresent,
-): ListSet<T> {
-  /* Sorting goes BEFORE grouping and not after, and it is not indifferent: grouping
-     preserves the order of appearance within each bucket, so sorting
-     first sorts the rows of each bucket. The other way round N
-     buckets would have to be reordered and the order among them would be left to chance.
-
-     The table sorts inside —it is TanStack— so there it is let through: sorting twice
-     breaks nothing, but it is pointless work on every render. */
-  const ordered = useMemo(
-    () =>
-      present === "table" || sortable === undefined
-        ? items
-        : sortItems(items, sortable, sort),
-    [items, present, sortable, sort],
-  );
+  } = list;
+  const { locale } = useUiCopy();
+  /* The order goes before the groups: each one keeps the order its records came in. */
+  const inOrder = useListOrder(list);
+  const ordered = useMemo(() => inOrder(items), [inOrder, items]);
   /* The one line that makes a view groupable: the tree it was handed, or the
-     one built with the rows in hand. */
-  const piles = useMemo(() => pilesOf(ordered, group), [group, ordered]);
+     one built with the rows in hand — whose groups are put in order here too. */
+  const piles = useMemo(() => {
+    const made = pilesOf(ordered, group);
+    return made === null || group?.piles !== undefined
+      ? made
+      : sortPiles(made, sort, columns, locale);
+  }, [group, ordered, sort, columns, locale]);
   const isOpen = useCallback((pile: Pile<T>) => pileIsOpen(pile, group), [group]);
 
   /* Choosing, the press chooses and the ways in (👁 ↗) are not offered: a chooser's row answers.

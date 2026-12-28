@@ -13,19 +13,19 @@ import type { FloorPlanProps } from "@sincpro/web-ui/components/plan/FloorPlan";
 import type { RecordQueueProps } from "@sincpro/web-ui/components/queue/RecordQueue";
 import type { DockLook } from "@sincpro/web-ui/components/record/ActionDock";
 import type { DockAction } from "@sincpro/web-ui/components/record/dock";
-import type { PileChoice } from "@sincpro/web-ui/primitives/table/DataTable";
-import type { PivotTableProps } from "@sincpro/web-ui/primitives/table/PivotTable";
-
-export type { PileChoice };
 import type { RecordTimelineProps } from "@sincpro/web-ui/components/timeline/RecordTimeline";
 import type { ChartKind, ChartOrder } from "@sincpro/web-ui/foundations/chart";
-import type { GroupableField } from "@sincpro/web-ui/foundations/grouping";
-import type { Grouping, GroupLevel } from "@sincpro/web-ui/foundations/grouping";
+import type {
+  GroupableField,
+  Grouping,
+  GroupLevel,
+} from "@sincpro/web-ui/foundations/grouping";
 import type { Pivot, PivotKey, PivotSpec } from "@sincpro/web-ui/foundations/pivot";
-import type { OpenTarget } from "@sincpro/web-ui/foundations/types";
-import type { Surface, Tone } from "@sincpro/web-ui/foundations/types";
+import type { OpenTarget, Surface, Tone } from "@sincpro/web-ui/foundations/types";
 import type { ColumnLayout } from "@sincpro/web-ui/primitives/table/columnLayout";
-import type { DataColumn, DataTableCreate } from "@sincpro/web-ui/primitives/table/DataTable";
+import type { DataColumn } from "@sincpro/web-ui/primitives/table/dataColumn";
+import type { DataTableCreate } from "@sincpro/web-ui/primitives/table/DraftRow";
+import type { PivotTableProps } from "@sincpro/web-ui/primitives/table/PivotTable";
 import type {
   ReportCell,
   ReportColumn,
@@ -34,7 +34,9 @@ import type {
 import type { RowAction } from "@sincpro/web-ui/primitives/table/RowActions";
 import type { SheetCell, SheetColumn } from "@sincpro/web-ui/primitives/table/SheetTable";
 import type { SortState } from "@sincpro/web-ui/primitives/table/sorting";
+import type { PileChoice } from "@sincpro/web-ui/primitives/table/tableEntries";
 import type { TableTree } from "@sincpro/web-ui/primitives/table/treeRows";
+import type { SortingMode } from "@sincpro/web-ui/primitives/table/useTableSet";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -357,6 +359,15 @@ export type ListViewProps<T extends object> = {
    * the headers' one is faster where it exists.
    */
   sortable?: readonly SortField<T>[];
+  /**
+   * Who puts the records in the order `sort` says.
+   *
+   * `client`, the default: the list, once for every face, by what the field's `value` reads in
+   * `sortable` — else its column's. `server`: they come in it — a page of a longer set, which
+   * nobody can put in order from here —, and the list only draws it and says what was asked. A
+   * field of `sortable` with no `value` says that too: sorted by one, nothing is moved.
+   */
+  sortingMode?: SortingMode;
   /** The footer with the aggregates of the columns that declared one. */
   totals?: boolean;
   /** What gets done to ONE row without entering it, in the table and in the rows: the same

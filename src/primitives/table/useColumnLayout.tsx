@@ -11,6 +11,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -47,15 +48,61 @@ export interface DrawnLayout {
   readonly box: { ref: (node: HTMLElement | null) => void; style: CSSProperties };
   /** Whether any column is pinned: the cells before them (the check, the grip) are too. */
   readonly pins: boolean;
-  /** The place of the cell number `at` of a row, counted from its first one. */
-  lead: (at: number) => CellPlace | undefined;
-  /** The place of the column number `index`; `head` for its header. */
-  column: (index: number, head?: boolean) => CellPlace | undefined;
+  /** Where the cells of a row are, and its header's. The same objects while no width, pin or
+   *  order changed: a row that says the same is not drawn again because of where it is. */
+  readonly places: ColumnPlaces;
   /** The grip on the edge of the column's header, when the person can change its width. */
   handle: (index: number) => ReactNode;
 }
 
-const NOWHERE: CSSProperties = {};
+/** `undefined`: where the table puts it, with the width its content asks for. */
+type Place = CellPlace | undefined;
+
+export type ColumnPlaces = {
+  /** The cells before the first column — the grip, the check —, in order. */
+  readonly lead: readonly Place[];
+  readonly columns: readonly Place[];
+  readonly headers: readonly Place[];
+};
+
+const stuck = (at: number): CSSProperties => ({ left: `var(${leftOf(at)}, 0px)` });
+
+/** The places of a row's cells. `sized` says, column by column, which have a width; the first
+ *  `pinned` ones stay at the left, and with them the `lead` cells before. */
+function placesOf(lead: number, pinned: number, sized: readonly boolean[]): ColumnPlaces {
+  /* With every column sized, a table wider than their sum shares the rest among all of them and
+     none is as wide as it was left: the last one takes it. */
+  const allSized = sized.length > 0 && sized.every(Boolean);
+  const place = (index: number, header: boolean): Place => {
+    const isPinned = index < pinned;
+    const isSized = sized[index] === true;
+    if (!isPinned && !isSized) return undefined;
+    const width = `var(${widthOf(index)})`;
+    const takesTheRest = allSized && index === sized.length - 1;
+    return {
+      style: {
+        ...(isPinned ? stuck(lead + index) : {}),
+        ...(!isSized
+          ? {}
+          : takesTheRest
+            ? { minWidth: width }
+            : header
+              ? { width, minWidth: width, maxWidth: width }
+              : { maxWidth: width }),
+      },
+      pinned: isPinned,
+      edge: isPinned && index === pinned - 1,
+      sized: isSized,
+    };
+  };
+  return {
+    lead: Array.from({ length: lead }, (_, at) =>
+      pinned > 0 ? { style: stuck(at), pinned: true } : undefined,
+    ),
+    columns: sized.map((_, index) => place(index, false)),
+    headers: sized.map((_, index) => place(index, true)),
+  };
+}
 
 export function useColumnLayout({
   columns,
@@ -83,9 +130,17 @@ export function useColumnLayout({
   const widths = columns.map((column) =>
     holding?.id === column.id ? holding.width : layout?.widths?.[column.id],
   );
-  /* With every column sized, a table wider than their sum shares the rest among all of them and
-     none is as wide as it was left: the last one takes it. */
-  const allSized = widths.length > 0 && widths.every((width) => width !== undefined);
+  /* Which columns have a width, as a text: what the places depend on, and not HOW wide. */
+  const sized = widths.map((width) => (width === undefined ? "-" : "w")).join("");
+  const places = useMemo(
+    () =>
+      placesOf(
+        lead,
+        pinnedCount,
+        Array.from(sized, (one) => one === "w"),
+      ),
+    [lead, pinnedCount, sized],
+  );
 
   const signature = pins ? columns.map((column) => column.id).join("\u0000") : "";
   const cells = lead + pinnedCount;
@@ -112,8 +167,6 @@ export function useColumnLayout({
   widths.forEach((width, at) => {
     if (width !== undefined) style[widthOf(at)] = `${width}px`;
   });
-
-  const stuck = (at: number): CSSProperties => ({ left: `var(${leftOf(at)}, 0px)` });
 
   const start = (index: number) => (event: ReactPointerEvent<HTMLElement>) => {
     if (event.button !== 0) return;
@@ -155,32 +208,10 @@ export function useColumnLayout({
       ref: (element) => {
         node.current = element;
       },
-      style: style,
+      style,
     },
     pins,
-    lead: (at) => (pins ? { style: stuck(at), pinned: true } : undefined),
-    column: (index, head = false) => {
-      const isPinned = index < pinnedCount;
-      const sized = widths[index] !== undefined;
-      if (!isPinned && !sized) return undefined;
-      const width = `var(${widthOf(index)})`;
-      const takesTheRest = allSized && index === columns.length - 1;
-      return {
-        style: {
-          ...(isPinned ? stuck(lead + index) : NOWHERE),
-          ...(!sized
-            ? NOWHERE
-            : takesTheRest
-              ? { minWidth: width }
-              : head
-                ? { width, minWidth: width, maxWidth: width }
-                : { maxWidth: width }),
-        },
-        pinned: isPinned,
-        edge: isPinned && index === pinnedCount - 1,
-        sized,
-      };
-    },
+    places,
     handle: (index) => {
       const column = columns[index];
       if (onLayoutChange === undefined || column === undefined) return null;
