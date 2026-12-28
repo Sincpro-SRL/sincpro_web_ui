@@ -120,6 +120,7 @@ export { AxisLevels } from "@sincpro/web-ui/components/listing/AxisLevels";
 export {
   type BoardColumn,
   BoardColumns,
+  type BoardColumnsProps,
   type BoardStages,
 } from "@sincpro/web-ui/components/listing/BoardColumns";
 export {

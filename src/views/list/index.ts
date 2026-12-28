@@ -5,6 +5,7 @@ export type { ListPresent } from "@sincpro/web-ui/components/listing/set";
 export { List, type ListProps } from "@sincpro/web-ui/views/list/List";
 export type { ListPresentProps } from "@sincpro/web-ui/views/list/slots";
 export type {
+  ListBoard,
   ListCalendar,
   ListChart,
   ListCompare,
@@ -18,7 +19,10 @@ export type {
   ListQueue,
   ListReport,
   ListReview,
+  ListRows,
   ListSheet,
+  ListTable,
+  ListTiles,
   ListTimeline,
   RowOf,
 } from "@sincpro/web-ui/views/list/types";

@@ -99,6 +99,12 @@ fields from it and adds what a preview needs. A piece that needs more **extends*
 not describe the thing again in its own words. What comes from outside keeps its own words until the
 border: `attachmentOf` turns a browser's `File` into ours, once.
 
+### What a generic component takes has a name
+
+`Picker` exports `PickerProps` beside it, and a part of a tree its own (`List.Table`, `ListTable`).
+An application that wraps one writes what it takes; `ComponentProps<typeof Picker>` would answer for
+a component with no type parameter, and of a generic one it loses the record's type.
+
 ### Rules answer what is wrong
 
 A rule that can fail returns **what** is wrong, by which one and by how much — `allocationProblems`,

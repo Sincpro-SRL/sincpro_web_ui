@@ -153,6 +153,21 @@ export function FilePreview(props: FilePreviewProps) {
   );
 }
 
+/** All a `<FilePreview>` takes, and which of which files is being looked at. */
+export type FilePreviewDialogProps<File extends PreviewFile = PreviewFile> = Omit<
+  FilePreviewProps,
+  "file"
+> & {
+  /** The one being looked at; `null`: none, and the window is closed. */
+  file: File | null;
+  /** The ones it is among, in their order: the same list its name was pressed in. One still on
+   *  its way, with nothing to see yet, is passed over. */
+  files?: readonly File[];
+  /** Another one was asked for from the window: the list's own `onOpen`. */
+  onOpen?: (file: File) => void;
+  onClose: () => void;
+};
+
 /**
  * A file looked at over the page, and the page still there when it closes.
  *
@@ -175,16 +190,7 @@ export function FilePreviewDialog<File extends PreviewFile = PreviewFile>({
   onOpen,
   onClose,
   ...rest
-}: Omit<FilePreviewProps, "file"> & {
-  /** The one being looked at; `null`: none, and the window is closed. */
-  file: File | null;
-  /** The ones it is among, in their order: the same list its name was pressed in. One still on
-   *  its way, with nothing to see yet, is passed over. */
-  files?: readonly File[];
-  /** Another one was asked for from the window: the list's own `onOpen`. */
-  onOpen?: (file: File) => void;
-  onClose: () => void;
-}) {
+}: FilePreviewDialogProps<File>) {
   /* The one it was: the window leaves with its file in it, not empty. */
   const [last, setLast] = useState(file);
   if (file !== null && file !== last) setLast(file);

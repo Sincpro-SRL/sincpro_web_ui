@@ -286,13 +286,18 @@ function limitsOf({ min, max, today }: Shared) {
   };
 }
 
+/** With `clearable`, a × empties it: `onChange(null)`. */
+export type MonthPickerProps<MayBeEmpty extends boolean = false> = Shared & {
+  value: string | null;
+} & Clearable<string, MayBeEmpty>;
+
 /** One month: an accounting period, a payroll. The value is `YYYY-MM`. */
 export function MonthPicker<MayBeEmpty extends boolean = false>({
   value,
   onChange,
   clearable,
   ...control
-}: Shared & { value: string | null } & Clearable<string, MayBeEmpty>) {
+}: MonthPickerProps<MayBeEmpty>) {
   const { choose, clear } = choiceOf<string>({ clearable, onChange });
   const copy = useUiCopy();
   const words = useMonthWords();
@@ -320,6 +325,11 @@ export function MonthPicker<MayBeEmpty extends boolean = false>({
   );
 }
 
+/** With `clearable`, a × empties it: `onChange(null)`. */
+export type MonthRangePickerProps<MayBeEmpty extends boolean = false> = Shared & {
+  value: MonthRangeValue | null;
+} & Clearable<MonthRangeValue, MayBeEmpty>;
+
 /** A span of months: a quarter, a year to date, the months a report compares. Both ends are
  *  included. */
 export function MonthRangePicker<MayBeEmpty extends boolean = false>({
@@ -327,7 +337,7 @@ export function MonthRangePicker<MayBeEmpty extends boolean = false>({
   onChange,
   clearable,
   ...control
-}: Shared & { value: MonthRangeValue | null } & Clearable<MonthRangeValue, MayBeEmpty>) {
+}: MonthRangePickerProps<MayBeEmpty>) {
   const { choose, clear } = choiceOf<MonthRangeValue>({ clearable, onChange });
   const copy = useUiCopy();
   const words = useMonthWords();
