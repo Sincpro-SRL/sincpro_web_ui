@@ -491,6 +491,13 @@ What the reading above left, and what measuring it brought up. An application ch
 - **A page downloads what it draws.** Charts, sheets, the pivot, the timeline and the code editor come when
   they are drawn; two dependencies are gone (`@tanstack/react-table`, `tailwind-variants`). `List` 307 →
   169 KB gzip, `Record` 145 → 128, `DataTable` 142 → 112, a field with its text 72 → 57.
+- **A chart is its frame, and its marks come after.** `Chart` (695 lines) brought Recharts to every page
+  that named it and drew every mark again when its parent did. It is a frame with its legend, its total and
+  its words now; the bars, the lines and the ring are pieces of their own, fetched together and drawn once
+  per change: a page with a chart 129 → 14 KB, a parent that draws again 4.7 → 0.2 ms. The first chart of
+  a page shows its marks one frame after its frame — a test that counts bars waits for them.
+- **A refusal with nothing in hand is all that is said.** A pivot whose question failed drew an empty grid
+  beside the refusal, and an empty grid reads as «there is nothing». A table keeps its headers.
 - **What is downloaded shows as soon as it comes.** React holds for 300 ms what follows a `Suspense`
   fallback: a calendar whose code took 40 ms was drawn at 300. `lazyComponent` tells it another way, is
   public, takes what is drawn meanwhile, and asks again for a chunk that failed — until now one lost
@@ -513,5 +520,5 @@ What the reading above left, and what measuring it brought up. An application ch
   (`@react-aria/optimize-locales-plugin`) leaves the ones an application names, and only the application
   can install it. Not proved here with version 3.53.
 
-**Left, in the order they would pay:** the activity, `Chart`, `StatusBar`, `RecordCard` and
+**Left, in the order they would pay:** the activity, `StatusBar`, `RecordCard` and
 `CriteriaBuilder` are the most branched pieces; what waits for a major is in docs/API.md.

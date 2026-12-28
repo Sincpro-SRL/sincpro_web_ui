@@ -90,7 +90,11 @@ export function ListView<T extends object>(list: ListViewProps<T>) {
   const isLoading = state?.loading === true;
   const isRefreshing = state?.refreshing === true && !isLoading;
   const error = state?.error ?? null;
-  const isEmpty = !isLoading && error === null && hasNothingToDraw(list, present, folded);
+  const hasNothing = !isLoading && hasNothingToDraw(list, present, folded);
+  const isEmpty = hasNothing && error === null;
+  /* Refused with nothing in hand, the refusal is all there is to say: beside it an empty grid
+     reads as «there is nothing». A table keeps its headers, which say what was asked for. */
+  const isBare = hasNothing && (error === null || present !== "table");
 
   return (
     /* The list is its own container (`@container`: the presentations adapt to the width
@@ -150,7 +154,7 @@ export function ListView<T extends object>(list: ListViewProps<T>) {
               <ProgressBar label={copy.list.refreshing} width="w-full" />
             </div>
           ) : null}
-          {isLoading || isEmpty ? null : (
+          {isLoading || isBare ? null : (
             <ListBody
               list={list}
               set={set}

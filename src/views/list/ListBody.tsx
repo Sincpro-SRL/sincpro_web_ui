@@ -56,9 +56,11 @@ const PivotPresentation = lazyComponent(
 );
 const ChartPresentation = lazyComponent(
   () =>
-    import("@sincpro/web-ui/views/list/ChartPresentation").then(
-      (one) => one.ChartPresentation,
-    ),
+    /* Its marks are asked for with it: one after the other is two waits. */
+    Promise.all([
+      import("@sincpro/web-ui/views/list/ChartPresentation"),
+      import("@sincpro/web-ui/primitives/chart/ChartPlot"),
+    ]).then(([one]) => one.ChartPresentation),
   LoadingPresentation,
 );
 

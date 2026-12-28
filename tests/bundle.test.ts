@@ -24,10 +24,10 @@ import viteConfig from "../vite.config";
  *     is ~160 KB: in `tokens.css` it reached an app that only had a `Button`.
  *   - The views are what they cost: a budget per entry, so growing one is a decision.
  *
- * So this builds four applications the way a consumer's Vite does — from the public entry,
+ * So this builds five applications the way a consumer's Vite does — from the public entry,
  * React left out — and reads what each loads FIRST (its chunk and what it imports
- * statically). Measured 2026-12-28: Button 2.6, Field + TextInput 60, Record 142, List 186 KB
- * gzip; the budgets leave room to work, not to double. A budget that fails is a question —
+ * statically). Measured 2026-12-28: Button 2.6, Field + TextInput 60, Record 142, List 186,
+ * Chart 15 KB gzip; the budgets leave room to work, not to double. A budget that fails is a question —
  * «does every screen need this?» —; raise it only with the answer.
  */
 
@@ -62,6 +62,9 @@ const APPS = {
      The calendar, the timeline, the Gantt, the pivot, the charts and the sort panel are fetched
      by the screen that draws them. */
   list: { code: `export { List } from "@sincpro/web-ui";`, budget: 200 },
+  /* 15 on 2026-12-28, from 129: its frame, its legend and its figures. Its marks are Recharts',
+     and come when there is something to draw. */
+  chart: { code: `export { Chart } from "@sincpro/web-ui";`, budget: 20 },
 } as const;
 type App = keyof typeof APPS;
 
@@ -162,7 +165,7 @@ const built = (async () => {
   return apps;
 })();
 
-/* Four real builds: ~2 s on an idle machine, several times that while `make test` runs every
+/* Five real builds: ~2 s on an idle machine, several times that while `make test` runs every
    story in Chrome beside it. The default 5 s timed out there. */
 const BUILDS = 60_000;
 

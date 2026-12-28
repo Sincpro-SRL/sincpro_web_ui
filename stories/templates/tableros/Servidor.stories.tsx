@@ -31,7 +31,7 @@ import {
   Users,
 } from "lucide-react";
 import { useMemo, useState } from "react";
-import { expect, within } from "storybook/test";
+import { expect, waitFor, within } from "storybook/test";
 
 import {
   ACCOUNTS,
@@ -274,7 +274,7 @@ export const UnDia: Story = {
     await expect(within(rejections).getByText("Spam")).toBeVisible();
     await expect(within(rejections).getByText("Relay denegado")).toBeVisible();
     /* The memory's axis says its unit. */
-    await expect((await canvas.findAllByText(/^\d+ MB$/)).length).toBeGreaterThan(1);
+    await waitFor(() => expect(canvas.getAllByText(/^\d+ MB$/).length).toBeGreaterThan(1));
   },
 };
 

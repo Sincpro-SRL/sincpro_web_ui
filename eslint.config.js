@@ -21,6 +21,12 @@ const RESTRICTED = [
     message:
       'Only types: write `export type { … } from "…"`, or the module loads for nothing.',
   },
+  {
+    // Between tags, `/* … */` and `// …` are not comments: they are drawn. The axis of a chart
+    // carried two lines of one in its text for months.
+    selector: "JSXText[value=/^\\s*\\/[/*]/m]",
+    message: "Between tags this is text on the screen: write it as `{/* … */}`.",
+  },
 ];
 
 /** A name has one home, the module that declares it, and one door, its family's `index.ts`.

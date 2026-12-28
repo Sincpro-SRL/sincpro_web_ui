@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 
+import type { Pivot } from "@sincpro/web-ui/foundations/pivot";
 import { installCopy } from "@sincpro/web-ui/foundations/uiCopy";
 import { ListView } from "@sincpro/web-ui/views/list/ListView";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -69,6 +70,40 @@ test("cargando no se dice como un vacío", () => {
   assert.ok(out.includes('aria-busy="true"'));
   assert.ok(!out.includes("Todavía no hay nada acá."));
   assert.ok(!out.includes("Nada coincide."));
+});
+
+/* Un rechazo tampoco es vacío: se dice lo que pasó, y nada más. Una grilla sin nada al lado
+   se lee como «no hay». La tabla deja sus encabezados: dicen qué se preguntó. */
+test("rechazada sin nada en mano, lo único que se dice es el rechazo", () => {
+  const nada: Pivot = {
+    rows: { levels: [], keys: [] },
+    columns: { levels: [], keys: [] },
+    measures: [],
+    cell: () => undefined,
+  };
+  const refused = (more: Partial<Parameters<typeof ListView<Fila>>[0]>) =>
+    draw(
+      <ListView<Fila>
+        items={[]}
+        keyOf={(one) => one.id}
+        row={fila}
+        state={{ error: "El conteo está ocupado." }}
+        {...more}
+      />,
+    );
+  const crossed = refused({ present: "pivot", presents: ["pivot"], pivot: { folded: nada } });
+  assert.ok(crossed.includes("El conteo está ocupado."));
+  assert.ok(!crossed.includes("<table"));
+  assert.ok(!crossed.includes("Todavía no hay nada acá."));
+
+  const columns = [{ id: "id", header: "Número", value: (one: Fila) => one.id }];
+  const table = refused({ present: "table", presents: ["table"], columns });
+  assert.ok(table.includes("El conteo está ocupado."));
+  assert.ok(table.includes("Número"));
+
+  // Con algo en mano, lo que hay se queda: el rechazo es de lo que se volvió a pedir.
+  const again = refused({ items: [{ id: "F-1" }] });
+  assert.ok(again.includes("F-1") && again.includes("El conteo está ocupado."));
 });
 
 /* Y con filas no se dice nada de esto. */

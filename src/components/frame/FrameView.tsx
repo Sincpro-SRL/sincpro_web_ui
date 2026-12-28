@@ -29,12 +29,14 @@ import { SheetTable } from "@sincpro/web-ui/primitives/table/SheetTable";
 import { BarChart3, Table2 } from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
 
-/* The chart (Recharts) is fetched the first time a frame is drawn as one. */
+/* The chart is fetched the first time a frame is drawn as one, and its marks (Recharts) with it:
+   one after the other is two waits. */
 const ChartExplorer = lazyComponent(
   () =>
-    import("@sincpro/web-ui/components/listing/ChartExplorer").then(
-      (one) => one.ChartExplorer,
-    ),
+    Promise.all([
+      import("@sincpro/web-ui/components/listing/ChartExplorer"),
+      import("@sincpro/web-ui/primitives/chart/ChartPlot"),
+    ]).then(([one]) => one.ChartExplorer),
   () => <Skeleton label={useUiCopy().failed.loading} />,
 );
 
