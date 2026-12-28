@@ -7,7 +7,6 @@ import {
   type FramePresent,
   withColumns,
 } from "@sincpro/web-ui/components/frame/model";
-import type { ChartExplorer as EagerChart } from "@sincpro/web-ui/components/listing/ChartExplorer";
 import { useColumnControl } from "@sincpro/web-ui/components/listing/columns";
 import {
   ColumnsMenu,
@@ -24,18 +23,17 @@ import {
   pileIsOpen,
   pilesOf,
 } from "@sincpro/web-ui/foundations/grouping";
+import { lazyComponent } from "@sincpro/web-ui/foundations/lazyComponent";
 import type { PivotFold } from "@sincpro/web-ui/foundations/pivot";
 import { Empty, Skeleton } from "@sincpro/web-ui/primitives/notice/Notice";
 import { SheetTable } from "@sincpro/web-ui/primitives/table/SheetTable";
 import { BarChart3, Table2 } from "lucide-react";
-import { lazy, type ReactNode, Suspense, useMemo, useState } from "react";
+import { type ReactNode, Suspense, useMemo, useState } from "react";
 
 /* The chart (Recharts) is fetched the first time a frame is drawn as one. */
-const ChartExplorer = lazy(() =>
-  import("@sincpro/web-ui/components/listing/ChartExplorer").then((module) => ({
-    default: module.ChartExplorer,
-  })),
-) as unknown as typeof EagerChart;
+const ChartExplorer = lazyComponent(() =>
+  import("@sincpro/web-ui/components/listing/ChartExplorer").then((one) => one.ChartExplorer),
+);
 
 /**
  * ARCHETYPE 3 — a FRAME: the cells of a payload, as a table or as a chart.

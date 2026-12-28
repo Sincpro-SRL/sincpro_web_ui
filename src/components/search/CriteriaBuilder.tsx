@@ -445,9 +445,7 @@ export function CriteriaBuilder({
       ...(chosen.length === 0
         ? {}
         : {
-            specification: Object.fromEntries(
-              chosen.map((name) => [name, {} as Record<string, never>]),
-            ),
+            specification: Object.fromEntries(chosen.map((name) => [name, {}])),
           }),
     };
   }

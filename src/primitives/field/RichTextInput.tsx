@@ -1,6 +1,7 @@
 "use client";
 
 import { useFieldIds, useFormMode } from "@sincpro/web-ui/foundations/form";
+import { lazyComponent } from "@sincpro/web-ui/foundations/lazyComponent";
 import type { ControlProps } from "@sincpro/web-ui/primitives/field/Field";
 import type {
   MentionItem,
@@ -8,14 +9,12 @@ import type {
 } from "@sincpro/web-ui/primitives/field/RichTextEditor";
 import { RichTextValue } from "@sincpro/web-ui/primitives/value/RichText";
 import type { EmbedProvider } from "@sincpro/web-ui/primitives/value/richTextPolicy";
-import { lazy, Suspense } from "react";
+import { Suspense } from "react";
 
 /* The editor (Tiptap + ProseMirror) is its own chunk: fetched the first time a rich-text
    field is EDITED, never by a record that is only read. */
-const RichTextEditor = lazy(() =>
-  import("@sincpro/web-ui/primitives/field/RichTextEditor").then((module) => ({
-    default: module.RichTextEditor,
-  })),
+const RichTextEditor = lazyComponent(() =>
+  import("@sincpro/web-ui/primitives/field/RichTextEditor").then((one) => one.RichTextEditor),
 );
 
 /**

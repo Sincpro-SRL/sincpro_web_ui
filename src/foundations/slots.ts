@@ -42,14 +42,25 @@ export type Slotted<Name extends string> = { __slot?: Name };
  * the one deciding where what it carries goes. Returning `null` is right —
  * a slot that drew itself would appear twice, once where it was written
  * and once where the archetype put it.
+ *
+ * It answers the component's own type, a generic one too: `slot("rows", <T,>(_props: RowsProps<T>)
+ * : ReactNode => null)` is written `<List.Rows<Invoice> … />`. Typed by its props alone the
+ * generic was lost, and each part of `List` put it back by hand with an assertion.
  */
-export function slot<Name extends string, P>(
+export function slot<Name extends string, Component extends (props: never) => ReactNode>(
   name: Name,
-  component: (props: P) => ReactNode,
-): ((props: P) => ReactNode) & Slotted<Name> {
-  const marked = component as ((props: P) => ReactNode) & Slotted<Name>;
-  marked.__slot = name;
-  return marked;
+  component: Component,
+): Component & Slotted<Name>;
+/** Named by its props, `slot<"rows", RowsProps>(…)`, as it was before it kept the component's type. */
+export function slot<Name extends string, Props>(
+  name: Name,
+  component: (props: Props) => ReactNode,
+): ((props: Props) => ReactNode) & Slotted<Name>;
+export function slot(
+  name: string,
+  component: (props: never) => ReactNode,
+): ((props: never) => ReactNode) & Slotted<string> {
+  return Object.assign(component, { __slot: name });
 }
 
 /** Which slot a node is, if any. */

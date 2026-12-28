@@ -1,9 +1,9 @@
 /* Search with facets, with the cuts built into the field. */
-export {
-  type BuiltCondition,
-  type BuiltFilter,
-  type BuiltThrough,
-  type ThroughMatch,
+export type {
+  BuiltCondition,
+  BuiltFilter,
+  BuiltThrough,
+  ThroughMatch,
 } from "@sincpro/web-ui/components/search/criteria";
 export {
   type BuiltCriteria,

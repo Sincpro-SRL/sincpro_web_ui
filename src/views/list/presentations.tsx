@@ -2,13 +2,13 @@
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import type { OpenTarget } from "@sincpro/web-ui/foundations/types";
-import type { ColumnLayout } from "@sincpro/web-ui/primitives/table/columnLayout";
 import { type DataColumn, DataTable } from "@sincpro/web-ui/primitives/table/DataTable";
 import type { RowAction } from "@sincpro/web-ui/primitives/table/RowActions";
 import { type SheetColumn, SheetTable } from "@sincpro/web-ui/primitives/table/SheetTable";
 import { treeRows } from "@sincpro/web-ui/primitives/table/treeRows";
-import type { SheetEntry } from "@sincpro/web-ui/views/list/derive";
-import type { ListGroup, ListSheet, ListViewProps } from "@sincpro/web-ui/views/list/types";
+import { groupLevelsOf, sheetRowsOf } from "@sincpro/web-ui/views/list/derive";
+import type { ListSet, ListSheet, ListViewProps } from "@sincpro/web-ui/views/list/types";
+import type { ListColumns } from "@sincpro/web-ui/views/list/useListColumns";
 import {
   AppWindow,
   Ellipsis,
@@ -18,6 +18,7 @@ import {
   PictureInPicture2,
   SquareArrowOutUpRight,
 } from "lucide-react";
+import { useMemo } from "react";
 
 /** The icon of each place a record opens — the same as a many2one's (`Picker`). */
 const OPEN_ICON: Record<OpenTarget, LucideIcon> = {
@@ -31,82 +32,46 @@ const OPEN_ICON: Record<OpenTarget, LucideIcon> = {
 /**
  * Context: the two presentations whose body is an adapter between the list's vocabulary
  * (one selection that speaks one id at a time, a grouping tree, an index-addressed sequence)
- * and a primitive's (a Set, levels, indexes). They draw nothing of their own — they are
- * `ListView`'s `table` and `sheet` branches, moved out so that file reads as the decision of
- * WHICH presentation, and these as HOW the two grids are fed.
+ * and a primitive's (a Set, levels, indexes). They draw nothing of their own — `ListBody` is the
+ * decision of WHICH presentation, and these are HOW the two grids are fed.
  */
-
-type TableProps<T extends object> = {
-  items: readonly T[];
-  columns: readonly DataColumn<T>[];
-  /** How the person left the columns, when they may arrange them. */
-  columnLayout?: ColumnLayout;
-  onColumnLayoutChange?: (next: ColumnLayout) => void;
-  keyOf: (item: T) => string;
-  levels: NonNullable<Parameters<typeof DataTable<T>>[0]["levels"]>;
-  group?: ListGroup<T>;
-  totals: boolean;
-} & Pick<
-  ListViewProps<T>,
-  | "sort"
-  | "onSortChange"
-  | "selection"
-  | "rowActions"
-  | "create"
-  | "onReorder"
-  | "tree"
-  | "detail"
-  | "onPeek"
-  | "onOpen"
-  | "openTargets"
-  | "onOpenIn"
-> & { rowClick?: "peek" | "open"; onChoose?: (item: T) => void };
 
 /** The table receives EVERYTHING that belongs to the set —sorting, selection, grouping,
  *  which columns are on screen— and not a trimmed down version: that was exactly the trap
  *  this archetype exists to avoid, that switching presentation loses capabilities. */
 export function TablePresentation<T extends object>({
-  items,
-  columns,
-  columnLayout,
-  onColumnLayoutChange,
-  keyOf,
-  levels,
-  group,
-  totals,
-  sort,
-  onSortChange,
-  selection,
-  rowActions,
-  create,
-  onReorder,
-  detail,
-  tree,
-  onPeek,
-  onOpen,
-  openTargets,
-  onOpenIn,
-  rowClick = "peek",
-  onChoose,
-}: TableProps<T>) {
+  list,
+  set: { keyOf, press, peek, open },
+  columns: { control },
+  shown,
+}: {
+  list: ListViewProps<T>;
+  set: ListSet<T>;
+  columns: ListColumns<T>;
+  /** The columns on screen, in the person's order. */
+  shown: readonly DataColumn<T>[];
+}) {
+  /* The rows as they came: the table sorts them itself. */
+  const { items, columns: declared, group, selection, rowActions, tree } = list;
+  const isChoosing = list.onChoose !== undefined;
+  const openIn = isChoosing ? undefined : list.onOpenIn;
+  const levels = useMemo(() => groupLevelsOf(group, declared), [group, declared]);
   const copy = useUiCopy();
-  const press = onChoose ?? (rowClick === "open" ? (onOpen ?? onPeek) : (onPeek ?? onOpen));
   /* The row's ways in go FIRST among its actions, so they are always the inline ones and
      always in the same place; the domain's actions follow (and fold into ⋯ past two). */
   /* «Abrir en…»: the places not already a way of their own (👁 is the peek, ↗ the page). */
   const elsewhere =
-    onOpenIn === undefined
+    openIn === undefined
       ? []
-      : (openTargets ?? []).filter(
+      : (list.openTargets ?? []).filter(
           (to) =>
-            !(to === "peek" && onPeek !== undefined) &&
-            !(to === "page" && onOpen !== undefined),
+            !(to === "peek" && peek !== undefined) && !(to === "page" && open !== undefined),
         );
   const withOpeners =
-    onPeek === undefined && onOpen === undefined && elsewhere.length === 0
+    peek === undefined && open === undefined && elsewhere.length === 0
       ? rowActions
       : (item: T): readonly RowAction[] => [
-          ...(onPeek === undefined
+          ...(peek === undefined
             ? []
             : [
                 {
@@ -114,10 +79,10 @@ export function TablePresentation<T extends object>({
                   label: copy.list.peek,
                   icon: Eye,
                   way: true,
-                  onSelect: () => onPeek(item),
+                  onSelect: () => peek(item),
                 },
               ]),
-          ...(onOpen === undefined
+          ...(open === undefined
             ? []
             : [
                 {
@@ -125,10 +90,10 @@ export function TablePresentation<T extends object>({
                   label: copy.list.open,
                   icon: SquareArrowOutUpRight,
                   way: true,
-                  onSelect: () => onOpen(item),
+                  onSelect: () => open(item),
                 },
               ]),
-          ...(elsewhere.length === 0 || onOpenIn === undefined
+          ...(elsewhere.length === 0 || openIn === undefined
             ? []
             : [
                 {
@@ -141,7 +106,7 @@ export function TablePresentation<T extends object>({
                     id: to,
                     label: copy.picker.openIn[to],
                     icon: OPEN_ICON[to],
-                    onSelect: () => onOpenIn(item, to),
+                    onSelect: () => openIn(item, to),
                   })),
                 },
               ]),
@@ -155,12 +120,12 @@ export function TablePresentation<T extends object>({
   return (
     <DataTable
       data={items}
-      columns={columns}
-      columnLayout={columnLayout}
-      onColumnLayoutChange={onColumnLayoutChange}
+      columns={shown}
+      columnLayout={control.layout}
+      onColumnLayoutChange={control.arrange?.onLayoutChange}
       getRowId={keyOf}
-      sort={sort}
-      onSortChange={onSortChange}
+      sort={list.sort}
+      onSortChange={list.onSortChange}
       levels={levels.length === 0 ? undefined : levels}
       collapsed={group?.collapsed}
       onGroupToggle={group?.onToggle}
@@ -190,12 +155,15 @@ export function TablePresentation<T extends object>({
               }
             }
       }
-      totals={totals ? true : undefined}
+      totals={list.totals === true ? true : undefined}
       rowActions={withOpeners}
-      create={create}
-      onReorder={onReorder}
-      detail={detail}
-      tree={tree}
+      create={list.create}
+      onReorder={isChoosing ? undefined : list.onReorder}
+      detail={list.detail}
+      /* The first column as DECLARED: `shown` come in the person's order. */
+      tree={
+        tree === undefined ? undefined : { ...tree, column: tree.column ?? declared?.[0]?.id }
+      }
       /* `onPeek` with `onOpen` as a fallback — see the same comment in
          `Listing.tsx`: without peek turned on, a click on the row
          has to open when it is the only thing they declared. */
@@ -203,14 +171,6 @@ export function TablePresentation<T extends object>({
     />
   );
 }
-
-type SheetProps<T extends object> = {
-  spec: ListSheet<T>;
-  /** The flattened bands and rows when the set is grouped; `null` when it is not. */
-  entries: readonly SheetEntry<T>[] | null;
-  ordered: readonly T[];
-  group?: ListGroup<T>;
-};
 
 /** The sheet receives the set by INDEX and not a ready-made matrix: `SheetTable` is
  *  virtualized precisely so as not to materialize a million rows, and handing it copies
@@ -221,12 +181,20 @@ type SheetProps<T extends object> = {
  *  lacks is selection: a checkbox per row in a forty-column grid competes with the frozen
  *  row-number column, the one that lets you know which row you are on. */
 export function SheetPresentation<T extends object>({
+  list: { columns, group },
+  set: { items: ordered, piles, isOpen },
   spec,
-  entries,
-  ordered,
-  group,
-}: SheetProps<T>) {
+}: {
+  list: ListViewProps<T>;
+  set: ListSet<T>;
+  spec: ListSheet<T>;
+}) {
   const copy = useUiCopy();
+  /** The flattened bands and rows when the set is grouped; `null` when it is not. */
+  const entries = useMemo(
+    () => sheetRowsOf(piles, isOpen, columns, group),
+    [piles, isOpen, columns, group],
+  );
   /** Which item is at this index of the sheet. With buckets, an index may
    *  be a band and not a row — and then there is no item. Once only, because
    *  the six functions the sheet receives ask the same question. */

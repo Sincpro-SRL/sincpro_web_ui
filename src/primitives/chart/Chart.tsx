@@ -384,9 +384,7 @@ export function Chart({
             {...(stacked
               ? { stackId: "stack", stroke: "var(--color-surface)", strokeWidth: 1 }
               : {
-                  radius: horizontal
-                    ? [0, RADIUS, RADIUS, 0]
-                    : ([RADIUS, RADIUS, 0, 0] as [number, number, number, number]),
+                  radius: horizontal ? [0, RADIUS, RADIUS, 0] : [RADIUS, RADIUS, 0, 0],
                 })}
             cursor={onPoint === undefined ? "default" : "pointer"}
             onClick={

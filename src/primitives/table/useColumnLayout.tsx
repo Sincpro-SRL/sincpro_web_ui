@@ -93,7 +93,7 @@ export function useColumnLayout({
     const box = node.current;
     const heads = box?.querySelector("thead tr")?.children;
     if (!pins || box === null || heads === undefined) return;
-    const fixed = Array.from(heads).slice(0, cells) as HTMLElement[];
+    const fixed = Array.from(heads).slice(0, cells);
     const measure = () => {
       let left = 0;
       fixed.forEach((head, at) => {
@@ -155,7 +155,7 @@ export function useColumnLayout({
       ref: (element) => {
         node.current = element;
       },
-      style: style as CSSProperties,
+      style: style,
     },
     pins,
     lead: (at) => (pins ? { style: stuck(at), pinned: true } : undefined),

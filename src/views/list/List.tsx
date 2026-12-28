@@ -290,43 +290,23 @@ type TilesProps<T> = {
  *  which they are. */
 type SheetProps<T> = Partial<ListSheet<T>>;
 
-const Rows = slot("rows", (_props: RowsProps<never>): ReactNode => null) as <T>(
-  props: RowsProps<T>,
-) => ReactNode;
+const Rows = slot("rows", <T,>(_props: RowsProps<T>): ReactNode => null);
 
-/* Through `unknown`: `create` both receives and hands back a `T` (`onChange`, `draft`),
-   so `TableProps` is invariant in `T` and `TableProps<never>` no longer narrows to it. The
-   slot only carries the props; `List` reads them back typed against the list's `T`. */
-const TableSlot = slot(
-  "table",
-  (_props: TableProps<never>): ReactNode => null,
-) as unknown as <T extends object>(props: TableProps<T>) => ReactNode;
+/** The slot only carries the props; `List` reads them back typed against the list's `T`. */
+const TableSlot = slot("table", <T extends object>(_props: TableProps<T>): ReactNode => null);
 
-const Tiles = slot("tiles", (_props: TilesProps<never>): ReactNode => null) as <T>(
-  props: TilesProps<T>,
-) => ReactNode;
+const Tiles = slot("tiles", <T,>(_props: TilesProps<T>): ReactNode => null);
 
-const Board = slot("board", (_props: BoardProps<never>): ReactNode => null) as <T>(
-  props: BoardProps<T>,
-) => ReactNode;
+const Board = slot("board", <T,>(_props: BoardProps<T>): ReactNode => null);
 
-const SheetSlot = slot("sheet", (_props: SheetProps<never>): ReactNode => null) as <T>(
-  props: SheetProps<T>,
-) => ReactNode;
+const SheetSlot = slot("sheet", <T,>(_props: SheetProps<T>): ReactNode => null);
 
 const Report = slot("report", (_props: ListReport): ReactNode => null);
 
-const Pivot = slot("pivot", (_props: ListPivot<never>): ReactNode => null) as <T>(
-  props: ListPivot<T>,
-) => ReactNode;
+const Pivot = slot("pivot", <T,>(_props: ListPivot<T>): ReactNode => null);
 
-/** The pivot, drawn — Odoo's graph view (`ChartExplorer`). `unknown` in between: the
- *  comparison's records make the props invariant in `T`, and the slot never reads them. */
-const ChartSlot = slot("chart", (_props: ListChart<never>): ReactNode => null) as unknown as <
-  T,
->(
-  props: ListChart<T>,
-) => ReactNode;
+/** The pivot, drawn — Odoo's graph view (`ChartExplorer`). */
+const ChartSlot = slot("chart", <T,>(_props: ListChart<T>): ReactNode => null);
 
 /* The order in which they are OFFERED when written another way. The switcher
    respects the tree's order; this only names which presentation each slot
@@ -370,51 +350,32 @@ const FACES: readonly SlotName[] = [
 ];
 
 /** Records grouped in rows across time, N per row — a planning (`RecordTimeline`). */
-const TimelineSlot = slot("timeline", (_props: ListTimeline<never>): ReactNode => null) as <
-  T,
->(
-  props: ListTimeline<T>,
-) => ReactNode;
+const TimelineSlot = slot("timeline", <T,>(_props: ListTimeline<T>): ReactNode => null);
 
 /** When each record happens, on a month, a week, a day or an agenda (`RecordCalendar`). */
-const CalendarSlot = slot("calendar", (_props: ListCalendar<never>): ReactNode => null) as <
-  T,
->(
-  props: ListCalendar<T>,
-) => ReactNode;
+const CalendarSlot = slot("calendar", <T,>(_props: ListCalendar<T>): ReactNode => null);
 
 /** Each record as a span on a timeline, with its dependencies (`RecordGantt`). */
-const GanttSlot = slot("gantt", (_props: ListGantt<never>): ReactNode => null) as <T>(
-  props: ListGantt<T>,
-) => ReactNode;
+const GanttSlot = slot("gantt", <T,>(_props: ListGantt<T>): ReactNode => null);
 
 /** Chosen records side by side (`RecordCompare`). */
 const CompareSlot = slot(
   "compare",
-  (_props: ListCompare<never>): ReactNode => null,
-) as unknown as <T, R = never>(props: ListCompare<T, R>) => ReactNode;
+  <T, R = never>(_props: ListCompare<T, R>): ReactNode => null,
+);
 
 /** Walk the list one record at a time, with the scan beside it (`RecordReview`). */
-const ReviewSlot = slot("review", (_props: ListReview<never>): ReactNode => null) as <T>(
-  props: ListReview<T>,
-) => ReactNode;
+const ReviewSlot = slot("review", <T,>(_props: ListReview<T>): ReactNode => null);
 
 /** Records on a map. The application draws the face — usually `RecordMap` — so Leaflet
  *  stays optional: `List` never imports the drawing, and never loads the library. */
-/* Through `unknown`, like `Present`: the children take the set, so the props are invariant in `T`. */
-const MapSlot = slot("map", (_props: ListMap<never>): ReactNode => null) as unknown as <T>(
-  props: ListMap<T>,
-) => ReactNode;
+const MapSlot = slot("map", <T,>(_props: ListMap<T>): ReactNode => null);
 
 /** Records on a drawing of the place (`FloorPlan`). */
-const PlanSlot = slot("plan", (_props: ListPlan<never>): ReactNode => null) as <T>(
-  props: ListPlan<T>,
-) => ReactNode;
+const PlanSlot = slot("plan", <T,>(_props: ListPlan<T>): ReactNode => null);
 
 /** Records waiting, categorized into lanes (`RecordQueue`). */
-const QueueSlot = slot("queue", (_props: ListQueue<never>): ReactNode => null) as <T>(
-  props: ListQueue<T>,
-) => ReactNode;
+const QueueSlot = slot("queue", <T,>(_props: ListQueue<T>): ReactNode => null);
 
 export type ListPresentProps<T> = {
   /** Its own name — not one the package already draws. What `present` asks for. */
@@ -428,12 +389,7 @@ export type ListPresentProps<T> = {
   children: (set: ListSet<T>) => ReactNode;
 };
 
-/* Through `unknown`, like `TableSlot`: the set both gives a `T` (`items`) and takes one
-   (`press`), so the props are invariant in `T`. */
-const Present = slot(
-  "present",
-  (_props: ListPresentProps<never>): ReactNode => null,
-) as unknown as <T>(props: ListPresentProps<T>) => ReactNode;
+const Present = slot("present", <T,>(_props: ListPresentProps<T>): ReactNode => null);
 
 /** The presentations written with `List.Present`, checked once: an id that repeats or that
  *  shadows a built-in one would make the switcher offer two buttons for one thing. */

@@ -32,6 +32,30 @@ export default tseslint.config(
     },
   },
   {
+    // `value as unknown as X` turns the compiler off: two types that do not overlap are a
+    // mistake it would have said. One assertion (`as X`) is still checked; an annotation, more.
+    // Where nothing else will do, the line says why (`eslint-disable-next-line … -- reason`).
+    // Tests and stories fake on purpose what they do not need: only the package is held to it.
+    files: ["src/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "TSAsExpression > TSAsExpression[typeAnnotation.type='TSUnknownKeyword']",
+          message:
+            "`as unknown as` turns the compiler off: annotate, assert once, or say why it cannot.",
+        },
+        {
+          // The export side of `no-import-type-side-effects`: emitted as `export {} from "x"`.
+          selector:
+            "ExportNamedDeclaration[exportKind='value'][source]:not(:has(ExportSpecifier[exportKind='value']))",
+          message:
+            'Only types: write `export type { … } from "…"`, or the module loads for nothing.',
+        },
+      ],
+    },
+  },
+  {
     // A story's `render()` is a component Storybook mounts — hooks there are its documented
     // pattern, not a call from a plain function.
     files: ["stories/**/*.tsx"],

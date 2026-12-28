@@ -20,6 +20,7 @@ import { usePagination } from "@sincpro/web-ui/components/listing/pages";
 import { Pagination } from "@sincpro/web-ui/components/listing/Pagination";
 import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { useFormStyle } from "@sincpro/web-ui/foundations/form";
+import { lazyComponent } from "@sincpro/web-ui/foundations/lazyComponent";
 import type { Tone } from "@sincpro/web-ui/foundations/types";
 import { cn } from "@sincpro/web-ui/foundations/variants";
 import { IconButton } from "@sincpro/web-ui/primitives/button/Button";
@@ -50,7 +51,7 @@ import {
   PencilLine,
   TriangleAlert,
 } from "lucide-react";
-import { Fragment, lazy, type ReactNode, Suspense, useId, useMemo, useState } from "react";
+import { Fragment, type ReactNode, Suspense, useId, useMemo, useState } from "react";
 
 /* ==================================================================== *
  *  ACTIVITY — everything AROUND a record, in one column.
@@ -513,22 +514,20 @@ function EventEntry({ event }: { event: ActivityEvent }) {
 /* The row's drawing —the files, the reactions, the floating bar— is not in a record's first
    load. A streaming server render (Next.js) waits for it, so the messages arrive drawn; in
    the browser the panel opens at once and a message a moment later. */
-const MessageView = lazy(() =>
-  import("@sincpro/web-ui/components/chat/MessageView").then((module) => ({
-    default: module.MessageView,
-  })),
+const MessageView = lazyComponent(() =>
+  import("@sincpro/web-ui/components/chat/MessageView").then((one) => one.MessageView),
 );
 
 /* What only some records have arrives when one has it. */
-const PlannedSection = lazy(() =>
-  import("@sincpro/web-ui/components/activity/ActivitySections").then((module) => ({
-    default: module.PlannedSection,
-  })),
+const PlannedSection = lazyComponent(() =>
+  import("@sincpro/web-ui/components/activity/ActivitySections").then(
+    (one) => one.PlannedSection,
+  ),
 );
-const PinnedSection = lazy(() =>
-  import("@sincpro/web-ui/components/activity/ActivitySections").then((module) => ({
-    default: module.PinnedSection,
-  })),
+const PinnedSection = lazyComponent(() =>
+  import("@sincpro/web-ui/components/activity/ActivitySections").then(
+    (one) => one.PinnedSection,
+  ),
 );
 
 /* ── A message of the activity: the chat's row, in the entry look ─────────

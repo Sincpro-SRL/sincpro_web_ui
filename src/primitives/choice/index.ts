@@ -11,10 +11,7 @@ export {
   KanbanState,
   type KanbanStateValue,
 } from "@sincpro/web-ui/primitives/choice/KanbanState";
-export {
-  type ChoiceOption,
-  type SegmentOption,
-} from "@sincpro/web-ui/primitives/choice/options";
+export type { ChoiceOption, SegmentOption } from "@sincpro/web-ui/primitives/choice/options";
 export { Priority, type PriorityProps } from "@sincpro/web-ui/primitives/choice/Priority";
 /* Stars for HOW GOOD: an average shown with its figure and how many opinions, or the opinion
    asked — `Priority`'s sibling. */

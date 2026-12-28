@@ -741,6 +741,79 @@ export const DesdeElTeclado: Story = {
 };
 
 /**
+ * EL GRUPO ABIERTO SIGUE SIENDO EL MISMO. `#or` abre un grupo y lo que se escribe cae adentro —
+ * también si mientras tanto se quita una pieza de antes, que corre de lugar a todas las de
+ * después. Y si la lista cambia desde afuera (un favorito, un enlace), lo que se escribe cae al
+ * final: no se pierde en un grupo que ya no está.
+ */
+export const ElGrupoAbiertoNoSePierde: Story = {
+  name: "El grupo abierto no se pierde",
+  args: { facets: FACETAS, criteria: [], onCriteriaChange: () => {} },
+  render: function Render() {
+    const total = queryField(MODELO, "amount_total", "es")!;
+    const [criteria, setCriteria] = useState<SearchCriteria[]>(() => [
+      conditionCriteria(total, "<=", "1000"),
+    ]);
+    return (
+      <Caja>
+        <SearchBar
+          facets={FACETAS}
+          model={MODELO}
+          criteria={criteria}
+          onCriteriaChange={setCriteria}
+        />
+        <button
+          type="button"
+          className="mt-3 text-meta text-primary"
+          onClick={() => setCriteria([conditionCriteria(total, ">=", "5000")])}
+        >
+          Sólo las grandes
+        </button>
+        <p className="mt-3 font-mono text-micro text-muted" aria-label="lo que viaja">
+          {JSON.stringify(selectionOf(criteria) ?? null)}
+        </p>
+      </Caja>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const box = canvas.getByRole("combobox", { name: "Buscar" });
+    const travels = () =>
+      JSON.parse(canvas.getByLabelText("lo que viaja").textContent ?? "null") as unknown;
+    const values = (node: unknown): unknown =>
+      Array.isArray(node)
+        ? node.map(values)
+        : typeof node === "object" && node !== null && "any" in node
+          ? { any: values(node.any) }
+          : typeof node === "object" && node !== null && "all" in node
+            ? { all: values(node.all) }
+            : (node as { value: unknown }).value;
+
+    await userEvent.click(box);
+    await userEvent.keyboard("#or{Enter}");
+    await userEvent.keyboard("andes{Enter}");
+    await userEvent.keyboard("sur{Enter}");
+    await waitFor(() =>
+      expect(values(travels())).toEqual({ all: ["1000", { any: ["andes", "sur"] }] }),
+    );
+
+    // The piece before the group goes; what is written next still lands inside it.
+    await userEvent.click(canvas.getAllByRole("button", { name: /^Quitar/ })[0]!);
+    await userEvent.click(box);
+    await userEvent.keyboard("norte{Enter}");
+    await waitFor(() =>
+      expect(values(travels())).toEqual({ any: ["andes", "sur", "norte"] }),
+    );
+
+    // The list changes from outside: what is written next is not lost with the group.
+    await userEvent.click(canvas.getByRole("button", { name: "Sólo las grandes" }));
+    await userEvent.click(box);
+    await userEvent.keyboard("oeste{Enter}");
+    await waitFor(() => expect(values(travels())).toEqual({ all: ["5000", "oeste"] }));
+  },
+};
+
+/**
  * La búsqueda literal: lo que un texto suelto quiere decir. Con `literal`, la barra ofrece
  * «Buscar «andina»» — el conjunto entero buscado como lo busca el servidor (número y cliente a
  * la vez, el `LiteralSearch` de sincpro_framework), no un campo a la vez — y es lo que Enter

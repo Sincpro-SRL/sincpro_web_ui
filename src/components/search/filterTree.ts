@@ -64,7 +64,7 @@ function isCondition(value: unknown): value is BuiltCondition {
     !Array.isArray(value) &&
     typeof (value as Record<string, unknown>).field === "string" &&
     typeof (value as Record<string, unknown>).operator === "string" &&
-    "value" in (value as Record<string, unknown>)
+    "value" in value
   );
 }
 

@@ -179,7 +179,7 @@ export function recordsOf(
   const keysOf = (value: unknown, op: unknown): RecordKey[] | null => {
     if (op === "=" && (typeof value === "string" || typeof value === "number"))
       return [value];
-    if (op === "in" && Array.isArray(value)) return value as RecordKey[];
+    if (op === "in" && Array.isArray(value)) return value;
     return null;
   };
   if (!target.many && target.column !== undefined) {
@@ -193,7 +193,7 @@ export function recordsOf(
     }
     if (Array.isArray(node.any)) {
       const keys: RecordKey[] = [];
-      for (const each of node.any as unknown[]) {
+      for (const each of node.any) {
         const one = recordsOf(target, each);
         if (one === null || one.negate || one.keys.length !== 1) return null;
         keys.push(one.keys[0]!);

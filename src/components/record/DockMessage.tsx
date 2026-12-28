@@ -123,11 +123,7 @@ function Entero({
   useLayoutEffect(() => {
     if (nodo === null) return;
     const medir = () =>
-      setCortado(
-        [...nodo.children].some(
-          (linea) => (linea as HTMLElement).scrollWidth > (linea as HTMLElement).clientWidth,
-        ),
-      );
+      setCortado([...nodo.children].some((linea) => linea.scrollWidth > linea.clientWidth));
     medir();
     const observador = new ResizeObserver(medir);
     observador.observe(nodo);

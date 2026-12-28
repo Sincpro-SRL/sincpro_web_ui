@@ -15,6 +15,7 @@ import {
 } from "@sincpro/web-ui/components/preview/previewKind";
 import { Pager } from "@sincpro/web-ui/components/record/Pager";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { lazyComponent } from "@sincpro/web-ui/foundations/lazyComponent";
 import { useShortcuts } from "@sincpro/web-ui/foundations/shortcut";
 import { ButtonLink } from "@sincpro/web-ui/primitives/button/Button";
 import { Dialog } from "@sincpro/web-ui/primitives/dialog/Dialog";
@@ -63,15 +64,13 @@ import { lazy, Suspense, useEffect, useState } from "react";
 const PdfPreview = lazy(() => import("@sincpro/web-ui/components/preview/PdfPreview"));
 
 /** streamdown is ~160 KB gzipped: a preview of an image or a PDF does not pay for it. */
-const MarkdownView = lazy(() =>
-  import("@sincpro/web-ui/primitives/value/Markdown").then((m) => ({ default: m.Markdown })),
+const MarkdownView = lazyComponent(() =>
+  import("@sincpro/web-ui/primitives/value/Markdown").then((one) => one.Markdown),
 );
 
 /** The moments and the transcript of a recording: only what has them pays for them. */
-const MediaPlayer = lazy(() =>
-  import("@sincpro/web-ui/components/media/MediaPlayer").then((module) => ({
-    default: module.MediaPlayer,
-  })),
+const MediaPlayer = lazyComponent(() =>
+  import("@sincpro/web-ui/components/media/MediaPlayer").then((one) => one.MediaPlayer),
 );
 
 /** A text preview larger than this is not read into the tab: download instead. */

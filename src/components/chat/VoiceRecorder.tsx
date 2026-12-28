@@ -44,7 +44,7 @@ async function waveformOf(blob: Blob): Promise<number[]> {
   try {
     const Context =
       window.AudioContext ??
-      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      (window as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (Context === undefined) return [];
     const context = new Context();
     try {

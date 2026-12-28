@@ -3,6 +3,7 @@
 import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { useFieldIds } from "@sincpro/web-ui/foundations/form";
 import { type FormMode, useFormMode } from "@sincpro/web-ui/foundations/form";
+import { lazyComponent } from "@sincpro/web-ui/foundations/lazyComponent";
 import { cn } from "@sincpro/web-ui/foundations/variants";
 import { Button, buttonClasses } from "@sincpro/web-ui/primitives/button/Button";
 import { type CameraMode, useCameraWay } from "@sincpro/web-ui/primitives/field/camera";
@@ -13,7 +14,7 @@ import { useCanRecord } from "@sincpro/web-ui/primitives/field/voiceRecording";
 import { Failed } from "@sincpro/web-ui/primitives/notice/Notice";
 import { ProgressBar } from "@sincpro/web-ui/primitives/value/ProgressBar";
 import { Camera, FileText, Mic } from "lucide-react";
-import { lazy, type ReactNode, Suspense, useEffect, useId, useRef, useState } from "react";
+import { type ReactNode, Suspense, useEffect, useId, useRef, useState } from "react";
 import {
   Button as AriaButton,
   type DropItem,
@@ -66,16 +67,12 @@ import {
  */
 
 /** The camera is its own chunk: most zones never open one. */
-const CameraCapture = lazy(() =>
-  import("@sincpro/web-ui/primitives/field/CameraCapture").then((module) => ({
-    default: module.CameraCapture,
-  })),
+const CameraCapture = lazyComponent(() =>
+  import("@sincpro/web-ui/primitives/field/CameraCapture").then((one) => one.CameraCapture),
 );
 /** So is the microphone. */
-const VoiceCapture = lazy(() =>
-  import("@sincpro/web-ui/primitives/field/VoiceCapture").then((module) => ({
-    default: module.VoiceCapture,
-  })),
+const VoiceCapture = lazyComponent(() =>
+  import("@sincpro/web-ui/primitives/field/VoiceCapture").then((one) => one.VoiceCapture),
 );
 
 /** How the camera of a zone is used — `CameraCapture`'s own. */
