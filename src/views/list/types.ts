@@ -348,8 +348,8 @@ export type ListSetProps<T extends object> = {
    * else its column's. `server`: they come in it — a page of a longer set, which nobody can put
    * in order from here —, and the list only draws it and says what was asked.
    *
-   * Absent, the table goes by its columns and the other faces only by `sortable`. A field of it
-   * with no `value` says that they come in order: sorted by one, nothing is moved.
+   * Absent, the table goes by its columns and the other faces by `sortable`, where a field with
+   * no `value` says that they come in order: sorted by one, nothing is moved.
    */
   sortingMode?: SortingMode;
 

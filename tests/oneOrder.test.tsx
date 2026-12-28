@@ -206,14 +206,28 @@ test("in the order its server gave, the table draws the arrow and moves no row",
   assert.match(html, /aria-sort="ascending"/);
 });
 
-test("a field declared without a `value` comes in order: no face puts it in another", () => {
-  const sortable: SortField<Sale>[] = [{ field: "customer", label: "Cliente" }];
-  for (const present of ["rows", "table"] as const) {
+test("a field declared without a `value` comes in order: the rows are not put in another", () => {
+  const sortable: SortField<Sale>[] = [
+    { field: "customer", label: "Cliente" },
+    { field: "total", label: "Total", value: (row) => row.total },
+  ];
+  /* Nor by the tie-break alone, which can be read: it would undo the first. */
+  for (const sort of [by("customer"), [...by("customer"), ...by("total")]]) {
     assert.deepEqual(
-      drawn(list(present, by("customer"), { sortable })),
+      drawn(list("rows", sort, { sortable })),
       SALES.map((row) => row.id),
-      present,
     );
+  }
+});
+
+test("told nothing, the table reads its columns and never what `sortable` says", () => {
+  const sort = by("customer");
+  const said: SortField<Sale>[][] = [
+    [{ field: "customer", label: "Cliente" }],
+    [{ field: "customer", label: "Cliente", value: (row) => row.total }],
+  ];
+  for (const sortable of said) {
+    assert.deepEqual(drawn(list("table", sort, { sortable })), drawn(table(sort)));
   }
 });
 

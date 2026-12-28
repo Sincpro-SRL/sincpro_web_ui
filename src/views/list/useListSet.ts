@@ -10,43 +10,52 @@ import {
   pilesOf,
 } from "@sincpro/web-ui/foundations/grouping";
 import { sortReaderOf } from "@sincpro/web-ui/primitives/table/dataColumn";
-import { sortRows } from "@sincpro/web-ui/primitives/table/sorting";
+import {
+  type SortReader,
+  sortRows,
+  type SortState,
+} from "@sincpro/web-ui/primitives/table/sorting";
 import { sortPiles } from "@sincpro/web-ui/primitives/table/tableEntries";
 import type { ListViewProps } from "@sincpro/web-ui/views/list/types";
 import { useCallback, useMemo } from "react";
 
-/** Whether a face is put in order by what the columns read: when the list was told to do it, and
- *  in the table, which always did. A page of rows may be a server's, and nobody said it is not. */
-const readsColumns = (
-  { sortingMode }: Pick<ListViewProps<object>, "sortingMode">,
+type ListOrder<T extends object> = Pick<
+  ListViewProps<T>,
+  "sort" | "sortable" | "sortingMode" | "columns"
+>;
+
+/** What a face reads each field by to put the records in order; nothing, when they come in it. */
+function orderReaderOf<T extends object>(
+  { sortable, sortingMode, columns }: ListOrder<T>,
   present: ListPresent,
-) => sortingMode === "client" || (sortingMode === undefined && present === "table");
+): SortReader<T> | undefined {
+  if (sortingMode === "server") return undefined;
+  const byColumn = sortReaderOf(columns);
+  const byField: SortReader<T> = (key) => sortable?.find((one) => one.field === key)?.value;
+  if (sortingMode === "client") return (key) => byField(key) ?? byColumn(key);
+  /* Nobody said who puts them in order: each face by what it always read. */
+  return present === "table" ? byColumn : byField;
+}
 
 /**
  * Puts records of the list in the order it has, in a face — all of them, or what hangs from one.
  *
  * As they came when the screen says so (`sortingMode`), and when it sorts by a field of
- * `sortable` that does not say what it is read by: whoever keeps the set put them in order, and
- * going by the criteria that are left would undo it.
+ * `sortable` this face has nothing to read by: whoever keeps the set put them in order, and going
+ * by the criteria that are left would undo it.
  */
 export function useListOrder<T extends object>(
-  list: Pick<ListViewProps<T>, "sort" | "sortable" | "sortingMode" | "columns">,
+  { sort, sortable, sortingMode, columns }: ListOrder<T>,
   present: ListPresent,
 ): (records: readonly T[]) => readonly T[] {
-  const { sort, sortable, sortingMode, columns } = list;
   const { locale } = useUiCopy();
-  const isByColumn = readsColumns({ sortingMode }, present);
   return useMemo(() => {
-    const fields = new Map(sortable?.map((one) => [one.field, one]));
-    const comesInOrder =
-      sortingMode === "server" ||
-      sort?.some(({ key }) => fields.has(key) && fields.get(key)?.value === undefined) ===
-        true;
-    if (comesInOrder) return (records) => records;
-    const byColumn = isByColumn ? sortReaderOf(columns) : () => undefined;
-    return (records) =>
-      sortRows(records, sort, (key) => fields.get(key)?.value ?? byColumn(key), locale);
-  }, [sort, sortable, sortingMode, columns, isByColumn, locale]);
+    const read = orderReaderOf({ sortable, sortingMode, columns }, present);
+    const isUnread = ({ key }: SortState) =>
+      read?.(key) === undefined && sortable?.some((one) => one.field === key) === true;
+    if (read === undefined || sort?.some(isUnread) === true) return (records) => records;
+    return (records) => sortRows(records, sort, read, locale);
+  }, [sort, sortable, sortingMode, columns, present, locale]);
 }
 
 /**
@@ -62,6 +71,7 @@ export function useListSet<T extends object>(
     items,
     keyOf,
     sort,
+    sortingMode,
     columns,
     group,
     selection,
@@ -77,7 +87,8 @@ export function useListSet<T extends object>(
   /* The one line that makes a view groupable: the tree it was handed, or the
      one built with the rows in hand — whose groups go by what their columns add up to. */
   const isMadeHere = group?.piles === undefined;
-  const isByColumn = readsColumns(list, present);
+  const isByColumn =
+    sortingMode === "client" || (sortingMode === undefined && present === "table");
   const piles = useMemo(() => {
     const made = pilesOf(ordered, group);
     return made !== null && isMadeHere && isByColumn
