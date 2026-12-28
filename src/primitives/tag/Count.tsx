@@ -4,6 +4,7 @@ import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { useSurface } from "@sincpro/web-ui/foundations/surface";
 import type { Surface, Tone } from "@sincpro/web-ui/foundations/types";
 import { countText } from "@sincpro/web-ui/primitives/tag/countText";
+import { DOT_TONE } from "@sincpro/web-ui/primitives/tag/dotTone";
 import { useMemo } from "react";
 
 /* ==================================================================== *
@@ -81,15 +82,6 @@ const SOLID: Record<Tone, Record<Surface, string>> = {
   accent: { canvas: "bg-accent text-on-accent", chrome: "bg-chrome-accent text-chrome" },
 };
 
-const DOT: Record<Tone, Record<Surface, string>> = {
-  neutral: { canvas: "bg-muted", chrome: "bg-chrome-muted" },
-  info: { canvas: "bg-info", chrome: "bg-chrome-link" },
-  good: { canvas: "bg-good", chrome: "bg-chrome-good" },
-  warn: { canvas: "bg-warn", chrome: "bg-chrome-warn" },
-  bad: { canvas: "bg-bad", chrome: "bg-chrome-bad" },
-  accent: { canvas: "bg-accent", chrome: "bg-chrome-accent" },
-};
-
 function skinOf(
   tone: Tone,
   surface: Surface,
@@ -120,7 +112,7 @@ export function Count({
     return (
       <span
         data-count="dot"
-        className={`inline-block size-1.5 shrink-0 rounded-pill ${DOT[tone][drawnOn]}`}
+        className={`inline-block size-1.5 shrink-0 rounded-pill ${DOT_TONE[tone][drawnOn]}`}
         aria-hidden
       />
     );

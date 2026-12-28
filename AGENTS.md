@@ -65,7 +65,7 @@ idea; this file is how to keep it.
   is placed in `TIER_OF` on purpose (`tests/architecture.test.ts`).
 - **No cycles, not even of types.** The shared shape goes down to the lower module — the model,
   not the interface (`tests/architecture.test.ts`).
-- **A control speaks the contract in `foundations/form`** (`useFieldIds`, `useFormMode`), not
+- **A control speaks the contract in `foundations/form`** (`ControlProps`, `useControl`), not
   `Field`'s family: a value that reads differently in read mode, and an application's own
   control, connect the same way.
 - **A phone is asked about in one place.** Another piece on a phone → a condition in sight, with
@@ -104,7 +104,7 @@ idea; this file is how to keep it.
 - Every new piece gets a story in the folder of its level, and `make smoke` must stay green.
   Views and templates are tagged `screen`: one primary action, and a second pass in dark.
 - Form controls take their wiring from `Field`: write `<Field label="…"><TextInput … /></Field>`.
-  A new control reads `useFieldIds({ id, describedBy, invalid })` so it works the same way.
+  A new control takes `ControlProps` and reads `useControl(control)` so it works the same way.
 - Compound pieces are written as a tree with `slot()` (`foundations/slots.ts`), the way
   `Record.*` and `List.*` are: if it is not written, it is not there. A part keeps its generic:
   `slot` answers the very component it is given, so no assertion puts it back.

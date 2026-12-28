@@ -5,11 +5,7 @@ import {
   type ValueEditor,
   type ValueEditorProps,
 } from "@sincpro/web-ui/components/search/context";
-import type {
-  BuiltFilter,
-  RecordKey,
-  ThroughMatch,
-} from "@sincpro/web-ui/components/search/criteria";
+import type { BuiltFilter, ThroughMatch } from "@sincpro/web-ui/components/search/criteria";
 import { fieldKind } from "@sincpro/web-ui/components/search/fieldIcon";
 import {
   FieldPath,
@@ -17,26 +13,26 @@ import {
   useModelCache,
 } from "@sincpro/web-ui/components/search/FieldPath";
 import {
+  type BuilderSettings,
+  useFilterRows,
+} from "@sincpro/web-ui/components/search/filterRows";
+import {
   blankCondition,
   blankGroup,
   crossedOf,
   describeFilter,
   inputType,
   isRecognizedFilter,
-  liftRecords,
   MATCHES,
   namesOf,
-  pathsToLift,
   reachesOne,
   recordOperators,
   stringifyFilter,
   type TreeCondition,
-  treeFromFilter,
   type TreeGroup,
   type TreeNode,
   treeToFilter,
   WITH_RANGE,
-  withNames,
   withOperator,
   WITHOUT_VALUE,
 } from "@sincpro/web-ui/components/search/filterTree";
@@ -58,7 +54,6 @@ import {
 import { opLabel } from "@sincpro/web-ui/components/search/query";
 import {
   type BrowseRecords,
-  type RecordTarget,
   recordTarget,
   type SearchRecords,
 } from "@sincpro/web-ui/components/search/records";
@@ -73,7 +68,7 @@ import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { useSurface } from "@sincpro/web-ui/foundations/surface";
 import { Button } from "@sincpro/web-ui/primitives/button/index";
 import { FolderTree, Plus, Trash2 } from "lucide-react";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useState } from "react";
 
 /* ====================================================================== *
  *  A FILTER SOMEBODY BUILDS, FROM WHAT THE MODEL SAYS IT ACCEPTS.
@@ -103,63 +98,6 @@ import { type ReactNode, useEffect, useState } from "react";
  *  any level, it is drawn read-only with `ExpressionView` in its
  *  place, and the JSON remains the way to touch it.
  * ====================================================================== */
-
-/**
- * Names the records a tree read back carries only by key — ONE question per relation, for the
- * whole tree. Per row, five rows answered at five moments and each wrote its answer over a tree
- * that no longer had the others'. Until it answers, a record reads «#7».
- */
-export function useRecordNames(
-  tree: TreeNode,
-  searchRecords: SearchRecords | undefined,
-  apply: (named: (tree: TreeNode) => TreeNode) => void,
-) {
-  const missing = new Map<
-    string,
-    { target: RecordTarget; path: string[]; keys: RecordKey[] }
-  >();
-  const walk = (node: TreeNode) => {
-    if (node.kind === "group") return node.children.forEach(walk);
-    if (node.target === undefined) return;
-    const path = [...(node.through ?? []).map((hop) => hop.field), node.target.name];
-    for (const one of node.values ?? []) {
-      if (one.name !== "") continue;
-      const asked = missing.get(node.target.name) ?? { target: node.target, path, keys: [] };
-      asked.keys.push(one.id);
-      missing.set(node.target.name, asked);
-    }
-  };
-  walk(tree);
-  const key = [...missing.values()]
-    .map((one) => `${one.target.name}:${one.keys.join(",")}`)
-    .join("|");
-
-  useEffect(() => {
-    if (searchRecords === undefined || missing.size === 0) return;
-    const controller = new AbortController();
-    void Promise.all(
-      [...missing.values()].map(({ target, path, keys }) =>
-        searchRecords({
-          relation: target.relation,
-          path,
-          text: "",
-          keys,
-          signal: controller.signal,
-        }).then(
-          (found) => found.map((one) => [`${target.name}\u0000${one.id}`, one.name] as const),
-          () => [],
-        ),
-      ),
-    ).then((answers) => {
-      if (controller.signal.aborted) return;
-      const names = new Map(answers.flat());
-      apply((current) => withNames(current, names));
-    });
-    return () => controller.abort();
-    // Asked once per set of keys without a name.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
-}
 
 /** The filter drawn as it is, recursive: a condition is a line, `all`/`any` are a
  *  group with its label and its children inside, `negate` is «no» wrapping the one it negates.
@@ -687,25 +625,8 @@ function ConditionRow({
   );
 }
 
-export function FilterBuilder({
-  model,
-  initial,
-  onApply,
-  onCancel,
-  loadModel,
-  models: shared,
-  searchRecords: ownSearchRecords,
-  browseRecords: ownBrowseRecords,
-  valueEditor: ownValueEditor,
-}: {
+export type FilterBuilderProps = BuilderSettings & {
   model: ModelDefinition;
-  /** The model at the end of a path of relations. With this, a rule can ask about
-   *  a field of a related record: «alguna línea con algún impuesto con monto > 10».
-   *  web-ui asks for nothing: whoever draws the builder knows where the models come from. */
-  loadModel?: LoadModel;
-  /** A model cache shared with whoever draws the builder —the same one it uses to
-   *  describe the applied filter with `describeFilter(…, modelAt)`—. Without this, its own. */
-  models?: ModelCache;
   /** The filter that was already set, if there was one. Reopening the builder with this inside
    *  has to continue where it was left, not start blank. */
   initial?: BuiltFilter;
@@ -713,57 +634,30 @@ export function FilterBuilder({
    *  Andrés Pérez»— for the chip that shows it. */
   onApply: (selection: BuiltFilter | undefined, said?: string) => void;
   onCancel?: () => void;
-  /** Searches the records of a relation (see `records.ts`). Absent, the `SearchProvider`'s. */
-  searchRecords?: SearchRecords;
-  /** «Buscar más…» under a relation's records: the application's chooser. Absent, the
-   *  provider's. */
-  browseRecords?: BrowseRecords;
-  /** The application's own value controls (see `ValueEditor`). Absent, the provider's. */
-  valueEditor?: ValueEditor;
-}) {
-  const names = filterableNames(model);
-  const settings = useSearchSettings({
-    searchRecords: ownSearchRecords,
-    browseRecords: ownBrowseRecords,
-    valueEditor: ownValueEditor,
-    loadModel,
-  });
-  const models = useModelCache(model, settings.loadModel, shared);
-  /* A filter read back carries keys; with records searchable, the rules about records are
-     drawn as such again — by name. */
-  const read = (filter: unknown): TreeNode | null => {
-    const node = treeFromFilter(filter);
-    return node === null || settings.searchRecords === undefined
-      ? node
-      : liftRecords(node, model);
-  };
+};
 
+export function FilterBuilder({
+  model,
+  initial,
+  onApply,
+  onCancel,
+  ...own
+}: FilterBuilderProps) {
   const copy = useUiCopy();
-  const decomposed = initial === undefined ? null : read(initial);
-  const [tree, setTree] = useState<TreeGroup>(() =>
-    decomposed !== null && decomposed.kind === "group"
-      ? decomposed
-      : decomposed !== null
-        ? { kind: "group", join: "all", children: [decomposed] }
-        : blankGroup(model, names[0]),
-  );
-  const [lockedView, setLockedView] = useState<BuiltFilter | null>(
-    initial !== undefined && decomposed === null ? initial : null,
+  const { tree, unreadable, settings, models, edit, show } = useFilterRows(
+    model,
+    initial,
+    own,
   );
   const [rawText, setRawText] = useState<string>(() =>
     stringifyFilter(initial ?? treeToFilter(tree)),
   );
   const [rawError, setRawError] = useState<string | null>(null);
-  useRecordNames(tree, settings.searchRecords, (named) =>
-    setTree((current) => named(current) as TreeGroup),
-  );
-  useLiftedRelations(tree, setTree, model, models, settings.searchRecords);
 
   /* Touching the tree rewrites the JSON so it shows exactly what the tree now says,
      and drops any read-only view that may have been left. */
   function updateTree(next: TreeGroup) {
-    setTree(next);
-    setLockedView(null);
+    edit(next);
     setRawText(stringifyFilter(treeToFilter(next)));
     setRawError(null);
   }
@@ -776,8 +670,7 @@ export function FilterBuilder({
     setRawText(text);
     if (text.trim() === "") {
       setRawError(null);
-      setLockedView(null);
-      setTree(blankGroup(model, names[0]));
+      show(undefined);
       return;
     }
 
@@ -795,15 +688,7 @@ export function FilterBuilder({
     }
     setRawError(null);
 
-    const node = read(parsed);
-    if (node !== null) {
-      setTree(
-        node.kind === "group" ? node : { kind: "group", join: "all", children: [node] },
-      );
-      setLockedView(null);
-    } else {
-      setLockedView(parsed);
-    }
+    show(parsed);
   }
 
   return (
@@ -811,10 +696,10 @@ export function FilterBuilder({
       {/* The tree has its own height and its own scroll: nesting six levels cannot
           push the code editor out of the dialog. */}
       <div className="max-h-80 min-w-0 overflow-auto">
-        {lockedView !== null ? (
+        {unreadable !== null ? (
           <>
             <p className="text-meta text-muted">{copy.search.unreadable}</p>
-            <ExpressionView node={lockedView} model={model} modelAt={models.peek} />
+            <ExpressionView node={unreadable} model={model} modelAt={models.peek} />
           </>
         ) : (
           <SelectionTree
@@ -862,33 +747,4 @@ export function FilterBuilder({
       </div>
     </div>
   );
-}
-
-/**
- * A rule past a relation —«Cliente > País es Bolivia»— is recognised once the models along its
- * path arrive: they are asked here, and the tree read again with them. Both builders use it.
- */
-export function useLiftedRelations(
-  tree: TreeGroup,
-  setTree: (next: (current: TreeGroup) => TreeGroup) => void,
-  model: ModelDefinition,
-  models: ModelCache,
-  searchRecords: SearchRecords | undefined,
-): void {
-  const hopPaths = pathsToLift(tree);
-  useEffect(() => {
-    if (searchRecords === undefined || !models.canLoad || hopPaths.length === 0) return;
-    let alive = true;
-    void Promise.all(hopPaths.map((path) => models.get(path).catch(() => undefined))).then(
-      () => {
-        if (alive)
-          setTree((current) => liftRecords(current, model, models.peek) as TreeGroup);
-      },
-    );
-    return () => {
-      alive = false;
-    };
-    // Asked again only when the paths to look at change.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hopPaths.map((path) => path.join(".")).join("|")]);
 }

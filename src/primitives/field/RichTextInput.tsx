@@ -1,8 +1,11 @@
 "use client";
 
-import { useFieldIds, useFormMode } from "@sincpro/web-ui/foundations/form";
+import {
+  type ControlProps,
+  useFieldIds,
+  useFormMode,
+} from "@sincpro/web-ui/foundations/form";
 import { lazyComponent } from "@sincpro/web-ui/foundations/lazyComponent";
-import type { ControlProps } from "@sincpro/web-ui/primitives/field/Field";
 import type {
   MentionItem,
   RichTextImages,

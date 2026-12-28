@@ -1,8 +1,7 @@
 "use client";
 
 import { AriaLocale } from "@sincpro/web-ui/foundations/aria";
-import { controlName } from "@sincpro/web-ui/foundations/controlName";
-import { type FormMode, useFieldIds, useFormMode } from "@sincpro/web-ui/foundations/form";
+import { type ControlProps, useControl, useFormMode } from "@sincpro/web-ui/foundations/form";
 import { type ChoiceOption, labelOf } from "@sincpro/web-ui/primitives/choice/options";
 import {
   FieldButton,
@@ -46,21 +45,12 @@ import {
 /* The row every list dropped from a field shares — Select, Suggest and this one. */
 const option = listOptionStyles;
 
-export type ComboBoxProps = {
+export type ComboBoxProps = ControlProps & {
   /** The chosen option's `value`, or `null` when nothing is chosen. */
   value: string | null;
   onChange?: (next: string | null) => void;
   options: readonly ChoiceOption[];
   placeholder?: string;
-  disabled?: boolean;
-  id?: string;
-  describedBy?: string;
-  invalid?: boolean;
-  /** The name of the control when it is NOT inside a `Field` — a cell of an editable table.
-   *  Inside a field, the field's label names it. */
-  "aria-label"?: string;
-  /** Forces the mode. By default it inherits the form's: in read mode it draws the label. */
-  mode?: FormMode;
 };
 
 export function ComboBox({ mode, ...props }: ComboBoxProps) {
@@ -83,17 +73,9 @@ function EditableComboBox({
   onChange,
   options,
   placeholder,
-  disabled = false,
-  id: ownId,
-  describedBy: ownDescribedBy,
-  invalid: ownInvalid,
-  "aria-label": ariaLabel,
+  ...control
 }: Omit<ComboBoxProps, "mode">) {
-  const { id, labelledBy, describedBy, invalid } = useFieldIds({
-    id: ownId,
-    describedBy: ownDescribedBy,
-    invalid: ownInvalid,
-  });
+  const { controlProps, describedBy } = useControl(control);
   const { contains } = useFilter({ sensitivity: "base" });
   /* React Aria filters by the text an option shows; its value and its muted line are read
      back from it — the same options every render, so the map is the options'. */
@@ -109,9 +91,7 @@ function EditableComboBox({
   };
   return (
     <AriaComboBox
-      id={id}
-      aria-labelledby={labelledBy}
-      aria-label={controlName(labelledBy, ariaLabel)}
+      {...controlProps}
       aria-describedby={describedBy}
       /* `defaultItems` and not `items`: with `items` React Aria hands the filtering to the
          consumer. These are the same options every render — only the filtering is React
@@ -120,8 +100,6 @@ function EditableComboBox({
       value={value}
       onChange={(next) => onChange?.(next === null ? null : String(next))}
       defaultFilter={found}
-      isInvalid={invalid}
-      isDisabled={disabled}
       className="w-full"
     >
       <FieldGroup>

@@ -9,6 +9,8 @@ import {
   nudgeMapPoint,
   type RecordMapProps,
 } from "@sincpro/web-ui/components/listing/map";
+import { PickedRecord } from "@sincpro/web-ui/components/listing/PickedRecord";
+import { RecordSelectBox } from "@sincpro/web-ui/components/listing/RecordSelectBox";
 import {
   DEFAULT_TILE_ATTRIBUTION,
   DEFAULT_TILE_URL,
@@ -17,9 +19,7 @@ import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { useLatest } from "@sincpro/web-ui/foundations/latest";
 import { useShortcuts } from "@sincpro/web-ui/foundations/shortcut";
-import { Button } from "@sincpro/web-ui/primitives/button/Button";
 import { Empty } from "@sincpro/web-ui/primitives/notice/Notice";
-import { SelectBox } from "@sincpro/web-ui/primitives/table/Table";
 import type * as Leaflet from "leaflet";
 import type { LayerGroup, Map as LeafletMap } from "leaflet";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -400,13 +400,7 @@ export function RecordMap<T>({
                 const id = set.keyOf(item);
                 return (
                   <li key={id} className="flex min-w-0 items-center gap-2">
-                    {set.selection === undefined ? null : (
-                      <SelectBox
-                        checked={set.selection.has(id)}
-                        onChange={() => set.selection?.toggle(id)}
-                        label={fillCopy(copy.selection.named, { name: labelOf(item) })}
-                      />
-                    )}
+                    <RecordSelectBox set={set} item={item} name={labelOf(item)} />
                     <button
                       type="button"
                       className="hit-target min-w-0 flex-1 rounded-control border border-line px-2 py-1 text-left text-meta"
@@ -420,37 +414,17 @@ export function RecordMap<T>({
             </ul>
           )}
           {focusItem === undefined ? null : (
-            <div
-              role="group"
-              aria-label={labelOf(focusItem)}
-              className="flex flex-wrap items-center gap-2 border-t border-line pt-2"
-            >
-              <span className="min-w-0 flex-1 text-meta font-semibold wrap-anywhere text-ink">
-                {labelOf(focusItem)}
-              </span>
-              {set.selection === undefined ? null : (
-                <SelectBox
-                  checked={set.selection.has(set.keyOf(focusItem))}
-                  onChange={() => set.selection?.toggle(set.keyOf(focusItem))}
-                  label={fillCopy(copy.selection.named, { name: labelOf(focusItem) })}
-                />
-              )}
-              {focusPoint === null && onMove !== undefined ? (
-                <Button role="secondary" size="sm" onClick={() => placeCentre(focusItem)}>
-                  {copy.map.place}
-                </Button>
-              ) : null}
-              {set.peek === undefined ? null : (
-                <Button role="ghost" size="sm" onClick={() => set.peek?.(focusItem)}>
-                  {copy.map.peek}
-                </Button>
-              )}
-              {set.open === undefined ? null : (
-                <Button role="ghost" size="sm" onClick={() => set.open?.(focusItem)}>
-                  {copy.map.open}
-                </Button>
-              )}
-            </div>
+            <PickedRecord
+              set={set}
+              item={focusItem}
+              name={labelOf(focusItem)}
+              words={copy.map}
+              onPlace={
+                focusPoint === null && onMove !== undefined
+                  ? () => placeCentre(focusItem)
+                  : undefined
+              }
+            />
           )}
         </div>
         {unplaced.length > 0 && (
@@ -467,13 +441,7 @@ export function RecordMap<T>({
                 const id = set.keyOf(item);
                 return (
                   <li key={id} className="flex min-w-0 items-center gap-2">
-                    {set.selection === undefined ? null : (
-                      <SelectBox
-                        checked={set.selection.has(id)}
-                        onChange={() => set.selection?.toggle(id)}
-                        label={fillCopy(copy.selection.named, { name: labelOf(item) })}
-                      />
-                    )}
+                    <RecordSelectBox set={set} item={item} name={labelOf(item)} />
                     <button
                       type="button"
                       draggable={onMove !== undefined}

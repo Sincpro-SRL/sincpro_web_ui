@@ -2,28 +2,20 @@
 
 import { type CalendarDate, DateFormatter, parseDate } from "@internationalized/date";
 import { AriaLocale } from "@sincpro/web-ui/foundations/aria";
-import { controlName } from "@sincpro/web-ui/foundations/controlName";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { type FormMode, useFieldIds, useFormMode } from "@sincpro/web-ui/foundations/form";
-import { recipe } from "@sincpro/web-ui/foundations/variants";
+import { type ControlProps, useControl } from "@sincpro/web-ui/foundations/form";
 import { Calendar, RangeCalendar } from "@sincpro/web-ui/primitives/date/Calendar";
-import { useDateKeys } from "@sincpro/web-ui/primitives/date/dateKeys";
 import {
-  FieldButton,
-  FieldGroup,
-  fieldGroupStyles,
-} from "@sincpro/web-ui/primitives/field/aria";
+  Segments,
+  SegmentsBox,
+  SegmentsWithCalendar,
+} from "@sincpro/web-ui/primitives/date/dateControl";
+import { useDateKeys } from "@sincpro/web-ui/primitives/date/dateKeys";
 import { ReadValue } from "@sincpro/web-ui/primitives/field/Field";
-import { Popover } from "@sincpro/web-ui/primitives/overlay/Popover";
-import { CalendarDays } from "lucide-react";
 import {
   DateField as AriaDateField,
-  DateInput,
   DatePicker as AriaDatePicker,
   DateRangePicker as AriaDateRangePicker,
-  DateSegment,
-  Dialog,
-  type GroupProps,
 } from "react-aria-components";
 
 /**
@@ -39,44 +31,6 @@ import {
  * and an impossible date cannot be written. That order comes from the copy table, never
  * from the browser — see `AriaLocale`.
  */
-
-const segment = recipe({
-  base: "rounded-mark px-0.5 tabular-nums caret-transparent outline-0 type-literal:px-0 forced-color-adjust-none",
-  variants: {
-    isPlaceholder: { true: "text-muted" },
-    isDisabled: { true: "text-muted forced-colors:text-[GrayText]" },
-    isFocused: {
-      true: "bg-primary text-surface forced-colors:bg-[Highlight] forced-colors:text-[HighlightText]",
-    },
-  },
-});
-
-/** The typed segments inside the field box — shared with `TimeField` and `DateTimePicker`
- *  (internal: not in the family barrel). */
-export function Segments({ slot }: { slot?: "start" | "end" }) {
-  return (
-    <DateInput slot={slot} className="flex min-w-0 items-center px-2.5 whitespace-nowrap">
-      {(part) => <DateSegment segment={part} className={segment} />}
-    </DateInput>
-  );
-}
-
-/** The box of a date or a time typed without a calendar (internal, as `Segments`). The segments
- *  ARE the box: a `FieldGroup` around them read the field's wiring too, and both elements carried
- *  the same id and the same name. */
-export function SegmentsBox(keys: Partial<Pick<GroupProps, "onFocus" | "onKeyDownCapture">>) {
-  return (
-    <DateInput
-      data-ui="control"
-      {...keys}
-      className={(state) =>
-        fieldGroupStyles({ ...state, className: "px-2.5 whitespace-nowrap" })
-      }
-    >
-      {(part) => <DateSegment segment={part} className={segment} />}
-    </DateInput>
-  );
-}
 
 function parse(iso: string | null | undefined): CalendarDate | null {
   if (iso === null || iso === undefined || iso === "") return null;
@@ -98,19 +52,10 @@ function useReadDate(): (iso: string | null) => string {
   };
 }
 
-type Shared = {
-  id?: string;
-  describedBy?: string;
-  invalid?: boolean;
-  disabled?: boolean;
+type DateProps = ControlProps & {
   /** The earliest and latest day that can be chosen, as ISO dates. */
   min?: string;
   max?: string;
-  /** The name of the control when it is NOT inside a `Field` — a cell of an editable table.
-   *  Inside a field, the field's label names it. */
-  "aria-label"?: string;
-  /** Forces the mode. By default it inherits the form's: in read mode it draws the value. */
-  mode?: FormMode;
 };
 
 /** A date typed by segments, without a calendar: for a form where dates are known by heart
@@ -118,22 +63,12 @@ type Shared = {
 export function DateField({
   value,
   onChange,
-  id: ownId,
-  describedBy: ownDescribedBy,
-  invalid: ownInvalid,
-  disabled = false,
   min,
   max,
-  mode,
-  "aria-label": ariaLabel,
-}: Shared & { value: string | null; onChange?: (next: string | null) => void }) {
-  const { id, labelledBy, describedBy, invalid } = useFieldIds({
-    id: ownId,
-    describedBy: ownDescribedBy,
-    invalid: ownInvalid,
-  });
+  ...control
+}: DateProps & { value: string | null; onChange?: (next: string | null) => void }) {
+  const { isRead, controlProps, describedBy, disabled } = useControl(control);
   const read = useReadDate();
-  const isRead = useFormMode(mode) === "read";
   const keys = useDateKeys({
     date: parse(value),
     onChange: (next) => onChange?.(next.toString()),
@@ -145,17 +80,13 @@ export function DateField({
   return (
     <AriaLocale>
       <AriaDateField
-        id={id}
-        aria-labelledby={labelledBy}
-        aria-label={controlName(labelledBy, ariaLabel)}
+        {...controlProps}
         aria-describedby={describedBy}
+        className="w-full"
         value={parse(value)}
         onChange={(next) => onChange?.(next === null ? null : next.toString())}
         minValue={parse(min) ?? undefined}
         maxValue={parse(max) ?? undefined}
-        isInvalid={invalid}
-        isDisabled={disabled}
-        className="w-full"
       >
         <SegmentsBox {...keys} />
       </AriaDateField>
@@ -167,29 +98,19 @@ export function DateField({
 export function DatePicker({
   value,
   onChange,
-  id: ownId,
-  describedBy: ownDescribedBy,
-  invalid: ownInvalid,
-  disabled = false,
   min,
   max,
-  mode,
   today,
-  "aria-label": ariaLabel,
-}: Shared & {
+  ...control
+}: DateProps & {
   value: string | null;
   onChange?: (next: string | null) => void;
   /** The day it is for the business, as an ISO date — what its calendar marks as today
    *  (`Calendar today`). Without it, the browser's. */
   today?: string;
 }) {
-  const { id, labelledBy, describedBy, invalid } = useFieldIds({
-    id: ownId,
-    describedBy: ownDescribedBy,
-    invalid: ownInvalid,
-  });
+  const { isRead, controlProps, describedBy, disabled } = useControl(control);
   const read = useReadDate();
-  const isRead = useFormMode(mode) === "read";
   const keys = useDateKeys({
     date: parse(value),
     onChange: (next) => onChange?.(next.toString()),
@@ -202,31 +123,17 @@ export function DatePicker({
   return (
     <AriaLocale>
       <AriaDatePicker
-        id={id}
-        aria-labelledby={labelledBy}
-        aria-label={controlName(labelledBy, ariaLabel)}
+        {...controlProps}
         aria-describedby={describedBy}
+        className="w-full"
         value={parse(value)}
         onChange={(next) => onChange?.(next === null ? null : next.toString())}
         minValue={parse(min) ?? undefined}
         maxValue={parse(max) ?? undefined}
         // Empty, the calendar opens on the business's today; with a value, on the value.
         placeholderValue={today === undefined ? undefined : (parse(today) ?? undefined)}
-        isInvalid={invalid}
-        isDisabled={disabled}
-        className="w-full"
       >
-        <FieldGroup {...keys}>
-          <Segments />
-          <FieldButton className="mr-1 ml-auto">
-            <CalendarDays aria-hidden className="size-(--size-icon-md)" strokeWidth={2} />
-          </FieldButton>
-        </FieldGroup>
-        <Popover placement="bottom end">
-          <Dialog className="p-3 outline-0">
-            <Calendar today={today} />
-          </Dialog>
-        </Popover>
+        <SegmentsWithCalendar {...keys} calendar={<Calendar today={today} />} />
       </AriaDatePicker>
     </AriaLocale>
   );
@@ -239,25 +146,16 @@ export type DateRangeValue = { start: string; end: string };
 export function DateRangePicker({
   value,
   onChange,
-  id: ownId,
-  describedBy: ownDescribedBy,
-  invalid: ownInvalid,
-  disabled = false,
   min,
   max,
-  mode,
-  "aria-label": ariaLabel,
-}: Shared & {
+  ...control
+}: DateProps & {
   value: DateRangeValue | null;
   onChange?: (next: DateRangeValue | null) => void;
 }) {
-  const { id, labelledBy, describedBy, invalid } = useFieldIds({
-    id: ownId,
-    describedBy: ownDescribedBy,
-    invalid: ownInvalid,
-  });
+  const { isRead, controlProps, describedBy } = useControl(control);
   const read = useReadDate();
-  if (useFormMode(mode) === "read") {
+  if (isRead) {
     return (
       <ReadValue value={value === null ? "" : `${read(value.start)} – ${read(value.end)}`} />
     );
@@ -267,10 +165,9 @@ export function DateRangePicker({
   return (
     <AriaLocale>
       <AriaDateRangePicker
-        id={id}
-        aria-labelledby={labelledBy}
-        aria-label={controlName(labelledBy, ariaLabel)}
+        {...controlProps}
         aria-describedby={describedBy}
+        className="w-full"
         value={start === null || end === null ? null : { start, end }}
         onChange={(next) =>
           onChange?.(
@@ -279,25 +176,19 @@ export function DateRangePicker({
         }
         minValue={parse(min) ?? undefined}
         maxValue={parse(max) ?? undefined}
-        isInvalid={invalid}
-        isDisabled={disabled}
-        className="w-full"
       >
-        <FieldGroup>
-          <Segments slot="start" />
-          <span aria-hidden className="text-muted">
-            –
-          </span>
-          <Segments slot="end" />
-          <FieldButton className="mr-1 ml-auto">
-            <CalendarDays aria-hidden className="size-(--size-icon-md)" strokeWidth={2} />
-          </FieldButton>
-        </FieldGroup>
-        <Popover placement="bottom end">
-          <Dialog className="p-3 outline-0">
-            <RangeCalendar months={2} />
-          </Dialog>
-        </Popover>
+        <SegmentsWithCalendar
+          segments={
+            <>
+              <Segments slot="start" />
+              <span aria-hidden className="text-muted">
+                –
+              </span>
+              <Segments slot="end" />
+            </>
+          }
+          calendar={<RangeCalendar months={2} />}
+        />
       </AriaDateRangePicker>
     </AriaLocale>
   );

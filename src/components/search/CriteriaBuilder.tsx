@@ -1,31 +1,26 @@
 "use client";
 
-import {
-  useSearchSettings,
-  type ValueEditor,
-} from "@sincpro/web-ui/components/search/context";
 import type { BuiltFilter } from "@sincpro/web-ui/components/search/criteria";
 import { fieldIcon } from "@sincpro/web-ui/components/search/fieldIcon";
 import {
   FieldMark,
   FieldPath,
   useFieldPathSteps,
-  useModelCache,
 } from "@sincpro/web-ui/components/search/FieldPath";
 import {
   ExpressionView,
   SelectionTree,
-  useLiftedRelations,
-  useRecordNames,
 } from "@sincpro/web-ui/components/search/FilterBuilder";
+import {
+  type BuilderSettings,
+  useFilterRows,
+} from "@sincpro/web-ui/components/search/filterRows";
 import {
   blankGroup,
   describeFilter,
-  liftRecords,
   namesOf,
   treeFromFilter,
   type TreeGroup,
-  type TreeNode,
   treeToFilter,
 } from "@sincpro/web-ui/components/search/filterTree";
 import { LazyJsonEditor } from "@sincpro/web-ui/components/search/LazyJsonEditor";
@@ -37,12 +32,10 @@ import {
 } from "@sincpro/web-ui/components/search/model";
 import {
   isRelation,
-  type LoadModel,
   type ModelCache,
   pathLabel,
   peekLabels,
 } from "@sincpro/web-ui/components/search/paths";
-import type { BrowseRecords, SearchRecords } from "@sincpro/web-ui/components/search/records";
 import { grainName } from "@sincpro/web-ui/foundations/calendar";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
@@ -253,34 +246,10 @@ function AlongChip({
   );
 }
 
-export function CriteriaBuilder({
-  model,
-  initial,
-  focus,
-  onApply,
-  onCancel,
-  loadModel,
-  models: shared,
-  searchRecords: ownSearchRecords,
-  browseRecords: ownBrowseRecords,
-  valueEditor: ownValueEditor,
-}: {
+export type CriteriaBuilderProps = BuilderSettings & {
   model: ModelDefinition;
   /** The criteria that was already set. Reopening has to continue where it was left. */
   initial?: BuiltCriteria;
-  /** Opens a relation's own model, so a rule can be about the related record's fields
-   *  («Cliente › Ciudad»). Absent, the rules stay on this model's fields. */
-  loadModel?: LoadModel;
-  /** The models already opened, shared with whoever draws the builder. Without this, its own. */
-  models?: ModelCache;
-  /** Searches the records of a relation: a rule can then be about a relation itself, its
-   *  records picked by name (see `records.ts`). Absent, the `SearchProvider`'s. */
-  searchRecords?: SearchRecords;
-  /** «Buscar más…» under a relation's records: the application's chooser. Absent, the
-   *  provider's. */
-  browseRecords?: BrowseRecords;
-  /** The application's own value controls (see `ValueEditor`). Absent, the provider's. */
-  valueEditor?: ValueEditor;
   /**
    * The condition's field to show first: the chip somebody
    * touched in the bar.
@@ -294,24 +263,23 @@ export function CriteriaBuilder({
    *  for the chip that shows it. */
   onApply: (criteria: BuiltCriteria | undefined, said?: string) => void;
   onCancel?: () => void;
-}) {
+};
+
+export function CriteriaBuilder({
+  model,
+  initial,
+  focus,
+  onApply,
+  onCancel,
+  ...own
+}: CriteriaBuilderProps) {
   const copy = useUiCopy();
   const surface = useSurface();
-  const settings = useSearchSettings({
-    searchRecords: ownSearchRecords,
-    browseRecords: ownBrowseRecords,
-    valueEditor: ownValueEditor,
-    loadModel,
-  });
-  const models = useModelCache(model, settings.loadModel, shared);
-  /* A filter read back carries keys; with records searchable, the rules about records are
-     drawn as such again — by name. */
-  const read = (filter: unknown): TreeNode | null => {
-    const node = treeFromFilter(filter);
-    return node === null || settings.searchRecords === undefined
-      ? node
-      : liftRecords(node, model, models.peek);
-  };
+  const { tree, unreadable, settings, models, edit, show } = useFilterRows(
+    model,
+    initial?.selection,
+    own,
+  );
   /* A field as the person reads it — «Situación», not `situacion` —; its name stays its
      value, and its title for whoever writes the JSON beside it. */
   const label = (name: string) => fieldLabel(model, name, copy.locale);
@@ -360,17 +328,6 @@ export function CriteriaBuilder({
      A measure and an order ask a column of this record. A level can name a path. */
   const scalarNames = filterableNames(model);
 
-  const decomposed = initial?.selection === undefined ? null : read(initial.selection);
-  const [tree, setTree] = useState<TreeGroup>(() =>
-    decomposed !== null && decomposed.kind === "group"
-      ? decomposed
-      : decomposed !== null
-        ? { kind: "group", join: "all", children: [decomposed] }
-        : blankGroup(model, scalarNames[0]),
-  );
-  const [lockedSelection, setLockedSelection] = useState<BuiltFilter | null>(
-    initial?.selection !== undefined && decomposed === null ? initial.selection : null,
-  );
   const [order, setOrder] = useState<BuiltSort[]>(initial?.order ?? []);
   const [levels, setLevels] = useState<BuiltLevel[]>(initial?.grouping?.group_by ?? []);
   const [measures, setMeasures] = useState<Record<string, BuiltMeasure>>(
@@ -408,15 +365,10 @@ export function CriteriaBuilder({
     initial === undefined ? "" : JSON.stringify(initial, null, 2),
   );
   const [rawError, setRawError] = useState<string | null>(null);
-  useRecordNames(tree, settings.searchRecords, (named) =>
-    setTree((current) => named(current) as TreeGroup),
-  );
-  useLiftedRelations(tree, setTree, model, models, settings.searchRecords);
 
   /** What the controls say, together: it is what is applied and what the JSON shows. */
   function assemble(next: {
     tree?: TreeGroup;
-    locked?: BuiltFilter | null;
     order?: BuiltSort[];
     levels?: BuiltLevel[];
     measures?: Record<string, BuiltMeasure>;
@@ -425,7 +377,7 @@ export function CriteriaBuilder({
     groupLimit?: number | undefined;
     fields?: string[];
   }): BuiltCriteria {
-    const selection = next.locked ?? lockedSelection ?? treeToFilter(next.tree ?? tree);
+    const selection = unreadable ?? treeToFilter(next.tree ?? tree);
     const sorts = next.order ?? order;
     const groupBy = next.levels ?? levels;
     const measured = next.measures ?? measures;
@@ -462,8 +414,7 @@ export function CriteriaBuilder({
 
   /* Touching any control rewrites the whole JSON: the two views are the same criteria. */
   function push(next: Parameters<typeof assemble>[0]) {
-    if (next.tree !== undefined) setTree(next.tree);
-    if (next.locked !== undefined) setLockedSelection(next.locked);
+    if (next.tree !== undefined) edit(next.tree);
     if (next.order !== undefined) setOrder(next.order);
     if (next.levels !== undefined) setLevels(next.levels);
     if (next.measures !== undefined) setMeasures(next.measures);
@@ -498,18 +449,7 @@ export function CriteriaBuilder({
     }
     setRawError(null);
 
-    const node = parsed.selection === undefined ? null : read(parsed.selection);
-    if (node !== null) {
-      setTree(
-        node.kind === "group" ? node : { kind: "group", join: "all", children: [node] },
-      );
-      setLockedSelection(null);
-    } else if (parsed.selection !== undefined) {
-      setLockedSelection(parsed.selection);
-    } else {
-      setTree(blankGroup(model, scalarNames[0]));
-      setLockedSelection(null);
-    }
+    show(parsed.selection);
     setOrder(parsed.order ?? []);
     setLevels(parsed.grouping?.group_by ?? []);
     setMeasures(parsed.grouping?.measures ?? {});
@@ -531,10 +471,10 @@ export function CriteriaBuilder({
       <section className="flex min-w-0 flex-col gap-2">
         <Rule label={copy.builder.filter} />
         <div className="max-h-72 min-w-0 overflow-auto">
-          {lockedSelection !== null ? (
+          {unreadable !== null ? (
             <>
               <p className="mb-2 text-meta text-muted">{copy.search.unreadable}</p>
-              <ExpressionView node={lockedSelection} model={model} modelAt={models.peek} />
+              <ExpressionView node={unreadable} model={model} modelAt={models.peek} />
             </>
           ) : (
             <SelectionTree

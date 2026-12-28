@@ -35,12 +35,14 @@ export {
    package's controls and the application's speak it alike. */
 export { controlName } from "@sincpro/web-ui/foundations/controlName";
 export {
+  type ControlProps,
   FieldBoundary,
   type FieldIds,
   type FormMode,
   FormModeProvider,
   type FormStyle,
   FormStyleProvider,
+  useControl,
   useFieldIds,
   useFormMode,
   useFormStyle,

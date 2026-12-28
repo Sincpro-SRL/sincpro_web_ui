@@ -29,6 +29,24 @@ import type { ReactNode } from "react";
 const OF_SECTIONS =
   "has-[>[data-ui='form.section']]:gap-6 has-[>[data-ui='form.section']]:divide-y-0 has-[>[data-ui='form.section']]:border-0 has-[>[data-ui='form.section']]:bg-transparent has-[>[data-ui='form.section']]:px-0 has-[>[data-ui='form.section']]:*:py-0";
 
+/** What ends a header: the state of what it names, and its buttons at the far end. */
+function HeaderEnd({
+  status,
+  actions,
+}: {
+  status: { label: string; tone?: Tone } | undefined;
+  actions: ReactNode;
+}) {
+  return (
+    <>
+      {status === undefined ? null : <Tag tone={status.tone}>{status.label}</Tag>}
+      {actions === undefined ? null : (
+        <span className="ml-auto flex shrink-0 items-center gap-1.5">{actions}</span>
+      )}
+    </>
+  );
+}
+
 /** A group of fields with its name and its status.
  *
  *  The `status` is the only thing worth copying from the old console: every
@@ -107,10 +125,7 @@ export function FormSection({
                 )}
               </div>
             )}
-            {status === undefined ? null : <Tag tone={status.tone}>{status.label}</Tag>}
-            {actions === undefined ? null : (
-              <span className="ml-auto flex shrink-0 items-center gap-1.5">{actions}</span>
-            )}
+            <HeaderEnd status={status} actions={actions} />
           </header>
         ) : null}
         <div
@@ -143,10 +158,7 @@ export function FormSection({
               </CardTitle>
             )}
             {hint === undefined ? null : <Hint>{hint}</Hint>}
-            {status === undefined ? null : <Tag tone={status.tone}>{status.label}</Tag>}
-            {actions === undefined ? null : (
-              <span className="ml-auto flex shrink-0 items-center gap-1.5">{actions}</span>
-            )}
+            <HeaderEnd status={status} actions={actions} />
           </header>
         ) : null}
         <InCardScope>
@@ -175,10 +187,7 @@ export function FormSection({
               {hint === undefined ? null : <Hint>{hint}</Hint>}
             </h3>
           )}
-          {status === undefined ? null : <Tag tone={status.tone}>{status.label}</Tag>}
-          {actions === undefined ? null : (
-            <span className="ml-auto flex shrink-0 items-center gap-1.5">{actions}</span>
-          )}
+          <HeaderEnd status={status} actions={actions} />
         </header>
       ) : null}
       <div
@@ -280,10 +289,7 @@ export function FormGroup({
           {title}
         </h2>
         {hint === undefined ? null : <Hint>{hint}</Hint>}
-        {status === undefined ? null : <Tag tone={status.tone}>{status.label}</Tag>}
-        {actions === undefined ? null : (
-          <span className="ml-auto flex shrink-0 items-center gap-1.5">{actions}</span>
-        )}
+        <HeaderEnd status={status} actions={actions} />
       </header>
       <FormGroupScope>
         <div

@@ -3,8 +3,8 @@
 import { AriaLocale } from "@sincpro/web-ui/foundations/aria";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import {
+  type ControlProps,
   FieldBoundary,
-  type FormMode,
   useFieldIds,
   useFormMode,
 } from "@sincpro/web-ui/foundations/form";
@@ -17,17 +17,9 @@ import { type ReactNode, useId, useState } from "react";
 import { Button as AriaButton, Dialog, DialogTrigger } from "react-aria-components";
 
 /** What every control chosen in a floating panel takes from the form around it. */
-export type PopoverControl = {
-  id?: string;
-  describedBy?: string;
-  invalid?: boolean;
-  disabled?: boolean;
+export type PopoverControl = ControlProps & {
   /** What an empty one says. */
   placeholder?: string;
-  /** The name when it is NOT inside a `Field` — a report's bar, a cell. */
-  "aria-label"?: string;
-  /** Forces the mode. By default it inherits the form's: in read mode it draws the value. */
-  mode?: FormMode;
 };
 
 /**

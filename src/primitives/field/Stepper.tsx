@@ -2,9 +2,13 @@
 
 import { controlName } from "@sincpro/web-ui/foundations/controlName";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { useFieldIds, useFormMode } from "@sincpro/web-ui/foundations/form";
+import {
+  type ControlProps,
+  useFieldIds,
+  useFormMode,
+} from "@sincpro/web-ui/foundations/form";
 import { buttonClasses } from "@sincpro/web-ui/primitives/button/classes";
-import { type ControlProps, ReadValue } from "@sincpro/web-ui/primitives/field/Field";
+import { ReadValue } from "@sincpro/web-ui/primitives/field/Field";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import type { KeyboardEvent } from "react";
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { useFieldIds, useFormMode } from "@sincpro/web-ui/foundations/form";
+import { type ControlProps, useControl, useFormMode } from "@sincpro/web-ui/foundations/form";
 import { FieldGroup } from "@sincpro/web-ui/primitives/field/aria";
 import {
   emailHref,
@@ -10,7 +10,7 @@ import {
   urlLabel,
   whatsappHref,
 } from "@sincpro/web-ui/primitives/field/contact";
-import { type ControlProps, nameOf, ReadValue } from "@sincpro/web-ui/primitives/field/Field";
+import { ReadValue } from "@sincpro/web-ui/primitives/field/Field";
 import { Globe, type LucideIcon, Mail, MessageCircle, Phone } from "lucide-react";
 import type { ReactNode } from "react";
 import { Input, TextField as AriaTextField } from "react-aria-components";
@@ -44,41 +44,29 @@ type AddressProps = ControlProps & {
 
 /** The shared box: React Aria's `TextField`, its keyboard and autofill, the icon in front. */
 function AddressInput({
-  id: ownId,
   value,
   onChange,
   placeholder,
-  describedBy: ownDescribedBy,
-  invalid: ownInvalid,
-  disabled = false,
-  "aria-label": ariaLabel,
   icon: Icon,
   type,
   inputMode,
   autoComplete,
+  ...control
 }: AddressProps & {
   icon: LucideIcon;
   type: "email" | "tel" | "url";
   inputMode: "email" | "tel" | "url";
   autoComplete: string;
 }) {
-  const { id, labelledBy, describedBy, invalid } = useFieldIds({
-    id: ownId,
-    describedBy: ownDescribedBy,
-    invalid: ownInvalid,
-  });
+  const { controlProps, describedBy, invalid, disabled } = useControl(control, placeholder);
   return (
     <AriaTextField
-      id={id}
-      aria-labelledby={labelledBy}
-      aria-label={nameOf(labelledBy, ariaLabel, placeholder)}
+      {...controlProps}
       value={value}
       onChange={(next) => onChange?.(next)}
       type={type}
       inputMode={inputMode}
       autoComplete={autoComplete}
-      isInvalid={invalid}
-      isDisabled={disabled}
       className="w-full min-w-0"
     >
       <FieldGroup isInvalid={invalid} isDisabled={disabled}>

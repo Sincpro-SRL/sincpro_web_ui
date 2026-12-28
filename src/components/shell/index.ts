@@ -37,7 +37,6 @@ export {
    alone, as a portal's page. */
 export {
   Inbox,
-  type InboxItem,
   InboxList,
   type InboxListProps,
   type InboxProps,
@@ -47,7 +46,6 @@ export {
 export {
   NotificationBell,
   type NotificationBellProps,
-  type NotificationItem,
   NotificationPanel,
   type NotificationPanelProps,
 } from "@sincpro/web-ui/components/shell/Notifications";
@@ -56,4 +54,8 @@ export {
   KioskFrame,
   type KioskFrameProps,
 } from "@sincpro/web-ui/components/shell/KioskFrame";
+export type {
+  InboxItem,
+  NotificationItem,
+} from "@sincpro/web-ui/components/shell/notification";
 export { Pane, Panes } from "@sincpro/web-ui/components/shell/Panes";

@@ -12,9 +12,11 @@ export {
   type BuiltMeasure,
   type BuiltSort,
   CriteriaBuilder,
+  type CriteriaBuilderProps,
 } from "@sincpro/web-ui/components/search/CriteriaBuilder";
 export {
   FilterBuilder,
+  type FilterBuilderProps,
   SelectionTree,
 } from "@sincpro/web-ui/components/search/FilterBuilder";
 /* The builder's model — the tree, the JSON, the filter said in a line — without `"use client"`:

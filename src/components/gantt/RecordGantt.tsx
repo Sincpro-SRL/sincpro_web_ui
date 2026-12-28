@@ -5,6 +5,7 @@ import "@sincpro/web-ui/components/gantt/gantt.css";
 import { TimelineToolbar } from "@sincpro/web-ui/components/timeline/TimelineToolbar";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { useDensity } from "@sincpro/web-ui/foundations/density";
+import { useFullscreen } from "@sincpro/web-ui/foundations/fullscreen";
 import { useLatest } from "@sincpro/web-ui/foundations/latest";
 import { useNarrowBox } from "@sincpro/web-ui/foundations/narrowBox";
 import { Skeleton } from "@sincpro/web-ui/primitives/notice/Notice";
@@ -14,7 +15,6 @@ import {
   createContext,
   type ReactNode,
   useContext,
-  useEffect,
   useMemo,
   useState,
   useSyncExternalStore,
@@ -179,12 +179,7 @@ export function RecordGantt<T>({
   const { box: root, isNarrow } = useNarrowBox<HTMLDivElement>();
   /* In a narrow panel the beginning of the chart stays visible beside the names. */
   const gridWidth = isNarrow ? 180 : compact ? 240 : 316;
-  const [fullscreen, setFullscreen] = useState(false);
-  useEffect(() => {
-    const follow = () => setFullscreen(document.fullscreenElement === root.current);
-    document.addEventListener("fullscreenchange", follow);
-    return () => document.removeEventListener("fullscreenchange", follow);
-  }, [root]);
+  const screen = useFullscreen(root);
   const byId = useMemo(
     () => new Map(items.map((item) => [keyOf(item), item])),
     [items, keyOf],
@@ -314,11 +309,8 @@ export function RecordGantt<T>({
         scales={["day", "week", "month"]}
         zoom={closeness}
         onZoomChange={setCloseness}
-        fullscreen={fullscreen}
-        onFullscreenChange={(next) => {
-          if (next) void root.current?.requestFullscreen?.();
-          else if (document.fullscreenElement !== null) void document.exitFullscreen();
-        }}
+        fullscreen={screen.isFullscreen}
+        onFullscreenChange={screen.toggle}
       />
       <div className="min-h-0 flex-1 overflow-x-auto">
         {inBrowser ? (

@@ -383,8 +383,8 @@ function zip(parts: readonly { name: string; bytes: Uint8Array }[]): Uint8Array<
     const crc = crc32(part.bytes);
     const size = part.bytes.length;
 
-    const header = Uint8Array.from([
-      ...le(0x04034b50, 4),
+    /* What a part says of itself, before its bytes and again in the central directory. */
+    const described = [
       ...le(20, 2),
       ...le(0, 2),
       ...le(0, 2),
@@ -395,22 +395,15 @@ function zip(parts: readonly { name: string; bytes: Uint8Array }[]): Uint8Array<
       ...le(size, 4),
       ...le(name.length, 2),
       ...le(0, 2),
-    ]);
+    ];
+
+    const header = Uint8Array.from([...le(0x04034b50, 4), ...described]);
     local.push(header, name, part.bytes);
 
     const entry = Uint8Array.from([
       ...le(0x02014b50, 4),
       ...le(20, 2),
-      ...le(20, 2),
-      ...le(0, 2),
-      ...le(0, 2),
-      ...le(TIME, 2),
-      ...le(DATE, 2),
-      ...le(crc, 4),
-      ...le(size, 4),
-      ...le(size, 4),
-      ...le(name.length, 2),
-      ...le(0, 2),
+      ...described,
       ...le(0, 2),
       ...le(0, 2),
       ...le(0, 2),

@@ -36,16 +36,19 @@ both — an editable cell is a control inside a table. **Enforced by**:
 
 ### The controls' contract lives in `foundations`
 
-What connects a control to its form — the ids `Field` gives it (`useFieldIds`) and whether it is
-looked at or written to (`useFormMode`) — is not a control: it is the contract every control
-speaks, like density or the surface. It lives in `foundations/form.tsx`. That way a datum that is
-shown differently when reading (`RelationValue`) reads it without depending on `Field`, and **a
-control of the application's own** plugs in the same way as the package's:
+What connects a control to its form — the name and the help its `Field` gives it, whether it is
+wrong or off, whether it is looked at or written to — is not a control: it is the contract every
+control speaks, like density or the surface. It lives in `foundations/form.tsx`: `ControlProps`
+is what every control takes besides its value, and `useControl` resolves it against the field
+around it (or the cell of a table). That way a datum that is shown differently when reading
+(`RelationValue`) reads the mode without depending on `Field`, and **a control of the
+application's own** plugs in the same way as the package's:
 
 ```tsx
-function Signature({ id, invalid }: { id?: string; invalid?: boolean }) {
-  const ids = useFieldIds({ id, invalid });
-  const read = useFormMode() === "read";
+function Signature({ value, onChange, ...control }: ControlProps & { … }) {
+  // built on React Aria: they go together, and `describedBy` where the control is read
+  const { isRead, controlProps, describedBy } = useControl(control);
+  // drawn by hand: `id`, `labelledBy`, `name`, `describedBy`, `invalid`, `disabled`, one by one
   …
 }
 
@@ -104,7 +107,7 @@ The application builds its own with the public API (`@sincpro/web-ui`), with no 
 
 | I want…                                                                   | With                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A control of my own inside a `Field`                                      | `useFieldIds`, `useFormMode` (`foundations/form`)                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| A control of my own inside a `Field`                                      | `ControlProps`, `useControl` (`foundations/form`)                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | A cell with anything inside                                               | `DataColumn.cell`, `edit.render`, `rowActions`                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | Another way of looking at a list (a gallery, a face of the application's) | `List.Present` → receives the set (`ListSet`). Compare, review, floor plan, queue, timeline, calendar and Gantt are `List.Compare`, `List.Review`, `List.Plan`, `List.Queue`, `List.Timeline`, `List.Calendar`, `List.Gantt`. Each face reads the record through functions (`titleOf`, `compare`, `render`, `categoryOf`…) so a framework maps entity fields without forking the drawing. A map is `List.Map`: the application draws it (`RecordMap`), and Leaflet is an optional peer |
 | A composed piece written as a tree                                        | `slot()`, `readSlot`, `readSlots` (`foundations/slots`)                                                                                                                                                                                                                                                                                                                                                                                                                                |

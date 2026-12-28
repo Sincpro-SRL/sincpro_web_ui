@@ -1,10 +1,10 @@
 "use client";
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { useFieldIds, useFormMode } from "@sincpro/web-ui/foundations/form";
+import { type ControlProps, useControl } from "@sincpro/web-ui/foundations/form";
 import { controlClasses } from "@sincpro/web-ui/primitives/field/classes";
 import { formatDuration, parseDuration } from "@sincpro/web-ui/primitives/field/duration";
-import { type ControlProps, nameOf, ReadValue } from "@sincpro/web-ui/primitives/field/Field";
+import { ReadValue } from "@sincpro/web-ui/primitives/field/Field";
 import { type KeyboardEvent, useState } from "react";
 import { Input, TextField as AriaTextField } from "react-aria-components";
 
@@ -20,16 +20,11 @@ import { Input, TextField as AriaTextField } from "react-aria-components";
  * instead of being saved as zero. ↑/↓ add or take `step` minutes, 15 by default.
  */
 export function DurationInput({
-  id: ownId,
   value,
   onChange,
   placeholder = "0:00",
-  describedBy: ownDescribedBy,
-  invalid: ownInvalid,
-  disabled = false,
-  mode,
   step = 15,
-  "aria-label": ariaLabel,
+  ...control
 }: ControlProps & {
   /** Hours: 8.5 is «8:30». `null` is the empty field. */
   value: number | null;
@@ -39,16 +34,12 @@ export function DurationInput({
   step?: number;
 }) {
   const copy = useUiCopy();
-  const { id, labelledBy, describedBy, invalid } = useFieldIds({
-    id: ownId,
-    describedBy: ownDescribedBy,
-    invalid: ownInvalid,
-  });
+  const { isRead, controlProps, describedBy, invalid } = useControl(control, placeholder);
   /** What is being typed; `null` when the box just shows the value. */
   const [draft, setDraft] = useState<string | null>(null);
   const shown = value === null ? "" : formatDuration(value);
 
-  if (useFormMode(mode) === "read") {
+  if (isRead) {
     return (
       <ReadValue
         value={
@@ -85,14 +76,10 @@ export function DurationInput({
 
   return (
     <AriaTextField
-      id={id}
-      aria-labelledby={labelledBy}
-      aria-label={nameOf(labelledBy, ariaLabel, placeholder)}
+      {...controlProps}
       value={draft ?? shown}
       onChange={setDraft}
       inputMode="decimal"
-      isInvalid={invalid}
-      isDisabled={disabled}
       className="flex w-full min-w-0 items-center gap-2"
     >
       <Input

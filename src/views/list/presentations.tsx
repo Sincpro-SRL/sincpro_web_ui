@@ -2,7 +2,7 @@
 
 import type { ListSet } from "@sincpro/web-ui/components/listing/listSet";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import type { OpenTarget } from "@sincpro/web-ui/foundations/types";
+import { OPEN_ICON } from "@sincpro/web-ui/primitives/menu/openTargets";
 import type { DataColumn } from "@sincpro/web-ui/primitives/table/dataColumn";
 import { DataTable } from "@sincpro/web-ui/primitives/table/DataTable";
 import type { RowAction } from "@sincpro/web-ui/primitives/table/RowActions";
@@ -13,25 +13,8 @@ import { groupLevelsOf, sheetRowsOf } from "@sincpro/web-ui/views/list/derive";
 import type { ListSheet, ListViewProps } from "@sincpro/web-ui/views/list/types";
 import type { ListColumns } from "@sincpro/web-ui/views/list/useListColumns";
 import { useListOrder } from "@sincpro/web-ui/views/list/useListSet";
-import {
-  AppWindow,
-  Ellipsis,
-  Eye,
-  type LucideIcon,
-  PanelRight,
-  PictureInPicture2,
-  SquareArrowOutUpRight,
-} from "lucide-react";
+import { Ellipsis, Eye, SquareArrowOutUpRight } from "lucide-react";
 import { useMemo } from "react";
-
-/** The icon of each place a record opens — the same as a many2one's (`Picker`). */
-const OPEN_ICON: Record<OpenTarget, LucideIcon> = {
-  modal: PictureInPicture2,
-  peek: Eye,
-  page: SquareArrowOutUpRight,
-  side: PanelRight,
-  window: AppWindow,
-};
 
 /**
  * Context: the two presentations whose body is an adapter between the list's vocabulary

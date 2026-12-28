@@ -10,7 +10,7 @@ import {
   useCameraStream,
 } from "@sincpro/web-ui/primitives/field/cameraStream";
 import { captureName, clockOf } from "@sincpro/web-ui/primitives/field/captureName";
-import { Failed } from "@sincpro/web-ui/primitives/notice/Notice";
+import { CaptureUnavailable } from "@sincpro/web-ui/primitives/field/CaptureUnavailable";
 import { Camera, Circle, Square, SwitchCamera, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -189,19 +189,12 @@ export function CameraCapture({
   if (camera.is === "failed") {
     return (
       <div data-ui="camera" className="flex min-w-0 flex-col gap-2">
-        <Failed
-          heading={words.unavailable}
-          sentence={words[camera.why]}
-          action={
-            <>
-              <Button ref={primary} role="secondary" onClick={again}>
-                {words.again}
-              </Button>
-              <Button role="ghost" onClick={onClose}>
-                {words.close}
-              </Button>
-            </>
-          }
+        <CaptureUnavailable
+          words={words}
+          why={words[camera.why]}
+          onRetry={again}
+          onClose={onClose}
+          primary={primary}
         />
       </div>
     );

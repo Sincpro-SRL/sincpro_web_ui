@@ -1,8 +1,8 @@
 "use client";
 
-import { useFieldIds, useFormMode } from "@sincpro/web-ui/foundations/form";
+import { type ControlProps, useControl } from "@sincpro/web-ui/foundations/form";
 import { controlClasses } from "@sincpro/web-ui/primitives/field/classes";
-import { type ControlProps, nameOf, ReadValue } from "@sincpro/web-ui/primitives/field/Field";
+import { ReadValue } from "@sincpro/web-ui/primitives/field/Field";
 import { maskedChange, useMaskCaret } from "@sincpro/web-ui/primitives/field/mask";
 import {
   formatPattern,
@@ -27,16 +27,11 @@ const isSlotCharacter = (character: string) => /[a-z\d]/i.test(character);
  * with the one next to it. Whether it is COMPLETE is the form's to say: `isPatternComplete`.
  */
 export function PatternInput({
-  id: ownId,
   value,
   onChange,
   pattern,
   placeholder,
-  describedBy: ownDescribedBy,
-  invalid: ownInvalid,
-  disabled = false,
-  mode,
-  "aria-label": ariaLabel,
+  ...control
 }: ControlProps & {
   /** The characters only, without separators. */
   value: string;
@@ -46,16 +41,13 @@ export function PatternInput({
   /** Without one, the pattern itself with `0` for a digit: «000-0000000». */
   placeholder?: string;
 }) {
-  const { id, labelledBy, describedBy, invalid } = useFieldIds({
-    id: ownId,
-    describedBy: ownDescribedBy,
-    invalid: ownInvalid,
-  });
+  const emptySlots = placeholder ?? pattern.replace(/#/g, "0").replace(/\*/g, "X");
+  const { isRead, controlProps, describedBy, invalid } = useControl(control, emptySlots);
   const clean = patternValue(value, pattern);
   const drawn = formatPattern(clean, pattern);
   const { input, keep } = useMaskCaret(drawn, isSlotCharacter);
 
-  if (useFormMode(mode) === "read") {
+  if (isRead) {
     return <ReadValue mono value={clean === "" ? null : drawn} />;
   }
 
@@ -71,24 +63,19 @@ export function PatternInput({
     keep(caret);
     onChange?.(next);
   };
-  const shown = placeholder ?? pattern.replace(/#/g, "0").replace(/\*/g, "X");
 
   return (
     <AriaTextField
-      id={id}
-      aria-labelledby={labelledBy}
-      aria-label={nameOf(labelledBy, ariaLabel, shown)}
+      {...controlProps}
       value={drawn}
       onChange={change}
       inputMode={/[A*]/.test(pattern) ? "text" : "numeric"}
-      isInvalid={invalid}
-      isDisabled={disabled}
       className="w-full min-w-0"
     >
       <Input
         ref={input}
         aria-describedby={describedBy}
-        placeholder={shown}
+        placeholder={emptySlots}
         spellCheck={false}
         autoCapitalize="characters"
         data-ui="control"

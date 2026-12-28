@@ -3,9 +3,9 @@
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { useFieldIds, useFormMode } from "@sincpro/web-ui/foundations/form";
+import { starsUpTo, useStarRadios } from "@sincpro/web-ui/primitives/choice/stars";
 import { formatCount, formatWith } from "@sincpro/web-ui/primitives/value/format";
 import { Star } from "lucide-react";
-import { type KeyboardEvent, useRef } from "react";
 
 const STAR = {
   sm: "size-(--size-icon-sm)",
@@ -67,9 +67,15 @@ export function Rating({ value, max = 5, count, onChange, label, size = "md" }: 
   const copy = useUiCopy();
   const ids = useFieldIds({});
   const mode = useFormMode();
-  const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   const name = label ?? copy.rating.label;
-  const stars = Array.from({ length: max }, (_, at) => at + 1);
+  const stars = starsUpTo(max);
+  const given = Math.round(value);
+  const radioOf = useStarRadios({
+    max,
+    chosen: given,
+    nameOf: (star) => fillCopy(copy.rating.stars, { value: star, max }),
+    onReach: (star) => onChange?.(star),
+  });
   const figure = formatWith(
     value,
     { maximumFractionDigits: 1, minimumFractionDigits: 1 },
@@ -112,24 +118,6 @@ export function Rating({ value, max = 5, count, onChange, label, size = "md" }: 
     );
   }
 
-  const given = Math.round(value);
-  const step = (event: KeyboardEvent, place: number) => {
-    const next =
-      event.key === "ArrowRight" || event.key === "ArrowUp"
-        ? Math.min(max, place + 1)
-        : event.key === "ArrowLeft" || event.key === "ArrowDown"
-          ? Math.max(1, place - 1)
-          : event.key === "Home"
-            ? 1
-            : event.key === "End"
-              ? max
-              : null;
-    if (next === null) return;
-    event.preventDefault();
-    onChange(next);
-    buttons.current[next - 1]?.focus();
-  };
-
   return (
     <span
       role="radiogroup"
@@ -146,17 +134,8 @@ export function Rating({ value, max = 5, count, onChange, label, size = "md" }: 
       {stars.map((star) => (
         <button
           key={star}
-          ref={(node) => {
-            buttons.current[star - 1] = node;
-          }}
-          type="button"
-          role="radio"
-          aria-checked={given === star}
-          aria-label={fillCopy(copy.rating.stars, { value: star, max })}
-          /* One stop in the tab order — the given star, or the first — and the arrows inside. */
-          tabIndex={star === Math.max(given, 1) ? 0 : -1}
+          {...radioOf(star)}
           onClick={() => onChange(star)}
-          onKeyDown={(event) => step(event, star)}
           className="hit-target rounded-control p-0.5 transition-colors duration-(--duration-instant) hover:bg-ink/6 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
         >
           <StarMark fill={star <= given ? 1 : 0} size={size} />

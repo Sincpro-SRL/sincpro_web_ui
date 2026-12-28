@@ -4,7 +4,7 @@ import type { DockMoment } from "@sincpro/web-ui/components/record/dock";
 import { useSurface } from "@sincpro/web-ui/foundations/surface";
 import type { Tone } from "@sincpro/web-ui/foundations/types";
 import { Tooltip, TooltipTrigger } from "@sincpro/web-ui/primitives/overlay/Tooltip";
-import { DOT_TONE } from "@sincpro/web-ui/primitives/tag/Tag";
+import { DOT_TONE } from "@sincpro/web-ui/primitives/tag/dotTone";
 import { type ReactNode, useLayoutEffect, useState } from "react";
 
 /* The mark in each tone when it is an icon; the dot is `Tag`'s own (`DOT_TONE`). */

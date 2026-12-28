@@ -1,6 +1,7 @@
 "use client";
 
 import type { ListSet } from "@sincpro/web-ui/components/listing/listSet";
+import { RecordSelectBox } from "@sincpro/web-ui/components/listing/RecordSelectBox";
 import {
   nextReviewIndex,
   reviewStackOf,
@@ -12,7 +13,6 @@ import { useShortcuts } from "@sincpro/web-ui/foundations/shortcut";
 import { Button } from "@sincpro/web-ui/primitives/button/Button";
 import { Kbd } from "@sincpro/web-ui/primitives/hint/Kbd";
 import { Empty } from "@sincpro/web-ui/primitives/notice/Notice";
-import { SelectBox } from "@sincpro/web-ui/primitives/table/Table";
 import { ProgressBar } from "@sincpro/web-ui/primitives/value/ProgressBar";
 import { type ReactNode, useMemo, useState } from "react";
 
@@ -210,13 +210,7 @@ export function RecordReview<T>({
                 </button>
               )}
             </h2>
-            {set.selection === undefined ? null : (
-              <SelectBox
-                checked={set.selection.has(set.keyOf(current!))}
-                onChange={() => set.selection?.toggle(set.keyOf(current!))}
-                label={fillCopy(copy.selection.named, { name: titleOf(current!) })}
-              />
-            )}
+            <RecordSelectBox set={set} item={current!} name={titleOf(current!)} />
           </div>
           {render === undefined ? (
             <dl className="grid gap-4 @lg:grid-cols-2">

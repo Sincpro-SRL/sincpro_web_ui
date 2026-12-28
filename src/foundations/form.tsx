@@ -1,5 +1,6 @@
 "use client";
 
+import { controlName } from "@sincpro/web-ui/foundations/controlName";
 import { createContext, type ReactNode, useContext } from "react";
 
 /* ==================================================================== *
@@ -129,6 +130,66 @@ export function FormModeProvider({
 export function useFormMode(explicit?: FormMode): FormMode {
   const inherited = useContext(FormModeContext);
   return explicit ?? inherited;
+}
+
+/** What every control takes besides its value: the field's wiring, overridable prop by prop,
+ *  and whether it is off or only read. */
+export type ControlProps = {
+  id?: string;
+  describedBy?: string;
+  invalid?: boolean;
+  disabled?: boolean;
+  /** Forces the mode. By default it inherits the form's: in read mode it draws the value. */
+  mode?: FormMode;
+  /** The name of the control when it is NOT inside a `Field` — a cell of an editable table,
+   *  the box of a message. Inside a field the field's label names it and this is IGNORED
+   *  (`controlName`): with both, the control was read twice. */
+  "aria-label"?: string;
+};
+
+/**
+ * A control wired to its field: what names it and describes it, whether it is wrong, off, or
+ * only read. The package's controls and an application's own connect with it alike.
+ *
+ *     // one built on React Aria takes them together
+ *     const { isRead, controlProps, describedBy } = useControl(control, placeholder);
+ *     if (isRead) return <ReadValue value={value} />;
+ *     return (
+ *       <TextField {...controlProps} value={value} onChange={onChange}>
+ *         <Input aria-describedby={describedBy} />
+ *       </TextField>
+ *     );
+ *
+ *     // one drawn by hand reads each
+ *     const { id, labelledBy, describedBy, disabled, isRead } = useControl(control);
+ *
+ * `placeholder` names it when nothing else does. `describedBy` is not in `controlProps` because
+ * it goes where the control is READ: on the root of a list or a date, and on the input of a
+ * text — React Aria's text field adds there the ids of its own description and error slots,
+ * which this system never draws, and the input's own prop replaces that list with the field's.
+ */
+export function useControl(own: ControlProps, placeholder?: string) {
+  const { id, labelledBy, describedBy, invalid } = useFieldIds(own);
+  const isRead = useFormMode(own.mode) === "read";
+  const disabled = own.disabled ?? false;
+  /** What it is called when no label names it; nothing inside a field. */
+  const name = controlName(labelledBy, own["aria-label"], placeholder);
+  return {
+    isRead,
+    id,
+    labelledBy,
+    name,
+    describedBy,
+    invalid,
+    disabled,
+    controlProps: {
+      id,
+      "aria-labelledby": labelledBy,
+      "aria-label": name,
+      isInvalid: invalid,
+      isDisabled: disabled,
+    },
+  };
 }
 
 /* ==================================================================== *

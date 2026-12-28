@@ -2,33 +2,22 @@
 
 import { AriaLocale } from "@sincpro/web-ui/foundations/aria";
 import { choiceOf, type Clearable } from "@sincpro/web-ui/foundations/clearable";
-import { controlName } from "@sincpro/web-ui/foundations/controlName";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
-import { type FormMode, useFieldIds, useFormMode } from "@sincpro/web-ui/foundations/form";
+import { type ControlProps, useControl, useFormMode } from "@sincpro/web-ui/foundations/form";
 import { matchedWord, matches } from "@sincpro/web-ui/foundations/match";
 import type { OpenTarget } from "@sincpro/web-ui/foundations/types";
 import { mergeClasses, recipe } from "@sincpro/web-ui/foundations/variants";
 import { IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import { FieldButton, FieldGroup } from "@sincpro/web-ui/primitives/field/aria";
 import { ReadValue } from "@sincpro/web-ui/primitives/field/Field";
-import { Menu } from "@sincpro/web-ui/primitives/menu/Menu";
+import { OpenElsewhere } from "@sincpro/web-ui/primitives/menu/OpenElsewhere";
+import { OPEN_ICON } from "@sincpro/web-ui/primitives/menu/openTargets";
 import { Popover } from "@sincpro/web-ui/primitives/overlay/Popover";
 import { MatchedText } from "@sincpro/web-ui/primitives/picker/MatchedText";
 import { useOpensOnArrival } from "@sincpro/web-ui/primitives/picker/useOpensOnArrival";
 import { Avatar } from "@sincpro/web-ui/primitives/value/Avatar";
-import {
-  AppWindow,
-  Check,
-  ChevronDown,
-  Ellipsis,
-  Eye,
-  type LucideIcon,
-  PanelRight,
-  PictureInPicture2,
-  SquareArrowOutUpRight,
-  X,
-} from "lucide-react";
+import { Check, ChevronDown, type LucideIcon, X } from "lucide-react";
 import {
   type ReactNode,
   type RefObject,
@@ -163,15 +152,6 @@ interface PickerSection {
   items: PickerItem[];
 }
 
-/** The icon of each place a record opens — the same in every field and list. */
-const OPEN_ICON: Record<OpenTarget, LucideIcon> = {
-  modal: PictureInPicture2,
-  peek: Eye,
-  page: SquareArrowOutUpRight,
-  side: PanelRight,
-  window: AppWindow,
-};
-
 /** The id of the «Buscar más…» row. Not a record id: it cannot collide with one. */
 const BROWSE_ALL = "\u0000browse-all";
 /** The rows that create from what was typed — quick, or with the full form. */
@@ -241,8 +221,7 @@ const option = recipe({
   compoundVariants: [{ isFocused: true, isHovered: true, class: "bg-ui-option-active" }],
 });
 
-type PickerSettings = {
-  id?: string;
+type PickerSettings = ControlProps & {
   items: readonly PickerItem[];
   /** The id of the chosen one; `null` — or nothing — when none is. */
   value?: string | null;
@@ -301,14 +280,6 @@ type PickerSettings = {
    * up by `item.id` in the consumer's own records.
    */
   renderOption?: (item: PickerItem, state: PickerOptionState) => ReactNode;
-  describedBy?: string;
-  invalid?: boolean;
-  disabled?: boolean;
-  /** The name of the control when it is NOT inside a `Field` — a cell of an editable table.
-   *  Inside a field, the field's label names it. */
-  "aria-label"?: string;
-  /** Forces the mode. By default it inherits the form's: in read mode it draws the name. */
-  mode?: FormMode;
 };
 
 /** With `clearable`, a × beside the chosen name empties it, and so does erasing the name and
@@ -335,7 +306,6 @@ export function Picker<MayBeEmpty extends boolean = false>({
 }
 
 function EditablePicker({
-  id: ownId,
   items,
   value: given,
   onSearch,
@@ -353,19 +323,12 @@ function EditablePicker({
   onLoadMore,
   loadingMore = false,
   renderOption,
-  describedBy: ownDescribedBy,
-  invalid: ownInvalid,
-  disabled = false,
-  "aria-label": ariaLabel,
   choose,
   clear,
+  ...control
 }: Omit<PickerSettings, "mode"> & ReturnType<typeof choiceOf<string>>) {
   const value = given ?? undefined;
-  const { id, labelledBy, describedBy, invalid } = useFieldIds({
-    id: ownId,
-    describedBy: ownDescribedBy,
-    invalid: ownInvalid,
-  });
+  const { controlProps, describedBy, disabled } = useControl(control);
   const copy = useUiCopy();
   const { contains } = useFilter({ sensitivity: "base" });
   const shownPlaceholder = placeholder ?? copy.picker.placeholder;
@@ -475,9 +438,7 @@ function EditablePicker({
 
   return (
     <AriaComboBox
-      id={id}
-      aria-labelledby={labelledBy}
-      aria-label={controlName(labelledBy, ariaLabel)}
+      {...controlProps}
       aria-describedby={describedBy}
       items={listed}
       value={value ?? null}
@@ -514,8 +475,6 @@ function EditablePicker({
       menuTrigger={arrival.menuTrigger}
       /* An empty list stays open to SAY it is empty (or loading) instead of vanishing. */
       allowsEmptyCollection
-      isInvalid={invalid}
-      isDisabled={disabled}
       className="w-full min-w-0"
     >
       <CloseBridge into={closeList} />
@@ -559,24 +518,11 @@ function EditablePicker({
               disabled={disabled}
               onClick={() => onOpen(value, openTargets[0]!)}
             />
-            {openTargets.length < 2 || disabled ? null : (
-              <Menu
-                label={copy.picker.openMore}
-                icon={Ellipsis}
-                iconOnly
-                chevron={false}
-                variant="text"
+            {disabled ? null : (
+              <OpenElsewhere
+                targets={openTargets}
+                onOpen={(to) => onOpen(value, to)}
                 align="end"
-                groups={[
-                  {
-                    options: openTargets.slice(1).map((to) => ({
-                      id: to,
-                      label: copy.picker.openIn[to],
-                      icon: OPEN_ICON[to],
-                    })),
-                  },
-                ]}
-                onSelect={(to) => onOpen(value, to as OpenTarget)}
               />
             )}
           </>

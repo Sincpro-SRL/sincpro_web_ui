@@ -16,6 +16,7 @@ import { TimelineToolbar } from "@sincpro/web-ui/components/timeline/TimelineToo
 import { useNow } from "@sincpro/web-ui/foundations/clock";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { useFullscreen } from "@sincpro/web-ui/foundations/fullscreen";
 import { useLatest } from "@sincpro/web-ui/foundations/latest";
 import type { Tone } from "@sincpro/web-ui/foundations/types";
 import { Avatar } from "@sincpro/web-ui/primitives/value/Avatar";
@@ -157,13 +158,7 @@ export function RecordTimeline<T>({
   const justDragged = useRef(false);
   const [said, setSaid] = useState("");
   const root = useRef<HTMLDivElement>(null);
-  const [fullscreen, setFullscreen] = useState(false);
-
-  useEffect(() => {
-    const follow = () => setFullscreen(document.fullscreenElement === root.current);
-    document.addEventListener("fullscreenchange", follow);
-    return () => document.removeEventListener("fullscreenchange", follow);
-  }, []);
+  const screen = useFullscreen(root);
 
   const range = rangeOf(scale, date, copy.locale);
   const from = +range.start;
@@ -311,11 +306,8 @@ export function RecordTimeline<T>({
         scales={scales}
         zoom={zoom}
         onZoomChange={setZoom}
-        fullscreen={fullscreen}
-        onFullscreenChange={(next) => {
-          if (next) void root.current?.requestFullscreen?.();
-          else if (document.fullscreenElement !== null) void document.exitFullscreen();
-        }}
+        fullscreen={screen.isFullscreen}
+        onFullscreenChange={screen.toggle}
       />
       <div className="min-h-0 flex-1 overflow-auto">
         <div

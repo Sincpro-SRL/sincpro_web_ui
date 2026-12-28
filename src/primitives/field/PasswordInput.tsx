@@ -1,9 +1,9 @@
 "use client";
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { useFieldIds, useFormMode } from "@sincpro/web-ui/foundations/form";
+import { type ControlProps, useControl } from "@sincpro/web-ui/foundations/form";
 import { FieldButton, FieldGroup } from "@sincpro/web-ui/primitives/field/aria";
-import { type ControlProps, nameOf, ReadValue } from "@sincpro/web-ui/primitives/field/Field";
+import { ReadValue } from "@sincpro/web-ui/primitives/field/Field";
 import { Eye, EyeOff, TriangleAlert } from "lucide-react";
 import { type KeyboardEvent, useId, useState } from "react";
 import { Input, TextField as AriaTextField } from "react-aria-components";
@@ -28,17 +28,12 @@ import { Input, TextField as AriaTextField } from "react-aria-components";
  * `new-password` offers to generate one.
  */
 export function PasswordInput({
-  id: ownId,
   value,
   onChange,
   placeholder,
-  describedBy: ownDescribedBy,
-  invalid: ownInvalid,
-  disabled = false,
-  mode,
   autoComplete = "current-password",
   revealable = true,
-  "aria-label": ariaLabel,
+  ...control
 }: ControlProps & {
   value: string;
   onChange?: (next: string) => void;
@@ -49,16 +44,15 @@ export function PasswordInput({
   revealable?: boolean;
 }) {
   const copy = useUiCopy();
-  const { id, labelledBy, describedBy, invalid } = useFieldIds({
-    id: ownId,
-    describedBy: ownDescribedBy,
-    invalid: ownInvalid,
-  });
+  const { isRead, controlProps, describedBy, invalid, disabled } = useControl(
+    control,
+    placeholder,
+  );
   const [shown, setShown] = useState(false);
   const [capsLock, setCapsLock] = useState(false);
   const capsId = `${useId()}-caps`;
 
-  if (useFormMode(mode) === "read") {
+  if (isRead) {
     return (
       <ReadValue
         value={
@@ -81,15 +75,11 @@ export function PasswordInput({
   return (
     <div className="flex w-full min-w-0 flex-col gap-1">
       <AriaTextField
-        id={id}
-        aria-labelledby={labelledBy}
-        aria-label={nameOf(labelledBy, ariaLabel, placeholder)}
+        {...controlProps}
         value={value}
         onChange={(next) => onChange?.(next)}
         type={shown ? "text" : "password"}
         autoComplete={autoComplete}
-        isInvalid={invalid}
-        isDisabled={disabled}
         className="w-full min-w-0"
       >
         <FieldGroup isInvalid={invalid} isDisabled={disabled}>

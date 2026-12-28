@@ -3,8 +3,12 @@
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { useLatest } from "@sincpro/web-ui/foundations/latest";
-import { Button, IconButton } from "@sincpro/web-ui/primitives/button/Button";
-import { emailHref, telHref, urlHref } from "@sincpro/web-ui/primitives/field/contact";
+import { IconButton } from "@sincpro/web-ui/primitives/button/Button";
+import {
+  LinkForm,
+  PROVIDER_NAME,
+  VideoForm,
+} from "@sincpro/web-ui/primitives/field/RichTextForms";
 import { PopoverTrigger } from "@sincpro/web-ui/primitives/overlay/PopoverTrigger";
 import { Toolbar, ToolbarSeparator } from "@sincpro/web-ui/primitives/toolbar/Toolbar";
 import {
@@ -98,8 +102,6 @@ export type RichTextEditorProps = {
   onInserted?: (() => void) | undefined;
 };
 
-const PROVIDER_NAME: Record<EmbedProvider, string> = { youtube: "YouTube", vimeo: "Vimeo" };
-
 /** A video's player as one block: drawn as `<div data-embed><iframe></div>`, read back only
  *  from an address the policy turns into an allowed player. */
 function embedNode(providers: readonly EmbedProvider[], title: (provider: string) => string) {
@@ -147,143 +149,6 @@ type Asking = {
   rect: DOMRect | null;
   pick: (item: MentionItem) => void;
 };
-
-/** A link address as people write it: a website, an email, a phone — or nothing valid. */
-function linkHref(text: string): string | null {
-  const clean = text.trim();
-  if (clean === "") return null;
-  if (clean.includes("@") && !clean.includes("/"))
-    return emailHref(clean.replace(/^mailto:/i, ""));
-  if (/^(?:tel:)?\+?[\d\s().-]{6,}$/i.test(clean)) return telHref(clean);
-  return urlHref(clean);
-}
-
-function LinkForm({ editor, close }: { editor: Editor; close: () => void }) {
-  const copy = useUiCopy().richText;
-  const current = (editor.getAttributes("link")["href"] as string | undefined) ?? "";
-  const [text, setText] = useState(current);
-  const [tried, setTried] = useState(false);
-  const inputId = useId();
-  const href = linkHref(text);
-
-  const apply = () => {
-    setTried(true);
-    if (href === null) return;
-    editor.chain().focus().extendMarkRange("link").setLink({ href }).run();
-    close();
-  };
-
-  return (
-    <form
-      className="flex w-72 max-w-full flex-col gap-2"
-      onSubmit={(event) => {
-        /* For React the window is inside the form that opened it: this is not its submit. */
-        event.stopPropagation();
-        event.preventDefault();
-        apply();
-      }}
-    >
-      <label htmlFor={inputId} className="text-micro font-medium text-muted">
-        {copy.linkUrl}
-      </label>
-      <input
-        id={inputId}
-        value={text}
-        autoFocus
-        inputMode="url"
-        spellCheck={false}
-        aria-invalid={tried && href === null}
-        aria-describedby={tried && href === null ? `${inputId}-error` : undefined}
-        onChange={(event) => setText(event.target.value)}
-        className="h-(--size-control-md) w-full min-w-0 rounded-control border border-line-strong bg-surface px-2.5 text-meta text-ink outline-0 focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-      />
-      {tried && href === null ? (
-        <p id={`${inputId}-error`} role="alert" className="text-micro text-danger">
-          {copy.badLink}
-        </p>
-      ) : null}
-      <div className="flex items-center justify-end gap-2">
-        {current === "" ? null : (
-          <Button
-            role="ghost"
-            size="sm"
-            onClick={() => {
-              editor.chain().focus().extendMarkRange("link").unsetLink().run();
-              close();
-            }}
-          >
-            {copy.removeLink}
-          </Button>
-        )}
-        <Button role="secondary" size="sm" type="submit">
-          {copy.applyLink}
-        </Button>
-      </div>
-    </form>
-  );
-}
-
-function VideoForm({
-  editor,
-  providers,
-  close,
-}: {
-  editor: Editor;
-  providers: readonly EmbedProvider[];
-  close: () => void;
-}) {
-  const copy = useUiCopy().richText;
-  const [text, setText] = useState("");
-  const [tried, setTried] = useState(false);
-  const inputId = useId();
-  const found = embedOf(text, providers);
-
-  const apply = () => {
-    setTried(true);
-    if (found === null) return;
-    editor.chain().focus().insertContent({ type: "embed", attrs: found }).run();
-    close();
-  };
-
-  return (
-    <form
-      className="flex w-72 max-w-full flex-col gap-2"
-      onSubmit={(event) => {
-        /* For React the window is inside the form that opened it: this is not its submit. */
-        event.stopPropagation();
-        event.preventDefault();
-        apply();
-      }}
-    >
-      <label htmlFor={inputId} className="text-micro font-medium text-muted">
-        {copy.videoUrl}
-      </label>
-      <input
-        id={inputId}
-        value={text}
-        autoFocus
-        inputMode="url"
-        spellCheck={false}
-        aria-invalid={tried && found === null}
-        aria-describedby={tried && found === null ? `${inputId}-error` : undefined}
-        onChange={(event) => setText(event.target.value)}
-        className="h-(--size-control-md) w-full min-w-0 rounded-control border border-line-strong bg-surface px-2.5 text-meta text-ink outline-0 focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-      />
-      {tried && found === null ? (
-        <p id={`${inputId}-error`} role="alert" className="text-micro text-danger">
-          {fillCopy(copy.badVideo, {
-            providers: providers.map((one) => PROVIDER_NAME[one]).join(", "),
-          })}
-        </p>
-      ) : null}
-      <div className="flex items-center justify-end gap-2">
-        <Button role="secondary" size="sm" type="submit">
-          {copy.insertVideo}
-        </Button>
-      </div>
-    </form>
-  );
-}
 
 /** What the bar offers beyond formatting, when the application opted in. */
 type Media = {

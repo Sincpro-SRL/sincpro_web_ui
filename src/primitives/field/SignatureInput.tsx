@@ -1,11 +1,16 @@
 "use client";
 
+import { controlName } from "@sincpro/web-ui/foundations/controlName";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { useFieldIds, useFormMode } from "@sincpro/web-ui/foundations/form";
+import {
+  type ControlProps,
+  useFieldIds,
+  useFormMode,
+} from "@sincpro/web-ui/foundations/form";
 import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import { Button } from "@sincpro/web-ui/primitives/button/Button";
 import { controlClasses } from "@sincpro/web-ui/primitives/field/classes";
-import { type ControlProps, nameOf, ReadValue } from "@sincpro/web-ui/primitives/field/Field";
+import { ReadValue } from "@sincpro/web-ui/primitives/field/Field";
 import {
   capturePointer,
   fitFontSize,
@@ -257,7 +262,7 @@ export function SignatureInput({
       id={id}
       role="group"
       aria-labelledby={labelledBy}
-      aria-label={nameOf(labelledBy, ariaLabel)}
+      aria-label={controlName(labelledBy, ariaLabel)}
       aria-describedby={describedBy}
       className="flex w-full min-w-0 flex-col gap-2"
     >

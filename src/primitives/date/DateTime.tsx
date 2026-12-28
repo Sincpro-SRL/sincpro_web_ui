@@ -12,19 +12,17 @@ import {
   toCalendarDateTime,
 } from "@internationalized/date";
 import { AriaLocale } from "@sincpro/web-ui/foundations/aria";
-import { controlName } from "@sincpro/web-ui/foundations/controlName";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { type FormMode, useFieldIds, useFormMode } from "@sincpro/web-ui/foundations/form";
+import { type ControlProps, useControl } from "@sincpro/web-ui/foundations/form";
 import { Calendar } from "@sincpro/web-ui/primitives/date/Calendar";
+import {
+  SegmentsBox,
+  SegmentsWithCalendar,
+} from "@sincpro/web-ui/primitives/date/dateControl";
 import { useDateKeys } from "@sincpro/web-ui/primitives/date/dateKeys";
-import { Segments, SegmentsBox } from "@sincpro/web-ui/primitives/date/DatePicker";
-import { FieldButton, FieldGroup } from "@sincpro/web-ui/primitives/field/aria";
 import { ReadValue } from "@sincpro/web-ui/primitives/field/Field";
-import { Popover } from "@sincpro/web-ui/primitives/overlay/Popover";
-import { CalendarDays } from "lucide-react";
 import {
   DatePicker as AriaDatePicker,
-  Dialog,
   TimeField as AriaTimeField,
 } from "react-aria-components";
 
@@ -68,13 +66,13 @@ function parseStamp(value: string | null | undefined): CalendarDateTime | null {
   }
 }
 
-/* React Aria's `toString()` adds the seconds; the contract is to the minute. */
 /** The day of a moment, for the keys that move it (`useDateKeys`). */
 function dayOf(value: string | null | undefined): CalendarDate | null {
   const stamp = parseStamp(value);
   return stamp === null ? null : toCalendarDate(stamp);
 }
 
+/* React Aria's `toString()` adds the seconds; the contract is to the minute. */
 function stampOf(value: DateValue): string {
   const time = "hour" in value ? hhmm(value) : "00:00";
   return `${toCalendarDate(value).toString()}T${time}`;
@@ -94,19 +92,10 @@ function useReadClock(options: Intl.DateTimeFormatOptions, hourCycle?: HourCycle
   });
 }
 
-type Shared = {
-  id?: string;
-  describedBy?: string;
-  invalid?: boolean;
-  disabled?: boolean;
+type ClockProps = ControlProps & {
   /** 12h or 24h. By default, the one of the copy's locale. Only the display: the value is
    *  always 24h. */
   hourCycle?: HourCycle;
-  /** The name of the control when it is NOT inside a `Field` — a cell of an editable table.
-   *  Inside a field, the field's label names it. */
-  "aria-label"?: string;
-  /** Forces the mode. By default it inherits the form's: in read mode it draws the value. */
-  mode?: FormMode;
 };
 
 /** A time of day typed by segments — the hour of an appointment, the opening of a shift.
@@ -114,29 +103,20 @@ type Shared = {
 export function TimeField({
   value,
   onChange,
-  id: ownId,
-  describedBy: ownDescribedBy,
-  invalid: ownInvalid,
-  disabled = false,
   min,
   max,
   hourCycle,
-  mode,
-  "aria-label": ariaLabel,
-}: Shared & {
+  ...control
+}: ClockProps & {
   value: string | null;
   onChange?: (next: string | null) => void;
   /** The earliest and latest time that can be typed, as `"HH:MM"`. */
   min?: string;
   max?: string;
 }) {
-  const { id, labelledBy, describedBy, invalid } = useFieldIds({
-    id: ownId,
-    describedBy: ownDescribedBy,
-    invalid: ownInvalid,
-  });
+  const { isRead, controlProps, describedBy } = useControl(control);
   const format = useReadClock({ timeStyle: "short" }, hourCycle);
-  if (useFormMode(mode) === "read") {
+  if (isRead) {
     const time = parseClock(value);
     return (
       <ReadValue
@@ -151,18 +131,14 @@ export function TimeField({
   return (
     <AriaLocale>
       <AriaTimeField
-        id={id}
-        aria-labelledby={labelledBy}
-        aria-label={controlName(labelledBy, ariaLabel)}
+        {...controlProps}
         aria-describedby={describedBy}
+        className="w-full"
         value={parseClock(value)}
         onChange={(next) => onChange?.(next === null ? null : hhmm(next))}
         minValue={parseClock(min) ?? undefined}
         maxValue={parseClock(max) ?? undefined}
         hourCycle={hourCycle}
-        isInvalid={invalid}
-        isDisabled={disabled}
-        className="w-full"
       >
         <SegmentsBox />
       </AriaTimeField>
@@ -175,29 +151,19 @@ export function TimeField({
 export function DateTimePicker({
   value,
   onChange,
-  id: ownId,
-  describedBy: ownDescribedBy,
-  invalid: ownInvalid,
-  disabled = false,
   min,
   max,
   hourCycle,
-  mode,
-  "aria-label": ariaLabel,
-}: Shared & {
+  ...control
+}: ClockProps & {
   value: string | null;
   onChange?: (next: string | null) => void;
   /** The earliest and latest moment, as `"YYYY-MM-DDTHH:MM"` or a bare day `"YYYY-MM-DD"`. */
   min?: string;
   max?: string;
 }) {
-  const { id, labelledBy, describedBy, invalid } = useFieldIds({
-    id: ownId,
-    describedBy: ownDescribedBy,
-    invalid: ownInvalid,
-  });
+  const { isRead, controlProps, describedBy, disabled } = useControl(control);
   const format = useReadClock({ dateStyle: "medium", timeStyle: "short" }, hourCycle);
-  const isRead = useFormMode(mode) === "read";
   const stamp = parseStamp(value);
   // The day moves and its hour stays; with no moment yet, the day starts at zero.
   const keys = useDateKeys({
@@ -213,31 +179,17 @@ export function DateTimePicker({
   return (
     <AriaLocale>
       <AriaDatePicker
-        id={id}
-        aria-labelledby={labelledBy}
-        aria-label={controlName(labelledBy, ariaLabel)}
+        {...controlProps}
         aria-describedby={describedBy}
+        className="w-full"
         value={parseStamp(value)}
         onChange={(next) => onChange?.(next === null ? null : stampOf(next))}
         minValue={parseStamp(min) ?? undefined}
         maxValue={parseStamp(max) ?? undefined}
         granularity="minute"
         hourCycle={hourCycle}
-        isInvalid={invalid}
-        isDisabled={disabled}
-        className="w-full"
       >
-        <FieldGroup {...keys}>
-          <Segments />
-          <FieldButton className="mr-1 ml-auto">
-            <CalendarDays aria-hidden className="size-(--size-icon-md)" strokeWidth={2} />
-          </FieldButton>
-        </FieldGroup>
-        <Popover placement="bottom end">
-          <Dialog className="p-3 outline-0">
-            <Calendar />
-          </Dialog>
-        </Popover>
+        <SegmentsWithCalendar {...keys} calendar={<Calendar />} />
       </AriaDatePicker>
     </AriaLocale>
   );
