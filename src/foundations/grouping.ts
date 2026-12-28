@@ -43,12 +43,8 @@ import { dateLabel, type GroupGrain } from "@sincpro/web-ui/foundations/calendar
  *
  * For a field that is not a date the two texts are the same —«sintético» is
  * identified and read the same— and that is why the label is only set apart where it is
- * needed: in dates, which `system/calendar.ts` names.
+ * needed: in dates, which `calendar.ts` names.
  */
-
-/* The grain belongs to the calendar (`calendar.ts`): it is named here because a date level
-   carries it. It used to live here and the calendar asked for it back — a cycle. */
-export type { GroupGrain } from "@sincpro/web-ui/foundations/calendar";
 
 /**
  * From COARSE to fine. It is the order in which the grains of the same field nest, and

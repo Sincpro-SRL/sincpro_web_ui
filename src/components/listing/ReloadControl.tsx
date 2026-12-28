@@ -1,6 +1,7 @@
 "use client";
 
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { useSurface } from "@sincpro/web-ui/foundations/surface";
 import { IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import { Menu } from "@sincpro/web-ui/primitives/menu/Menu";

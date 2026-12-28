@@ -76,11 +76,6 @@ const MediaPlayer = lazyComponent(() =>
 /** A text preview larger than this is not read into the tab: download instead. */
 const MAX_TEXT_BYTES = 1_000_000;
 
-/* Which renderer a file takes is plain (`previewKind.ts`), without the directive, so a server
-   component reads it; re-exported so every path that read it here keeps reading it. */
-export type { OfficeKind, PreviewKind };
-export { officeKind, previewKind };
-
 /**
  * A file as it is looked at: a record's `AttachmentFile` as it comes, or one described on the
  * spot, in the same words. Its `name` and `type` pick how it is drawn. Without a `url` there is

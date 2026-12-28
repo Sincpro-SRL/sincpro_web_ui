@@ -445,7 +445,3 @@ export function writeXlsx(sheet: XlsxSheet): Uint8Array<ArrayBuffer> {
     partsOf(sheet).map((part) => ({ name: part.name, bytes: encoder.encode(part.text) })),
   );
 }
-
-/* Downloading is `xlsxDownload.ts`, with `"use client"`: re-exported so every path that read it
-   here keeps reading it. */
-export { downloadXlsx } from "@sincpro/web-ui/foundations/xlsxDownload";

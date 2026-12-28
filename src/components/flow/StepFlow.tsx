@@ -1,6 +1,7 @@
 "use client";
 
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { flatten, readSlots, slot } from "@sincpro/web-ui/foundations/slots";
 import { Button } from "@sincpro/web-ui/primitives/button/Button";
 import { Check, ChevronRight, CircleAlert } from "lucide-react";

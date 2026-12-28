@@ -1,6 +1,7 @@
 "use client";
 
-import { AxisLevels, levelLabeler } from "@sincpro/web-ui/components/listing/AxisLevels";
+import { AxisLevels } from "@sincpro/web-ui/components/listing/AxisLevels";
+import { levelLabeler } from "@sincpro/web-ui/components/listing/levels";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import type {
   GroupableField,

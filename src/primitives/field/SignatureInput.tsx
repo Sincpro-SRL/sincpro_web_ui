@@ -4,12 +4,8 @@ import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { useFieldIds, useFormMode } from "@sincpro/web-ui/foundations/form";
 import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import { Button } from "@sincpro/web-ui/primitives/button/Button";
-import {
-  controlClasses,
-  type ControlProps,
-  nameOf,
-  ReadValue,
-} from "@sincpro/web-ui/primitives/field/Field";
+import { controlClasses } from "@sincpro/web-ui/primitives/field/classes";
+import { type ControlProps, nameOf, ReadValue } from "@sincpro/web-ui/primitives/field/Field";
 import {
   capturePointer,
   fitFontSize,

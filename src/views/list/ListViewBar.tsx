@@ -10,9 +10,11 @@ import {
   ViewSwitcher,
 } from "@sincpro/web-ui/components/listing/ViewSwitcher";
 import { Breadcrumb } from "@sincpro/web-ui/components/record/Breadcrumb";
-import { type UiCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { type Density, useDensity } from "@sincpro/web-ui/foundations/density";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useDensity } from "@sincpro/web-ui/foundations/density";
 import type { Surface } from "@sincpro/web-ui/foundations/types";
+import type { Density } from "@sincpro/web-ui/foundations/types";
+import type { UiCopy } from "@sincpro/web-ui/foundations/uiCopy";
 import { useViewStyle, type ViewStyle } from "@sincpro/web-ui/foundations/viewStyle";
 import { Metric, Metrics } from "@sincpro/web-ui/primitives/value/Metric";
 import type { ListViewProps } from "@sincpro/web-ui/views/list/types";

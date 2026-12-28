@@ -1,7 +1,8 @@
 "use client";
 
 import { useNow } from "@sincpro/web-ui/foundations/clock";
-import { byDensity, useDensity } from "@sincpro/web-ui/foundations/density";
+import { useDensity } from "@sincpro/web-ui/foundations/density";
+import { byDensity } from "@sincpro/web-ui/foundations/pickBy";
 import type { Tone } from "@sincpro/web-ui/foundations/types";
 import { Thumb } from "@sincpro/web-ui/primitives/cell/CellStack";
 import { Avatar } from "@sincpro/web-ui/primitives/value/Avatar";

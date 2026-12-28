@@ -40,16 +40,6 @@ import type { SortingMode } from "@sincpro/web-ui/primitives/table/useTableSet";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
-/**
- * The ways of looking at a set. The union lives in `components/listing/set.ts`, which is
- * where its copy already lived.
- *
- * The six are the SAME set looked at differently, and that is why they share a bar.
- * What changes between them is what the code knows about the columns — and, in the
- * pivot, that the screen's rows are no longer the set's rows.
- */
-export type { ListPresent };
-
 /** What an item looks like when the presentation is rows. */
 export type RowOf = {
   icon?: LucideIcon;
@@ -62,10 +52,6 @@ export type RowOf = {
   children?: ReactNode;
   actions?: ReactNode;
 };
-
-/* The set a presentation draws from lives in listing, so a component can take it without
-   importing a view. Re-exported here: whoever already read it from the view keeps reading it. */
-export type { CardWays, ListSet };
 
 /** A presentation the application writes, as the list receives it from `List.Present`. */
 export type ListFace<T> = {

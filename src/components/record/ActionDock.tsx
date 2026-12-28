@@ -26,7 +26,8 @@ import {
   useShortcuts,
 } from "@sincpro/web-ui/foundations/shortcut";
 import { SurfaceProvider, useSurface } from "@sincpro/web-ui/foundations/surface";
-import { Button, type ButtonRole } from "@sincpro/web-ui/primitives/button/Button";
+import { Button } from "@sincpro/web-ui/primitives/button/Button";
+import type { ButtonRole } from "@sincpro/web-ui/primitives/button/classes";
 import { Menu } from "@sincpro/web-ui/primitives/menu/Menu";
 import { Check } from "lucide-react";
 import {

@@ -1,13 +1,15 @@
 "use client";
 
 import type { InboxItem } from "@sincpro/web-ui/components/shell/Inbox";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { SurfaceProvider } from "@sincpro/web-ui/foundations/surface";
 import { Button } from "@sincpro/web-ui/primitives/button/Button";
 import { Empty } from "@sincpro/web-ui/primitives/notice/Notice";
 import { NOTICE_ICON } from "@sincpro/web-ui/primitives/notice/tones";
 import { Popover } from "@sincpro/web-ui/primitives/overlay/Popover";
-import { Count, countText } from "@sincpro/web-ui/primitives/tag/Count";
+import { Count } from "@sincpro/web-ui/primitives/tag/Count";
+import { countText } from "@sincpro/web-ui/primitives/tag/countText";
 import { Avatar } from "@sincpro/web-ui/primitives/value/Avatar";
 import { formatRelative } from "@sincpro/web-ui/primitives/value/format";
 import { Bell, type LucideIcon } from "lucide-react";

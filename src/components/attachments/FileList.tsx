@@ -7,7 +7,8 @@ import {
   formatFileSize,
 } from "@sincpro/web-ui/components/attachments/files";
 import { FileThumb } from "@sincpro/web-ui/components/attachments/FileThumb";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { Button, IconButton, IconLink } from "@sincpro/web-ui/primitives/button/Button";
 import { Disclosure } from "@sincpro/web-ui/primitives/disclosure/Disclosure";
 import { DateValue } from "@sincpro/web-ui/primitives/value/DateValue";

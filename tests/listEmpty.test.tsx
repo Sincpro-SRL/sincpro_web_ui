@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { installCopy } from "@sincpro/web-ui/foundations/copy";
+import { installCopy } from "@sincpro/web-ui/foundations/uiCopy";
 import { ListView } from "@sincpro/web-ui/views/list/ListView";
 import { renderToStaticMarkup } from "react-dom/server";
 import { test } from "vitest";

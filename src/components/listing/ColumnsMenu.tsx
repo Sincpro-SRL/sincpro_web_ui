@@ -2,7 +2,6 @@
 
 import type { ColumnControl } from "@sincpro/web-ui/components/listing/columns";
 import { ColumnsPanel } from "@sincpro/web-ui/components/listing/ColumnsPanel";
-import { specsFromColumns } from "@sincpro/web-ui/components/listing/columnSpecs";
 import { FieldPath, type PathPick } from "@sincpro/web-ui/components/search/FieldPath";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import type { Surface } from "@sincpro/web-ui/foundations/types";
@@ -101,7 +100,3 @@ export function ColumnsMenu({
     </span>
   );
 }
-
-/* `specsFromColumns` is plain (`columnSpecs.ts`), without the directive; re-exported so every
-   path that read it here keeps reading it. */
-export { specsFromColumns };

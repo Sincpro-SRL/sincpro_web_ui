@@ -1,6 +1,7 @@
 "use client";
 
-import { controlName, useFieldIds } from "@sincpro/web-ui/foundations/form";
+import { controlName } from "@sincpro/web-ui/foundations/controlName";
+import { useFieldIds } from "@sincpro/web-ui/foundations/form";
 import { type FormMode, useFormMode } from "@sincpro/web-ui/foundations/form";
 import { useSurface } from "@sincpro/web-ui/foundations/surface";
 import type { Surface } from "@sincpro/web-ui/foundations/types";

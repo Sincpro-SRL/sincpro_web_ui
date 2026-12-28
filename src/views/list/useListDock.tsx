@@ -2,8 +2,10 @@
 
 import { ActionDock, useDockHost } from "@sincpro/web-ui/components/record/ActionDock";
 import type { DockAction } from "@sincpro/web-ui/components/record/dock";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { bySurface, useSurface } from "@sincpro/web-ui/foundations/surface";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { bySurface } from "@sincpro/web-ui/foundations/pickBy";
+import { useSurface } from "@sincpro/web-ui/foundations/surface";
 import { useViewStyle } from "@sincpro/web-ui/foundations/viewStyle";
 import type { ListViewProps } from "@sincpro/web-ui/views/list/types";
 import { X } from "lucide-react";

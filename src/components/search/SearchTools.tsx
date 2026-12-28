@@ -1,8 +1,9 @@
 "use client";
 
 import type { CutsPanelControl } from "@sincpro/web-ui/components/search/CutsPanel";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { bySurface } from "@sincpro/web-ui/foundations/surface";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { bySurface } from "@sincpro/web-ui/foundations/pickBy";
 import type { Surface } from "@sincpro/web-ui/foundations/types";
 import { ListFilter, Undo2, X } from "lucide-react";
 

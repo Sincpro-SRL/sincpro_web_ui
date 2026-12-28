@@ -13,19 +13,21 @@ import {
   useModelCache,
 } from "@sincpro/web-ui/components/search/FieldPath";
 import {
+  ExpressionView,
+  SelectionTree,
+  useLiftedRelations,
+  useRecordNames,
+} from "@sincpro/web-ui/components/search/FilterBuilder";
+import {
   blankGroup,
   describeFilter,
-  ExpressionView,
   liftRecords,
   namesOf,
-  SelectionTree,
   treeFromFilter,
   type TreeGroup,
   type TreeNode,
   treeToFilter,
-  useLiftedRelations,
-  useRecordNames,
-} from "@sincpro/web-ui/components/search/FilterBuilder";
+} from "@sincpro/web-ui/components/search/filterTree";
 import { LazyJsonEditor } from "@sincpro/web-ui/components/search/LazyJsonEditor";
 import {
   fieldLabel,
@@ -42,7 +44,8 @@ import {
 } from "@sincpro/web-ui/components/search/paths";
 import type { BrowseRecords, SearchRecords } from "@sincpro/web-ui/components/search/records";
 import { grainName } from "@sincpro/web-ui/foundations/calendar";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { GRAIN_ORDER } from "@sincpro/web-ui/foundations/grouping";
 import { useSurface } from "@sincpro/web-ui/foundations/surface";
 import { Rule } from "@sincpro/web-ui/primitives/block/Block";

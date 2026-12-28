@@ -1,6 +1,7 @@
 "use client";
 
-import { byDensity, useDensity } from "@sincpro/web-ui/foundations/density";
+import { useDensity } from "@sincpro/web-ui/foundations/density";
+import { byDensity } from "@sincpro/web-ui/foundations/pickBy";
 
 /* ==================================================================== *
  *  THE RECORD'S SHEET, WHILE IT ARRIVES.

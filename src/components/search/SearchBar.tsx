@@ -58,8 +58,10 @@ import {
 import { pieceLabel, useRemovals } from "@sincpro/web-ui/components/search/useRemovals";
 import { useSearchOffer } from "@sincpro/web-ui/components/search/useSearchOffer";
 import { useSlashFocus } from "@sincpro/web-ui/components/search/useSlashFocus";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { bySurface, useSurface } from "@sincpro/web-ui/foundations/surface";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { bySurface } from "@sincpro/web-ui/foundations/pickBy";
+import { useSurface } from "@sincpro/web-ui/foundations/surface";
 import type { Surface } from "@sincpro/web-ui/foundations/types";
 import { Kbd } from "@sincpro/web-ui/primitives/hint/Kbd";
 import type { MenuGroup } from "@sincpro/web-ui/primitives/menu/Menu";

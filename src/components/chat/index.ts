@@ -71,9 +71,9 @@ export {
   EditingScope,
   MessageProvider,
   type MessageVariant,
-  MessageView,
   useMessage,
-} from "@sincpro/web-ui/components/chat/MessageView";
+} from "@sincpro/web-ui/components/chat/messageContext";
+export { MessageView } from "@sincpro/web-ui/components/chat/MessageView";
 export {
   addToThread,
   type AnyMessage,

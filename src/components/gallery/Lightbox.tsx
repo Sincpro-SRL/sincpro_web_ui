@@ -1,7 +1,8 @@
 "use client";
 
 import { usePlaysAlone } from "@sincpro/web-ui/components/media/onePlaying";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { ShortcutScope } from "@sincpro/web-ui/foundations/ShortcutScope";
 import { SurfaceProvider } from "@sincpro/web-ui/foundations/surface";
 import { recipe } from "@sincpro/web-ui/foundations/variants";

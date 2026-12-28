@@ -1,7 +1,8 @@
 "use client";
 
 import { useHeaderSlot } from "@sincpro/web-ui/components/shell/headerSlot";
-import { byDensity, useDensity } from "@sincpro/web-ui/foundations/density";
+import { useDensity } from "@sincpro/web-ui/foundations/density";
+import { byDensity } from "@sincpro/web-ui/foundations/pickBy";
 import { useStickyLayer } from "@sincpro/web-ui/foundations/sticky";
 import type { Surface } from "@sincpro/web-ui/foundations/types";
 import type { ReactNode } from "react";

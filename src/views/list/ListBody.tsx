@@ -1,5 +1,6 @@
 "use client";
 
+import type { ListSet } from "@sincpro/web-ui/components/listing/listSet";
 import { RecordCompare } from "@sincpro/web-ui/components/listing/RecordCompare";
 import { RecordReview } from "@sincpro/web-ui/components/listing/RecordReview";
 import type { ListPresent } from "@sincpro/web-ui/components/listing/set";
@@ -20,7 +21,7 @@ import {
   TilesPresentation,
 } from "@sincpro/web-ui/views/list/recordPresentations";
 import { ReportPresentation } from "@sincpro/web-ui/views/list/ReportPresentation";
-import type { ListSet, ListViewProps } from "@sincpro/web-ui/views/list/types";
+import type { ListViewProps } from "@sincpro/web-ui/views/list/types";
 import type { ListColumns } from "@sincpro/web-ui/views/list/useListColumns";
 import { type ReactNode, Suspense } from "react";
 

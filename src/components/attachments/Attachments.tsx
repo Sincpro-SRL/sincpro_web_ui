@@ -6,7 +6,8 @@ import {
   formatFileSize,
 } from "@sincpro/web-ui/components/attachments/files";
 import { FileThumb } from "@sincpro/web-ui/components/attachments/FileThumb";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { type FormMode, useFormMode } from "@sincpro/web-ui/foundations/form";
 import { Button, IconButton, IconLink } from "@sincpro/web-ui/primitives/button/Button";
 import { DropZone, type DropZoneProps } from "@sincpro/web-ui/primitives/field/DropZone";

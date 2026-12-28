@@ -1,6 +1,7 @@
 "use client";
 
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import type { Tone } from "@sincpro/web-ui/foundations/types";
 import { IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import { StatusDot } from "@sincpro/web-ui/primitives/tag/Tag";

@@ -1,6 +1,5 @@
 "use client";
 
-import { bySurface } from "@sincpro/web-ui/foundations/pickBy";
 import type { Surface } from "@sincpro/web-ui/foundations/types";
 import { createContext, type ReactNode, useContext } from "react";
 
@@ -18,10 +17,6 @@ import { createContext, type ReactNode, useContext } from "react";
  * by reading the JSX, which is the system's rule for color.
  */
 const Ctx = createContext<Surface>("canvas");
-
-/* `bySurface` is a plain function (`pickBy.ts`), without the directive, so a server component
-   reads it; re-exported so every path that read it here keeps reading it. */
-export { bySurface };
 
 export function SurfaceProvider({
   value,

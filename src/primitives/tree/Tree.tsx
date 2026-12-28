@@ -2,7 +2,8 @@
 
 import { AriaLocale } from "@sincpro/web-ui/foundations/aria";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { byDensity, useDensity } from "@sincpro/web-ui/foundations/density";
+import { useDensity } from "@sincpro/web-ui/foundations/density";
+import { byDensity } from "@sincpro/web-ui/foundations/pickBy";
 import { focusRing, mergeClasses, recipe } from "@sincpro/web-ui/foundations/variants";
 import { Check, ChevronRight, type LucideIcon } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";

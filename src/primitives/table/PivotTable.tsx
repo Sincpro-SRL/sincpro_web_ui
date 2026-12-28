@@ -1,8 +1,10 @@
 "use client";
 
-import { currentCopyLocale, fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { byDensity, useDensity } from "@sincpro/web-ui/foundations/density";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { useDensity } from "@sincpro/web-ui/foundations/density";
 import { pathKey } from "@sincpro/web-ui/foundations/grouping";
+import { byDensity } from "@sincpro/web-ui/foundations/pickBy";
 import {
   axisLabels,
   axisSpans,
@@ -12,7 +14,9 @@ import {
   type PivotKey,
   type PivotMeasure,
 } from "@sincpro/web-ui/foundations/pivot";
-import { stickyTop, useScrollBox } from "@sincpro/web-ui/foundations/sticky";
+import { useScrollBox } from "@sincpro/web-ui/foundations/sticky";
+import { stickyTop } from "@sincpro/web-ui/foundations/stickyStyle";
+import { currentCopyLocale } from "@sincpro/web-ui/foundations/uiCopy";
 
 /* ==================================================================== *
  *  PIVOT TABLE — the grid of two axes.

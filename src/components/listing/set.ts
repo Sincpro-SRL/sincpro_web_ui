@@ -1,10 +1,7 @@
 "use client";
 
-import {
-  DEFAULT_PAGE_SIZE,
-  type Pages,
-  usePagination,
-} from "@sincpro/web-ui/components/listing/pages";
+import { type Pages, usePagination } from "@sincpro/web-ui/components/listing/pages";
+import { DEFAULT_PAGE_SIZE } from "@sincpro/web-ui/components/listing/pageSizes";
 import { useState } from "react";
 
 /**

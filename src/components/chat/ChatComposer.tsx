@@ -18,14 +18,13 @@ import {
   type VoiceDraft,
   VoiceRecorder,
 } from "@sincpro/web-ui/components/chat/VoiceRecorder";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import { Button, IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import { TextArea } from "@sincpro/web-ui/primitives/field/Field";
-import {
-  type MentionItem,
-  RichTextInput,
-} from "@sincpro/web-ui/primitives/field/RichTextInput";
+import type { MentionItem } from "@sincpro/web-ui/primitives/field/RichTextEditor";
+import { RichTextInput } from "@sincpro/web-ui/primitives/field/RichTextInput";
 import { Menu } from "@sincpro/web-ui/primitives/menu/Menu";
 import { isRichTextEmpty } from "@sincpro/web-ui/primitives/value/richTextPlain";
 import {

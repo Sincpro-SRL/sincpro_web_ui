@@ -2,12 +2,12 @@
 
 import type { GroupingControl } from "@sincpro/web-ui/components/listing/grouping";
 import { FieldPath, type PathPick } from "@sincpro/web-ui/components/search/FieldPath";
+import type { GroupGrain } from "@sincpro/web-ui/foundations/calendar";
 import { grainName } from "@sincpro/web-ui/foundations/calendar";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import {
   GRAIN_ORDER,
   type GroupableField,
-  type GroupGrain,
   levelKey,
 } from "@sincpro/web-ui/foundations/grouping";
 import { CheckMark } from "@sincpro/web-ui/primitives/field/Checks";

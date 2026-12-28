@@ -6,15 +6,12 @@ import {
   placeCard,
   type Size,
 } from "@sincpro/web-ui/components/guide/place";
-import {
-  boxOf,
-  findTarget,
-  type GuideTarget,
-  scrollable,
-} from "@sincpro/web-ui/components/guide/target";
+import type { GuideTarget } from "@sincpro/web-ui/components/guide/selector";
+import { boxOf, findTarget, scrollable } from "@sincpro/web-ui/components/guide/target";
 import { useTurn } from "@sincpro/web-ui/components/guide/turn";
 import { useSidebarDrawer } from "@sincpro/web-ui/components/shell/sidebarDrawer";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { ShortcutScope } from "@sincpro/web-ui/foundations/ShortcutScope";
 import { SurfaceProvider } from "@sincpro/web-ui/foundations/surface";
 import { Button } from "@sincpro/web-ui/primitives/button/Button";

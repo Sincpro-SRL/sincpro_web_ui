@@ -29,13 +29,3 @@ export const UiCopyProvider: (props: {
 }) => ReactNode = ui.Provider;
 
 export const useUiCopy: () => UiCopy = ui.useCopy;
-
-export type { UiCopy, UiCopyOverride };
-export {
-  currentCopy,
-  currentCopyLocale,
-  ENGLISH_COPY,
-  fillCopy,
-  installCopy,
-  mergeCopy,
-} from "@sincpro/web-ui/foundations/uiCopy";

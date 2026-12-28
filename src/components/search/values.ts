@@ -4,7 +4,8 @@ import {
   type ModelDefinition,
 } from "@sincpro/web-ui/components/search/model";
 import type { GroupGrain } from "@sincpro/web-ui/foundations/calendar";
-import { currentCopy, fillCopy } from "@sincpro/web-ui/foundations/uiCopy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { currentCopy } from "@sincpro/web-ui/foundations/uiCopy";
 import { formatDateTime } from "@sincpro/web-ui/primitives/value/format";
 
 /* ====================================================================== *

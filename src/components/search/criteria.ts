@@ -1,4 +1,4 @@
-import type { GroupGrain, GroupLevel } from "@sincpro/web-ui/foundations/grouping";
+import type { GroupLevel } from "@sincpro/web-ui/foundations/grouping";
 
 /* ==================================================================== *
  *  WHAT THE BAR HAS SET: criteria instances.
@@ -366,8 +366,6 @@ function expressionOf(one: SearchCriteria): BuiltFilter | undefined {
 export function levelsOf(all: readonly SearchCriteria[]): GroupLevel[] {
   return groupsOf(all).flatMap((one) => (one.kind === "group" ? [one.level] : []));
 }
-
-export type { GroupGrain, GroupLevel };
 
 /* ---------------------------------------------------------------- *
  *  The two operations every consumer needs

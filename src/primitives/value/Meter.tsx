@@ -4,7 +4,6 @@ import { AriaLocale } from "@sincpro/web-ui/foundations/aria";
 import { recipe } from "@sincpro/web-ui/foundations/variants";
 import {
   DEFAULT_THRESHOLDS,
-  type MeterLevel,
   meterLevel,
   type MeterThresholds,
 } from "@sincpro/web-ui/primitives/value/meterLevel";
@@ -37,11 +36,6 @@ const fill = recipe({
     },
   },
 });
-
-/* `meterLevel` is a plain function (`meterLevel.ts`), without the directive, so a server
-   component reads it; re-exported so every path that read it here keeps reading it. */
-export type { MeterLevel, MeterThresholds };
-export { meterLevel };
 
 export type MeterProps = {
   /** What is measured: «Crédito usado», «Stock». */

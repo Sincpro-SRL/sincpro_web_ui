@@ -8,7 +8,9 @@ import {
   restoreRemoval,
   type SearchCriteria,
 } from "@sincpro/web-ui/components/search/criteria";
-import { fillCopy, type UiCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import type { UiCopy } from "@sincpro/web-ui/foundations/uiCopy";
 import { useToastIfAny } from "@sincpro/web-ui/primitives/notice/toastContext";
 import { useEffect, useId, useRef, useState } from "react";
 

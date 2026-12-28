@@ -10,7 +10,8 @@ import {
   matrixFieldOf,
 } from "@sincpro/web-ui/components/listing/compare";
 import type { ListSet } from "@sincpro/web-ui/components/listing/listSet";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { useShortcuts } from "@sincpro/web-ui/foundations/shortcut";
 import { Button } from "@sincpro/web-ui/primitives/button/Button";
 import { Checkbox } from "@sincpro/web-ui/primitives/field/Checks";

@@ -2,7 +2,8 @@
 
 import type { ListSet } from "@sincpro/web-ui/components/listing/listSet";
 import { GroupHeader } from "@sincpro/web-ui/components/listing/Row";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import {
   pathKey,
   type Pile,

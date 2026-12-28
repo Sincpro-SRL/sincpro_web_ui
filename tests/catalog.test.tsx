@@ -1,13 +1,10 @@
 import assert from "node:assert/strict";
 
-import { createCopy, mergeCopyOver } from "@sincpro/web-ui/foundations/catalog";
-import {
-  currentCopy,
-  installCopy,
-  UiCopyProvider,
-  useUiCopy,
-} from "@sincpro/web-ui/foundations/copy";
+import { createCopy } from "@sincpro/web-ui/foundations/catalog";
+import { UiCopyProvider, useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { SPANISH_COPY } from "@sincpro/web-ui/foundations/copy.es";
+import { mergeCopyOver } from "@sincpro/web-ui/foundations/copyStore";
+import { currentCopy, installCopy } from "@sincpro/web-ui/foundations/uiCopy";
 import { renderToStaticMarkup } from "react-dom/server";
 import { test } from "vitest";
 

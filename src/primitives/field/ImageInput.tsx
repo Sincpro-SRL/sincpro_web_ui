@@ -3,7 +3,8 @@
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { useFieldIds, useFormMode } from "@sincpro/web-ui/foundations/form";
 import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
-import { Button, buttonClasses, IconButton } from "@sincpro/web-ui/primitives/button/Button";
+import { Button, IconButton } from "@sincpro/web-ui/primitives/button/Button";
+import { buttonClasses } from "@sincpro/web-ui/primitives/button/classes";
 import { type ControlProps, nameOf, ReadValue } from "@sincpro/web-ui/primitives/field/Field";
 import {
   capturePointer,

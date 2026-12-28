@@ -1,7 +1,7 @@
 "use client";
 
 import { HeaderSlotContext } from "@sincpro/web-ui/components/shell/headerSlot";
-import { stickyReset } from "@sincpro/web-ui/foundations/sticky";
+import { stickyReset } from "@sincpro/web-ui/foundations/stickyStyle";
 import type { ReactNode } from "react";
 
 /* ==================================================================== *

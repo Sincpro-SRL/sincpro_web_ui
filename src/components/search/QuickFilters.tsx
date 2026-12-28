@@ -1,7 +1,7 @@
 "use client";
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { bySurface } from "@sincpro/web-ui/foundations/surface";
+import { bySurface } from "@sincpro/web-ui/foundations/pickBy";
 import type { Surface } from "@sincpro/web-ui/foundations/types";
 import type { MenuOption } from "@sincpro/web-ui/primitives/menu/Menu";
 

@@ -1,5 +1,5 @@
 import type { ActivityProps } from "@sincpro/web-ui/components/activity/Activity";
-import type { SheetField, SheetLayout } from "@sincpro/web-ui/components/form/Sheet";
+import type { SheetField } from "@sincpro/web-ui/components/form/Sheet";
 import type { ReloadControlProps } from "@sincpro/web-ui/components/listing/ReloadControl";
 import type { RecordDockProps } from "@sincpro/web-ui/components/record/ActionDock";
 import type { Crumb } from "@sincpro/web-ui/components/record/Breadcrumb";
@@ -10,6 +10,7 @@ import type { Stage } from "@sincpro/web-ui/components/record/stage";
 import type { StatusLook } from "@sincpro/web-ui/components/record/StatusBar";
 import { slot } from "@sincpro/web-ui/foundations/slots";
 import type { Surface, Tone } from "@sincpro/web-ui/foundations/types";
+import type { SheetLayout } from "@sincpro/web-ui/primitives/field/layout";
 import type { TabNotice } from "@sincpro/web-ui/primitives/tabs/Tabs";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";

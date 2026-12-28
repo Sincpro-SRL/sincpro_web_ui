@@ -1,7 +1,7 @@
 "use client";
 
+import type { GroupGrain } from "@sincpro/web-ui/foundations/calendar";
 import {
-  type GroupGrain,
   type GroupLevel,
   levelKey,
   moveLevel,

@@ -9,8 +9,8 @@ import {
 import {
   EditingScope,
   MessageProvider,
-  MessageView,
-} from "@sincpro/web-ui/components/chat/MessageView";
+} from "@sincpro/web-ui/components/chat/messageContext";
+import { MessageView } from "@sincpro/web-ui/components/chat/MessageView";
 import {
   type AnyMessage,
   CHAT_WINDOW_FROM,
@@ -20,7 +20,8 @@ import {
   groupByDay,
   startsRun,
 } from "@sincpro/web-ui/components/chat/model";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { Button } from "@sincpro/web-ui/primitives/button/Button";
 import { Empty } from "@sincpro/web-ui/primitives/notice/Notice";
 import { useVirtualizer } from "@tanstack/react-virtual";

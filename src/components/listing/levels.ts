@@ -1,9 +1,6 @@
+import type { GroupGrain } from "@sincpro/web-ui/foundations/calendar";
 import { grainName } from "@sincpro/web-ui/foundations/calendar";
-import type {
-  GroupableField,
-  GroupGrain,
-  GroupLevel,
-} from "@sincpro/web-ui/foundations/grouping";
+import type { GroupableField, GroupLevel } from "@sincpro/web-ui/foundations/grouping";
 
 /* How a grouping level is identified and named — the pivot's axes and the chart's series
    (`AxisLevels`). Plain, without `"use client"`: a server component names a level the same

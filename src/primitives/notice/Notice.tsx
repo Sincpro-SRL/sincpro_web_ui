@@ -1,7 +1,8 @@
 "use client";
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { byDensity, useDensity } from "@sincpro/web-ui/foundations/density";
+import { useDensity } from "@sincpro/web-ui/foundations/density";
+import { byDensity } from "@sincpro/web-ui/foundations/pickBy";
 import { Button } from "@sincpro/web-ui/primitives/button/Button";
 import { type Live, ROLE_OF_LIVE } from "@sincpro/web-ui/primitives/notice/live";
 import { useCopyText } from "@sincpro/web-ui/primitives/value/useCopyText";

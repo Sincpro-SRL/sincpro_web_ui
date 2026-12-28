@@ -1,12 +1,7 @@
 "use client";
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import {
-  formatCount,
-  formatDistance,
-  formatNumber,
-  formatWith,
-} from "@sincpro/web-ui/primitives/value/format";
+import { formatWith } from "@sincpro/web-ui/primitives/value/format";
 import { type Rounding, roundTo } from "@sincpro/web-ui/primitives/value/rounding";
 import type { ReactNode } from "react";
 
@@ -18,11 +13,6 @@ import type { ReactNode } from "react";
  *
  * Formats follow the session locale, not a baked-in Spanish `Intl`.
  */
-
-/* The formatters — `formatCount`, `formatNumber`, `formatDistance`, `formatWith` — are
-   `format.ts`, without the directive, so a server component writes a number the same way;
-   re-exported so every path that read them here keeps reading them. */
-export { formatCount, formatDistance, formatNumber, formatWith };
 
 /** A label with its number, for the glance at the top of a view. */
 export function KeyValue({ label, value }: { label: string; value: ReactNode }) {

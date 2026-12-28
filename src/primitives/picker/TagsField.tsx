@@ -1,8 +1,10 @@
 "use client";
 
 import { AriaLocale } from "@sincpro/web-ui/foundations/aria";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { controlName, useFieldIds } from "@sincpro/web-ui/foundations/form";
+import { controlName } from "@sincpro/web-ui/foundations/controlName";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { useFieldIds } from "@sincpro/web-ui/foundations/form";
 import { type FormMode, useFormMode } from "@sincpro/web-ui/foundations/form";
 import type { OpenTarget } from "@sincpro/web-ui/foundations/types";
 import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
@@ -18,7 +20,7 @@ import {
 } from "@sincpro/web-ui/primitives/picker/tagChoices";
 import { useOpensOnArrival } from "@sincpro/web-ui/primitives/picker/useOpensOnArrival";
 import { type TagItem, Tags } from "@sincpro/web-ui/primitives/tag/Tags";
-import { Avatar } from "@sincpro/web-ui/primitives/value/Person";
+import { Avatar } from "@sincpro/web-ui/primitives/value/Avatar";
 import { Plus, Search } from "lucide-react";
 import {
   type CSSProperties,

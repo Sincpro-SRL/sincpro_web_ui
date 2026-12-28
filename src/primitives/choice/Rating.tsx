@@ -1,6 +1,7 @@
 "use client";
 
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { useFieldIds, useFormMode } from "@sincpro/web-ui/foundations/form";
 import { formatCount, formatWith } from "@sincpro/web-ui/primitives/value/format";
 import { Star } from "lucide-react";

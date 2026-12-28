@@ -6,13 +6,7 @@ import {
   attachmentKind,
 } from "@sincpro/web-ui/components/attachments/files";
 import { useChat } from "@sincpro/web-ui/components/chat/context";
-import {
-  EditingScope,
-  MessageProvider,
-  type MessageVariant,
-  useEditing,
-  useMessage,
-} from "@sincpro/web-ui/components/chat/messageContext";
+import { useEditing, useMessage } from "@sincpro/web-ui/components/chat/messageContext";
 import {
   type AnyMessage,
   instant,
@@ -22,13 +16,15 @@ import {
 import { MessageQuote } from "@sincpro/web-ui/components/chat/Quote";
 import { MessageReactions } from "@sincpro/web-ui/components/chat/Reactions";
 import { previewKind } from "@sincpro/web-ui/components/preview/previewKind";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { lazyComponent } from "@sincpro/web-ui/foundations/lazyComponent";
 import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import { Button } from "@sincpro/web-ui/primitives/button/Button";
 import { Tag } from "@sincpro/web-ui/primitives/tag/Tag";
+import { Avatar } from "@sincpro/web-ui/primitives/value/Avatar";
 import { DateValue } from "@sincpro/web-ui/primitives/value/DateValue";
-import { Avatar, UserStack } from "@sincpro/web-ui/primitives/value/Person";
+import { UserStack } from "@sincpro/web-ui/primitives/value/Person";
 import {
   isRichTextEmpty,
   richTextPlain,
@@ -582,7 +578,3 @@ export const MessageView = Object.assign(
     Actions,
   },
 );
-
-/* The context lives in its own small module (`messageContext`), so a panel that only hands
-   messages down —the record's activity— loads this one when it draws the first message. */
-export { EditingScope, MessageProvider, type MessageVariant, useMessage };

@@ -1,8 +1,10 @@
 "use client";
 
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import type { PileFoot } from "@sincpro/web-ui/foundations/grouping";
-import { stickyTop, useScrollBox } from "@sincpro/web-ui/foundations/sticky";
+import { useScrollBox } from "@sincpro/web-ui/foundations/sticky";
+import { stickyTop } from "@sincpro/web-ui/foundations/stickyStyle";
 import type { Tone } from "@sincpro/web-ui/foundations/types";
 import { PileFootLine } from "@sincpro/web-ui/primitives/table/PileFootLine";
 import { Tag } from "@sincpro/web-ui/primitives/tag/Tag";

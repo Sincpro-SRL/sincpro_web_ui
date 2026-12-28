@@ -1,6 +1,5 @@
 "use client";
 
-import { controlName } from "@sincpro/web-ui/foundations/controlName";
 import { createContext, type ReactNode, useContext } from "react";
 
 /* ==================================================================== *
@@ -89,10 +88,6 @@ export function useFieldIds(own: { id?: string; describedBy?: string; invalid?: 
     invalid: own.invalid ?? field?.invalid ?? place?.invalid ?? false,
   };
 }
-
-/* `controlName` is a plain function (`controlName.ts`), without the directive, so a server
-   component reads it; re-exported so every path that read it here keeps reading it. */
-export { controlName };
 
 /* ==================================================================== *
  *  THE FORM MODE — look or write, and the VIEW decides it.

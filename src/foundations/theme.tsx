@@ -6,7 +6,6 @@ import {
   resolveTheme,
   type Theme,
   THEME_ATTRIBUTE,
-  THEMES,
 } from "@sincpro/web-ui/foundations/themeChoice";
 import {
   createContext,
@@ -40,12 +39,6 @@ import {
  *  also underneath. Nothing is persisted here: where a choice is remembered
  *  (localStorage, the user's profile) is the application's decision.
  * ==================================================================== */
-
-/* The names — `Theme`, `THEMES`, `THEME_ATTRIBUTE`, `resolveTheme`, `isTheme` — are
-   `themeChoice.ts`, without the directive, so a server layout reads them; re-exported so every
-   path that read them here keeps reading them. */
-export type { ResolvedTheme, Theme };
-export { isTheme, resolveTheme, THEME_ATTRIBUTE, THEMES };
 
 /** Writes the choice on an element. `system` REMOVES the attribute: the stylesheet then
  *  follows `prefers-color-scheme` by itself, and an attribute saying "system" would be a

@@ -1,6 +1,7 @@
 "use client";
 
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { CopyButton } from "@sincpro/web-ui/primitives/value/Copyable";
 import { createContext, type ReactNode, type RefObject, useContext } from "react";
 

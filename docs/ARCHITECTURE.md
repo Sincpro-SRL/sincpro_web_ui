@@ -76,11 +76,16 @@ pure one too: `buttonClasses()` called from a server component returned a refere
 class string. So what a family exports that draws nothing — a class builder, a formatter, a
 constant, a model — lives in a module of its own WITHOUT the directive, next to the component
 that uses it (`primitives/button/classes.ts`, `primitives/value/format.ts`,
-`components/search/filterTree.ts`), and the family's `index.ts` exports it from there. The
-client module imports it and re-exports it, so a deep path keeps working. What only a browser
-can run stays client, named on purpose (`downloadFile`, `applyTheme`, …). **Enforced by**:
-`tests/serverBoundary.test.ts` — every public helper resolves to a module without the
-directive, and nothing without it calls into a client module.
+`components/search/filterTree.ts`), and the family's `index.ts` exports it from there. What
+only a browser can run stays client, named on purpose (`downloadFile`, `applyTheme`, …).
+**Enforced by**: `tests/serverBoundary.test.ts` — every public helper resolves to a module
+without the directive, and nothing without it calls into a client module.
+
+**One home, one door.** A name is exported by the module that declares it and by its family's
+`index.ts`, and by nothing in between: read through the component beside it, a class builder
+brings the whole component, and nobody can tell where it lives. The package publishes its
+entries only, so no application can write a deep path that would need keeping. **Enforced by**:
+`eslint.config.js` (`ONE_DOOR`).
 
 ## 5. Open to extension
 

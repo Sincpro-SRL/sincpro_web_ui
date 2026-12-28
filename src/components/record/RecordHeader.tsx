@@ -60,11 +60,6 @@ import { type ReactNode, type RefObject, useEffect, useRef } from "react";
  *  next to one-line controls imposes its height on the whole row.
  * ==================================================================== */
 
-/* It comes from `foundations/types.ts`: it was defined here AND in `button/`, both
-   copies saying the same thing — the day a third surface appeared, one would
-   get updated and the other would not, and nothing would catch it. */
-export type { Surface };
-
 export type RecordHeaderProps = {
   crumbs?: readonly Crumb[];
   pager?: ReactNode;

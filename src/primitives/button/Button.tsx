@@ -73,14 +73,6 @@ import {
 import { LoaderCircle, type LucideIcon } from "lucide-react";
 import type { ComponentPropsWithRef, ReactNode } from "react";
 
-export type { Surface };
-
-/* The look — the sizes, the weights, each role on its two surfaces — is `buttonClasses`, in
-   `classes.ts` without the directive: a server component that draws a link with a button's
-   look calls it. Re-exported so every path that read it here keeps reading it. */
-export type { ButtonRole, ButtonSize };
-export { buttonClasses };
-
 /** The icon accompanies the label and never replaces it.
  *
  *  Size `sm` (12px) on the small button and `md` (16px) on the medium one, with

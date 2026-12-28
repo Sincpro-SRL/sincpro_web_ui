@@ -12,7 +12,7 @@ import {
 import type { ComposerActionSpec } from "@sincpro/web-ui/components/chat/context";
 import type { ChatReply, MessageCore } from "@sincpro/web-ui/components/chat/model";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import type { MentionItem } from "@sincpro/web-ui/primitives/field/RichTextInput";
+import type { MentionItem } from "@sincpro/web-ui/primitives/field/RichTextEditor";
 import type { ReactNode } from "react";
 
 /**
@@ -50,12 +50,6 @@ export type Message = MessageCore & {
   /** An internal note: it stays inside. Drawn differently on purpose. */
   internal?: boolean;
 };
-
-/* `MessageKind` and `writeANote` are plain (`messageKind.ts`), without the directive, so a
-   server component hands an `Activity` its kinds; re-exported so every path that read them
-   here keeps reading them. */
-export type { MessageKind };
-export { writeANote };
 
 export type MessageComposerProps = {
   /** The ways of writing this record takes. Its own list because it is the

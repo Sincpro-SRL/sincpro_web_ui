@@ -34,11 +34,6 @@ import { type CSSProperties, type RefObject, useLayoutEffect, useRef, useState }
  *  starts from zero again. That is `stickyReset()`.
  * ==================================================================== */
 
-/* `STICKY_TOP`, `stickyTop` and `stickyReset` are plain values: `stickyStyle.ts`, without the
-   directive, so a band a server component draws reads them too. Re-exported so every path that
-   read them here keeps reading them. */
-export { STICKY_TOP, stickyReset, stickyTop };
-
 /**
  * A TABLE'S BOX: when it has to be a scroll container and when not.
  *

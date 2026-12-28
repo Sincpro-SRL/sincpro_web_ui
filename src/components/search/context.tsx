@@ -1,15 +1,12 @@
 "use client";
 
+import type { RecordOption } from "@sincpro/web-ui/components/search/criteria";
 import type {
   FieldDefinition,
   ModelDefinition,
 } from "@sincpro/web-ui/components/search/model";
 import type { LoadModel } from "@sincpro/web-ui/components/search/paths";
-import type {
-  BrowseRecords,
-  RecordOption,
-  SearchRecords,
-} from "@sincpro/web-ui/components/search/records";
+import type { BrowseRecords, SearchRecords } from "@sincpro/web-ui/components/search/records";
 import { createContext, type ReactNode, useContext, useMemo } from "react";
 
 /* ==================================================================== *

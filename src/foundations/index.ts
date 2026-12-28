@@ -12,13 +12,13 @@ export { DensityProvider, useDensity } from "@sincpro/web-ui/foundations/density
 /* NOW, live — one shared ticking clock per interval, `null` on the server. */
 export { useNow } from "@sincpro/web-ui/foundations/clock";
 /* IDLE — nobody touched it for a while: a kiosk forgets the abandoned order. */
+export { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 export { useIdle } from "@sincpro/web-ui/foundations/idle";
 export { byDensity, bySurface } from "@sincpro/web-ui/foundations/pickBy";
 export {
   currentCopy,
   currentCopyLocale,
   ENGLISH_COPY,
-  fillCopy,
   installCopy,
   mergeCopy,
   type UiCopy,
@@ -48,6 +48,7 @@ export {
 /* A SHORTCUT, drawn the way the person's keyboard says it («⌘K» on a Mac, «Ctrl K» elsewhere),
    and BOUND: `useShortcuts` runs it while the piece that declares it is on screen — the last
    mounted wins. A combination is written once («Alt+D», «Mod+S») and read by `foundations/keys`. */
+export type { KeyboardPlatform } from "@sincpro/web-ui/foundations/keys";
 export {
   type KeyPress,
   type Keys,
@@ -62,7 +63,6 @@ export {
   writesText,
 } from "@sincpro/web-ui/foundations/keys";
 export {
-  type KeyboardPlatform,
   type Shortcut,
   type ShortcutGroup,
   type ShortcutHint,
@@ -143,10 +143,10 @@ export {
 /* THE GROUPING — the vocabulary, which both layers speak: the list builds the
    tree of buckets and the table draws it. It lives here and not in `contexts/list`
    because a primitive cannot import from a context. */
+export type { GroupGrain } from "@sincpro/web-ui/foundations/calendar";
 export {
   GRAIN_ORDER,
   type GroupableField,
-  type GroupGrain,
   type Grouping,
   type GroupLevel,
   itemPath,

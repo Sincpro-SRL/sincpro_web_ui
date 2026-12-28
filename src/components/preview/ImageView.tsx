@@ -9,7 +9,8 @@ import {
   stepScale,
   turned,
 } from "@sincpro/web-ui/components/preview/zoom";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { useShortcutGroup } from "@sincpro/web-ui/foundations/shortcut";
 import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import { IconButton, IconLink } from "@sincpro/web-ui/primitives/button/Button";

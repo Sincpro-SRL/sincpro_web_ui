@@ -1,11 +1,13 @@
 "use client";
 
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { useFieldIds } from "@sincpro/web-ui/foundations/form";
 import { type FormMode, useFormMode } from "@sincpro/web-ui/foundations/form";
 import { lazyComponent } from "@sincpro/web-ui/foundations/lazyComponent";
 import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
-import { Button, buttonClasses } from "@sincpro/web-ui/primitives/button/Button";
+import { Button } from "@sincpro/web-ui/primitives/button/Button";
+import { buttonClasses } from "@sincpro/web-ui/primitives/button/classes";
 import { type CameraMode, useCameraWay } from "@sincpro/web-ui/primitives/field/camera";
 import type { CameraCaptureProps } from "@sincpro/web-ui/primitives/field/CameraCapture";
 import { ReadValue } from "@sincpro/web-ui/primitives/field/Field";

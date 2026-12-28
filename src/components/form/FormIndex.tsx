@@ -1,7 +1,7 @@
 "use client";
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { STICKY_TOP } from "@sincpro/web-ui/foundations/sticky";
+import { STICKY_TOP } from "@sincpro/web-ui/foundations/stickyStyle";
 import {
   createContext,
   type CSSProperties,

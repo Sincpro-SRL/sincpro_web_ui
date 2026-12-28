@@ -1,7 +1,8 @@
 "use client";
 
 import { SystrayButton } from "@sincpro/web-ui/components/shell/TopBar";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { SurfaceProvider } from "@sincpro/web-ui/foundations/surface";
 import type { Tone } from "@sincpro/web-ui/foundations/types";
 import { Button } from "@sincpro/web-ui/primitives/button/Button";

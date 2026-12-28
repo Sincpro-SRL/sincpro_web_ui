@@ -1,7 +1,9 @@
 "use client";
 
 import { fold } from "@sincpro/web-ui/components/search/fold";
-import { fillCopy, type UiCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import type { UiCopy } from "@sincpro/web-ui/foundations/uiCopy";
 import { CheckMark } from "@sincpro/web-ui/primitives/field/Checks";
 import type { MenuGroup, MenuOption } from "@sincpro/web-ui/primitives/menu/Menu";
 import { Count } from "@sincpro/web-ui/primitives/tag/Count";

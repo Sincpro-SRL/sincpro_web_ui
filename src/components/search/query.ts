@@ -19,8 +19,9 @@ import {
   recordTarget,
   sameKey,
 } from "@sincpro/web-ui/components/search/records";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { matches as contains } from "@sincpro/web-ui/foundations/match";
-import { currentCopy, fillCopy } from "@sincpro/web-ui/foundations/uiCopy";
+import { currentCopy } from "@sincpro/web-ui/foundations/uiCopy";
 
 /* ==================================================================== *
  *  THE BAR'S GRAMMAR — what can be asked, and with what.

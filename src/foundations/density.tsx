@@ -1,6 +1,5 @@
 "use client";
 
-import { byDensity } from "@sincpro/web-ui/foundations/pickBy";
 import type { Density } from "@sincpro/web-ui/foundations/types";
 import { createContext, type ReactNode, useContext } from "react";
 
@@ -38,12 +37,6 @@ import { createContext, type ReactNode, useContext } from "react";
  *  habit and stops meaning a place — the same reason buttons have three sizes
  *  and not five.
  * ==================================================================== */
-
-/* `Density` is a shared type (`types.ts`) and `byDensity` a plain function (`pickBy.ts`), both
-   without the directive, so a server component reads them; re-exported so every path that
-   read them here keeps reading them. */
-export type { Density };
-export { byDensity };
 
 const Ctx = createContext<Density>("comfortable");
 

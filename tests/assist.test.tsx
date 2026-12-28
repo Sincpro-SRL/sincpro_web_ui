@@ -26,7 +26,7 @@ import {
   initiallyChosen,
   toggleChosen,
 } from "@sincpro/web-ui/components/assist/assist";
-import { mergeCopy } from "@sincpro/web-ui/foundations/copy";
+import { mergeCopy } from "@sincpro/web-ui/foundations/uiCopy";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { test } from "vitest";

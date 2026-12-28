@@ -3,7 +3,7 @@
 import type { AttachmentFile } from "@sincpro/web-ui/components/attachments/files";
 import type { BlockAction, MessageBlock } from "@sincpro/web-ui/components/chat/blocks";
 import type { AnyMessage } from "@sincpro/web-ui/components/chat/model";
-import type { MentionItem } from "@sincpro/web-ui/primitives/field/RichTextInput";
+import type { MentionItem } from "@sincpro/web-ui/primitives/field/RichTextEditor";
 import type { LucideIcon } from "lucide-react";
 import {
   type ComponentType,

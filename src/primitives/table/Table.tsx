@@ -1,7 +1,9 @@
 "use client";
 
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { stickyTop, useScrollBox } from "@sincpro/web-ui/foundations/sticky";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { useScrollBox } from "@sincpro/web-ui/foundations/sticky";
+import { stickyTop } from "@sincpro/web-ui/foundations/stickyStyle";
 import type { Tone } from "@sincpro/web-ui/foundations/types";
 import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import { CELL_TONE } from "@sincpro/web-ui/primitives/table/cellTone";
@@ -295,10 +297,6 @@ export function Tr({
     </RowMark.Provider>
   );
 }
-
-/* `CELL_TONE` is a plain table (`cellTone.ts`), without the directive, so a server component
-   reads it; re-exported so every path that read it here keeps reading it. */
-export { CELL_TONE };
 
 /* A pinned cell passes over the ones that scroll, so it has a ground of its own and what the
    row or the cell is painted with goes on top of it — `before:`, since a background has only one

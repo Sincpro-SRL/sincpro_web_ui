@@ -1,5 +1,6 @@
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { extremesOf } from "@sincpro/web-ui/foundations/extremes";
-import { currentCopy, currentCopyLocale, fillCopy } from "@sincpro/web-ui/foundations/uiCopy";
+import { currentCopy, currentCopyLocale } from "@sincpro/web-ui/foundations/uiCopy";
 
 /**
  * A FRAME is a rectangle of values: columns × rows.

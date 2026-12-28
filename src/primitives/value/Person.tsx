@@ -19,9 +19,6 @@ import type { ComponentPropsWithRef, ReactNode } from "react";
  *  that person: a person IS a related record, and one card answers for all of them.
  * ==================================================================== */
 
-export { Avatar, type AvatarSize } from "@sincpro/web-ui/primitives/value/Avatar";
-export type { PersonContact } from "@sincpro/web-ui/primitives/value/contact";
-
 /** The chip as the opener of its card. A native button that takes what `PopoverTrigger`
  *  hands its trigger — `ref`, the press handlers, `expanded` and `haspopup` — the same
  *  contract the system's buttons keep. */

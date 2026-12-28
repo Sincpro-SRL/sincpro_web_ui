@@ -2,7 +2,8 @@
 
 import { columnText, filterLines } from "@sincpro/web-ui/components/lines/lines";
 import type { LineItemsProps } from "@sincpro/web-ui/components/lines/types";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { useMemo, useState } from "react";
 
 export type LineSearch<T> = {

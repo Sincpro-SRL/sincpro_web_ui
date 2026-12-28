@@ -1,7 +1,8 @@
 "use client";
 
 import { useReducedMotion } from "@sincpro/web-ui/components/media/motion";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import {

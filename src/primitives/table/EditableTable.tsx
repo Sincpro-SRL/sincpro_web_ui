@@ -1,7 +1,7 @@
 "use client";
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { byDensity, useDensity } from "@sincpro/web-ui/foundations/density";
+import { useDensity } from "@sincpro/web-ui/foundations/density";
 import { ControlStateContext, FieldBoundary } from "@sincpro/web-ui/foundations/form";
 import {
   type Grouping,
@@ -13,8 +13,10 @@ import {
 } from "@sincpro/web-ui/foundations/grouping";
 import { HANDHELD_WIDTH } from "@sincpro/web-ui/foundations/layout";
 import { isGrid, pastedGrid } from "@sincpro/web-ui/foundations/pastedGrid";
+import { byDensity } from "@sincpro/web-ui/foundations/pickBy";
 import { useShortcutGroup } from "@sincpro/web-ui/foundations/shortcut";
-import { stickyTop, useScrollBox } from "@sincpro/web-ui/foundations/sticky";
+import { useScrollBox } from "@sincpro/web-ui/foundations/sticky";
+import { stickyTop } from "@sincpro/web-ui/foundations/stickyStyle";
 import { IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import {
   type FieldNote,
@@ -26,7 +28,6 @@ import {
   sectionLines,
   type StackPlace,
   stackPlaces,
-  type TabTarget,
   tabTarget,
 } from "@sincpro/web-ui/primitives/table/editRules";
 import { useRowReorder } from "@sincpro/web-ui/primitives/table/rowReorder";
@@ -165,12 +166,6 @@ import { useKeyboard } from "react-aria";
  *  a bottom sheet on a phone) passes `onOpen`, and pressing the card opens that
  *  instead: three number boxes squeezed into a card are worse than a real form.
  * ==================================================================== */
-
-/* What decides a stacked card's places, a section's lines and where `Tab` goes is plain logic
-   (`editRules.ts`), without the directive, so a server component reads it; re-exported so
-   every path that read it here keeps reading it. */
-export type { StackPlace, TabTarget };
-export { sectionLines, stackPlaces, tabTarget };
 
 /** How the rows are drawn: `auto` measures the box and stacks them below
  *  `--container-handheld`; `table` and `stacked` force one — a side panel that is

@@ -5,9 +5,10 @@ import {
   FormIndexScope,
   useFormIndexEntry,
 } from "@sincpro/web-ui/components/form/FormIndex";
-import { byDensity, useDensity } from "@sincpro/web-ui/foundations/density";
+import { useDensity } from "@sincpro/web-ui/foundations/density";
 import { InCardScope, useInCard } from "@sincpro/web-ui/foundations/form";
 import { useFormStyle } from "@sincpro/web-ui/foundations/form";
+import { byDensity } from "@sincpro/web-ui/foundations/pickBy";
 import {
   FieldLayoutProvider,
   type SheetLayout,
@@ -16,8 +17,6 @@ import { type FieldNote, NoteCard, NoteFlag } from "@sincpro/web-ui/primitives/f
 import { Hint } from "@sincpro/web-ui/primitives/hint/Hint";
 import type { LucideIcon } from "lucide-react";
 import { Children, type ReactNode, useId } from "react";
-
-export type { SheetLayout };
 
 /* ==================================================================== *
  *  THE SHEET — the form's canvas, not a pile of fields.

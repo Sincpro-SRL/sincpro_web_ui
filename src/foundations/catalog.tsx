@@ -4,7 +4,6 @@ import {
   type CopyOverride,
   type CopyStore,
   copyStore,
-  fillCopy,
   mergeCopyOver,
 } from "@sincpro/web-ui/foundations/copyStore";
 import { createContext, type ReactNode, useContext, useMemo } from "react";
@@ -34,12 +33,6 @@ import { createContext, type ReactNode, useContext, useMemo } from "react";
  *  - **A `Provider` builds on what encloses it**, not on English: a corner that renames one
  *    word inside a Spanish application stays Spanish.
  * ==================================================================== */
-
-/* The words without React — the override, the merge, the template, the store — live in
-   `copyStore.ts`, without the directive, so a server component reads them too. Re-exported so
-   every path that read them here keeps reading them. */
-export type { CopyOverride };
-export { fillCopy, mergeCopyOver };
 
 export type CopyCatalog<C extends object> = {
   /** The factory words: what is there before anything is installed. */

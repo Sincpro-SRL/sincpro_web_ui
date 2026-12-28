@@ -1,7 +1,8 @@
 "use client";
 
 import { useNow } from "@sincpro/web-ui/foundations/clock";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import type { Tone } from "@sincpro/web-ui/foundations/types";
 import {
   elapsedMillis,

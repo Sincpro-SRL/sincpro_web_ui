@@ -2,13 +2,9 @@
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { useFieldIds, useFormMode } from "@sincpro/web-ui/foundations/form";
+import { controlClasses } from "@sincpro/web-ui/primitives/field/classes";
 import { formatDuration, parseDuration } from "@sincpro/web-ui/primitives/field/duration";
-import {
-  controlClasses,
-  type ControlProps,
-  nameOf,
-  ReadValue,
-} from "@sincpro/web-ui/primitives/field/Field";
+import { type ControlProps, nameOf, ReadValue } from "@sincpro/web-ui/primitives/field/Field";
 import { type KeyboardEvent, useState } from "react";
 import { Input, TextField as AriaTextField } from "react-aria-components";
 

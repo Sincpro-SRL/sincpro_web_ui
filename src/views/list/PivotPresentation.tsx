@@ -1,10 +1,11 @@
 "use client";
 
+import type { ListSet } from "@sincpro/web-ui/components/listing/listSet";
 import { PivotExplorer } from "@sincpro/web-ui/components/listing/PivotExplorer";
 import type { Pivot } from "@sincpro/web-ui/foundations/pivot";
 import { PivotTable } from "@sincpro/web-ui/primitives/table/PivotTable";
 import { levelsInUse } from "@sincpro/web-ui/views/list/derive";
-import type { ListPivot, ListSet, ListViewProps } from "@sincpro/web-ui/views/list/types";
+import type { ListPivot, ListViewProps } from "@sincpro/web-ui/views/list/types";
 
 /** Explored — the person moves the axes, and its rows follow the search bar's grouping — or the
  *  grid as it was folded. */

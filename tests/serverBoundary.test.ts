@@ -3,36 +3,6 @@ import { existsSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 
 import * as web from "@sincpro/web-ui";
-import * as activityMessages from "@sincpro/web-ui/components/activity/Messages";
-import * as guideTarget from "@sincpro/web-ui/components/guide/target";
-import * as listingAxis from "@sincpro/web-ui/components/listing/AxisLevels";
-import * as listingColumns from "@sincpro/web-ui/components/listing/columns";
-import * as listingColumnsMenu from "@sincpro/web-ui/components/listing/ColumnsMenu";
-import * as listingPages from "@sincpro/web-ui/components/listing/pages";
-import * as listingTree from "@sincpro/web-ui/components/listing/tree";
-import * as previewFile from "@sincpro/web-ui/components/preview/FilePreview";
-import * as searchFilter from "@sincpro/web-ui/components/search/FilterBuilder";
-import * as searchJson from "@sincpro/web-ui/components/search/JsonEditor";
-import * as searchRule from "@sincpro/web-ui/components/search/RuleValue";
-import * as catalog from "@sincpro/web-ui/foundations/catalog";
-import * as copy from "@sincpro/web-ui/foundations/copy";
-import * as density from "@sincpro/web-ui/foundations/density";
-import * as form from "@sincpro/web-ui/foundations/form";
-import * as shortcut from "@sincpro/web-ui/foundations/shortcut";
-import * as sticky from "@sincpro/web-ui/foundations/sticky";
-import * as surface from "@sincpro/web-ui/foundations/surface";
-import * as theme from "@sincpro/web-ui/foundations/theme";
-import * as xlsx from "@sincpro/web-ui/foundations/xlsx";
-import * as button from "@sincpro/web-ui/primitives/button/Button";
-import * as field from "@sincpro/web-ui/primitives/field/Field";
-import * as menu from "@sincpro/web-ui/primitives/menu/Menu";
-import * as editableTable from "@sincpro/web-ui/primitives/table/EditableTable";
-import * as table from "@sincpro/web-ui/primitives/table/Table";
-import * as count from "@sincpro/web-ui/primitives/tag/Count";
-import * as dateValue from "@sincpro/web-ui/primitives/value/DateValue";
-import * as meter from "@sincpro/web-ui/primitives/value/Meter";
-import * as richText from "@sincpro/web-ui/primitives/value/RichText";
-import * as value from "@sincpro/web-ui/primitives/value/Value";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import ts from "typescript";
@@ -246,72 +216,6 @@ test("nothing the server runs calls into a client module", () => {
     [],
     'a module without `"use client"` runs on the server: import these from a module without the directive',
   );
-});
-
-/** Where each helper was exported from before it moved: the old module still exports it. */
-const MOVED: readonly (readonly [Record<string, unknown>, readonly string[]])[] = [
-  [catalog, ["fillCopy", "mergeCopyOver"]],
-  [
-    copy,
-    [
-      "currentCopy",
-      "currentCopyLocale",
-      "ENGLISH_COPY",
-      "fillCopy",
-      "installCopy",
-      "mergeCopy",
-    ],
-  ],
-  [density, ["byDensity"]],
-  [surface, ["bySurface"]],
-  [form, ["controlName"]],
-  [shortcut, ["modShortcut"]],
-  [sticky, ["STICKY_TOP", "stickyReset", "stickyTop"]],
-  [theme, ["isTheme", "resolveTheme", "THEME_ATTRIBUTE", "THEMES"]],
-  [xlsx, ["columnName", "downloadXlsx", "writeXlsx"]],
-  [button, ["buttonClasses"]],
-  [field, ["controlClasses"]],
-  [menu, ["menuTriggerClasses"]],
-  [count, ["countText"]],
-  [table, ["CELL_TONE"]],
-  [editableTable, ["sectionLines", "stackPlaces", "tabTarget"]],
-  [value, ["formatCount", "formatDistance", "formatNumber", "formatWith"]],
-  [dateValue, ["formatDateTime", "formatRelative"]],
-  [meter, ["meterLevel"]],
-  [richText, ["isRichTextEmpty", "richTextPlain"]],
-  [activityMessages, ["writeANote"]],
-  [guideTarget, ["selectorOf"]],
-  [
-    listingColumns,
-    ["defaultVisibleIds", "reconcileVisible", "toggleColumn", "visibleColumns"],
-  ],
-  [listingColumnsMenu, ["specsFromColumns"]],
-  [listingPages, ["DEFAULT_PAGE_SIZE", "PAGE_SIZES"]],
-  [listingTree, ["toggleCollapsed"]],
-  [listingAxis, ["levelId", "levelLabeler"]],
-  [previewFile, ["previewKind"]],
-  [
-    searchFilter,
-    [
-      "blankGroup",
-      "describeFilter",
-      "liftRecords",
-      "namesOf",
-      "recordOps",
-      "treeFromFilter",
-      "treeToFilter",
-    ],
-  ],
-  [searchJson, ["formatJson"]],
-  [searchRule, ["takesMany"]],
-];
-
-test("a moved helper is the same value by its old path and by the package", () => {
-  const api = web as Record<string, unknown>;
-  const differ = MOVED.flatMap(([module, names]) =>
-    names.filter((name) => module[name] === undefined || module[name] !== api[name]),
-  );
-  assert.deepEqual(differ, [], "the old module re-exports the helper from its new home");
 });
 
 test("the helpers answer through the package as the components draw", () => {

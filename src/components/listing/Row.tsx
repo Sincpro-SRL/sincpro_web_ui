@@ -1,15 +1,17 @@
 "use client";
 
 import { RecordLink } from "@sincpro/web-ui/components/listing/RecordLink";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { byDensity, useDensity } from "@sincpro/web-ui/foundations/density";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { useDensity } from "@sincpro/web-ui/foundations/density";
 import type { PileFoot } from "@sincpro/web-ui/foundations/grouping";
-import { stickyTop } from "@sincpro/web-ui/foundations/sticky";
+import { byDensity } from "@sincpro/web-ui/foundations/pickBy";
+import { stickyTop } from "@sincpro/web-ui/foundations/stickyStyle";
 import { Menu, type MenuGroup } from "@sincpro/web-ui/primitives/menu/Menu";
 import { PileFootLine } from "@sincpro/web-ui/primitives/table/PileFootLine";
 import { HEADER_TEXT, SelectBox } from "@sincpro/web-ui/primitives/table/Table";
+import { Avatar } from "@sincpro/web-ui/primitives/value/Avatar";
 import { CopyButton } from "@sincpro/web-ui/primitives/value/Copyable";
-import { Avatar } from "@sincpro/web-ui/primitives/value/Person";
 import type { LucideIcon } from "lucide-react";
 import { ChevronRight, Eye, MoreHorizontal, SquareArrowOutUpRight } from "lucide-react";
 import type { ReactNode } from "react";

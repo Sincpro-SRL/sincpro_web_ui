@@ -3,12 +3,6 @@
 import type { Box } from "@sincpro/web-ui/components/guide/place";
 import { type GuideTarget, selectorOf } from "@sincpro/web-ui/components/guide/selector";
 
-/* What a step points at and the selector it names are plain (`selector.ts`), without the
-   directive, so a server component reads them; re-exported so every path that read them here
-   keeps reading them. Finding and measuring the element is this module's: it needs the DOM. */
-export type { GuideTarget };
-export { selectorOf };
-
 /** `display: contents` has no box of its own (a `GuideSpot`): its box is its children's. */
 function wraps(element: Element): boolean {
   return getComputedStyle(element).display === "contents";

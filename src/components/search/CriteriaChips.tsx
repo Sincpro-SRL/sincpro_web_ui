@@ -19,8 +19,10 @@ import {
   withTwoValues,
 } from "@sincpro/web-ui/components/search/query";
 import { WordChoice } from "@sincpro/web-ui/components/search/WordChoice";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { bySurface, useSurface } from "@sincpro/web-ui/foundations/surface";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { bySurface } from "@sincpro/web-ui/foundations/pickBy";
+import { useSurface } from "@sincpro/web-ui/foundations/surface";
 import type { Surface } from "@sincpro/web-ui/foundations/types";
 import { chosenTone } from "@sincpro/web-ui/primitives/tag/Tag";
 import { ChevronRight, Layers, ListFilter, X } from "lucide-react";

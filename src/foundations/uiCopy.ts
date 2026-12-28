@@ -1,8 +1,4 @@
-import {
-  type CopyOverride,
-  copyStore,
-  fillCopy,
-} from "@sincpro/web-ui/foundations/copyStore";
+import { type CopyOverride, copyStore } from "@sincpro/web-ui/foundations/copyStore";
 
 /**
  * Chrome copy for the design system.
@@ -3112,5 +3108,3 @@ export const mergeCopy: (over?: UiCopyOverride) => UiCopy = uiCopyStore.merge;
 
 /** Sets the session's words: once, before the first draw — and the one global there is. */
 export const installCopy: (over?: UiCopyOverride) => UiCopy = uiCopyStore.install;
-
-export { fillCopy };

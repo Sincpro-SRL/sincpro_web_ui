@@ -22,7 +22,8 @@ import {
   sayValue,
   valueText,
 } from "@sincpro/web-ui/components/search/values";
-import { currentCopy, fillCopy } from "@sincpro/web-ui/foundations/uiCopy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { currentCopy } from "@sincpro/web-ui/foundations/uiCopy";
 
 /* ====================================================================== *
  *  THE FILTER AS A TREE — the model `FilterBuilder` draws, without React.

@@ -1,12 +1,8 @@
 import assert from "node:assert/strict";
 
-import { writeANote } from "@sincpro/web-ui/components/activity/Messages";
-import {
-  currentCopy,
-  installCopy,
-  UiCopyProvider,
-  useUiCopy,
-} from "@sincpro/web-ui/foundations/copy";
+import { writeANote } from "@sincpro/web-ui/components/activity/messageKind";
+import { UiCopyProvider, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { currentCopy, installCopy } from "@sincpro/web-ui/foundations/uiCopy";
 import { renderToStaticMarkup } from "react-dom/server";
 import { test } from "vitest";
 

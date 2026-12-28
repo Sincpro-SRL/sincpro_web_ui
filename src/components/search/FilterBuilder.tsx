@@ -28,13 +28,11 @@ import {
   namesOf,
   pathsToLift,
   reachesOne,
-  type RecordNames,
   recordOps,
   stringifyFilter,
   type TreeCondition,
   treeFromFilter,
   type TreeGroup,
-  type TreeHop,
   type TreeNode,
   treeToFilter,
   WITH_RANGE,
@@ -70,7 +68,8 @@ import {
   sayValue,
   valueText,
 } from "@sincpro/web-ui/components/search/values";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { useSurface } from "@sincpro/web-ui/foundations/surface";
 import { Button } from "@sincpro/web-ui/primitives/button/index";
 import { FolderTree, Plus, Trash2 } from "lucide-react";
@@ -104,22 +103,6 @@ import { type ReactNode, useEffect, useState } from "react";
  *  any level, it is drawn read-only with `ExpressionView` in its
  *  place, and the JSON remains the way to touch it.
  * ====================================================================== */
-
-/* The model — the tree, its way to the JSON and back, the records it names, the filter said
-   in a line — is `filterTree.ts`, without the directive, so a server component reads it;
-   re-exported so every path that read it here keeps reading it. */
-export type { RecordNames, TreeCondition, TreeGroup, TreeHop, TreeNode };
-export {
-  blankCondition,
-  blankGroup,
-  describeFilter,
-  isRecognizedFilter,
-  liftRecords,
-  namesOf,
-  recordOps,
-  treeFromFilter,
-  treeToFilter,
-};
 
 /**
  * Names the records a tree read back carries only by key — ONE question per relation, for the

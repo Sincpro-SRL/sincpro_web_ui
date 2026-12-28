@@ -3,7 +3,8 @@
 import type { CriteriaJoin } from "@sincpro/web-ui/components/search/criteria";
 import { WordChoice } from "@sincpro/web-ui/components/search/WordChoice";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { bySurface, useSurface } from "@sincpro/web-ui/foundations/surface";
+import { bySurface } from "@sincpro/web-ui/foundations/pickBy";
+import { useSurface } from "@sincpro/web-ui/foundations/surface";
 import type { Surface } from "@sincpro/web-ui/foundations/types";
 
 /* ==================================================================== *

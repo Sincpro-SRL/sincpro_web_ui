@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 
 import { dateKey } from "@sincpro/web-ui/foundations/calendar";
-import { installCopy } from "@sincpro/web-ui/foundations/copy";
 import {
   type GroupLevel,
   levelKey,
@@ -16,6 +15,7 @@ import {
   pilesFrom,
   pilesOf,
 } from "@sincpro/web-ui/foundations/grouping";
+import { installCopy } from "@sincpro/web-ui/foundations/uiCopy";
 import { test } from "vitest";
 
 type Row = { id: string; origin: string; month: string };

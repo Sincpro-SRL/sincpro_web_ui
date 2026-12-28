@@ -13,7 +13,8 @@ import {
   DEFAULT_TILE_ATTRIBUTION,
   DEFAULT_TILE_URL,
 } from "@sincpro/web-ui/components/map/tiles";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { useShortcuts } from "@sincpro/web-ui/foundations/shortcut";
 import { Button } from "@sincpro/web-ui/primitives/button/Button";
 import { Empty } from "@sincpro/web-ui/primitives/notice/Notice";

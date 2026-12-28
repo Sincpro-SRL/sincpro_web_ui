@@ -1,11 +1,8 @@
 import assert from "node:assert/strict";
 
 import type { MenuGroup } from "@sincpro/web-ui";
-import {
-  indexOptions,
-  MenuList,
-  menuTriggerClasses,
-} from "@sincpro/web-ui/primitives/menu/Menu";
+import { menuTriggerClasses } from "@sincpro/web-ui/primitives/menu/classes";
+import { indexOptions, MenuList } from "@sincpro/web-ui/primitives/menu/Menu";
 import { Users } from "lucide-react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { test } from "vitest";

@@ -1,5 +1,6 @@
 "use client";
 
+import type { ListSet } from "@sincpro/web-ui/components/listing/listSet";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import {
   pathKey,
@@ -10,7 +11,7 @@ import {
 import { sortReaderOf } from "@sincpro/web-ui/primitives/table/dataColumn";
 import { sortRows } from "@sincpro/web-ui/primitives/table/sorting";
 import { sortPiles } from "@sincpro/web-ui/primitives/table/tableEntries";
-import type { ListSet, ListViewProps } from "@sincpro/web-ui/views/list/types";
+import type { ListViewProps } from "@sincpro/web-ui/views/list/types";
 import { useCallback, useMemo } from "react";
 
 /**

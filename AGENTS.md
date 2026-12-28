@@ -89,7 +89,8 @@ idea; this file is how to keep it.
   budget (`tests/bundle.test.ts`). What only a browser can draw (a canvas) renders after
   hydration — `useSyncExternalStore`, as `RecordGantt` does — so server rendering matches.
 - **Public means exported from its family `index.ts`.** The level barrel re-exports the
-  families, and `src/index.ts` re-exports the levels. Not in a family barrel = internal.
+  families, and `src/index.ts` re-exports the levels. Not in a family barrel = internal. No other
+  module re-exports (`make verify-format`): a name is imported from the module that declares it.
 
 ## Conventions
 

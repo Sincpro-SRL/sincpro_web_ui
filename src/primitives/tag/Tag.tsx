@@ -22,7 +22,6 @@
  * ==================================================================== */
 import type { Tone } from "@sincpro/web-ui/foundations/types";
 import type { ReactNode } from "react";
-export type { Tone };
 
 /** Each tone on its two surfaces. The state does not change meaning when
  *  crossing from the canvas to the chrome, but its value does: `good` #2F6B3C

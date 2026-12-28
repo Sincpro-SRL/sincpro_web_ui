@@ -8,14 +8,13 @@ import {
   withColumns,
 } from "@sincpro/web-ui/components/frame/model";
 import { useColumnControl } from "@sincpro/web-ui/components/listing/columns";
-import {
-  ColumnsMenu,
-  specsFromColumns,
-} from "@sincpro/web-ui/components/listing/ColumnsMenu";
+import { ColumnsMenu } from "@sincpro/web-ui/components/listing/ColumnsMenu";
+import { specsFromColumns } from "@sincpro/web-ui/components/listing/columnSpecs";
 import { Listing } from "@sincpro/web-ui/components/listing/Listing";
 import { type ListIdentity, ListingBar } from "@sincpro/web-ui/components/listing/ListingBar";
 import { ViewSwitcher } from "@sincpro/web-ui/components/listing/ViewSwitcher";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import {
   type Grouping,
   pathKey,

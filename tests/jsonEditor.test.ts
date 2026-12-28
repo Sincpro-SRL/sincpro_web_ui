@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 
-import { isRecognizedFilter } from "@sincpro/web-ui/components/search/FilterBuilder";
-import { formatJson } from "@sincpro/web-ui/components/search/JsonEditor";
+import { isRecognizedFilter } from "@sincpro/web-ui/components/search/filterTree";
+import { formatJson } from "@sincpro/web-ui/components/search/formatJson";
 import { test } from "vitest";
 
 /**

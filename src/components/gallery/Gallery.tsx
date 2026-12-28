@@ -7,7 +7,8 @@ import {
   wrapIndex,
 } from "@sincpro/web-ui/components/gallery/Lightbox";
 import { usePlaysAlone } from "@sincpro/web-ui/components/media/onePlaying";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import { ChevronLeft, ChevronRight, ImageOff } from "lucide-react";
 import { type KeyboardEvent, type PointerEvent, useRef, useState } from "react";

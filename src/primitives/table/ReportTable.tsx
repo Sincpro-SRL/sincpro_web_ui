@@ -1,8 +1,12 @@
 "use client";
 
-import { ENGLISH_COPY, fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { byDensity, useDensity } from "@sincpro/web-ui/foundations/density";
-import { stickyTop, useScrollBox } from "@sincpro/web-ui/foundations/sticky";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { useDensity } from "@sincpro/web-ui/foundations/density";
+import { byDensity } from "@sincpro/web-ui/foundations/pickBy";
+import { useScrollBox } from "@sincpro/web-ui/foundations/sticky";
+import { stickyTop } from "@sincpro/web-ui/foundations/stickyStyle";
+import { ENGLISH_COPY } from "@sincpro/web-ui/foundations/uiCopy";
 import { HEADER_TEXT } from "@sincpro/web-ui/primitives/table/Table";
 import { ChevronRight, Info } from "lucide-react";
 import { type ReactNode, useState } from "react";

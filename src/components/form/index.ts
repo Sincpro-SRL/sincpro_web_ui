@@ -10,5 +10,5 @@ export {
   type SheetField,
   SheetGroup,
   SheetGroups,
-  type SheetLayout,
 } from "@sincpro/web-ui/components/form/Sheet";
+export type { SheetLayout } from "@sincpro/web-ui/primitives/field/layout";

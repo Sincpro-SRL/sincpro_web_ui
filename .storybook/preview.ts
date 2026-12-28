@@ -1,9 +1,10 @@
 /// <reference types="vite/client" />
 import "@sincpro/web-ui/tokens.css";
 
-import { installCopy } from "@sincpro/web-ui/foundations/copy";
 import { SPANISH_COPY } from "@sincpro/web-ui/foundations/copy.es";
-import { isTheme, ThemeProvider } from "@sincpro/web-ui/foundations/theme";
+import { ThemeProvider } from "@sincpro/web-ui/foundations/theme";
+import { isTheme } from "@sincpro/web-ui/foundations/themeChoice";
+import { installCopy } from "@sincpro/web-ui/foundations/uiCopy";
 import type { Preview } from "@storybook/react-vite";
 import { createElement } from "react";
 import { configure } from "storybook/test";

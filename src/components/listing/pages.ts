@@ -1,12 +1,7 @@
 "use client";
 
-import { DEFAULT_PAGE_SIZE, PAGE_SIZES } from "@sincpro/web-ui/components/listing/pageSizes";
+import { DEFAULT_PAGE_SIZE } from "@sincpro/web-ui/components/listing/pageSizes";
 import { useEffect, useState } from "react";
-
-/* The sizes are plain values (`pageSizes.ts`), without the directive, so a server component
-   asks its first page with the size the list will show; re-exported so every path that read
-   them here keeps reading them. */
-export { DEFAULT_PAGE_SIZE, PAGE_SIZES };
 
 /** What `Pagination` needs, already computed from a set in memory. */
 export interface PaginationBridge {

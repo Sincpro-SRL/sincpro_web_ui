@@ -1,7 +1,8 @@
 "use client";
 
 import { dayLabel } from "@sincpro/web-ui/components/chat/model";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { Empty } from "@sincpro/web-ui/primitives/notice/Notice";
 import { type Key, ListBox, ListBoxItem } from "react-aria-components";
 

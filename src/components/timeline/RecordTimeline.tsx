@@ -14,9 +14,10 @@ import {
 } from "@sincpro/web-ui/components/timeline/time";
 import { TimelineToolbar } from "@sincpro/web-ui/components/timeline/TimelineToolbar";
 import { useNow } from "@sincpro/web-ui/foundations/clock";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import type { Tone } from "@sincpro/web-ui/foundations/types";
-import { Avatar } from "@sincpro/web-ui/primitives/value/Person";
+import { Avatar } from "@sincpro/web-ui/primitives/value/Avatar";
 import { TriangleAlert } from "lucide-react";
 import {
   type KeyboardEvent,

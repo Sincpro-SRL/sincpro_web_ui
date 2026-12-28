@@ -1,8 +1,8 @@
 "use client";
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import type { PilePage } from "@sincpro/web-ui/foundations/grouping";
-import { fillCopy } from "@sincpro/web-ui/foundations/uiCopy";
 import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import { aggregateLabel, type DataColumn } from "@sincpro/web-ui/primitives/table/dataColumn";
 import { PilePager } from "@sincpro/web-ui/primitives/table/PilePager";

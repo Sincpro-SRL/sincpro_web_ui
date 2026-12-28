@@ -12,11 +12,10 @@ import {
 import type { LineAdd, LineItemsProps } from "@sincpro/web-ui/components/lines/types";
 import { useLineEditor } from "@sincpro/web-ui/components/lines/useLineEditor";
 import { useLineSearch } from "@sincpro/web-ui/components/lines/useLineSearch";
-import {
-  type ColumnSpec,
-  useColumnControl,
-} from "@sincpro/web-ui/components/listing/columns";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useColumnControl } from "@sincpro/web-ui/components/listing/columns";
+import type { ColumnSpec } from "@sincpro/web-ui/components/listing/columnSpecs";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { FieldBoundary, useFormMode } from "@sincpro/web-ui/foundations/form";
 import { Button } from "@sincpro/web-ui/primitives/button/Button";
 import { Empty } from "@sincpro/web-ui/primitives/notice/Notice";

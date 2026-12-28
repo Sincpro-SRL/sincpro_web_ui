@@ -90,10 +90,6 @@ const DOT: Record<Tone, Record<Surface, string>> = {
   accent: { canvas: "bg-accent", chrome: "bg-chrome-accent" },
 };
 
-/* `countText` is a plain function (`countText.ts`), without the directive, so a server
-   component reads it; re-exported so every path that read it here keeps reading it. */
-export { countText };
-
 function skinOf(
   tone: Tone,
   surface: Surface,

@@ -1,12 +1,13 @@
 "use client";
 
-import { byDensity, useDensity } from "@sincpro/web-ui/foundations/density";
+import { useDensity } from "@sincpro/web-ui/foundations/density";
 import {
   type FieldIds,
   FieldIdsContext,
   type FormMode,
   useFormStyle,
 } from "@sincpro/web-ui/foundations/form";
+import { byDensity } from "@sincpro/web-ui/foundations/pickBy";
 import { Switch } from "@sincpro/web-ui/primitives/choice/Switch";
 import { Checkbox } from "@sincpro/web-ui/primitives/field/Checks";
 import { useSheetLayout } from "@sincpro/web-ui/primitives/field/layout";

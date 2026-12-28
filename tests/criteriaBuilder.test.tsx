@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 
 import { CriteriaBuilder } from "@sincpro/web-ui";
 import type { ModelDefinition } from "@sincpro/web-ui/components/search/model";
-import { installCopy } from "@sincpro/web-ui/foundations/copy";
+import { installCopy } from "@sincpro/web-ui/foundations/uiCopy";
 import { renderToStaticMarkup } from "react-dom/server";
 import { test } from "vitest";
 

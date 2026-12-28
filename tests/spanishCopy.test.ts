@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 
-import { ENGLISH_COPY, mergeCopy } from "@sincpro/web-ui/foundations/copy";
 import { SPANISH_COPY } from "@sincpro/web-ui/foundations/copy.es";
+import { ENGLISH_COPY, mergeCopy } from "@sincpro/web-ui/foundations/uiCopy";
 import { test } from "vitest";
 
 /**

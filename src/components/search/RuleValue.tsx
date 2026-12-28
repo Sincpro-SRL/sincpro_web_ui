@@ -35,11 +35,6 @@ import { useEffect, useState } from "react";
  *  that wants a field drawn its own way answers it from `valueEditor` before any of this.
  * ==================================================================== */
 
-/* `takesMany` is plain (`filterTree.ts`, beside the other operator sets), without the
-   directive, so a server component reads it; re-exported so every path that read it here
-   keeps reading it. */
-export { takesMany };
-
 /** How long the control waits for the typing to stop before asking. */
 const DELAY = 200;
 

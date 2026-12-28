@@ -1,10 +1,11 @@
 "use client";
 
 import type { SortPanelProps } from "@sincpro/web-ui/components/listing/SortPanel";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { lazyComponent } from "@sincpro/web-ui/foundations/lazyComponent";
 import type { Surface } from "@sincpro/web-ui/foundations/types";
-import { menuTriggerClasses } from "@sincpro/web-ui/primitives/menu/Menu";
+import { menuTriggerClasses } from "@sincpro/web-ui/primitives/menu/classes";
 import { Skeleton } from "@sincpro/web-ui/primitives/notice/Notice";
 import { Popover } from "@sincpro/web-ui/primitives/overlay/Popover";
 import {

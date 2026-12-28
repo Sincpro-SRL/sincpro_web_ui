@@ -14,7 +14,8 @@ import {
   toggleChosen,
 } from "@sincpro/web-ui/components/assist/assist";
 import { AssistLabel, AssistSourceLink } from "@sincpro/web-ui/components/assist/AssistMark";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { flatten, readSlot, readSlots, slot } from "@sincpro/web-ui/foundations/slots";
 import { Button } from "@sincpro/web-ui/primitives/button/Button";
 import { Dialog, type DialogContext } from "@sincpro/web-ui/primitives/dialog/Dialog";

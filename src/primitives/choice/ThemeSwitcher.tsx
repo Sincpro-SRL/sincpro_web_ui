@@ -1,7 +1,8 @@
 "use client";
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { isTheme, useTheme } from "@sincpro/web-ui/foundations/theme";
+import { useTheme } from "@sincpro/web-ui/foundations/theme";
+import { isTheme } from "@sincpro/web-ui/foundations/themeChoice";
 import { SegmentedControl } from "@sincpro/web-ui/primitives/choice/SegmentedControl";
 import { Monitor, Moon, Sun } from "lucide-react";
 

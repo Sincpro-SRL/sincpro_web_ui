@@ -6,7 +6,8 @@ import {
   type ChartPoint,
   SERIES_COLORS,
 } from "@sincpro/web-ui/foundations/chart";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { extremesOf } from "@sincpro/web-ui/foundations/extremes";
 import type { PivotKey } from "@sincpro/web-ui/foundations/pivot";
 import { Empty } from "@sincpro/web-ui/primitives/notice/Notice";

@@ -2,7 +2,8 @@
 
 import { EmojiPicker } from "@sincpro/web-ui/components/chat/EmojiPicker";
 import type { ChatReaction } from "@sincpro/web-ui/components/chat/model";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import type { ReactNode } from "react";
 

@@ -1,12 +1,8 @@
 "use client";
 
-import {
-  fromId,
-  levelId,
-  levelLabeler,
-  namer,
-} from "@sincpro/web-ui/components/listing/levels";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fromId, levelId, namer } from "@sincpro/web-ui/components/listing/levels";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import type { GroupableField, GroupLevel } from "@sincpro/web-ui/foundations/grouping";
 import { Menu } from "@sincpro/web-ui/primitives/menu/Menu";
 import { Tags } from "@sincpro/web-ui/primitives/tag/Tags";
@@ -19,11 +15,6 @@ import { Plus } from "lucide-react";
  * Context: the pivot had it written inline, and the chart asks the same question twice
  * (its axis and its series). Two copies would drift; this is the one both draw.
  */
-
-/* `levelId`, `levelLabeler` and `namer` are plain (`levels.ts`), without the directive, so a
-   server component names a level the same way; re-exported so every path that read them here
-   keeps reading them. */
-export { levelId, levelLabeler, namer };
 
 export function AxisLevels({
   name,

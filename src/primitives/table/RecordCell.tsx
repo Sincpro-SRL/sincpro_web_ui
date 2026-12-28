@@ -1,8 +1,9 @@
 "use client";
 
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { sameFields, sameProps } from "@sincpro/web-ui/foundations/sameContent";
 import type { Tone } from "@sincpro/web-ui/foundations/types";
-import { fillCopy, type UiCopy } from "@sincpro/web-ui/foundations/uiCopy";
+import type { UiCopy } from "@sincpro/web-ui/foundations/uiCopy";
 import { Switch } from "@sincpro/web-ui/primitives/choice/Switch";
 import { CellCopy } from "@sincpro/web-ui/primitives/table/CellCopy";
 import { EditableCell } from "@sincpro/web-ui/primitives/table/CellEditor";

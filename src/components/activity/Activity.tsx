@@ -18,7 +18,8 @@ import {
 import { dayKey, dayLabel, instant } from "@sincpro/web-ui/components/chat/model";
 import { usePagination } from "@sincpro/web-ui/components/listing/pages";
 import { Pagination } from "@sincpro/web-ui/components/listing/Pagination";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { useFormStyle } from "@sincpro/web-ui/foundations/form";
 import { lazyComponent } from "@sincpro/web-ui/foundations/lazyComponent";
 import type { Tone } from "@sincpro/web-ui/foundations/types";
@@ -159,8 +160,6 @@ export type ActivityLayout = "auto" | "below";
 
 /** What the timeline shows: everything, or one kind of entry. */
 type StreamFilter = "all" | "conversation" | "notes" | "events";
-
-export type { ActivityPlan };
 
 export type ActivityProps = {
   /** What people wrote. Absent —not empty— while there is no service behind it:

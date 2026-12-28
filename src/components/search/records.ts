@@ -6,8 +6,6 @@ import type {
 import { isFilterable, type ModelDefinition } from "@sincpro/web-ui/components/search/model";
 import { holdsServerValue } from "@sincpro/web-ui/components/search/values";
 
-export type { RecordKey, RecordOption };
-
 /* ==================================================================== *
  *  THE RECORDS OF A RELATION — chosen by their name, sent by their key.
  *

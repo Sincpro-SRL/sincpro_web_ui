@@ -5,7 +5,6 @@ export {
   type ActivityChange,
   type ActivityEvent,
   type ActivityLayout,
-  type ActivityPlan,
   type ActivityProps,
   useActivity,
 } from "@sincpro/web-ui/components/activity/Activity";
@@ -13,6 +12,7 @@ export {
   ActivityBadge,
   type ActivityState,
 } from "@sincpro/web-ui/components/activity/ActivityBadge";
+export type { ActivityPlan } from "@sincpro/web-ui/components/activity/ActivitySections";
 export {
   channelOf,
   type MessageChannel,

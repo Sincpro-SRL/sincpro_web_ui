@@ -1,9 +1,12 @@
 "use client";
 
-import { PAGE_SIZES } from "@sincpro/web-ui/components/listing/pages";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { byDensity, useDensity } from "@sincpro/web-ui/foundations/density";
-import { bySurface, useSurface } from "@sincpro/web-ui/foundations/surface";
+import { PAGE_SIZES } from "@sincpro/web-ui/components/listing/pageSizes";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { useDensity } from "@sincpro/web-ui/foundations/density";
+import { byDensity } from "@sincpro/web-ui/foundations/pickBy";
+import { bySurface } from "@sincpro/web-ui/foundations/pickBy";
+import { useSurface } from "@sincpro/web-ui/foundations/surface";
 import type { Surface } from "@sincpro/web-ui/foundations/types";
 import { useViewStyle } from "@sincpro/web-ui/foundations/viewStyle";
 import { ChevronLeft, ChevronRight } from "lucide-react";

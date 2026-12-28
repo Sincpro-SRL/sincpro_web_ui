@@ -116,5 +116,3 @@ export function RichTextInput({
     </Suspense>
   );
 }
-
-export type { EmbedProvider, MentionItem, RichTextImages };

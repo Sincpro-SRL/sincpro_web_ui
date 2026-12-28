@@ -1,4 +1,5 @@
 import type { BuiltInPresent } from "@sincpro/web-ui/components/listing/set";
+import type { ListPresent } from "@sincpro/web-ui/components/listing/set";
 import {
   flatten,
   loose,
@@ -9,7 +10,6 @@ import {
 import * as slots from "@sincpro/web-ui/views/list/slots";
 import type {
   ListFace,
-  ListPresent,
   ListSetProps,
   ListSheet,
   ListViewProps,

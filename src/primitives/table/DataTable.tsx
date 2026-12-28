@@ -1,9 +1,9 @@
 "use client";
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { FieldBoundary } from "@sincpro/web-ui/foundations/form";
 import { pathKey, type Pile, pilePage } from "@sincpro/web-ui/foundations/grouping";
-import { fillCopy } from "@sincpro/web-ui/foundations/uiCopy";
 import { bareCell } from "@sincpro/web-ui/primitives/table/bareCell";
 import { CellEditorPopover, useCellEdit } from "@sincpro/web-ui/primitives/table/CellEditor";
 import {

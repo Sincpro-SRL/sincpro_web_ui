@@ -1,11 +1,12 @@
 "use client";
 
 import { AriaLocale } from "@sincpro/web-ui/foundations/aria";
-import { bySurface, useSurface } from "@sincpro/web-ui/foundations/surface";
+import { bySurface } from "@sincpro/web-ui/foundations/pickBy";
+import { useSurface } from "@sincpro/web-ui/foundations/surface";
 import type { Surface, Tone } from "@sincpro/web-ui/foundations/types";
 import { focusRing, mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import { chosenTone, tagTone } from "@sincpro/web-ui/primitives/tag/Tag";
-import { Avatar } from "@sincpro/web-ui/primitives/value/Person";
+import { Avatar } from "@sincpro/web-ui/primitives/value/Avatar";
 import type { LucideIcon } from "lucide-react";
 import { X } from "lucide-react";
 import type { ReactNode } from "react";

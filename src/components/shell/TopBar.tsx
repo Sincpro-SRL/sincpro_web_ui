@@ -9,8 +9,9 @@ import { SidebarToggle } from "@sincpro/web-ui/components/shell/sidebarDrawer";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { SurfaceProvider } from "@sincpro/web-ui/foundations/surface";
 import { Menu, type MenuGroup } from "@sincpro/web-ui/primitives/menu/Menu";
-import { Count, countText } from "@sincpro/web-ui/primitives/tag/Count";
-import { Avatar } from "@sincpro/web-ui/primitives/value/Person";
+import { Count } from "@sincpro/web-ui/primitives/tag/Count";
+import { countText } from "@sincpro/web-ui/primitives/tag/countText";
+import { Avatar } from "@sincpro/web-ui/primitives/value/Avatar";
 import { Grid3x3, type LucideIcon } from "lucide-react";
 import {
   type ButtonHTMLAttributes,

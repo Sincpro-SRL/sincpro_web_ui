@@ -3,7 +3,8 @@
 import { FormSection } from "@sincpro/web-ui/components/form/Form";
 import { Sheet } from "@sincpro/web-ui/components/form/Sheet";
 import { RecordAudit } from "@sincpro/web-ui/components/record/RecordAudit";
-import { byDensity, useDensity } from "@sincpro/web-ui/foundations/density";
+import { useDensity } from "@sincpro/web-ui/foundations/density";
+import { byDensity } from "@sincpro/web-ui/foundations/pickBy";
 import { TabsPanel } from "@sincpro/web-ui/primitives/tabs/Tabs";
 import type { RecordPaperParts } from "@sincpro/web-ui/views/record/recordTree";
 import type { ReactNode } from "react";

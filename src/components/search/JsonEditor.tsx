@@ -26,11 +26,6 @@ import { useId } from "react";
  *  says something else: that the JSON is well written but is not a filter.
  * ====================================================================== */
 
-/* `formatJson` is plain (`formatJson.ts`), without the directive — and without CodeMirror —
-   so a server component reads it; re-exported so every path that read it here keeps reading
-   it. */
-export { formatJson };
-
 /* The built-in `light`/`dark` themes pick the SYNTAX colours; this layer paints the box from
    the system's tokens, so the editor sits on the same surface as the fields around it in
    either theme instead of on a hard-coded one. */

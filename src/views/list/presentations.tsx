@@ -1,5 +1,6 @@
 "use client";
 
+import type { ListSet } from "@sincpro/web-ui/components/listing/listSet";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import type { OpenTarget } from "@sincpro/web-ui/foundations/types";
 import type { DataColumn } from "@sincpro/web-ui/primitives/table/dataColumn";
@@ -9,7 +10,7 @@ import { type SheetColumn, SheetTable } from "@sincpro/web-ui/primitives/table/S
 import { choiceByRows } from "@sincpro/web-ui/primitives/table/tableEntries";
 import { holdsRows, treeRows } from "@sincpro/web-ui/primitives/table/treeRows";
 import { groupLevelsOf, sheetRowsOf } from "@sincpro/web-ui/views/list/derive";
-import type { ListSet, ListSheet, ListViewProps } from "@sincpro/web-ui/views/list/types";
+import type { ListSheet, ListViewProps } from "@sincpro/web-ui/views/list/types";
 import type { ListColumns } from "@sincpro/web-ui/views/list/useListColumns";
 import { useListOrder } from "@sincpro/web-ui/views/list/useListSet";
 import {

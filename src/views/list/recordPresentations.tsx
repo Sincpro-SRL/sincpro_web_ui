@@ -1,11 +1,12 @@
 "use client";
 
 import { BoardColumns } from "@sincpro/web-ui/components/listing/BoardColumns";
+import type { CardWays, ListSet } from "@sincpro/web-ui/components/listing/listSet";
 import { RecordCard } from "@sincpro/web-ui/components/listing/RecordCard";
 import { Row, RowHeader } from "@sincpro/web-ui/components/listing/Row";
 import { RowActionButtons } from "@sincpro/web-ui/primitives/table/RowActions";
 import { ListPiles } from "@sincpro/web-ui/views/list/ListPiles";
-import type { CardWays, ListSet, ListViewProps } from "@sincpro/web-ui/views/list/types";
+import type { ListViewProps } from "@sincpro/web-ui/views/list/types";
 import { Fragment, type ReactNode } from "react";
 
 /**

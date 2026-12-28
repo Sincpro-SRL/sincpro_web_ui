@@ -2,7 +2,8 @@
 
 import { formatClock, placeholderPeaks } from "@sincpro/web-ui/components/chat/blocks";
 import { announcePlaying, useOnePlaying } from "@sincpro/web-ui/components/media/onePlaying";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import { Button, IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import { Pause, Play, Sparkles } from "lucide-react";

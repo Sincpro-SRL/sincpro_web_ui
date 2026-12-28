@@ -1,6 +1,7 @@
 "use client";
 
-import { AxisLevels, namer } from "@sincpro/web-ui/components/listing/AxisLevels";
+import { AxisLevels } from "@sincpro/web-ui/components/listing/AxisLevels";
+import { namer } from "@sincpro/web-ui/components/listing/levels";
 import {
   chartCompare,
   type ChartData,
@@ -11,7 +12,8 @@ import {
   COUNT_MEASURE,
   orderChart,
 } from "@sincpro/web-ui/foundations/chart";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import type {
   GroupableField,
   GroupLevel,

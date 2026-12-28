@@ -2,7 +2,8 @@
 
 import { useSidebarDrawer } from "@sincpro/web-ui/components/shell/sidebarDrawer";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { modShortcut, useKeyboardPlatform } from "@sincpro/web-ui/foundations/shortcut";
+import { modShortcut } from "@sincpro/web-ui/foundations/keys";
+import { useKeyboardPlatform } from "@sincpro/web-ui/foundations/shortcut";
 import { useSurface } from "@sincpro/web-ui/foundations/surface";
 import type { Surface } from "@sincpro/web-ui/foundations/types";
 import { Kbd } from "@sincpro/web-ui/primitives/hint/Kbd";

@@ -14,15 +14,16 @@ import {
 import {
   EditingScope,
   MessageProvider,
-  MessageView,
-} from "@sincpro/web-ui/components/chat/MessageView";
+} from "@sincpro/web-ui/components/chat/messageContext";
+import { MessageView } from "@sincpro/web-ui/components/chat/MessageView";
 import {
   type AnyMessage,
   type ChatMessage,
   instant,
   startsRun,
 } from "@sincpro/web-ui/components/chat/model";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import { Button, IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import { Checkbox } from "@sincpro/web-ui/primitives/field/Checks";

@@ -26,11 +26,6 @@ import {
  *  drawn, which is what at that distance is really being asked.
  * ==================================================================== */
 
-/* The formatters — `formatRelative`, `formatDateTime` — are `format.ts`, without the
-   directive, so a server component writes a date the same way; re-exported so every path that
-   read them here keeps reading them. */
-export { formatDateTime, formatRelative };
-
 /** A day written as `YYYY-MM-DD` (what a date field stores) is that day HERE. `new Date()`
  *  reads it as midnight in UTC, and west of Greenwich that is the evening before: a due date
  *  of the 15th was drawn as the 14th in La Paz. Anything else goes through `Date` as is. */

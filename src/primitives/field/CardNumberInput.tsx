@@ -13,12 +13,8 @@ import {
   formatExpiry,
   maskCardNumber,
 } from "@sincpro/web-ui/primitives/field/card";
-import {
-  controlClasses,
-  type ControlProps,
-  nameOf,
-  ReadValue,
-} from "@sincpro/web-ui/primitives/field/Field";
+import { controlClasses } from "@sincpro/web-ui/primitives/field/classes";
+import { type ControlProps, nameOf, ReadValue } from "@sincpro/web-ui/primitives/field/Field";
 import { maskedChange, useMaskCaret } from "@sincpro/web-ui/primitives/field/mask";
 import { CreditCard } from "lucide-react";
 import type { Ref } from "react";

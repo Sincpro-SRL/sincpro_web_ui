@@ -1,20 +1,21 @@
 "use client";
 
 import { AriaLocale } from "@sincpro/web-ui/foundations/aria";
+import { controlName } from "@sincpro/web-ui/foundations/controlName";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { byDensity, useDensity } from "@sincpro/web-ui/foundations/density";
+import { useDensity } from "@sincpro/web-ui/foundations/density";
 import {
   type FieldIds,
   FieldIdsContext,
   useFieldIds,
 } from "@sincpro/web-ui/foundations/form";
 import {
-  controlName,
   type FormMode,
   FormModeProvider,
   useFormMode,
   useFormStyle,
 } from "@sincpro/web-ui/foundations/form";
+import { byDensity } from "@sincpro/web-ui/foundations/pickBy";
 import {
   controlTriggerStyles,
   FieldGroup,
@@ -555,10 +556,6 @@ export function ReadValue({ value, mono = false }: { value: ReactNode; mono?: bo
     </span>
   );
 }
-
-/* `controlClasses` is a plain function (`classes.ts`), without the directive, so a server
-   component reads it; re-exported so every path that read it here keeps reading it. */
-export { controlClasses };
 
 /** What every text control shares: the field's wiring, overridable prop by prop. Exported for
  *  the family's other controls (`PasswordInput`, `CardNumberInput`), not from the barrel. */

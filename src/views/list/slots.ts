@@ -1,4 +1,5 @@
 import type { ListIdentity } from "@sincpro/web-ui/components/listing/ListingBar";
+import type { ListSet } from "@sincpro/web-ui/components/listing/listSet";
 import type { ViewIcon } from "@sincpro/web-ui/components/listing/ViewSwitcher";
 import { slot } from "@sincpro/web-ui/foundations/slots";
 import type {
@@ -16,7 +17,6 @@ import type {
   ListReport,
   ListReview,
   ListRows,
-  ListSet,
   ListSheet,
   ListTable,
   ListTiles,

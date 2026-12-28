@@ -4,7 +4,8 @@ import type {
   ColumnArrange,
   ColumnControl,
 } from "@sincpro/web-ui/components/listing/columns";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { useSurface } from "@sincpro/web-ui/foundations/surface";
 import type { Surface } from "@sincpro/web-ui/foundations/types";
 import { Button, IconButton } from "@sincpro/web-ui/primitives/button/Button";

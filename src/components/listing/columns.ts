@@ -8,7 +8,6 @@ import {
   layoutShowing,
   reconcileVisible,
   toggleColumn,
-  visibleColumns,
 } from "@sincpro/web-ui/components/listing/columnSpecs";
 import {
   type ColumnLayout,
@@ -68,18 +67,6 @@ export type ColumnControl = {
 };
 
 const AS_DECLARED: ColumnLayout = {};
-
-/* The spec and the rules over it — `defaultVisibleIds`, `reconcileVisible`, `toggleColumn`,
-   `laidOutIds`, `visibleColumns` — are plain (`columnSpecs.ts`), without the directive, so a server
-   component reads them; re-exported so every path that read them here keeps reading them. */
-export type { ColumnSpec };
-export {
-  defaultVisibleIds,
-  isRequiredColumn,
-  reconcileVisible,
-  toggleColumn,
-  visibleColumns,
-};
 
 function sameSet(a: readonly string[], b: readonly string[]): boolean {
   return a.length === b.length && a.every((id) => b.includes(id));

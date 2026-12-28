@@ -1,7 +1,8 @@
 "use client";
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { byDensity, useDensity } from "@sincpro/web-ui/foundations/density";
+import { useDensity } from "@sincpro/web-ui/foundations/density";
+import { byDensity } from "@sincpro/web-ui/foundations/pickBy";
 import { DateValue } from "@sincpro/web-ui/primitives/value/DateValue";
 import { UserChip, type UserChipProps } from "@sincpro/web-ui/primitives/value/Person";
 import { isValidElement, type ReactNode } from "react";

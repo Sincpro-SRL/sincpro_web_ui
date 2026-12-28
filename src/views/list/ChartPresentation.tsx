@@ -1,8 +1,9 @@
 "use client";
 
 import { ChartExplorer } from "@sincpro/web-ui/components/listing/ChartExplorer";
+import type { ListSet } from "@sincpro/web-ui/components/listing/listSet";
 import { levelsInUse } from "@sincpro/web-ui/views/list/derive";
-import type { ListChart, ListSet, ListViewProps } from "@sincpro/web-ui/views/list/types";
+import type { ListChart, ListViewProps } from "@sincpro/web-ui/views/list/types";
 
 /** Odoo's graph view. Its levels follow the search bar's grouping, like the pivot's
  *  rows: the first along the axis, the rest as series. */

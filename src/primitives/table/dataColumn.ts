@@ -1,7 +1,8 @@
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { extremesOf } from "@sincpro/web-ui/foundations/extremes";
 import { type Pile, pileItems } from "@sincpro/web-ui/foundations/grouping";
 import type { Tone } from "@sincpro/web-ui/foundations/types";
-import { currentCopyLocale, fillCopy, type UiCopy } from "@sincpro/web-ui/foundations/uiCopy";
+import { currentCopyLocale, type UiCopy } from "@sincpro/web-ui/foundations/uiCopy";
 import type { SortReader } from "@sincpro/web-ui/primitives/table/sorting";
 import type { YesNoLook } from "@sincpro/web-ui/primitives/value/YesNo";
 import type { ReactNode } from "react";

@@ -1,7 +1,8 @@
 "use client";
 
 import { firstWritable } from "@sincpro/web-ui/components/form/goToField";
-import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import {
   FieldBoundary,
   type FormMode,

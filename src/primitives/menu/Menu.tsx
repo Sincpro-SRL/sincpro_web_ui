@@ -6,7 +6,7 @@ import {
   buttonClasses,
   type ButtonRole,
   type ButtonSize,
-} from "@sincpro/web-ui/primitives/button/Button";
+} from "@sincpro/web-ui/primitives/button/classes";
 import { menuTriggerClasses } from "@sincpro/web-ui/primitives/menu/classes";
 import { Popover } from "@sincpro/web-ui/primitives/overlay/Popover";
 import { Count } from "@sincpro/web-ui/primitives/tag/Count";
@@ -231,10 +231,6 @@ export function indexOptions(
   }
   return into;
 }
-
-/* `menuTriggerClasses` is a plain function (`classes.ts`), without the directive, so a server
-   component reads it; re-exported so every path that read it here keeps reading it. */
-export { menuTriggerClasses };
 
 export function Menu({
   label,

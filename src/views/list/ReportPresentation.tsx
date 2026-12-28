@@ -1,9 +1,10 @@
 "use client";
 
+import type { ListSet } from "@sincpro/web-ui/components/listing/listSet";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { ReportTable } from "@sincpro/web-ui/primitives/table/ReportTable";
 import { reportColumnsOf, reportRowsOf } from "@sincpro/web-ui/views/list/derive";
-import type { ListReport, ListSet, ListViewProps } from "@sincpro/web-ui/views/list/types";
+import type { ListReport, ListViewProps } from "@sincpro/web-ui/views/list/types";
 import { useMemo } from "react";
 
 /** The report declared by the domain is not SORTED from the bar: the

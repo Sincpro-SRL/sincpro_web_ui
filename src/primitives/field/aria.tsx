@@ -1,6 +1,6 @@
 "use client";
 
-import { composeClasses, focusRing, recipe } from "@sincpro/web-ui/foundations/variants";
+import { focusRing, recipe } from "@sincpro/web-ui/foundations/variants";
 import type { Ref } from "react";
 import {
   Button as AriaButton,
@@ -115,6 +115,3 @@ export const listOptionStyles = recipe({
     },
   },
 });
-
-/** For a control that only adds to the system's classes. */
-export { composeClasses };
