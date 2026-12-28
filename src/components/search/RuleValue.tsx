@@ -136,7 +136,7 @@ function RecordValue({
           options={[...known.values()].map((one) => ({
             value: String(one.id),
             label: shown(one),
-            ...(one.meta === undefined ? {} : { meta: one.meta }),
+            meta: one.meta,
           }))}
           onSearch={found.search}
           onBrowseAll={
@@ -163,7 +163,7 @@ function RecordValue({
         items={found.options.map((one) => ({
           id: String(one.id),
           name: one.name,
-          ...(one.meta === undefined ? {} : { meta: one.meta }),
+          meta: one.meta,
         }))}
         loading={found.loading && found.options.length === 0}
         value={chosen === undefined ? null : String(chosen.id)}

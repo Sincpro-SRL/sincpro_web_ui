@@ -152,12 +152,12 @@ export function dockOption(
   return {
     id: action.id,
     label: action.label,
-    ...(action.icon === undefined ? {} : { icon: action.icon }),
-    ...(action.hint === undefined ? {} : { hint: action.hint }),
+    icon: action.icon,
+    hint: action.hint,
     ...(action.shortcut === undefined ? {} : { shortcut: label(action.shortcut) }),
-    ...(action.disabled === undefined ? {} : { disabled: action.disabled }),
+    disabled: action.disabled,
     ...(action.danger === true ? { danger: true } : {}),
-    ...(action.onSelect === undefined ? {} : { onSelect: action.onSelect }),
+    onSelect: action.onSelect,
     ...(action.items === undefined
       ? {}
       : { items: action.items.map((one) => dockOption(one, label)) }),

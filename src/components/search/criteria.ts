@@ -327,7 +327,7 @@ export function filterCriteria(
     id: id ?? criteriaId("f"),
     kind: "filter",
     label,
-    ...(selection === undefined ? {} : { selection }),
+    selection,
   };
 }
 
@@ -421,13 +421,13 @@ function namedGroupChip(
     id: `named:${group}`,
     kind: "filter",
     label: members.map((one) => one.label).join(` ${or} `),
-    ...(selection === undefined ? {} : { selection }),
+    selection,
     named: {
       group,
       members: members.map(({ id, label, selection: kept }) => ({
         id,
         label,
-        ...(kept === undefined ? {} : { selection: kept }),
+        selection: kept,
       })),
     },
   };

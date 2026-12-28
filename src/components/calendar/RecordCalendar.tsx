@@ -108,7 +108,7 @@ export function RecordCalendar<T>({
       id: keyOf(item),
       title: titleOf(item),
       start: startOf(item),
-      ...(end === undefined ? {} : { end }),
+      end,
       ...(allDayOf === undefined ? {} : { allDay: allDayOf(item) }),
       ...(tone === undefined
         ? {}

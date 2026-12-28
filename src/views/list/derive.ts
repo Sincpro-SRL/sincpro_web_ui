@@ -94,8 +94,8 @@ export function sheetFromColumns<T extends object>(
       id: column.id,
       header: column.header,
       ...(column.numeric === true ? { numeric: true } : {}),
-      ...(column.width === undefined ? {} : { width: column.width }),
-      ...(column.look === undefined ? {} : { look: column.look }),
+      width: column.width,
+      look: column.look,
     })),
     cell: (item, column) => {
       const declared = byId.get(column.id);

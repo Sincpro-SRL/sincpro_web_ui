@@ -220,7 +220,7 @@ export function readTyped(text: string): TypedValue {
               ? "glob"
               : "text";
 
-  return { ...(written === undefined ? {} : { op: written }), value, shape };
+  return written === undefined ? { value, shape } : { op: written, value, shape };
 }
 
 /** The pattern, with the wildcard the engine understands. `*` is what people
@@ -748,7 +748,7 @@ export function suggest(
           kind: "field" as const,
           id: `f:${fieldKey(field)}`,
           label: field.label,
-          ...(field.through === undefined ? {} : { hint: field.through }),
+          hint: field.through,
           field,
         })),
     ];
@@ -764,7 +764,7 @@ export function suggest(
             kind: "field",
             id: `f:${fieldKey(field)}`,
             label: field.label,
-            ...(field.through === undefined ? {} : { hint: field.through }),
+            hint: field.through,
             field,
           }));
 
@@ -779,7 +779,7 @@ export function suggest(
         kind: "field",
         id: `f:${fieldKey(field)}`,
         label: field.label,
-        ...(field.through === undefined ? {} : { hint: field.through }),
+        hint: field.through,
         field,
       }));
   }

@@ -230,8 +230,8 @@ function AlongChip({
         {
           id: path.join("."),
           label: pathLabel(words),
-          ...(icon === undefined ? {} : { icon }),
-          ...(note === undefined ? {} : { note }),
+          icon,
+          note,
           ...(onSelect === undefined ? {} : { title: selectTitle, onSelect }),
           onRemove,
           removeLabel,
@@ -385,13 +385,13 @@ export function CriteriaBuilder({
         : {
             group_by: groupBy,
             ...(Object.keys(measured).length === 0 ? {} : { measures: measured }),
-            ...(whereMeasures === undefined ? {} : { where_measures: whereMeasures }),
+            where_measures: whereMeasures,
             ...(groupSorts.length === 0 ? {} : { order: groupSorts }),
             ...(limit === undefined ? {} : { pagination: { limit } }),
           };
 
     return {
-      ...(selection === undefined ? {} : { selection }),
+      selection,
       ...(sorts.length === 0 ? {} : { order: sorts }),
       ...(Object.keys(grouping).length === 0 ? {} : { grouping }),
       ...(chosen.length === 0

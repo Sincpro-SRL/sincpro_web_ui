@@ -302,7 +302,7 @@ export function RelationValue({
         {...(media === undefined
           ? {}
           : media.person === true
-            ? { avatar: { name, ...(media.src === undefined ? {} : { src: media.src }) } }
+            ? { avatar: { name, src: media.src } }
             : { media })}
       />
       <OpenElsewhere targets={openTargets} onOpen={onOpenIn} />

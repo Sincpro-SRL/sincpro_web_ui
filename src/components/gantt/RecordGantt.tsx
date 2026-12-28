@@ -194,7 +194,7 @@ export function RecordGantt<T>({
       start: startOf(item),
       end: endOf(item),
       ...(progressOf === undefined ? {} : { progress: progressOf(item) }),
-      ...(parent === undefined ? {} : { parent }),
+      parent,
       type: milestoneOf?.(item) === true ? "milestone" : parents.has(id) ? "summary" : "task",
       open: true,
     };

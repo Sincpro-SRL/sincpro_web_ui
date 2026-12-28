@@ -73,7 +73,7 @@ export function SortMenu({ fields, sort, onSortChange, surface }: SortMenuProps)
         data-print="none"
         className={({ isPressed, isFocusVisible }) =>
           menuTriggerClasses({
-            ...(surface === undefined ? {} : { surface }),
+            surface,
             active: sort.length > 0,
             open: isPressed,
             focusVisible: isFocusVisible,

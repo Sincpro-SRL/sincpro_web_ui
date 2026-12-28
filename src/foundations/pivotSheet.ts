@@ -184,7 +184,7 @@ export function pivotSheet(pivot: Pivot, options: PivotSheetOptions = {}): XlsxS
         column: column + index,
         value,
         ...(bold ? { bold: true } : {}),
-        ...(measure.numberFormat === undefined ? {} : { format: measure.numberFormat }),
+        format: measure.numberFormat,
       });
     });
   };

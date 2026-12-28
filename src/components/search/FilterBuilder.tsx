@@ -391,9 +391,9 @@ function bare(child: TreeCondition): TreeCondition {
     field: child.field,
     operator: child.operator,
     value: child.value,
-    ...(child.through === undefined ? {} : { through: child.through }),
-    ...(child.upper === undefined ? {} : { upper: child.upper }),
-    ...(child.target === undefined ? {} : { target: child.target }),
+    through: child.through,
+    upper: child.upper,
+    target: child.target,
   };
 }
 
@@ -473,7 +473,7 @@ function ConditionRow({
         ? child.operator
         : (nextOperators[0] ?? "="),
       value: nextTarget === undefined && child.target === undefined ? child.value : "",
-      ...(nextTarget === undefined ? {} : { target: nextTarget }),
+      target: nextTarget,
     });
   }
 
@@ -488,7 +488,7 @@ function ConditionRow({
     name: child.field,
     field: leaf ?? { type, nullable: true, sortable: false, ops: operators },
     path,
-    ...(leafModel === undefined ? {} : { model: leafModel }),
+    model: leafModel,
     operator: child.operator,
     value: child.value,
     /* What is written IS the value: what was read or chosen before is dropped. */

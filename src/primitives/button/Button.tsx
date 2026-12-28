@@ -113,10 +113,8 @@ type NativeProps<TagName extends "button" | "a", Own extends string> = Omit<
  *  already wrote. */
 function popupAttributes(expanded: boolean | undefined, haspopup: ButtonPopup | undefined) {
   if (expanded === undefined && haspopup === undefined) return {};
-  return {
-    "aria-haspopup": haspopup ?? "menu",
-    ...(expanded === undefined ? {} : { "aria-expanded": expanded }),
-  };
+  const opens = { "aria-haspopup": haspopup ?? "menu" };
+  return expanded === undefined ? opens : { ...opens, "aria-expanded": expanded };
 }
 
 export type ButtonProps = NativeProps<

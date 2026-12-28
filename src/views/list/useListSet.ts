@@ -96,9 +96,9 @@ export function useListSet<T extends object>(list: ListViewProps<T>): ListSet<T>
       ? {}
       : {
           pilesPaging: {
-            ...(group.pilesCount === undefined ? {} : { pilesCount: group.pilesCount }),
-            ...(group.morePiles === undefined ? {} : { morePiles: group.morePiles }),
-            ...(group.onMorePiles === undefined ? {} : { onMorePiles: group.onMorePiles }),
+            pilesCount: group.pilesCount,
+            morePiles: group.morePiles,
+            onMorePiles: group.onMorePiles,
           },
         }),
     ...(selection === undefined
@@ -106,7 +106,7 @@ export function useListSet<T extends object>(list: ListViewProps<T>): ListSet<T>
       : {
           selection: { count: selection.count, has: selection.has, toggle: selection.toggle },
         }),
-    ...(press === undefined ? {} : { press }),
+    press,
     ...(onPeek === undefined || isChoosing ? {} : { peek: onPeek }),
     ...(onOpen === undefined || isChoosing ? {} : { open: onOpen }),
   };

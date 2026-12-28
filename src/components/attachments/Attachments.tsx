@@ -352,7 +352,7 @@ export function Attachments({
             ? {
                 multiple: true as const,
                 onFiles: onAdd,
-                ...(max === undefined ? {} : { max }),
+                max,
               }
             : { onFile: (file: File) => onAdd([file]) })}
         />

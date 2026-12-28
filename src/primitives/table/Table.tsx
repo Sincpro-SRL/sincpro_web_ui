@@ -286,7 +286,7 @@ export function Tr({
       value={{
         selected,
         interactive: onClick !== undefined,
-        ...(line === undefined ? {} : { line }),
+        line,
       }}
     >
       <tr

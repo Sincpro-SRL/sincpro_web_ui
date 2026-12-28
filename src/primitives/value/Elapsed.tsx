@@ -45,8 +45,8 @@ export function Elapsed({ since, now: fixed, warnAfter, badAfter }: ElapsedProps
   if (now === null) return null;
   const milliseconds = elapsedMillis(since, now);
   const tone = elapsedTone(milliseconds, {
-    ...(warnAfter === undefined ? {} : { warnAfter }),
-    ...(badAfter === undefined ? {} : { badAfter }),
+    warnAfter,
+    badAfter,
   });
   const text = formatElapsed(milliseconds);
   return (

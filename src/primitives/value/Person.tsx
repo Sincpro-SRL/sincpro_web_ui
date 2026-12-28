@@ -121,7 +121,7 @@ export function UserChip({
       {(close) => (
         <RelationCard
           name={name}
-          media={{ person: true, ...(src === undefined ? {} : { src }) }}
+          media={{ person: true, src }}
           secondary={role}
           contact={contact}
           onOpen={

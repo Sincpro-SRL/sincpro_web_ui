@@ -307,7 +307,7 @@ function Account({
   const option = (action: SidebarAction): MenuOption => ({
     id: action.id,
     label: action.label,
-    ...(action.icon === undefined ? {} : { icon: action.icon }),
+    icon: action.icon,
     ...(action.apart === true ? { divider: true } : {}),
     ...(action.danger === true ? { danger: true } : {}),
     /* A link stays a link: the row is an `<a>` (new tab, the router, «copy link»). */

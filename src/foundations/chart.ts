@@ -121,8 +121,8 @@ export function chartMeasures(pivot: Pivot): ChartMeasure[] {
     ...pivot.measures.map((one) => ({
       id: one.id,
       header: one.header,
-      ...(one.format === undefined ? {} : { format: one.format }),
-      ...(one.formatShort === undefined ? {} : { formatShort: one.formatShort }),
+      format: one.format,
+      formatShort: one.formatShort,
       additive: one.additive === true,
     })),
   ];
@@ -456,8 +456,8 @@ export function chartFromRecord(
     measure: {
       id: "value",
       header: measure.header,
-      ...(measure.format === undefined ? {} : { format: measure.format }),
-      ...(measure.formatShort === undefined ? {} : { formatShort: measure.formatShort }),
+      format: measure.format,
+      formatShort: measure.formatShort,
       additive: measure.additive ?? true,
     },
     categoryTitle: "",
