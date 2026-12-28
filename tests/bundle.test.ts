@@ -16,7 +16,7 @@ import viteConfig from "../vite.config";
  *   - `tsc` keeps one file per module, ESM, and `sideEffects` says only the CSS has effects:
  *     the application's bundler drops every module it does not reach.
  *   - The heavy libraries (calendar, Gantt, editors, charts, PDF) are reached through
- *     `lazy(import())` — their own chunk, fetched when drawn (`heavyChunks.test.ts`).
+ *     `lazyComponent` — their own chunk, fetched when drawn (`heavyChunks.test.ts`).
  *   - The map is optional on top of that: Leaflet is an optional peer, and `List` never
  *     imports `RecordMap`. An application that does not draw a map never ships Leaflet.
  *   - A library's stylesheet is imported by the component that draws it, so it travels in
@@ -39,7 +39,7 @@ const APPS = {
   form: { code: `export { Field, TextInput } from "@sincpro/web-ui";`, budget: 70 },
   /* 150 → 155 on 2026-12-07 (the chat round): the activity became a chatter — edit, delete
      with undo, threads, plans, pins, folded edits. Its row's drawing, the editor, the blocks,
-     the players and the plans/pins are `lazy(import())`; what is left is the scope, the model
+     the players and the plans/pins are `lazyComponent`s; what is left is the scope, the model
      and the words (145.2 → 151.6, most of it the price of the extra chunks the splits make).
      155 → 156 on 2026-12-23: the dock's «Más» says whose each action is, in four forms or the
      application's own (+0.7). It is the dock's and the menu's own code, which every record with

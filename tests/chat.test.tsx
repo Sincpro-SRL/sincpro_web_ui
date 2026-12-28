@@ -160,7 +160,7 @@ test("the person chatting sits on the active side, and side can place a message 
   assert.match(html, /justify-end/);
 });
 
-/* The floating bar is `lazy(import())`: waited for, as a streaming server render does. */
+/* The floating bar is a `lazyComponent`: waited for, as a streaming server render does. */
 async function awaited(node: ReactNode): Promise<string> {
   const { prelude } = await prerender(node);
   return new Response(prelude).text();

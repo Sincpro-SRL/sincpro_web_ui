@@ -83,10 +83,12 @@ idea; this file is how to keep it.
   `value/format.ts`), the family barrel exports it from there, and nothing without the
   directive calls into a client module (`tests/serverBoundary.test.ts`).
 - **An application ships what it uses.** A heavy library is reached with
-  `lazyComponent(() => import(…))` (`foundations/lazyComponent`, `tests/heavyChunks.test.ts`) —
-  never `lazy` by hand: it erases a component's generic; its stylesheet is imported by the component that draws it,
-  never by `tokens.css`; and a `Button`, a form, a `Record` and a `List` keep a first-load
-  budget (`tests/bundle.test.ts`). What only a browser can draw (a canvas) renders after
+  `lazyComponent(() => import(…), Meanwhile)` (`foundations/lazyComponent`,
+  `tests/heavyChunks.test.ts`) — never `lazy` by hand: that one erases a component's generic, is
+  held by React for 300 ms after what was drawn meanwhile, and stays broken once a download fails.
+  Always say what is drawn meanwhile when the piece takes room; without it nothing is. Its
+  stylesheet is imported by the component that draws it, never by `tokens.css`; and a `Button`, a
+  form, a `Record` and a `List` keep a first-load budget (`tests/bundle.test.ts`). What only a browser can draw (a canvas) renders after
   hydration — `useSyncExternalStore`, as `RecordGantt` does — so server rendering matches.
 - **Public means exported from its family `index.ts`.** The level barrel re-exports the
   families, and `src/index.ts` re-exports the levels. Not in a family barrel = internal. No other

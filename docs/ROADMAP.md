@@ -491,6 +491,11 @@ What the reading above left, and what measuring it brought up. An application ch
 - **A page downloads what it draws.** Charts, sheets, the pivot, the timeline and the code editor come when
   they are drawn; two dependencies are gone (`@tanstack/react-table`, `tailwind-variants`). `List` 307 →
   169 KB gzip, `Record` 145 → 128, `DataTable` 142 → 112, a field with its text 72 → 57.
+- **What is downloaded shows as soon as it comes.** React holds for 300 ms what follows a `Suspense`
+  fallback: a calendar whose code took 40 ms was drawn at 300. `lazyComponent` tells it another way, is
+  public, takes what is drawn meanwhile, and asks again for a chunk that failed — until now one lost
+  download was an error until the page was loaded again. The activity drew its planned things with nothing
+  meanwhile: the first record with one blanked the view around it.
 - **`EditableTable` (1,814 lines), `Record`, `List`, `LineItems`, `DropZone` and the list's bar are frames**
   over parts and hooks of their own, with the same HTML in 100,608 combinations of props.
 - **A filter the server resolves is kept.** `{"$": "today"}` and its like were read as text and written back

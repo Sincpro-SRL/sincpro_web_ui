@@ -25,7 +25,7 @@ import {
 
 /* A message's floating bar — react, reply, answer in a thread, edit, and the ⋯ with copy,
    pin, the application's actions and delete. Its own module: `MessageView` reaches it with
-   `lazy(import())`, so a page of messages draws the words first. */
+   `lazyComponent`, so a page of messages draws the words first. */
 
 function isActive(message: Parameters<typeof messageSide>[0]) {
   return messageSide(message) === "active";

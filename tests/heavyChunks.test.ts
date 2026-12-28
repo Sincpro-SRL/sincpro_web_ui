@@ -9,7 +9,7 @@ import { test } from "vitest";
  * (CodeMirror) and the rich-text editor (Tiptap) are each hundreds of KB, and most screens
  * never show them. So are, in smaller, the faces a list seldom has: a timeline brings the date
  * picker, 60 KB of every list for the few that are drawn as one. Each
- * lives in ONE module, and the rest of the package reaches that module with `lazy(import())`
+ * lives in ONE module, and the rest of the package reaches that module with `lazyComponent`
  * — so an application's bundler splits it into a chunk fetched when it is drawn. One static
  * import from a list, a builder or a field, and every screen pays for it again.
  *

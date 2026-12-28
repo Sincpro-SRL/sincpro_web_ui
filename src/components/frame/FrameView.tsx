@@ -27,11 +27,15 @@ import type { PivotFold } from "@sincpro/web-ui/foundations/pivot";
 import { Empty, Skeleton } from "@sincpro/web-ui/primitives/notice/Notice";
 import { SheetTable } from "@sincpro/web-ui/primitives/table/SheetTable";
 import { BarChart3, Table2 } from "lucide-react";
-import { type ReactNode, Suspense, useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 
 /* The chart (Recharts) is fetched the first time a frame is drawn as one. */
-const ChartExplorer = lazyComponent(() =>
-  import("@sincpro/web-ui/components/listing/ChartExplorer").then((one) => one.ChartExplorer),
+const ChartExplorer = lazyComponent(
+  () =>
+    import("@sincpro/web-ui/components/listing/ChartExplorer").then(
+      (one) => one.ChartExplorer,
+    ),
+  () => <Skeleton label={useUiCopy().failed.loading} />,
 );
 
 /**
@@ -273,23 +277,17 @@ export function FrameView({
     <Listing bar={bar}>
       {present === "chart" ? (
         <div className="p-3">
-          <Suspense fallback={<Skeleton label={copy.failed.loading} />}>
-            <ChartExplorer<number>
-              items={chart.items}
-              /* Following the frame's grouping, its levels are read the way it reads them. */
-              of={
-                grouping !== undefined && grouping.levels.length > 0 ? grouping.of : chart.of
-              }
-              fields={chart.fields}
-              measures={chart.measures}
-              defaultCategories={
-                chart.axis === undefined ? undefined : [{ field: chart.axis }]
-              }
-              defaultMeasure={chart.measure}
-              levels={(grouping?.levels.length ?? 0) > 0 ? grouping!.levels : undefined}
-              label={identity?.title}
-            />
-          </Suspense>
+          <ChartExplorer<number>
+            items={chart.items}
+            /* Following the frame's grouping, its levels are read the way it reads them. */
+            of={grouping !== undefined && grouping.levels.length > 0 ? grouping.of : chart.of}
+            fields={chart.fields}
+            measures={chart.measures}
+            defaultCategories={chart.axis === undefined ? undefined : [{ field: chart.axis }]}
+            defaultMeasure={chart.measure}
+            levels={(grouping?.levels.length ?? 0) > 0 ? grouping!.levels : undefined}
+            label={identity?.title}
+          />
         </div>
       ) : (
         <SheetTable

@@ -14,11 +14,11 @@ import {
   ArrowUpNarrowWide,
   ChevronDown,
 } from "lucide-react";
-import { Suspense } from "react";
 import { Button as AriaButton, Dialog, DialogTrigger } from "react-aria-components";
 
-const SortPanel = lazyComponent(() =>
-  import("@sincpro/web-ui/components/listing/SortPanel").then((one) => one.SortPanel),
+const SortPanel = lazyComponent(
+  () => import("@sincpro/web-ui/components/listing/SortPanel").then((one) => one.SortPanel),
+  () => <Skeleton label={useUiCopy().failed.loading} />,
 );
 
 /**
@@ -87,9 +87,7 @@ export function SortMenu({ fields, sort, onSortChange, surface }: SortMenuProps)
       </AriaButton>
       <Popover placement="bottom start" className="w-80">
         <Dialog aria-label={copy.sorting.label} className="flex flex-col gap-1 p-2 outline-0">
-          <Suspense fallback={<Skeleton label={copy.failed.loading} />}>
-            <SortPanel fields={fields} sort={sort} onSortChange={onSortChange} />
-          </Suspense>
+          <SortPanel fields={fields} sort={sort} onSortChange={onSortChange} />
         </Dialog>
       </Popover>
     </DialogTrigger>

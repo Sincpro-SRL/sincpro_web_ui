@@ -11,7 +11,7 @@ import { CalendarClock, Check, ChevronRight, type LucideIcon, Pin } from "lucide
 import { type ReactNode, useState } from "react";
 
 /* The parts of the record's activity that only some records have — what is planned, what
-   is pinned. `Activity` reaches them with `lazy(import())`: a record without plans or pins
+   is pinned. `Activity` reaches them with `lazyComponent`: a record without plans or pins
    never loads them, and one with them draws them a moment after the panel. */
 
 /**

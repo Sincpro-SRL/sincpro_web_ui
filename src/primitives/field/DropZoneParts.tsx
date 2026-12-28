@@ -15,7 +15,7 @@ import type { VoiceCaptureProps } from "@sincpro/web-ui/primitives/field/VoiceCa
 import { Failed } from "@sincpro/web-ui/primitives/notice/Notice";
 import { ProgressBar } from "@sincpro/web-ui/primitives/value/ProgressBar";
 import { Camera, FileText, Mic } from "lucide-react";
-import { type ReactNode, Suspense, useId } from "react";
+import { type ReactNode, useId } from "react";
 import { Button as AriaButton, FileTrigger } from "react-aria-components";
 
 /* ==================================================================== *
@@ -25,12 +25,16 @@ import { Button as AriaButton, FileTrigger } from "react-aria-components";
  * ==================================================================== */
 
 /** The camera is its own chunk: most zones never open one. */
-const CameraCapture = lazyComponent(() =>
-  import("@sincpro/web-ui/primitives/field/CameraCapture").then((one) => one.CameraCapture),
+const CameraCapture = lazyComponent(
+  () =>
+    import("@sincpro/web-ui/primitives/field/CameraCapture").then((one) => one.CameraCapture),
+  () => <p className="text-meta text-muted">{useUiCopy().camera.starting}</p>,
 );
 /** So is the microphone. */
-const VoiceCapture = lazyComponent(() =>
-  import("@sincpro/web-ui/primitives/field/VoiceCapture").then((one) => one.VoiceCapture),
+const VoiceCapture = lazyComponent(
+  () =>
+    import("@sincpro/web-ui/primitives/field/VoiceCapture").then((one) => one.VoiceCapture),
+  () => <p className="text-meta text-muted">{useUiCopy().microphone.starting}</p>,
 );
 
 /** How the camera of a zone is used — `CameraCapture`'s own. */
@@ -55,34 +59,29 @@ export function ZoneCapture({
   onClose: () => void;
   onCapture: (file: File) => void;
 }) {
-  const copy = useUiCopy();
   if (device === "camera")
     return (
-      <Suspense fallback={<p className="text-meta text-muted">{copy.camera.starting}</p>}>
-        <CameraCapture
-          {...camera}
-          autoFocus
-          onClose={onClose}
-          onCapture={(file) => {
-            if (!staysOpen) onClose();
-            onCapture(file);
-          }}
-        />
-      </Suspense>
-    );
-  return (
-    <Suspense fallback={<p className="text-meta text-muted">{copy.microphone.starting}</p>}>
-      <VoiceCapture
-        {...microphone}
+      <CameraCapture
+        {...camera}
         autoFocus
         onClose={onClose}
         onCapture={(file) => {
-          /* Unlike a photo, one voice is not followed by another: ready would be recording. */
-          onClose();
+          if (!staysOpen) onClose();
           onCapture(file);
         }}
       />
-    </Suspense>
+    );
+  return (
+    <VoiceCapture
+      {...microphone}
+      autoFocus
+      onClose={onClose}
+      onCapture={(file) => {
+        /* Unlike a photo, one voice is not followed by another: ready would be recording. */
+        onClose();
+        onCapture(file);
+      }}
+    />
   );
 }
 

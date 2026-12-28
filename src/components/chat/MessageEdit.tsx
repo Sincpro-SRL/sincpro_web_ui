@@ -10,7 +10,7 @@ import { RichTextInput } from "@sincpro/web-ui/primitives/field/RichTextInput";
 import { isRichTextEmpty } from "@sincpro/web-ui/primitives/value/richTextPlain";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 
-/* The words of a message, edited in place. Its own module, reached with `lazy(import())`:
+/* The words of a message, edited in place. Its own module, reached with `lazyComponent`:
    the rich editor brings the HTML reader and DOMPurify, and a record's first load draws
    messages, it does not edit them. */
 

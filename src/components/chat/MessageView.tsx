@@ -30,7 +30,7 @@ import {
   richTextPlain,
 } from "@sincpro/web-ui/primitives/value/richTextPlain";
 import { AlertCircle, CheckCheck, Lock, Pin } from "lucide-react";
-import { type ReactNode, Suspense } from "react";
+import type { ReactNode } from "react";
 
 /* ==================================================================== *
  *  A MESSAGE, IN PARTS — one row the chat and the record's activity share.
@@ -92,8 +92,10 @@ const VideoClip = lazyComponent(() =>
   import("@sincpro/web-ui/components/chat/VideoClip").then((one) => one.VideoClip),
 );
 
-const RichHtml = lazyComponent(() =>
-  import("@sincpro/web-ui/primitives/value/RichText").then((one) => one.RichTextValue),
+/** Its words while its drawing comes: read, not waited for. */
+const RichHtml = lazyComponent(
+  () => import("@sincpro/web-ui/primitives/value/RichText").then((one) => one.RichTextValue),
+  ({ value }) => <p className="whitespace-pre-line">{richTextPlain(value ?? "")}</p>,
 );
 
 function isActive(message: AnyMessage) {
@@ -280,27 +282,15 @@ function Body() {
     return <p className="text-meta text-muted italic">{copy.chat.deleted}</p>;
   }
   if (editing) {
-    return (
-      <Suspense fallback={null}>
-        <EditBox message={message} onDone={() => setEditing(false)} />
-      </Suspense>
-    );
+    return <EditBox message={message} onDone={() => setEditing(false)} />;
   }
   const rich = message.format === "html";
   if (message.body === "" || (rich && isRichTextEmpty(message.body))) return null;
   if (rich) {
     return (
-      <Suspense
-        fallback={
-          <p className="text-body whitespace-pre-line text-ink">
-            {richTextPlain(message.body)}
-          </p>
-        }
-      >
-        <div className="min-w-0 text-body text-ink">
-          <RichHtml value={message.body} />
-        </div>
-      </Suspense>
+      <div className="min-w-0 text-body text-ink">
+        <RichHtml value={message.body} />
+      </div>
     );
   }
   return <p className="text-body break-words whitespace-pre-wrap text-ink">{message.body}</p>;
@@ -324,9 +314,7 @@ function Blocks() {
         isActive(message) && "items-end",
       )}
     >
-      <Suspense fallback={null}>
-        <MessageBlocks message={message} />
-      </Suspense>
+      <MessageBlocks message={message} />
     </div>
   );
 }
@@ -384,16 +372,12 @@ function Files() {
       {pictures.map((file) => (
         <Picture key={file.id} file={file} onOpen={open} />
       ))}
-      {players.length === 0 ? null : (
-        <Suspense fallback={null}>
-          {players.map(({ file, kind }) =>
-            kind === "audio" ? (
-              <VoiceNote key={file.id} src={file.url!} name={file.name} />
-            ) : (
-              <VideoClip key={file.id} src={file.url} title={file.name} />
-            ),
-          )}
-        </Suspense>
+      {players.map(({ file, kind }) =>
+        kind === "audio" ? (
+          <VoiceNote key={file.id} src={file.url!} name={file.name} />
+        ) : (
+          <VideoClip key={file.id} src={file.url} title={file.name} />
+        ),
       )}
       <FileList
         files={message.files}
@@ -521,17 +505,9 @@ function Thread() {
 
 /* The floating bar is not seen until the message is hovered or focused, and it brings the
    menu, the emoji picker and the undo notice: it arrives on its own, after the words. */
-const LazyActions = lazyComponent(() =>
+const Actions = lazyComponent(() =>
   import("@sincpro/web-ui/components/chat/MessageActions").then((one) => one.MessageActions),
 );
-
-function Actions() {
-  return (
-    <Suspense fallback={null}>
-      <LazyActions />
-    </Suspense>
-  );
-}
 
 /** The whole row, the default way. Children replace the default tree inside the root. */
 function DefaultMessage() {

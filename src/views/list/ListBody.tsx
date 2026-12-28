@@ -23,31 +23,58 @@ import {
 import { ReportPresentation } from "@sincpro/web-ui/views/list/ReportPresentation";
 import type { ListViewProps } from "@sincpro/web-ui/views/list/types";
 import type { ListColumns } from "@sincpro/web-ui/views/list/useListColumns";
-import { type ReactNode, Suspense } from "react";
+import type { ReactNode } from "react";
 
 /* The faces most lists never show, and what each would add to all of them: the calendar
    (FullCalendar) and the gantt (SVAR), about a third of a list each; the chart (Recharts), more;
    the timeline, a quarter — it brings the date picker —; the pivot. Each is its own chunk,
    fetched the first time its face is SHOWN. */
-const RecordCalendar = lazyComponent(() =>
-  import("@sincpro/web-ui/components/calendar/RecordCalendar").then(
-    (one) => one.RecordCalendar,
-  ),
+const RecordCalendar = lazyComponent(
+  () =>
+    import("@sincpro/web-ui/components/calendar/RecordCalendar").then(
+      (one) => one.RecordCalendar,
+    ),
+  LoadingFace,
 );
-const RecordGantt = lazyComponent(() =>
-  import("@sincpro/web-ui/components/gantt/RecordGantt").then((one) => one.RecordGantt),
+const RecordGantt = lazyComponent(
+  () => import("@sincpro/web-ui/components/gantt/RecordGantt").then((one) => one.RecordGantt),
+  LoadingFace,
 );
-const RecordTimeline = lazyComponent(() =>
-  import("@sincpro/web-ui/components/timeline/RecordTimeline").then(
-    (one) => one.RecordTimeline,
-  ),
+const RecordTimeline = lazyComponent(
+  () =>
+    import("@sincpro/web-ui/components/timeline/RecordTimeline").then(
+      (one) => one.RecordTimeline,
+    ),
+  LoadingFace,
 );
-const PivotPresentation = lazyComponent(() =>
-  import("@sincpro/web-ui/views/list/PivotPresentation").then((one) => one.PivotPresentation),
+const PivotPresentation = lazyComponent(
+  () =>
+    import("@sincpro/web-ui/views/list/PivotPresentation").then(
+      (one) => one.PivotPresentation,
+    ),
+  LoadingPresentation,
 );
-const ChartPresentation = lazyComponent(() =>
-  import("@sincpro/web-ui/views/list/ChartPresentation").then((one) => one.ChartPresentation),
+const ChartPresentation = lazyComponent(
+  () =>
+    import("@sincpro/web-ui/views/list/ChartPresentation").then(
+      (one) => one.ChartPresentation,
+    ),
+  LoadingPresentation,
 );
+
+/** The list waits for a face where it will be drawn. */
+function LoadingFace() {
+  return <Skeleton label={useUiCopy().failed.loading} />;
+}
+
+/** The same for a face that brings its own margin. */
+function LoadingPresentation() {
+  return (
+    <div className="p-3">
+      <LoadingFace />
+    </div>
+  );
+}
 
 type ListBodyProps<T extends object> = {
   list: ListViewProps<T>;
@@ -101,48 +128,36 @@ function faceOf<T extends object>({
       return (
         list.pivot &&
         folded && (
-          <LoadedFace>
-            <PivotPresentation list={list} set={set} pivot={list.pivot} folded={folded} />
-          </LoadedFace>
+          <PivotPresentation list={list} set={set} pivot={list.pivot} folded={folded} />
         )
       );
     case "chart": {
       const { chart } = list;
       if (chart?.folded === undefined && chart?.spec === undefined) return undefined;
-      return (
-        <LoadedFace>
-          <ChartPresentation list={list} set={set} chart={chart} />
-        </LoadedFace>
-      );
+      return <ChartPresentation list={list} set={set} chart={chart} />;
     }
     case "calendar":
       return (
         list.calendar && (
-          <LoadedFace>
-            <div className="p-3">
-              <RecordCalendar {...list.calendar} items={items} keyOf={keyOf} onOpen={press} />
-            </div>
-          </LoadedFace>
+          <div className="p-3">
+            <RecordCalendar {...list.calendar} items={items} keyOf={keyOf} onOpen={press} />
+          </div>
         )
       );
     case "gantt":
       return (
         list.gantt && (
-          <LoadedFace>
-            <div className="p-3">
-              <RecordGantt {...list.gantt} items={items} keyOf={keyOf} onOpen={press} />
-            </div>
-          </LoadedFace>
+          <div className="p-3">
+            <RecordGantt {...list.gantt} items={items} keyOf={keyOf} onOpen={press} />
+          </div>
         )
       );
     case "timeline":
       return (
         list.timeline && (
-          <LoadedFace>
-            <div className="p-3">
-              <RecordTimeline {...list.timeline} items={items} keyOf={keyOf} onOpen={press} />
-            </div>
-          </LoadedFace>
+          <div className="p-3">
+            <RecordTimeline {...list.timeline} items={items} keyOf={keyOf} onOpen={press} />
+          </div>
         )
       );
     case "tiles":
@@ -152,20 +167,4 @@ function faceOf<T extends object>({
     default:
       return undefined;
   }
-}
-
-/** A face that is its own chunk: the list waits for it where it will be drawn. */
-function LoadedFace({ children }: { children: ReactNode }) {
-  const copy = useUiCopy();
-  return (
-    <Suspense
-      fallback={
-        <div className="p-3">
-          <Skeleton label={copy.failed.loading} />
-        </div>
-      }
-    >
-      {children}
-    </Suspense>
-  );
 }

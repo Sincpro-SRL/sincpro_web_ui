@@ -47,6 +47,8 @@ export {
   useFormMode,
   useFormStyle,
 } from "@sincpro/web-ui/foundations/form";
+/* A HEAVY PIECE of one's own — a map, an editor —, in its chunk and fetched when it is drawn. */
+export { lazyComponent } from "@sincpro/web-ui/foundations/lazyComponent";
 /* A SHORTCUT, drawn the way the person's keyboard says it («⌘K» on a Mac, «Ctrl K» elsewhere),
    and BOUND: `useShortcuts` runs it while the piece that declares it is on screen — the last
    mounted wins. A combination is written once («Alt+D», «Mod+S») and read by `foundations/keys`. */

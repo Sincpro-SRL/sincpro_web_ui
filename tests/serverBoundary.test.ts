@@ -32,6 +32,8 @@ const PACKAGE = "@sincpro/web-ui";
 
 /** Public values that stay in a client module on purpose. Each needs a browser or React. */
 const CLIENT_ONLY: Readonly<Record<string, string>> = {
+  lazyComponent:
+    "answers a component that waits in the browser: a heavy piece is declared in a client module",
   applyTheme: "writes an attribute on the document",
   assistEvent: "builds the assistant's link (an element), called in a handler",
   boxOf: "measures an element on screen",

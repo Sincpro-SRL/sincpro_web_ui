@@ -28,7 +28,7 @@ function spanish(children: ReactNode): string {
   );
 }
 
-/* For what renders under a `lazy(import())` — the activity's rows: waits, as a streaming
+/* For what renders under a `lazyComponent` — the activity's rows: waits, as a streaming
    server render does. */
 async function spanishAwaited(children: ReactNode): Promise<string> {
   const { prelude } = await prerender(

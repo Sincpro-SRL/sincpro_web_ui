@@ -35,7 +35,7 @@ import { Document, Page, pdfjs } from "react-pdf";
  *
  *  Context: pdf.js is about a megabyte of code, and most screens never open a
  *  PDF. So this module is NOT part of the package's main entry: `FilePreview`
- *  loads it with `lazy()`, the bundler splits it into its own chunk, and the
+ *  reaches it with `lazyComponent`, the bundler splits it into its own chunk, and the
  *  chunk arrives only when a person opens a PDF. The tests in Node never import
  *  it (pdf.js expects a browser).
  *

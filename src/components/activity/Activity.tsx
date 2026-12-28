@@ -14,6 +14,7 @@ import {
 import {
   EditingScope,
   MessageProvider,
+  useMessage,
 } from "@sincpro/web-ui/components/chat/messageContext";
 import { dayKey, dayLabel, instant } from "@sincpro/web-ui/components/chat/model";
 import { usePagination } from "@sincpro/web-ui/components/listing/pages";
@@ -52,7 +53,7 @@ import {
   PencilLine,
   TriangleAlert,
 } from "lucide-react";
-import { Fragment, type ReactNode, Suspense, useId, useMemo, useState } from "react";
+import { Fragment, type ReactNode, useId, useMemo, useState } from "react";
 
 /* ==================================================================== *
  *  ACTIVITY — everything AROUND a record, in one column.
@@ -513,9 +514,15 @@ function EventEntry({ event }: { event: ActivityEvent }) {
 /* The row's drawing —the files, the reactions, the floating bar— is not in a record's first
    load. A streaming server render (Next.js) waits for it, so the messages arrive drawn; in
    the browser the panel opens at once and a message a moment later. */
-const MessageView = lazyComponent(() =>
-  import("@sincpro/web-ui/components/chat/MessageView").then((one) => one.MessageView),
+const MessageView = lazyComponent(
+  () => import("@sincpro/web-ui/components/chat/MessageView").then((one) => one.MessageView),
+  MessageAuthor,
 );
+
+/** Until the row's code arrives, who wrote it — never an empty gap that jumps. */
+function MessageAuthor() {
+  return <p className="text-body text-muted">{useMessage().message.author}</p>;
+}
 
 /* What only some records have arrives when one has it. */
 const PlannedSection = lazyComponent(() =>
@@ -553,14 +560,7 @@ function ActivityMessage({
   return (
     <div className="min-w-0">
       <MessageProvider value={value}>
-        {Own === undefined ? (
-          /* Until the row's code arrives, who wrote it — never an empty gap that jumps. */
-          <Suspense fallback={<p className="text-body text-muted">{message.author}</p>}>
-            <MessageView />
-          </Suspense>
-        ) : (
-          <Own />
-        )}
+        {Own === undefined ? <MessageView /> : <Own />}
       </MessageProvider>
       {thread == null ? null : <div className="mt-2 mb-3 ml-8 min-w-0">{thread}</div>}
     </div>
@@ -1080,14 +1080,12 @@ export function Activity({
           )}
 
           {pinned.length === 0 ? null : (
-            <Suspense fallback={null}>
-              <PinnedSection
-                messages={pinned}
-                renderMessage={(message) => (
-                  <ActivityMessage message={message} first extra={undefined} />
-                )}
-              />
-            </Suspense>
+            <PinnedSection
+              messages={pinned}
+              renderMessage={(message) => (
+                <ActivityMessage message={message} first extra={undefined} />
+              )}
+            />
           )}
 
           {/* WHAT HAPPENED — always in sight: it is what everybody comes to read. */}
