@@ -1,5 +1,4 @@
-import type { GroupGrain } from "@sincpro/web-ui/foundations/calendar";
-import { grainName } from "@sincpro/web-ui/foundations/calendar";
+import { grainName, type GroupGrain } from "@sincpro/web-ui/foundations/calendar";
 import type { GroupableField, GroupLevel } from "@sincpro/web-ui/foundations/grouping";
 
 /* How a grouping level is identified and named — the pivot's axes and the chart's series

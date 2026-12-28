@@ -2,8 +2,7 @@
 
 import { AriaLocale } from "@sincpro/web-ui/foundations/aria";
 import { controlName } from "@sincpro/web-ui/foundations/controlName";
-import { useFieldIds } from "@sincpro/web-ui/foundations/form";
-import { type FormMode, useFormMode } from "@sincpro/web-ui/foundations/form";
+import { type FormMode, useFieldIds, useFormMode } from "@sincpro/web-ui/foundations/form";
 import { type ChoiceOption, labelOf } from "@sincpro/web-ui/primitives/choice/options";
 import {
   FieldButton,

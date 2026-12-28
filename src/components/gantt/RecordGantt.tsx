@@ -5,7 +5,7 @@ import "@sincpro/web-ui/components/gantt/gantt.css";
 import { TimelineToolbar } from "@sincpro/web-ui/components/timeline/TimelineToolbar";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { useDensity } from "@sincpro/web-ui/foundations/density";
-import { HANDHELD_WIDTH } from "@sincpro/web-ui/foundations/layout";
+import { useNarrowBox } from "@sincpro/web-ui/foundations/narrowBox";
 import { Skeleton } from "@sincpro/web-ui/primitives/notice/Notice";
 import { Preview } from "@sincpro/web-ui/primitives/overlay/Preview";
 import { Gantt, type IApi, Willow } from "@svar-ui/react-gantt";
@@ -176,25 +176,15 @@ export function RecordGantt<T>({
   const cellWidth = Math.round(
     time.cellWidth * ([0.5, 0.75, 1, 1.5, 2.25][closeness - 1] ?? 1),
   );
-  const root = useRef<HTMLDivElement>(null);
-  // Leave the beginning of the chart visible beside the names in a narrow panel.
-  const [narrow, setNarrow] = useState(false);
-  useEffect(() => {
-    const element = root.current;
-    if (!element || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(() =>
-      setNarrow(element.clientWidth < HANDHELD_WIDTH),
-    );
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
-  const gridWidth = narrow ? 180 : compact ? 240 : 316;
+  const { box: root, isNarrow } = useNarrowBox<HTMLDivElement>();
+  /* In a narrow panel the beginning of the chart stays visible beside the names. */
+  const gridWidth = isNarrow ? 180 : compact ? 240 : 316;
   const [fullscreen, setFullscreen] = useState(false);
   useEffect(() => {
     const follow = () => setFullscreen(document.fullscreenElement === root.current);
     document.addEventListener("fullscreenchange", follow);
     return () => document.removeEventListener("fullscreenchange", follow);
-  }, []);
+  }, [root]);
   const byId = useMemo(
     () => new Map(items.map((item) => [keyOf(item), item])),
     [items, keyOf],

@@ -4,7 +4,7 @@ import { columnText } from "@sincpro/web-ui/components/lines/lines";
 import type { LineItemColumn, LineStructure } from "@sincpro/web-ui/components/lines/types";
 import type { UiCopy } from "@sincpro/web-ui/foundations/uiCopy";
 import { TextInput } from "@sincpro/web-ui/primitives/field/Field";
-import type { EditBands, EditColumn } from "@sincpro/web-ui/primitives/table/EditableTable";
+import type { EditBands, EditColumn } from "@sincpro/web-ui/primitives/table/editTypes";
 
 /* What `LineItems` tells the grid: each column of a line as one the grid can draw and edit, and
    the lines that are bands across it. */

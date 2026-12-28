@@ -8,7 +8,7 @@ import type {
   EditColumn,
   EditLayout,
   EditRowState,
-} from "@sincpro/web-ui/primitives/table/EditableTable";
+} from "@sincpro/web-ui/primitives/table/editTypes";
 import type { TotalsProps, TotalsRow } from "@sincpro/web-ui/primitives/value/Totals";
 import type { ReactNode } from "react";
 

@@ -23,7 +23,6 @@ import {
   type Sale,
   SALES,
 } from "../../support/erp-lists";
-import type { Item } from "./shared";
 import {
   CAMPOS_FECHADA,
   CAMPOS_VENTA,
@@ -32,6 +31,7 @@ import {
   deVenta,
   deVentaFechada,
   IMPORTE,
+  type Item,
   Muestra,
   PIVOTE_DE,
   PROMEDIO_FECHADA,

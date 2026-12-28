@@ -9,8 +9,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, fireEvent, userEvent, waitFor, within } from "storybook/test";
 
-import type { Item } from "./shared";
-import { COLUMNAS as CORTAS, filaDe, ITEMS } from "./shared";
+import { COLUMNAS as CORTAS, filaDe, type Item, ITEMS } from "./shared";
 
 const meta: Meta<typeof List<Item>> = {
   tags: ["screen"],

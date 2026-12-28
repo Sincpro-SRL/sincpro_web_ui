@@ -1,4 +1,3 @@
-import type { Record } from "@sincpro/web-ui";
 import {
   Button,
   compareBy,
@@ -7,6 +6,7 @@ import {
   NumberInput,
   Picker,
   type Pile,
+  type Record,
   Select,
   type SortState,
   TextInput,
@@ -16,16 +16,17 @@ import { useEffect, useState } from "react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 import { orderName, STAGE_LABEL as LABEL } from "../../support/erp-lists";
-import type { Item, Tasa } from "./shared";
 import {
   APLICA,
   COLUMNAS,
   CONTADOS,
   CUENTAS,
   filaDe,
+  type Item,
   ITEMS,
   PAGINA,
   POR_VARIOS,
+  type Tasa,
   TASAS,
   TOPE,
 } from "./shared";

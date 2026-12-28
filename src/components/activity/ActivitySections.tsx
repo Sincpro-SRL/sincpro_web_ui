@@ -7,8 +7,7 @@ import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import { Tag } from "@sincpro/web-ui/primitives/tag/Tag";
 import { DateValue } from "@sincpro/web-ui/primitives/value/DateValue";
-import type { LucideIcon } from "lucide-react";
-import { CalendarClock, Check, ChevronRight, Pin } from "lucide-react";
+import { CalendarClock, Check, ChevronRight, type LucideIcon, Pin } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
 /* The parts of the record's activity that only some records have — what is planned, what

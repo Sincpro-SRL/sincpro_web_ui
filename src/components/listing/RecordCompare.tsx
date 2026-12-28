@@ -17,8 +17,7 @@ import { Button } from "@sincpro/web-ui/primitives/button/Button";
 import { Checkbox } from "@sincpro/web-ui/primitives/field/Checks";
 import { Empty } from "@sincpro/web-ui/primitives/notice/Notice";
 import { SelectBox } from "@sincpro/web-ui/primitives/table/Table";
-import type { ReactNode } from "react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 export type RecordCompareProps<T, R = never> = {
   set: ListSet<T>;

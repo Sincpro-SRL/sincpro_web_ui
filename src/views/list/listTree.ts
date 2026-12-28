@@ -1,5 +1,4 @@
-import type { BuiltInPresent } from "@sincpro/web-ui/components/listing/set";
-import type { ListPresent } from "@sincpro/web-ui/components/listing/set";
+import type { BuiltInPresent, ListPresent } from "@sincpro/web-ui/components/listing/set";
 import {
   flatten,
   loose,

@@ -6,8 +6,7 @@ import {
   useFormIndexEntry,
 } from "@sincpro/web-ui/components/form/FormIndex";
 import { useDensity } from "@sincpro/web-ui/foundations/density";
-import { InCardScope, useInCard } from "@sincpro/web-ui/foundations/form";
-import { useFormStyle } from "@sincpro/web-ui/foundations/form";
+import { InCardScope, useFormStyle, useInCard } from "@sincpro/web-ui/foundations/form";
 import { byDensity } from "@sincpro/web-ui/foundations/pickBy";
 import {
   FieldLayoutProvider,

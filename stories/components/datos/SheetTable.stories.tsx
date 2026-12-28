@@ -1,5 +1,4 @@
-import { Button, CellInline } from "@sincpro/web-ui";
-import { type SheetColumn, SheetTable, type Tone } from "@sincpro/web-ui";
+import { Button, CellInline, type SheetColumn, SheetTable, type Tone } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { act, useState } from "react";
 import { expect, fireEvent, userEvent, within } from "storybook/test";

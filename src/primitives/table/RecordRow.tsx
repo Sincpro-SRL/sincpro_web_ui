@@ -1,7 +1,7 @@
 "use client";
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { sameFields, sameProps } from "@sincpro/web-ui/foundations/sameContent";
+import { sameEach, sameFields, sameProps } from "@sincpro/web-ui/foundations/sameContent";
 import {
   type CellContent,
   RecordCell,
@@ -173,9 +173,7 @@ function DrawnRow({
 
 export const RecordRow = memo(DrawnRow, (one, other) =>
   sameProps(one, other, {
-    cells: (cells, others) =>
-      cells.length === others.length &&
-      cells.every((cell, at) => sameCell(cell, others[at] as CellContent)),
+    cells: sameEach(sameCell),
     actions: sameActions,
     windowed: sameFields,
   }),

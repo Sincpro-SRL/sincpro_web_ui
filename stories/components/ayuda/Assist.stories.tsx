@@ -1,5 +1,6 @@
 import {
   AssistedValue,
+  assistEvent,
   AssistMark,
   AssistPending,
   AssistSuggestion,
@@ -11,7 +12,6 @@ import {
   Timeline,
   ToastProvider,
 } from "@sincpro/web-ui";
-import { assistEvent } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type ReactNode, useState } from "react";
 

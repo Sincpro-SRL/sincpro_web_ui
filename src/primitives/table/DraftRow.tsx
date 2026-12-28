@@ -3,7 +3,7 @@
 import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import { bareCell } from "@sincpro/web-ui/primitives/table/bareCell";
 import type { DataColumn } from "@sincpro/web-ui/primitives/table/dataColumn";
-import { EditRow, firstControl } from "@sincpro/web-ui/primitives/table/EditableTable";
+import { EditRow, firstControl } from "@sincpro/web-ui/primitives/table/EditRow";
 import type { ColumnPlaces } from "@sincpro/web-ui/primitives/table/useColumnLayout";
 import { Plus } from "lucide-react";
 import { type RefObject, useEffect, useRef, useState } from "react";
@@ -140,21 +140,23 @@ export function DraftRow<T>({
   return (
     <EditRow
       as="tr"
-      rowId={"\u0000draft"}
-      rowRef={(node) => {
-        session.row.current = node;
+      id={"\u0000draft"}
+      handlers={{
+        onDrawn: (_, node) => {
+          session.row.current = node;
+        },
+        onStart: nothing,
+        onCommit: (_, refocus) => session.leave(refocus),
+        onCancel: session.cancel,
+        onMove: nothing,
+        onFocusRow: nothing,
+        /* Past the last control: saved, and the next one started. Backwards, the browser's way. */
+        onTabOut: (_, direction) => direction === "next" && session.saveAndStart(),
       }}
-      editable
-      editing
-      tabbable={false}
+      isOperable
+      isEditing
+      isTabStop={false}
       className="group/row"
-      onStart={nothing}
-      onCommit={session.leave}
-      onCancel={session.cancel}
-      onMove={nothing}
-      onFocusRow={nothing}
-      /* Past the last control: saved, and the next one started. Backwards, the browser's way. */
-      onTabOut={(direction) => direction === "next" && session.saveAndStart()}
     >
       {places.lead.map((place, at) => (
         <td key={at} {...bareCell(DRAFT_CELL, place, DRAFT_PINNED)} />

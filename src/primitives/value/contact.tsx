@@ -1,8 +1,7 @@
 "use client";
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import type { LucideIcon } from "lucide-react";
-import { Mail, MessageCircle, Phone } from "lucide-react";
+import { type LucideIcon, Mail, MessageCircle, Phone } from "lucide-react";
 
 /** The ways to reach a person. Each one that is present becomes a row of the contact card. */
 export type PersonContact = {

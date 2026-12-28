@@ -48,6 +48,7 @@ export default tseslint.config(
       // pulled `@storybook/react-vite` into the browser, Vite optimized it mid-run on CI,
       // reloaded, and every story running at that moment failed with two Reacts.
       "@typescript-eslint/no-import-type-side-effects": "error",
+      "no-duplicate-imports": ["error", { allowSeparateTypeImports: true }],
       // The same rule tsc applies with noUnusedParameters: a leading `_` says "unused on
       // purpose" — a slot marker component that only declares its props, a key dropped
       // from a rest spread.

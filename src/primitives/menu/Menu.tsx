@@ -11,8 +11,7 @@ import { menuTriggerClasses } from "@sincpro/web-ui/primitives/menu/classes";
 import { Popover } from "@sincpro/web-ui/primitives/overlay/Popover";
 import { Count } from "@sincpro/web-ui/primitives/tag/Count";
 import { Tag } from "@sincpro/web-ui/primitives/tag/Tag";
-import type { LucideIcon } from "lucide-react";
-import { Check, ChevronDown, ChevronRight } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, type LucideIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import {
   Autocomplete,

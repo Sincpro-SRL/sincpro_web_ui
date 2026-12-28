@@ -7,8 +7,7 @@ import type { Surface, Tone } from "@sincpro/web-ui/foundations/types";
 import { focusRing, mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import { chosenTone, tagTone } from "@sincpro/web-ui/primitives/tag/Tag";
 import { Avatar } from "@sincpro/web-ui/primitives/value/Avatar";
-import type { LucideIcon } from "lucide-react";
-import { X } from "lucide-react";
+import { type LucideIcon, X } from "lucide-react";
 import type { ReactNode } from "react";
 import {
   Button as AriaButton,

@@ -12,15 +12,13 @@ import {
 import { Breadcrumb } from "@sincpro/web-ui/components/record/Breadcrumb";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { useDensity } from "@sincpro/web-ui/foundations/density";
-import type { Surface } from "@sincpro/web-ui/foundations/types";
-import type { Density } from "@sincpro/web-ui/foundations/types";
+import type { Density, Surface } from "@sincpro/web-ui/foundations/types";
 import type { UiCopy } from "@sincpro/web-ui/foundations/uiCopy";
 import { useViewStyle, type ViewStyle } from "@sincpro/web-ui/foundations/viewStyle";
 import { Metric, Metrics } from "@sincpro/web-ui/primitives/value/Metric";
 import type { ListViewProps } from "@sincpro/web-ui/views/list/types";
 import type { ListColumns } from "@sincpro/web-ui/views/list/useListColumns";
 import type { ListDockPlaces } from "@sincpro/web-ui/views/list/useListDock";
-import type { LucideIcon } from "lucide-react";
 import {
   CalendarDays,
   CalendarRange,
@@ -32,6 +30,7 @@ import {
   LayoutGrid,
   List,
   ListOrdered,
+  type LucideIcon,
   MapPin,
   ScanSearch,
   Sheet,

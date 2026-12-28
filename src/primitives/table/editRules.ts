@@ -1,6 +1,14 @@
+import {
+  type Grouping,
+  type Pile,
+  pileIsOpen,
+  pilesOf,
+} from "@sincpro/web-ui/foundations/grouping";
+
 /**
- * THE RULES OF AN EDITABLE TABLE that need no browser: where a column goes in a stacked
- * card, which lines a section heads, where `Tab` goes from the edge of a row. Apart from
+ * THE RULES OF AN EDITABLE TABLE that need no browser: what is drawn and in what order, where a
+ * column goes in a stacked card, which lines a section heads, where `Tab` goes from the edge of a
+ * row. Apart from
  * `EditableTable.tsx` and without `"use client"`, so a server component — and a test —
  * reads them as plain functions.
  */
@@ -72,4 +80,26 @@ export function tabTarget(
   const to = order[direction === "next" ? at + 1 : at - 1];
   if (to !== undefined) return { kind: "row", id: to };
   return direction === "next" && canAdd && !blank ? { kind: "add" } : { kind: "leave" };
+}
+
+/** What is drawn, one after another: the band of a group, or a row. */
+export type LineEntry<T> =
+  | { readonly kind: "pile"; readonly pile: Pile<T> }
+  | { readonly kind: "row"; readonly row: T };
+
+/** Groups and rows interleaved, without what is folded. Not grouped, the rows as they are — a
+ *  table that does not group pays nothing for being able to. */
+export function lineEntries<T>(
+  rows: readonly T[],
+  grouping: Grouping<T> | undefined,
+): readonly LineEntry<T>[] {
+  const entryOf = (row: T): LineEntry<T> => ({ kind: "row", row });
+  const entriesOf = (pile: Pile<T>): readonly LineEntry<T>[] => {
+    const band: LineEntry<T> = { kind: "pile", pile };
+    if (!pileIsOpen(pile, grouping)) return [band];
+    const inside =
+      pile.piles.length > 0 ? pile.piles.flatMap(entriesOf) : pile.items.map(entryOf);
+    return [band, ...inside];
+  };
+  return pilesOf(rows, grouping)?.flatMap(entriesOf) ?? rows.map(entryOf);
 }

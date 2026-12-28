@@ -2,8 +2,7 @@ import { Button, filterCriteria, List, Record, SearchBar } from "@sincpro/web-ui
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { ORDER_COUNTERS as COUNTERS, orderName } from "../../support/erp-lists";
-import type { Item } from "../lista/shared";
-import { FACETAS, FILTROS_PUESTOS } from "../lista/shared";
+import { FACETAS, FILTROS_PUESTOS, type Item } from "../lista/shared";
 
 const meta: Meta = {
   /* Screens a person works on: one primary action, and a second pass in dark (vitest). */

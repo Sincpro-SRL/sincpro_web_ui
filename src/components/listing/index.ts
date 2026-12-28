@@ -34,10 +34,14 @@ export {
 } from "@sincpro/web-ui/components/listing/compare";
 export { Listing } from "@sincpro/web-ui/components/listing/Listing";
 export {
-  type ListCounter,
   type ListIdentity,
   ListingBar,
+  type ListingBarProps,
 } from "@sincpro/web-ui/components/listing/ListingBar";
+export type {
+  ListCounter,
+  ListingBarSelection,
+} from "@sincpro/web-ui/components/listing/ListingBarParts";
 export {
   type CardWays,
   type ListSet,

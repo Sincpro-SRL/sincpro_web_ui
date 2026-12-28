@@ -7,8 +7,7 @@ import { useViewStyle } from "@sincpro/web-ui/foundations/viewStyle";
 import { IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import { Menu } from "@sincpro/web-ui/primitives/menu/Menu";
 import { useRowWash } from "@sincpro/web-ui/primitives/table/Table";
-import type { LucideIcon } from "lucide-react";
-import { MoreHorizontal } from "lucide-react";
+import { type LucideIcon, MoreHorizontal } from "lucide-react";
 
 /* ==================================================================== *
  *  ROW ACTIONS — what you do to ONE record without going into it.

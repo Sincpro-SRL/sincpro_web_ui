@@ -66,6 +66,13 @@ export function sameProps<Props extends object>(
   );
 }
 
+/** Whether two lists are drawn the same, one by one: the cells of a row, its actions. */
+export function sameEach<Item>(same: Comparison<Item>): Comparison<readonly Item[]> {
+  return (items, others) =>
+    items.length === others.length &&
+    items.every((item, at) => same(item, others[at] as Item));
+}
+
 /** Whether two plain objects hold the same values under the same names. */
 export function sameFields(one: unknown, other: unknown): boolean {
   if (Object.is(one, other)) return true;

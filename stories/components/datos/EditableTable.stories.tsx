@@ -20,7 +20,7 @@ import {
   TextInput,
 } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useRef, useState } from "react";
+import { Profiler, useRef, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { CUSTOMER_OPTIONS, PRODUCT_NAMES, SALESPERSON_OPTIONS } from "../../support/erp";
@@ -1105,6 +1105,102 @@ export const DosMilLineas: Story = {
 };
 
 type Priced = { id: string; code: string; price: string };
+
+/* Las líneas que se volvieron a dibujar, por su identidad: React le avisa a un `Profiler` cada
+   vez que dibuja lo que tiene adentro, y sólo entonces. */
+const lineasDibujadas = new Set<string>();
+const anotarLinea = (id: string) => {
+  lineasDibujadas.add(id);
+};
+
+/** Las columnas, los controles y lo que hace cada tecla son otras funciones en cada dibujo, como
+ *  los escribe cualquier pantalla. */
+export const UnaLetraDibujaUnaLinea: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Escribir en una línea dibuja esa sola, tenga el documento cuatro o dos mil. Y el control que se está usando escribe siempre sobre lo último, aunque su fila no se haya dibujado de nuevo.",
+      },
+    },
+  },
+  render: function Render() {
+    const [lineas, setLineas] = useState(INICIAL);
+    const [vuelta, setVuelta] = useState(1);
+    const columnas: EditColumn<Linea>[] = [
+      {
+        id: "producto",
+        header: "producto",
+        render: (l) => (
+          <Profiler id={l.id} onRender={anotarLinea}>
+            {l.producto}
+          </Profiler>
+        ),
+      },
+      {
+        id: "unidad",
+        header: "unidad",
+        render: (l) => l.unidad,
+        edit: (l, escribir) => (
+          <TextInput
+            aria-label="Unidad"
+            value={l.unidad}
+            onChange={(unidad) => escribir({ ...l, unidad })}
+          />
+        ),
+      },
+    ];
+    return (
+      <div className="flex flex-col gap-3 bg-surface p-4">
+        <div>
+          <Button onClick={() => setVuelta((ahora) => ahora + 1)}>
+            {`Dibujar de nuevo (${vuelta})`}
+          </Button>
+        </div>
+        <EditableTable
+          rows={lineas}
+          getRowId={(l) => l.id}
+          columns={columnas}
+          onChange={(id, linea) =>
+            setLineas((todas) => todas.map((l) => (l.id === id ? linea : l)))
+          }
+          onRemove={(id) => setLineas((todas) => todas.filter((l) => l.id !== id))}
+        />
+      </div>
+    );
+  },
+  play: async ({ canvasElement, step }) => {
+    const canvas = within(canvasElement);
+    /* Qué líneas dibuja de nuevo un gesto. */
+    const dibujadas = async (gesto: () => Promise<void>) => {
+      lineasDibujadas.clear();
+      await gesto();
+      return [...lineasDibujadas];
+    };
+
+    await step("La pantalla se dibuja de nuevo: ninguna línea", async () => {
+      const lineas = await dibujadas(() =>
+        userEvent.click(canvas.getByRole("button", { name: /Dibujar de nuevo/ })),
+      );
+      await expect(lineas).toEqual([]);
+    });
+    await step("Abrir una dibuja esa y la que tenía la parada del Tab", async () => {
+      const abiertas = await dibujadas(() => userEvent.click(canvas.getByText("usuario")));
+      await expect(abiertas.sort()).toEqual(["1", "2"]);
+    });
+    await step("Cada letra dibuja su línea y ninguna otra", async () => {
+      const campo = canvas.getByRole("textbox", { name: "Unidad" });
+      const escrita = await dibujadas(() => userEvent.type(campo, "s de la planta"));
+      await expect(escrita).toEqual(["2"]);
+      await expect(campo).toHaveValue("usuarios de la planta");
+    });
+    await step("Pasar a la siguiente dibuja las dos que cambian", async () => {
+      const cambiadas = await dibujadas(() => userEvent.click(canvas.getByText("hora")));
+      await expect(cambiadas.sort()).toEqual(["2", "3"]);
+      await expect(canvas.getByText("usuarios de la planta")).toBeVisible();
+    });
+  },
+};
 
 /** Un RANGO pegado sobre la tabla llega entero a la aplicación, con la fila donde cayó; una
  *  palabra suelta sigue siendo del control. Sin esto, la planilla entera caía en una celda. */

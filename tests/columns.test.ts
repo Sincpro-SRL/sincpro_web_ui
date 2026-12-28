@@ -4,10 +4,11 @@ import { toggleCollapsed } from "@sincpro/web-ui/components/listing/collapsed";
 import {
   type ColumnSpec,
   defaultVisibleIds,
+  laidOutIds,
+  layoutShowing,
   reconcileVisible,
   toggleColumn,
 } from "@sincpro/web-ui/components/listing/columnSpecs";
-import { laidOutIds, layoutShowing } from "@sincpro/web-ui/components/listing/columnSpecs";
 import { test } from "vitest";
 
 const COLUMNS: ColumnSpec[] = [

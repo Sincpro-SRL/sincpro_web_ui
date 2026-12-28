@@ -2,8 +2,11 @@
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
-import { FieldIdsContext } from "@sincpro/web-ui/foundations/form";
-import { type FormMode, useFormMode } from "@sincpro/web-ui/foundations/form";
+import {
+  FieldIdsContext,
+  type FormMode,
+  useFormMode,
+} from "@sincpro/web-ui/foundations/form";
 import type { OpenTarget, Tone } from "@sincpro/web-ui/foundations/types";
 import { focusRing, mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import { Button, ButtonLink, IconButton } from "@sincpro/web-ui/primitives/button/Button";
@@ -14,8 +17,7 @@ import { Preview } from "@sincpro/web-ui/primitives/overlay/Preview";
 import { Tag } from "@sincpro/web-ui/primitives/tag/Tag";
 import { Avatar } from "@sincpro/web-ui/primitives/value/Avatar";
 import { ContactRows, type PersonContact } from "@sincpro/web-ui/primitives/value/contact";
-import type { LucideIcon } from "lucide-react";
-import { ArrowRight, Ellipsis, Info } from "lucide-react";
+import { ArrowRight, Ellipsis, Info, type LucideIcon } from "lucide-react";
 import { type ReactNode, useContext } from "react";
 import { Link } from "react-aria-components";
 

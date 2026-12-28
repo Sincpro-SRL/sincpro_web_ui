@@ -111,12 +111,15 @@ idea; this file is how to keep it.
 - **The compiler is never turned off.** `value as unknown as X` does not pass lint in `src/`: annotate,
   or assert once. A type is re-exported as one (`export type { … } from`), or its module loads for
   nothing.
-- **A big piece is a frame.** `ListView`, `SearchBar` and `RecordHeader` decide once what every part
-  needs — a hook with a name (`useListDock`, `useSearchOffer`, `useDockPlace`) — and each part draws
-  in a component of its own, internal. A new face of a list is a component `ListBody` chooses; a new
+- **A big piece is a frame.** `ListView`, `SearchBar`, `RecordHeader` and `EditableTable` decide once
+  what every part needs — a hook with a name (`useListDock`, `useSearchOffer`, `useRowEditing`) or a
+  plain function (`readRecord`, `readList`, `lineCells`) — and each part draws in a component of its
+  own, internal. A new face of a list is a component `ListBody` chooses; a new
   key of the bar, a step of `searchKeys`. None goes back into the frame.
 - **What is not on screen is not worked out.** A face of a list computes in its own component, so at
   rest it costs nothing (`tests/listFacesAtRest.test.tsx`): rows used to fold the pivot too.
+- **What is drawn is compared, what is run is read when it runs** — the row of a table, the line of a
+  document: `docs/ARCHITECTURE.md` («Where does what I am about to write go?») says how and why.
 - A component an application may want to look different reads its look from `--ui-*` tokens
   (`tokens.css`, `@theme inline`, each falling back to the system's token) and names its root
   and parts with `data-ui` (plus its variant: `data-emphasis`, `data-size`, `data-tone`). A new
@@ -141,7 +144,7 @@ idea; this file is how to keep it.
 - **Never decide "is it focusable" by `aria-hidden` / `inert`.** While a list is open (a
   `Picker`, a `TagsField`) React Aria's `ariaHideOutside` marks everything outside it that
   way — the rest of the row included. React Aria's hidden form mirrors carry `[hidden]` or
-  `[data-react-aria-prevent-focus]`; filter by those (see `stopsIn` in `EditableTable`).
+  `[data-react-aria-prevent-focus]`; filter by those (see `stopsIn` in `EditRow`).
 
 ## Templates are composition only
 

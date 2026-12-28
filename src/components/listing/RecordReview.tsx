@@ -14,8 +14,7 @@ import { Kbd } from "@sincpro/web-ui/primitives/hint/Kbd";
 import { Empty } from "@sincpro/web-ui/primitives/notice/Notice";
 import { SelectBox } from "@sincpro/web-ui/primitives/table/Table";
 import { ProgressBar } from "@sincpro/web-ui/primitives/value/ProgressBar";
-import type { ReactNode } from "react";
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 
 export type ReviewField = { label: string; value: ReactNode };
 

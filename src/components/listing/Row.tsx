@@ -12,8 +12,13 @@ import { PileFootLine } from "@sincpro/web-ui/primitives/table/PileFootLine";
 import { HEADER_TEXT, SelectBox } from "@sincpro/web-ui/primitives/table/Table";
 import { Avatar } from "@sincpro/web-ui/primitives/value/Avatar";
 import { CopyButton } from "@sincpro/web-ui/primitives/value/Copyable";
-import type { LucideIcon } from "lucide-react";
-import { ChevronRight, Eye, MoreHorizontal, SquareArrowOutUpRight } from "lucide-react";
+import {
+  ChevronRight,
+  Eye,
+  type LucideIcon,
+  MoreHorizontal,
+  SquareArrowOutUpRight,
+} from "lucide-react";
 import type { ReactNode } from "react";
 
 const ICON_BUTTON =

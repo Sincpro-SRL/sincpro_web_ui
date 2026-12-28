@@ -1,8 +1,7 @@
 "use client";
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { useFieldIds } from "@sincpro/web-ui/foundations/form";
-import { type FormMode, useFormMode } from "@sincpro/web-ui/foundations/form";
+import { type FormMode, useFieldIds, useFormMode } from "@sincpro/web-ui/foundations/form";
 import { Check, Minus } from "lucide-react";
 import { useId } from "react";
 import {

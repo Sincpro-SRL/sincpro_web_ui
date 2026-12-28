@@ -11,7 +11,8 @@ import { useId } from "react";
  * Context: hidden until the row is hovered or holds focus, like `RowActions`: a pencil and a
  * trash can lit on each of twenty lines are forty invitations. They fade instead of
  * unmounting, so Tab still reaches them. Pressing them does not put the row into in-place
- * editing.
+ * editing. They answer with the line's id, so the same two functions serve every line and a
+ * letter written in one does not draw the rest again.
  */
 export function LineActions({
   id,
@@ -22,8 +23,8 @@ export function LineActions({
   id: string;
   /** How the line is named, read beside each button. */
   label: string;
-  onEdit: (() => void) | undefined;
-  onRemove: (() => void) | undefined;
+  onEdit: ((id: string) => void) | undefined;
+  onRemove: ((id: string) => void) | undefined;
 }) {
   const copy = useUiCopy();
   const labelId = useId();
@@ -42,7 +43,7 @@ export function LineActions({
           label={copy.lines.edit}
           aria-describedby={labelId}
           haspopup="dialog"
-          onClick={onEdit}
+          onClick={() => onEdit(id)}
         />
       )}
       {onRemove === undefined ? null : (
@@ -51,7 +52,7 @@ export function LineActions({
           label={copy.lines.remove}
           tone="danger"
           aria-describedby={labelId}
-          onClick={onRemove}
+          onClick={() => onRemove(id)}
         />
       )}
     </span>

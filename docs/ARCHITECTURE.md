@@ -18,7 +18,7 @@ A level imports only from the ones below it. **Enforced by**: `make doctor`.
 
 ## 2. Three tiers inside the primitives
 
-«Does not know which screen it is on» puts a 30-line `Button` and a 1,400-line `EditableTable`
+«Does not know which screen it is on» puts a 30-line `Button` and a whole `EditableTable`
 together. Both are primitives, but they are not used the same way: to build something of your own
 you start from the bricks, and among 90 files you must be able to find them. That is why the
 primitive families are sorted into three tiers, and a tier imports only from the ones below it:
@@ -80,6 +80,17 @@ that uses it (`primitives/button/classes.ts`, `primitives/value/format.ts`,
 only a browser can run stays client, named on purpose (`downloadFile`, `applyTheme`, …).
 **Enforced by**: `tests/serverBoundary.test.ts` — every public helper resolves to a module
 without the directive, and nothing without it calls into a client module.
+
+**What is drawn is compared; what is run is read when it runs.** A screen writes its columns, its
+actions and its handlers inline, so all of them are new on every render, and that must cost
+nothing. Whatever is many — a table's rows, a document's lines — is drawn from plain values
+(texts, numbers, elements) handed to a memoized row that compares them by what they say
+(`foundations/sameContent`), and every gesture goes through one stable handler that takes the
+record's id and calls the LATEST function (`foundations/latest`). So a letter typed in a line
+draws that line, and a button pressed in a row nobody drew again still runs what the screen says
+now. The one thing it asks of the application: a record that did not change should be the same
+object. **Enforced by**: the stories `Tabla › Se dibuja lo que cambia` and
+`Tabla editable › Una letra dibuja una línea`, which count what React draws.
 
 **One home, one door.** A name is exported by the module that declares it and by its family's
 `index.ts`, and by nothing in between: read through the component beside it, a class builder

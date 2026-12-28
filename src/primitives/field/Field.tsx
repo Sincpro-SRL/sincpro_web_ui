@@ -7,11 +7,9 @@ import { useDensity } from "@sincpro/web-ui/foundations/density";
 import {
   type FieldIds,
   FieldIdsContext,
-  useFieldIds,
-} from "@sincpro/web-ui/foundations/form";
-import {
   type FormMode,
   FormModeProvider,
+  useFieldIds,
   useFormMode,
   useFormStyle,
 } from "@sincpro/web-ui/foundations/form";

@@ -1,5 +1,4 @@
 /* The data and the pieces the stories of this folder share. Not a story file. */
-import type { Record } from "@sincpro/web-ui";
 import {
   Button,
   type CardWays,
@@ -17,6 +16,7 @@ import {
   PileFootLine,
   type PivotFold,
   ProgressBar,
+  type Record,
   SearchBar,
   type SearchCriteria,
   type SheetColumn,

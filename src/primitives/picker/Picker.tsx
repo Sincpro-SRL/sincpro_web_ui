@@ -5,8 +5,7 @@ import { choiceOf, type Clearable } from "@sincpro/web-ui/foundations/clearable"
 import { controlName } from "@sincpro/web-ui/foundations/controlName";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
-import { useFieldIds } from "@sincpro/web-ui/foundations/form";
-import { type FormMode, useFormMode } from "@sincpro/web-ui/foundations/form";
+import { type FormMode, useFieldIds, useFormMode } from "@sincpro/web-ui/foundations/form";
 import { matchedWord, matches } from "@sincpro/web-ui/foundations/match";
 import type { OpenTarget } from "@sincpro/web-ui/foundations/types";
 import { mergeClasses, recipe } from "@sincpro/web-ui/foundations/variants";
@@ -18,13 +17,13 @@ import { Popover } from "@sincpro/web-ui/primitives/overlay/Popover";
 import { MatchedText } from "@sincpro/web-ui/primitives/picker/MatchedText";
 import { useOpensOnArrival } from "@sincpro/web-ui/primitives/picker/useOpensOnArrival";
 import { Avatar } from "@sincpro/web-ui/primitives/value/Avatar";
-import type { LucideIcon } from "lucide-react";
 import {
   AppWindow,
   Check,
   ChevronDown,
   Ellipsis,
   Eye,
+  type LucideIcon,
   PanelRight,
   PictureInPicture2,
   SquareArrowOutUpRight,

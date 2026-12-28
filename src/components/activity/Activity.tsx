@@ -29,7 +29,6 @@ import { type NoteEntry, useNoteEntries } from "@sincpro/web-ui/primitives/field
 import { Callout, type CalloutProps } from "@sincpro/web-ui/primitives/notice/Callout";
 import { Tag } from "@sincpro/web-ui/primitives/tag/Tag";
 import { DateValue } from "@sincpro/web-ui/primitives/value/DateValue";
-import type { LucideIcon } from "lucide-react";
 import {
   Activity as ActivityIcon,
   ArrowRight,
@@ -45,6 +44,7 @@ import {
   Layers,
   LayoutList,
   Lock,
+  type LucideIcon,
   MessageSquare,
   OctagonAlert,
   PanelRightClose,

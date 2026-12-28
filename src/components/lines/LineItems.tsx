@@ -17,16 +17,17 @@ import type { ColumnSpec } from "@sincpro/web-ui/components/listing/columnSpecs"
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { FieldBoundary, useFormMode } from "@sincpro/web-ui/foundations/form";
+import { useLatest } from "@sincpro/web-ui/foundations/latest";
 import { Button } from "@sincpro/web-ui/primitives/button/Button";
 import { Empty } from "@sincpro/web-ui/primitives/notice/Notice";
 import { useToastIfAny } from "@sincpro/web-ui/primitives/notice/toastContext";
-import {
-  EditableTable,
-  type EditAdd,
-  type EditColumn,
-  type PastedAt,
-  type PastedRange,
-} from "@sincpro/web-ui/primitives/table/EditableTable";
+import { EditableTable } from "@sincpro/web-ui/primitives/table/EditableTable";
+import type {
+  EditAdd,
+  EditColumn,
+  PastedAt,
+  PastedRange,
+} from "@sincpro/web-ui/primitives/table/editTypes";
 import { Totals } from "@sincpro/web-ui/primitives/value/Totals";
 import { Plus } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
@@ -241,14 +242,17 @@ export function LineItems<T>({
 
   /* ── opening, removing, pasting ── */
 
-  const openLine = (line: T) => {
-    const id = getLineId(line);
+  const lineOf = (id: string) => lines.find((line) => getLineId(line) === id);
+  const openLine = (id: string) => {
+    const line = lineOf(id);
+    /* A read-only line opens no form to change it. */
+    if (line === undefined || isLocked(line)) return;
     if (onOpenLine !== undefined) onOpenLine(id);
     else lineEditor.start(id, line);
   };
-  const lineOf = (id: string) => lines.find((line) => getLineId(line) === id);
-  const remove = (line: T) => {
-    const id = getLineId(line);
+  const removeLine = (id: string) => {
+    const line = lineOf(id);
+    if (line === undefined) return;
     const { index, focus } = planRemoval(lines, search.shown, id, getLineId);
     focusOnceRemoved(focus);
     onRemove?.(id);
@@ -260,6 +264,15 @@ export function LineItems<T>({
           : { label: copy.lineItems.undo, onSelect: () => onRestore(line, index) },
     });
   };
+  /* The same two functions on every render: see `LineActions`. */
+  const latest = useLatest({ openLine, removeLine });
+  const lineActions = useMemo(
+    () => ({
+      onEdit: (id: string) => latest.current.openLine(id),
+      onRemove: (id: string) => latest.current.removeLine(id),
+    }),
+    [latest],
+  );
   const pasteLines = (grid: PastedRange, at: PastedAt) => {
     const pasted = pasteOverLines(grid, at, search.shown, {
       getId: getLineId,
@@ -290,10 +303,8 @@ export function LineItems<T>({
         <LineActions
           id={getLineId(line)}
           label={labelOf(line)}
-          onEdit={
-            canOpen && isLine(line) && !isLocked(line) ? () => openLine(line) : undefined
-          }
-          onRemove={canRemove ? () => remove(line) : undefined}
+          onEdit={canOpen && isLine(line) && !isLocked(line) ? lineActions.onEdit : undefined}
+          onRemove={canRemove ? lineActions.onRemove : undefined}
         />
       ),
     });
@@ -355,15 +366,7 @@ export function LineItems<T>({
               onReorder={read ? undefined : onReorder}
               onPasteGrid={read || onPasteLines === undefined ? undefined : pasteLines}
               onDiscard={inline || bandAdds.length > 0 ? onRemove : undefined}
-              onOpen={
-                canOpen
-                  ? (id) => {
-                      const line = lineOf(id);
-                      /* A read-only line opens no form to change it. */
-                      if (line !== undefined && !isLocked(line)) openLine(line);
-                    }
-                  : undefined
-              }
+              onOpen={canOpen ? openLine : undefined}
               onChange={
                 canChange && columns.some((column) => column.edit !== undefined)
                   ? onChange
@@ -386,14 +389,7 @@ export function LineItems<T>({
             editor={editor}
             context={context}
             labelOf={labelOf}
-            onRemove={
-              canRemove
-                ? (id) => {
-                    const line = lineOf(id);
-                    if (line !== undefined) remove(line);
-                  }
-                : undefined
-            }
+            onRemove={canRemove ? removeLine : undefined}
           />
         )}
       </section>
