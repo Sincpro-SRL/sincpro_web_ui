@@ -3,7 +3,8 @@
 import { ColumnsMenu } from "@sincpro/web-ui/components/listing/ColumnsMenu";
 import { ListingBar } from "@sincpro/web-ui/components/listing/ListingBar";
 import type { BuiltInPresent, ListPresent } from "@sincpro/web-ui/components/listing/set";
-import { type SortField, SortMenu } from "@sincpro/web-ui/components/listing/SortMenu";
+import { SortMenu } from "@sincpro/web-ui/components/listing/SortMenu";
+import type { SortField } from "@sincpro/web-ui/components/listing/SortPanel";
 import {
   type ViewOption,
   ViewSwitcher,

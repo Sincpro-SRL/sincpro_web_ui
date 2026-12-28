@@ -2,7 +2,7 @@
 
 import { useFieldIds } from "@sincpro/web-ui/foundations/form";
 import { type FormMode, useFormMode } from "@sincpro/web-ui/foundations/form";
-import { tv } from "@sincpro/web-ui/foundations/variants";
+import { recipe } from "@sincpro/web-ui/foundations/variants";
 import { type ChoiceOption, labelOf } from "@sincpro/web-ui/primitives/choice/options";
 import { ReadValue } from "@sincpro/web-ui/primitives/field/Field";
 import {
@@ -25,7 +25,7 @@ import {
  * not a check: a round mark with a check is a checkbox that lost its corners.
  */
 
-const mark = tv({
+const mark = recipe({
   base: "mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-pill border transition-colors duration-(--duration-instant) forced-color-adjust-none",
   variants: {
     isSelected: {

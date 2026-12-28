@@ -7,7 +7,7 @@ import { controlName, useFieldIds } from "@sincpro/web-ui/foundations/form";
 import { type FormMode, useFormMode } from "@sincpro/web-ui/foundations/form";
 import { matchedWord, matches } from "@sincpro/web-ui/foundations/match";
 import type { OpenTarget } from "@sincpro/web-ui/foundations/types";
-import { cn, tv } from "@sincpro/web-ui/foundations/variants";
+import { mergeClasses, recipe } from "@sincpro/web-ui/foundations/variants";
 import { IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import { FieldButton, FieldGroup } from "@sincpro/web-ui/primitives/field/aria";
 import { ReadValue } from "@sincpro/web-ui/primitives/field/Field";
@@ -209,7 +209,7 @@ function sectioned(items: readonly PickerItem[]): (PickerItem | PickerSection)[]
 /* No focus ring on an option: the focus stays in the input (the list is driven from it),
    and the marked row is said by its tint — a ring inside the list as well as around the
    field is two marks for one place. */
-const option = tv({
+const option = recipe({
   base: "flex w-full min-w-0 cursor-default gap-2 rounded-ui-option px-2 text-left outline-0 select-none forced-color-adjust-none",
   variants: {
     hints: {
@@ -659,7 +659,7 @@ export function PickerOptions({
         id={item.id}
         textValue={item.name}
         className={(state) =>
-          cn(
+          mergeClasses(
             option({ ...state, hints: false }),
             "text-primary",
             item.id === firstAction && items[0]?.id !== item.id
@@ -728,7 +728,7 @@ export function PickerOptions({
       )}
       /* Incremental, the list is not capped: it scrolls inside its own height and the
          sentinel at its end is what asks for more. */
-      className={cn(
+      className={mergeClasses(
         "min-h-0 flex-1 overflow-y-auto p-1 outline-0",
         onLoadMore === undefined ? "" : "max-h-(--size-dropdown)",
       )}
@@ -803,7 +803,7 @@ function Row({
     <>
       {marks ? (
         <span
-          className={cn(
+          className={mergeClasses(
             hints ? "mt-0.5" : "",
             "flex size-(--size-icon-sm) shrink-0 items-center justify-center",
           )}
@@ -833,7 +833,7 @@ function Row({
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="flex min-w-0 items-center gap-1.5">
           <span
-            className={cn(
+            className={mergeClasses(
               "min-w-0 truncate text-meta text-ink",
               selected ? "font-medium" : "",
             )}

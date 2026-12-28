@@ -220,6 +220,66 @@ export const UnControlPropio: Story = {
 };
 
 /**
+ * **Lo que lee el servidor al correr.** «Vence antes de hoy», «emitida este mes», «el
+ * responsable soy yo»: criteria escribe esos valores como un objeto (`{"$": "today"}`) y el
+ * servidor los lee cada vez, así un filtro guardado sigue diciendo lo que quería decir. Ninguna
+ * caja puede tenerlos: el constructor los muestra con palabras y los devuelve tal como
+ * vinieron. La × deja una caja para escribir un valor en su lugar.
+ */
+export const LoQueLeeElServidor: Story = {
+  name: "Lo que lee el servidor: hoy, este mes",
+  render: function Render() {
+    const [selection, setSelection] = useState<BuiltFilter | undefined>(undefined);
+    return (
+      <div className="flex max-w-3xl flex-col gap-3">
+        <div className="rounded-box border border-line bg-surface p-4">
+          <FilterBuilder
+            model={FACTURA}
+            initial={{
+              all: [
+                { field: "invoice_date_due", operator: "<", value: { $: "today" } },
+                {
+                  field: "invoice_date_due",
+                  operator: "between",
+                  value: { $: "period", unit: "month", last: 3 },
+                },
+              ],
+            }}
+            onApply={setSelection}
+          />
+        </div>
+        <output
+          aria-label="lo aplicado"
+          className="rounded-box border border-line bg-ground p-3 font-mono text-micro text-muted"
+        >
+          {selection === undefined ? "sin filtro aplicado" : JSON.stringify(selection)}
+        </output>
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const applied = canvas.getByLabelText("lo aplicado");
+    await expect(canvas.getByText("hoy")).toBeVisible();
+    await expect(canvas.getByText("los últimos 3 meses")).toBeVisible();
+
+    await userEvent.click(canvas.getByRole("button", { name: "Agregar" }));
+    await waitFor(() =>
+      expect(applied).toHaveTextContent('"value":{"$":"period","unit":"month","last":3}'),
+    );
+    await expect(applied).toHaveTextContent('"value":{"$":"today"}');
+
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Escribir un valor en lugar de hoy" }),
+    );
+    await expect(canvas.queryByText("hoy")).toBeNull();
+    await userEvent.type(canvas.getByLabelText("Valor"), "2026-12-31");
+    await userEvent.click(canvas.getByRole("button", { name: "Agregar" }));
+    await waitFor(() => expect(applied).toHaveTextContent('"value":"2026-12-31"'));
+  },
+};
+
+/**
  * **Por un camino: Cliente › País.** Elegir un campo de un registro relacionado no te obliga a
  * comparar un campo suyo. En cada nivel del camino está la relación misma —«País (el
  * registro)»—: elegila y la regla pregunta por PAÍSES, elegidos de su lista por su búsqueda

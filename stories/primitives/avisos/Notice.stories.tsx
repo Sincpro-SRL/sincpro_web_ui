@@ -1,4 +1,4 @@
-import { Button, Empty, Failed, Flag, ICONO_ROTO, Missing, Skeleton } from "@sincpro/web-ui";
+import { BrokenIcon, Button, Empty, Failed, Flag, Missing, Skeleton } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
 const meta = {
@@ -125,7 +125,7 @@ export const Fallo: Story = {
 
       <Marco label="no existe · se rompió al dibujar">
         <Missing
-          icon={ICONO_ROTO}
+          icon={BrokenIcon}
           tone="bad"
           heading="Esta vista falló al dibujarse"
           detail="sale.order/SO-2026-0418 — Cannot read properties of undefined (reading 'lines')"

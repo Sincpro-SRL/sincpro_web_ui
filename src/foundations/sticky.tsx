@@ -75,41 +75,42 @@ export function useScrollBox<T extends HTMLElement>(options: {
   tabIndex: 0 | undefined;
 } {
   const ref = useRef<T>(null);
-  const crece = options.height === undefined || options.height === "auto";
-  const [desborda, setDesborda] = useState(false);
+  const grows = options.height === undefined || options.height === "auto";
+  const [overflows, setOverflows] = useState(false);
 
   useLayoutEffect(() => {
     const node = ref.current;
-    if (node === null || !crece) return;
+    if (node === null || !grows) return;
     /* The CONTENT is measured and not the box, and that is the difference between this
        working and getting stuck: with `overflow: clip` the box stops being a
        scroll container, so its `scrollWidth` becomes its own width
        and would never report overflow again. Once clipped, it would stay
        clipped forever. The child does know how wide it really is. */
-    const dentro = node.firstElementChild;
-    const medir = () => {
-      const ancho = dentro === null ? node.scrollWidth : dentro.getBoundingClientRect().width;
-      setDesborda(ancho > node.clientWidth + 1);
+    const content = node.firstElementChild;
+    const measure = () => {
+      const width =
+        content === null ? node.scrollWidth : content.getBoundingClientRect().width;
+      setOverflows(width > node.clientWidth + 1);
     };
-    medir();
+    measure();
     if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(medir);
+    const observer = new ResizeObserver(measure);
     observer.observe(node);
     /* The content too: the columns change width without the box
        changing size. */
-    if (dentro !== null) observer.observe(dentro);
+    if (content !== null) observer.observe(content);
     return () => observer.disconnect();
-  }, [crece]);
+  }, [grows]);
 
-  const suelta = crece && !desborda;
+  const isClipped = grows && !overflows;
   return {
     ref,
-    className: `${suelta ? "overflow-clip" : "overflow-auto"} print:h-auto!`,
-    tabIndex: suelta ? undefined : 0,
-    style: suelta
+    className: `${isClipped ? "overflow-clip" : "overflow-auto"} print:h-auto!`,
+    tabIndex: isClipped ? undefined : 0,
+    style: isClipped
       ? {}
       : {
-          ...(crece || options.height === undefined ? {} : { height: options.height }),
+          ...(grows || options.height === undefined ? {} : { height: options.height }),
           ...stickyReset(),
         },
   };

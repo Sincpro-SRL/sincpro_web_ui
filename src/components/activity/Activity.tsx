@@ -22,7 +22,7 @@ import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { useFormStyle } from "@sincpro/web-ui/foundations/form";
 import { lazyComponent } from "@sincpro/web-ui/foundations/lazyComponent";
 import type { Tone } from "@sincpro/web-ui/foundations/types";
-import { cn } from "@sincpro/web-ui/foundations/variants";
+import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import { IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import { type NoteEntry, useNoteEntries } from "@sincpro/web-ui/primitives/field/note";
 import { Callout, type CalloutProps } from "@sincpro/web-ui/primitives/notice/Callout";
@@ -765,7 +765,7 @@ function StreamFilters({
             type="button"
             aria-pressed={selected}
             onClick={() => onFilter(option.value)}
-            className={cn(
+            className={mergeClasses(
               FILTER_CHIP,
               selected
                 ? "bg-surface font-semibold text-ink shadow-raised"
@@ -910,7 +910,7 @@ export function Activity({
         title={fillCopy(copy.activity.open, { label })}
         aria-expanded={false}
         data-activity="folded"
-        className={cn(
+        className={mergeClasses(
           "flex w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-box border border-line bg-surface px-3 py-2.5 text-left transition-colors duration-(--duration-instant) hover:bg-ink/3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
           /* Beside the sheet it folds to a slim column JOINED to it: the toggle on top
              where the eye starts, and under it the counts, stacked — nothing hidden
@@ -920,18 +920,20 @@ export function Activity({
           auto && joined && "@beside/page:rounded-l-none @beside/page:border-l-0",
         )}
       >
-        <span className={cn("hidden shrink-0 text-muted", auto && "@beside/page:block")}>
+        <span
+          className={mergeClasses("hidden shrink-0 text-muted", auto && "@beside/page:block")}
+        >
           <PanelRightOpen className="size-(--size-icon-md)" aria-hidden />
         </span>
         <ActivityIcon
-          className={cn(
+          className={mergeClasses(
             "size-(--size-icon-md) shrink-0 text-muted",
             auto && "@beside/page:hidden",
           )}
           aria-hidden
         />
         <span
-          className={cn(
+          className={mergeClasses(
             "min-w-0 truncate text-meta font-medium text-ink",
             auto && "@beside/page:sr-only",
           )}
@@ -943,12 +945,15 @@ export function Activity({
             {/* In the slim column the word goes and the tone's SHAPE stays with the number —
                 never the colour alone; a screen reader still hears «2 avisos». */}
             <span
-              className={cn("hidden items-center gap-1", auto && "@beside/page:inline-flex")}
+              className={mergeClasses(
+                "hidden items-center gap-1",
+                auto && "@beside/page:inline-flex",
+              )}
             >
               <AlertIcon className="size-3" strokeWidth={2.5} aria-hidden />
               {notices}
             </span>
-            <span className={cn(auto && "@beside/page:sr-only")}>
+            <span className={mergeClasses(auto && "@beside/page:sr-only")}>
               {fillCopy(notices === 1 ? copy.record.noticeOne : copy.record.noticeMany, {
                 count: notices,
               })}
@@ -959,7 +964,12 @@ export function Activity({
           ? null
           : counted(MessageSquare, said.length, copy.activity.conversation)}
         {events === undefined ? null : counted(History, logged.length, copy.activity.history)}
-        <span className={cn("ml-auto shrink-0 text-muted", auto && "@beside/page:hidden")}>
+        <span
+          className={mergeClasses(
+            "ml-auto shrink-0 text-muted",
+            auto && "@beside/page:hidden",
+          )}
+        >
           <ChevronDown className="size-(--size-icon-md)" aria-hidden />
         </span>
       </button>
@@ -972,7 +982,7 @@ export function Activity({
         <section
           aria-labelledby={titleId}
           data-activity="open"
-          className={cn(
+          className={mergeClasses(
             "flex w-full min-w-0 flex-col rounded-box border border-line bg-surface",
             /* Beside the sheet: its column, joined to it — the sheet's right edge is the line. */
             auto && "@beside/page:w-(--container-activity-fluid)",
@@ -988,7 +998,7 @@ export function Activity({
               {/* The fold says where the panel goes: up when it is below the sheet, to the
               right when it is beside it. One of the two is drawn, by the same query that
               placed the panel. */}
-              <span className={cn("flex", auto && "@beside/page:hidden")}>
+              <span className={mergeClasses("flex", auto && "@beside/page:hidden")}>
                 <IconButton
                   icon={ChevronUp}
                   label={fillCopy(copy.activity.fold, { label })}

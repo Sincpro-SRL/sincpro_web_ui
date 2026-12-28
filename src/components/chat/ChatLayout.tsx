@@ -1,7 +1,7 @@
 "use client";
 
-import { flatten, slot, slotOf } from "@sincpro/web-ui/foundations/slots";
-import { cn } from "@sincpro/web-ui/foundations/variants";
+import { flatten, pick, slot } from "@sincpro/web-ui/foundations/slots";
+import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import type { ReactNode } from "react";
 
 /* ==================================================================== *
@@ -49,10 +49,9 @@ export type ChatLayoutProps = {
 
 function ChatLayoutRoot({ children, showing = "main" }: ChatLayoutProps) {
   const parts = flatten(children);
-  const pick = (name: string) => parts.find((node) => slotOf(node) === name);
-  const list = pick("list");
-  const main = pick("main");
-  const side = pick("side");
+  const list = pick(parts, "list");
+  const main = pick(parts, "main");
+  const side = pick(parts, "side");
   const narrow =
     side !== undefined ? "side" : showing === "list" && list !== undefined ? "list" : "main";
 
@@ -65,7 +64,7 @@ function ChatLayoutRoot({ children, showing = "main" }: ChatLayoutProps) {
       {list === undefined ? null : (
         <div
           data-part="list"
-          className={cn(
+          className={mergeClasses(
             "min-h-0 w-full flex-col border-line @beside/chat:flex @beside/chat:w-(--container-activity) @beside/chat:shrink-0 @beside/chat:border-r",
             narrow === "list" ? "flex" : "hidden",
           )}
@@ -76,7 +75,7 @@ function ChatLayoutRoot({ children, showing = "main" }: ChatLayoutProps) {
       {main === undefined ? null : (
         <div
           data-part="main"
-          className={cn(
+          className={mergeClasses(
             "min-h-0 min-w-0 flex-1 flex-col @beside/chat:flex",
             narrow === "main" ? "flex" : "hidden",
           )}

@@ -5,7 +5,7 @@ import { AriaLocale } from "@sincpro/web-ui/foundations/aria";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { useSurface } from "@sincpro/web-ui/foundations/surface";
 import type { Surface } from "@sincpro/web-ui/foundations/types";
-import { focusRing, tv } from "@sincpro/web-ui/foundations/variants";
+import { focusRing, recipe } from "@sincpro/web-ui/foundations/variants";
 import { Count } from "@sincpro/web-ui/primitives/tag/Count";
 import { Tag } from "@sincpro/web-ui/primitives/tag/Tag";
 import { ChevronRight } from "lucide-react";
@@ -60,7 +60,7 @@ import {
  *  bar and a sidebar of one product mark «here» the same way.
  * ==================================================================== */
 
-const row = tv({
+const row = recipe({
   extend: focusRing,
   base: "group relative flex min-w-0 items-center rounded-ui-nav text-meta outline-offset-0 select-none",
   variants: {
@@ -81,14 +81,14 @@ const row = tv({
   ],
 });
 
-const link = tv({
+const link = recipe({
   base: "flex h-(--size-control-sm) min-w-0 flex-1 cursor-pointer items-center gap-2 px-2 text-current no-underline outline-0",
   variants: {
     isModule: { true: "font-medium" },
   },
 });
 
-const chevronButton = tv({
+const chevronButton = recipe({
   extend: focusRing,
   base: "mr-1 inline-flex shrink-0 items-center justify-center rounded-mark p-1 transition-colors duration-(--duration-instant)",
   variants: {

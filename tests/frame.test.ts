@@ -82,3 +82,16 @@ test("una columna de texto con muchos valores junta la cola en «otros»", () =>
     30,
   );
 });
+
+test("la forma de una columna de doscientas mil filas también se cuenta", () => {
+  const frame = {
+    columns: [{ id: "costo", header: "costo", numeric: true }],
+    rows: 200_000,
+    value: (row: number) => row,
+  };
+  const series = columnSeries(frame, "costo");
+  assert.equal(
+    series.reduce((sum, bar) => sum + bar.count, 0),
+    200_000,
+  );
+});

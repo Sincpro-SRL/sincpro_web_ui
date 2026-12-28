@@ -13,7 +13,7 @@ import { useCallback, useState } from "react";
  * THE LEVELS, as state somebody edits.
  *
  * The vocabulary —what a level is, what a heap is, how it is identified— lives in
- * `system/grouping.ts`, because BOTH layers speak it: the list builds the tree and
+ * `foundations/grouping.ts`, because BOTH layers speak it: the list builds the tree and
  * the table draws it, and a primitive cannot import from a context. Here
  * only the CONTROL stays, which belongs to the list as do the columns' and the
  * folding's.

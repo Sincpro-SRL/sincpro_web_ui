@@ -243,7 +243,7 @@ export function AppFrame({
 }) {
   /* The top bar MEASURES what it takes and passes it to what is below: a list's
      bar sticks beneath it, and a table's header beneath the other two. None of the
-     three has a fixed height — see `system/sticky.tsx`. */
+     three has a fixed height — see `foundations/sticky.tsx`. */
   const bar = useStickyLayer<HTMLDivElement>();
   /* The slot for a view's header (see `headerSlot.ts`): full width, stuck under the
      application bar, and it pushes the stack down for the sidebar and the table header. */

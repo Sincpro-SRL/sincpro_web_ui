@@ -16,6 +16,7 @@ import { test } from "vitest";
  * must leave the list — a stale excuse is how the list grows forever.
  */
 const SHOWN_THROUGH: Readonly<Record<string, string>> = {
+  BrokenIcon: "the `icon` of Missing — 2 · Primitivas/Avisos",
   SortMenu: "the list bar — 4 · Vistas/Lista",
   CriteriaChips: "SearchBar — 3 · Componentes/Búsqueda/Barra, filtros y agrupador",
   CheckMark:

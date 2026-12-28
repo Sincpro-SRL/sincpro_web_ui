@@ -4,7 +4,7 @@ import { controlName, useFieldIds } from "@sincpro/web-ui/foundations/form";
 import { type FormMode, useFormMode } from "@sincpro/web-ui/foundations/form";
 import { useSurface } from "@sincpro/web-ui/foundations/surface";
 import type { Surface } from "@sincpro/web-ui/foundations/types";
-import { tv } from "@sincpro/web-ui/foundations/variants";
+import { recipe } from "@sincpro/web-ui/foundations/variants";
 import { labelOf, type SegmentOption } from "@sincpro/web-ui/primitives/choice/options";
 import { ReadValue } from "@sincpro/web-ui/primitives/field/Field";
 import { ToggleButton, ToggleButtonGroup } from "react-aria-components";
@@ -27,7 +27,7 @@ import { ToggleButton, ToggleButtonGroup } from "react-aria-components";
 /* On the chrome (the `ThemeSwitcher` at the foot of a sidebar in the brand's colour) the
    control speaks the chrome's palette: a white box on the navy was the mix the surface
    context exists to prevent. The hairline is ink at 25 %, the selection ink at 15 %. */
-const group = tv({
+const group = recipe({
   base: "inline-flex w-fit max-w-full min-w-0 shrink-0 items-stretch overflow-hidden rounded-control border forced-colors:border-[ButtonBorder]",
   variants: {
     size: {
@@ -41,7 +41,7 @@ const group = tv({
   },
 });
 
-const segment = tv({
+const segment = recipe({
   base: "inline-flex min-w-0 cursor-pointer items-center justify-center gap-1.5 border-l text-meta whitespace-nowrap transition-colors duration-(--duration-instant) outline-0 first:border-l-0 forced-color-adjust-none forced-colors:border-[ButtonBorder]",
   variants: {
     size: {

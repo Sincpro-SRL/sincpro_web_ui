@@ -1,7 +1,7 @@
 "use client";
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { cn } from "@sincpro/web-ui/foundations/variants";
+import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import { bareCell } from "@sincpro/web-ui/primitives/table/bareCell";
 import {
   aggregateLabel,
@@ -51,7 +51,7 @@ export function TotalsRow<T extends object>({
             <td
               key={column.id}
               {...bareCell(
-                cn(
+                mergeClasses(
                   "px-3 py-1.5 text-meta font-semibold text-ink",
                   FOOT_CELL,
                   column.numeric === true && "text-right tabular-nums",

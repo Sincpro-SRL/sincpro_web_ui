@@ -1,4 +1,4 @@
-import { cn } from "@sincpro/web-ui/foundations/variants";
+import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import type { CellPlace } from "@sincpro/web-ui/primitives/table/useColumnLayout";
 
 /* The rows that are not records draw their hairline and their band on the CELLS. The table is
@@ -11,7 +11,7 @@ import type { CellPlace } from "@sincpro/web-ui/primitives/table/useColumnLayout
 export function bareCell(base: string, place: CellPlace | undefined, pinned: string) {
   return {
     style: place?.style,
-    className: cn(
+    className: mergeClasses(
       base,
       place?.sized === true && "overflow-hidden text-ellipsis",
       place?.pinned === true && pinned,

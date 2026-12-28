@@ -2,7 +2,7 @@
 
 import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { useSurface } from "@sincpro/web-ui/foundations/surface";
-import { focusRing, tv } from "@sincpro/web-ui/foundations/variants";
+import { focusRing, recipe } from "@sincpro/web-ui/foundations/variants";
 import { Callout, type CalloutProps } from "@sincpro/web-ui/primitives/notice/Callout";
 import { Failed } from "@sincpro/web-ui/primitives/notice/Notice";
 import { Popover } from "@sincpro/web-ui/primitives/overlay/Popover";
@@ -133,7 +133,7 @@ const ICON: Record<"warn" | "info" | "good", LucideIcon> = {
   good: CircleCheck,
 };
 
-const chip = tv({
+const chip = recipe({
   extend: focusRing,
   base: "inline-flex h-(--size-control-sm) shrink-0 cursor-default items-center gap-1.5 rounded-pill px-2.5 text-micro font-medium whitespace-nowrap transition-[filter] duration-(--duration-instant) hover:brightness-95 aria-expanded:brightness-95",
 });

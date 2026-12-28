@@ -1,5 +1,6 @@
 "use client";
 
+import { writeClipboard } from "@sincpro/web-ui/primitives/value/writeClipboard";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 /** How a press on «copy» went. `empty`: there was nothing on screen to copy. */
@@ -49,19 +50,8 @@ export function useCopyText(): {
       say("empty");
       return;
     }
-    void write(text).then(say);
+    void writeClipboard(text).then(say);
   }, []);
 
   return { outcome, copyText };
-}
-
-/** Without a clipboard —insecure context, permission denied— it says so instead of pretending it
- *  copied: someone would paste what they had before without knowing. */
-async function write(text: string): Promise<CopyOutcome> {
-  try {
-    await navigator.clipboard.writeText(text);
-    return "done";
-  } catch {
-    return "failed";
-  }
 }

@@ -5,7 +5,7 @@ import { AriaLocale } from "@sincpro/web-ui/foundations/aria";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { controlName, useFieldIds } from "@sincpro/web-ui/foundations/form";
 import { type FormMode, useFormMode } from "@sincpro/web-ui/foundations/form";
-import { tv } from "@sincpro/web-ui/foundations/variants";
+import { recipe } from "@sincpro/web-ui/foundations/variants";
 import { Calendar, RangeCalendar } from "@sincpro/web-ui/primitives/date/Calendar";
 import { useDateKeys } from "@sincpro/web-ui/primitives/date/dateKeys";
 import {
@@ -40,7 +40,7 @@ import {
  * from the browser — see `AriaLocale`.
  */
 
-const segment = tv({
+const segment = recipe({
   base: "rounded-mark px-0.5 tabular-nums caret-transparent outline-0 type-literal:px-0 forced-color-adjust-none",
   variants: {
     isPlaceholder: { true: "text-muted" },

@@ -16,9 +16,10 @@ import { type AnyMessage, instant } from "@sincpro/web-ui/components/chat/model"
 import { TemplateCard } from "@sincpro/web-ui/components/chat/TemplateCard";
 import { VideoClip } from "@sincpro/web-ui/components/chat/VideoClip";
 import { VoiceNote } from "@sincpro/web-ui/components/chat/VoiceNote";
+import { useBusy } from "@sincpro/web-ui/foundations/busy";
 import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import type { Tone } from "@sincpro/web-ui/foundations/types";
-import { cn } from "@sincpro/web-ui/foundations/variants";
+import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import { Button } from "@sincpro/web-ui/primitives/button/Button";
 import { buttonClasses } from "@sincpro/web-ui/primitives/button/classes";
 import { Tag } from "@sincpro/web-ui/primitives/tag/Tag";
@@ -34,7 +35,7 @@ import {
   X,
   XCircle,
 } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 
 /* ==================================================================== *
  *  THE BLOCKS, DRAWN — each kind of `MessageBlock` as a card in the message.
@@ -98,18 +99,9 @@ export function BlockButtons({
   act: (action: BlockAction) => Promise<void>;
 }) {
   const { has } = useChat();
-  const [busy, setBusy] = useState<string | null>(null);
+  const { isBusy, busyWith, run } = useBusy<string>();
   if (actions.length === 0) return null;
-
-  async function press(action: BlockAction) {
-    if (busy !== null) return;
-    setBusy(action.id);
-    try {
-      await act(action);
-    } finally {
-      setBusy(null);
-    }
-  }
+  const press = (action: BlockAction) => void run(() => act(action), action.id);
 
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -123,7 +115,7 @@ export function BlockButtons({
               target="_blank"
               rel="noreferrer"
               onClick={() => void act(action)}
-              className={cn(
+              className={mergeClasses(
                 buttonClasses(role, "sm", "canvas", action.danger === true),
                 "gap-1.5",
               )}
@@ -146,9 +138,9 @@ export function BlockButtons({
               key={action.id}
               type="button"
               aria-pressed
-              disabled={busy !== null}
-              onClick={() => void press(action)}
-              className={cn(
+              disabled={isBusy}
+              onClick={() => press(action)}
+              className={mergeClasses(
                 buttonClasses("secondary", "sm", "canvas", false),
                 "gap-1.5 border-primary/40 bg-primary/10 text-primary hover:bg-primary/14",
               )}
@@ -165,9 +157,9 @@ export function BlockButtons({
             size="sm"
             icon={action.icon}
             destructive={action.danger === true}
-            busy={busy === action.id}
+            busy={busyWith === action.id}
             aria-pressed={action.pressed}
-            onClick={() => void press(action)}
+            onClick={() => press(action)}
           >
             {action.label}
           </Button>
@@ -185,7 +177,7 @@ function RecordCard({ block, act }: { block: RecordBlock; act: BlockRendererProp
     <div
       data-ui="chat.block"
       data-kind="record"
-      className={cn(CARD, STRIPE[block.status?.tone ?? "neutral"])}
+      className={mergeClasses(CARD, STRIPE[block.status?.tone ?? "neutral"])}
     >
       <div className="flex min-w-0 items-start justify-between gap-2">
         <div className="flex min-w-0 flex-col">
@@ -267,7 +259,7 @@ function ApprovalCard({
       data-ui="chat.block"
       data-kind="approval"
       data-state={block.state}
-      className={cn(
+      className={mergeClasses(
         CARD,
         STRIPE[
           block.state === "approved" ? "good" : block.state === "rejected" ? "bad" : "warn"
@@ -340,7 +332,7 @@ function EventCard({ block, act }: { block: EventBlock; act: BlockRendererProps[
       data-ui="chat.block"
       data-kind="event"
       data-state={state}
-      className={cn(
+      className={mergeClasses(
         CARD,
         STRIPE[state === "live" ? "good" : state === "cancelled" ? "bad" : "neutral"],
       )}
@@ -360,7 +352,7 @@ function EventCard({ block, act }: { block: EventBlock; act: BlockRendererProps[
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="flex min-w-0 items-start gap-2">
             <span
-              className={cn(
+              className={mergeClasses(
                 "line-clamp-2 text-meta font-semibold text-ink",
                 state === "cancelled" && "line-through",
               )}

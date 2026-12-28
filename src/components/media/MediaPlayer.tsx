@@ -5,7 +5,7 @@ import { formatClock } from "@sincpro/web-ui/components/chat/blocks";
 import { announcePlaying, useOnePlaying } from "@sincpro/web-ui/components/media/onePlaying";
 import { indexAt, type TranscriptLine } from "@sincpro/web-ui/components/media/transcript";
 import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { cn } from "@sincpro/web-ui/foundations/variants";
+import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import { Button, IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import { SegmentedControl } from "@sincpro/web-ui/primitives/choice/SegmentedControl";
 import { TextInput } from "@sincpro/web-ui/primitives/field/Field";
@@ -219,7 +219,7 @@ export function MediaPlayer({
       className="@container w-full min-w-0"
     >
       <div
-        className={cn(
+        className={mergeClasses(
           "flex min-w-0 flex-col gap-4",
           kind === "video" && beside && "@3xl:flex-row @3xl:items-start",
         )}

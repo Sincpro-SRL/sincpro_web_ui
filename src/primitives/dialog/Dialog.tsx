@@ -4,7 +4,7 @@ import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { usePrintTarget } from "@sincpro/web-ui/foundations/print";
 import { screenNow } from "@sincpro/web-ui/foundations/screen";
 import { ShortcutScope } from "@sincpro/web-ui/foundations/ShortcutScope";
-import { cn, tv } from "@sincpro/web-ui/foundations/variants";
+import { mergeClasses, recipe } from "@sincpro/web-ui/foundations/variants";
 import { Button, IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import { Maximize2, X } from "lucide-react";
 import { type PointerEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
@@ -84,7 +84,7 @@ export interface DialogContext {
 
 /** The scrim. The page stays visible under it — the dialog is ABOUT something on it.
  *  On a phone it drops the padding and pushes the window to the bottom edge. */
-const overlay = tv({
+const overlay = recipe({
   base: "fixed inset-0 z-50 flex items-center justify-center bg-scrim/40 p-4 transition-opacity duration-(--duration-quick) ease-(--ease-out) max-sm:items-end max-sm:p-0 sm:p-8",
   variants: {
     isEntering: { true: "opacity-0" },
@@ -98,7 +98,7 @@ const overlay = tv({
  *  On a phone it is a bottom sheet: every width is the full width, only the top corners
  *  are rounded (the bottom ones sit on the screen's edge), it stops at `--size-sheet`,
  *  and it enters from below — the motion says where it lives. */
-const modal = tv({
+const modal = recipe({
   base: "flex max-h-full w-full flex-col overflow-hidden rounded-ui-dialog border border-line-strong bg-ui-dialog text-ink shadow-window outline-0 transition-[opacity,translate] duration-(--duration-panel) ease-(--ease-out) forced-colors:bg-[Canvas] max-sm:max-h-(--size-sheet) max-sm:max-w-none max-sm:rounded-b-none max-sm:border-x-0 max-sm:border-b-0",
   variants: {
     width: { sm: "max-w-md", md: "max-w-2xl", lg: "max-w-4xl" },
@@ -167,7 +167,7 @@ export function DialogSurface({
     >
       <header
         onPointerDown={onDragStart}
-        className={cn(
+        className={mergeClasses(
           "flex shrink-0 items-start gap-3 border-b border-line px-4 py-3",
           onDragStart !== undefined && "cursor-grab select-none active:cursor-grabbing",
         )}
@@ -209,7 +209,7 @@ export function DialogSurface({
       {/* Whatever touches the bottom edge of a phone keeps clear of the home indicator:
           the footer when there is one, the body when there is not. */}
       <div
-        className={cn(
+        className={mergeClasses(
           "min-h-0 flex-1 overflow-y-auto px-4 py-4",
           footer === undefined && "max-sm:safe-bottom",
         )}

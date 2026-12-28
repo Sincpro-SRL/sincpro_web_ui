@@ -212,10 +212,10 @@ export function SheetTable({
      whole box and every row is drawn. For raw data —where there are
      a million— a height must be declared, and then only the ~30 in
      view are drawn. When the box is a scroll container is decided by `useScrollBox`. */
-  const caja = useScrollBox<HTMLDivElement>(height === "auto" ? {} : { height });
+  const scrollBox = useScrollBox<HTMLDivElement>(height === "auto" ? {} : { height });
   const v = useVirtualizer({
     count: rows,
-    getScrollElement: () => caja.ref.current,
+    getScrollElement: () => scrollBox.ref.current,
     estimateSize: () => HEIGHT,
     overscan: 12,
   });
@@ -272,8 +272,8 @@ export function SheetTable({
     setActive({ r: rows - 1, c: arriving.c });
     setDraft(null);
     v.scrollToIndex(rows - 1);
-    caja.ref.current?.focus();
-    /* `v` and `caja` are new objects every render; the row count is what decides. */
+    scrollBox.ref.current?.focus();
+    /* `v` and `scrollBox` are new objects every render; the row count is what decides. */
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rows, arriving]);
 
@@ -357,11 +357,11 @@ export function SheetTable({
           the one of the first cell of each row. With a grid the header and the
           column are ordinary boxes and each one declares its own `z`. */}
       <div
-        ref={caja.ref}
-        style={caja.style}
+        ref={scrollBox.ref}
+        style={scrollBox.style}
         onKeyDown={isEditable ? onKey : undefined}
-        tabIndex={isEditable ? 0 : caja.tabIndex}
-        className={`relative min-w-0 rounded-box border border-line bg-surface outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary ${caja.className}`}
+        tabIndex={isEditable ? 0 : scrollBox.tabIndex}
+        className={`relative min-w-0 rounded-box border border-line bg-surface outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary ${scrollBox.className}`}
         role="grid"
         aria-rowcount={rows}
         aria-colcount={columns.length + 1}
@@ -437,8 +437,8 @@ export function SheetTable({
                   </div>
                 );
               }
-              const montón = band?.(item.index);
-              if (montón !== undefined) {
+              const heap = band?.(item.index);
+              if (heap !== undefined) {
                 /* The band sticks to the LEFT like the row number:
                    with forty columns, a label that goes away with the horizontal
                    scroll stops saying which pile you are in just when
@@ -467,25 +467,25 @@ export function SheetTable({
                         <button
                           type="button"
                           onClick={() => onBandToggle(item.index)}
-                          aria-expanded={montón.open}
+                          aria-expanded={heap.open}
                           aria-label={fillCopy(
-                            montón.open ? copy.report.close : copy.report.open,
+                            heap.open ? copy.report.close : copy.report.open,
                             {
-                              name: montón.label,
+                              name: heap.label,
                             },
                           )}
                           className="flex h-full w-full min-w-0 items-center gap-1.5 px-2.5 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
                           style={
-                            montón.depth === undefined || montón.depth === 0
+                            heap.depth === undefined || heap.depth === 0
                               ? undefined
                               : {
-                                  paddingLeft: `calc(var(--spacing-indent) * ${montón.depth} + 0.625rem)`,
+                                  paddingLeft: `calc(var(--spacing-indent) * ${heap.depth} + 0.625rem)`,
                                 }
                           }
                         >
                           <ChevronRight
                             className={`size-(--size-icon-sm) shrink-0 text-muted transition-transform duration-(--duration-instant) ${
-                              montón.open ? "rotate-90" : ""
+                              heap.open ? "rotate-90" : ""
                             }`}
                             strokeWidth={2}
                             aria-hidden
@@ -498,7 +498,7 @@ export function SheetTable({
                         where someone looks for it; from the second on go the
                         totals, each under its own. */}
                     {columns.map((c, ci) => {
-                      const total = montón.total?.(c, ci) ?? null;
+                      const total = heap.total?.(c, ci) ?? null;
                       return (
                         <div
                           key={c.id}
@@ -510,16 +510,16 @@ export function SheetTable({
                         >
                           {ci === 0 ? (
                             <span className="flex min-w-0 items-center gap-1.5">
-                              {montón.field === undefined ? null : (
+                              {heap.field === undefined ? null : (
                                 <span className="shrink-0 text-micro text-muted">
-                                  {montón.field}
+                                  {heap.field}
                                 </span>
                               )}
                               <span className="truncate text-micro font-medium text-ink">
-                                {montón.label}
+                                {heap.label}
                               </span>
                               <span className="inline-flex shrink-0 items-center rounded-pill border border-line-strong bg-ink/5 px-2 py-0.5 text-micro tabular-nums text-muted">
-                                {montón.count.toLocaleString(copy.locale)}
+                                {heap.count.toLocaleString(copy.locale)}
                               </span>
                             </span>
                           ) : total === null ? null : (

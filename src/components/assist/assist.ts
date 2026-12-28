@@ -1,5 +1,5 @@
 import { fillCopy, type UiCopy } from "@sincpro/web-ui/foundations/uiCopy";
-import type { ToastSpec } from "@sincpro/web-ui/primitives/notice/Toast";
+import type { ToastSpec } from "@sincpro/web-ui/primitives/notice/toastContext";
 import { Bot, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 

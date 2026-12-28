@@ -10,7 +10,7 @@ import { AssistLabel, AssistSourceLink } from "@sincpro/web-ui/components/assist
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { FieldIdsContext } from "@sincpro/web-ui/foundations/form";
 import { Button, IconButton } from "@sincpro/web-ui/primitives/button/Button";
-import { useToastIfAny } from "@sincpro/web-ui/primitives/notice/Toast";
+import { useToastIfAny } from "@sincpro/web-ui/primitives/notice/toastContext";
 import { Check, X } from "lucide-react";
 import { type ReactNode, useContext, useId } from "react";
 

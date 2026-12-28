@@ -82,7 +82,8 @@ export const OrdenarPorVarios: Story = {
     /* La barra cuenta los dos, y agrega un tercero. */
     await userEvent.click(canvas.getByRole("button", { name: /fecha \+1/ }));
     const panel = within(await within(document.body).findByRole("dialog"));
-    await expect(panel.getAllByRole("row")).toHaveLength(2);
+    /* What it opens is fetched the first time. */
+    await expect(await panel.findAllByRole("row")).toHaveLength(2);
     await userEvent.click(panel.getByRole("button", { name: /Agregar criterio/ }));
     await userEvent.click(
       await within(document.body).findByRole("menuitem", { name: "vendedor" }),

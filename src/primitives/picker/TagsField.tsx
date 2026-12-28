@@ -5,7 +5,7 @@ import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { controlName, useFieldIds } from "@sincpro/web-ui/foundations/form";
 import { type FormMode, useFormMode } from "@sincpro/web-ui/foundations/form";
 import type { OpenTarget } from "@sincpro/web-ui/foundations/types";
-import { cn } from "@sincpro/web-ui/foundations/variants";
+import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import { fieldGroupStyles, listOptionStyles } from "@sincpro/web-ui/primitives/field/aria";
 import { ReadValue } from "@sincpro/web-ui/primitives/field/Field";
 import { Popover } from "@sincpro/web-ui/primitives/overlay/Popover";
@@ -371,7 +371,7 @@ function EditableTagsField({
                 id={item.value}
                 textValue={item.label}
                 className={(state) =>
-                  cn(
+                  mergeClasses(
                     listOptionStyles(state),
                     item.value === CREATE || item.value === BROWSE ? "text-primary" : "",
                   )

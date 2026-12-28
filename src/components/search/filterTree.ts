@@ -16,6 +16,12 @@ import {
   type RecordTarget,
   recordTarget,
 } from "@sincpro/web-ui/components/search/records";
+import {
+  holdsServerValue,
+  isServerValue,
+  sayValue,
+  valueText,
+} from "@sincpro/web-ui/components/search/values";
 import { currentCopy, fillCopy } from "@sincpro/web-ui/foundations/uiCopy";
 
 /* ====================================================================== *
@@ -168,9 +174,10 @@ export interface TreeCondition {
   /** The other end, for the operators that compare against two —today `between`—. Empty in
    *  all the others, where it means nothing. */
   upper?: string;
-  /** The value as it travels when it is not the text: `true`, `7`, a list read back — kept so
-   *  a rule read from a filter goes back out the same, not as the string it is drawn with.
-   *  Writing in the box drops it: what is written is then the value. */
+  /** The value as it travels when it is not the text: `true`, `7`, the two ends of a range,
+   *  «hoy» read by the server — kept so a rule read from a filter goes back out the same, not
+   *  as the string it is drawn with. Writing in the box drops it: what is written is then the
+   *  value. */
   raw?: unknown;
   /** The values CHOSEN, with the names they are read by — records of a relation, words of an
    *  enum, «está en» a list. What travels is their `id`. */
@@ -261,6 +268,10 @@ function conditionToFilter(node: TreeCondition): BuiltFilter | undefined {
     return { field: node.field, operator: node.operator, value: true };
   }
 
+  if (node.raw !== undefined) {
+    return { field: node.field, operator: node.operator, value: node.raw };
+  }
+
   if (WITH_RANGE.has(node.operator)) {
     /* A half-written range is not half a range: while one end is missing, the rule does not
        travel. */
@@ -276,9 +287,6 @@ function conditionToFilter(node: TreeCondition): BuiltFilter | undefined {
       operator: node.operator,
       value: node.operator === "in" || node.operator === "not in" ? keys : keys[0],
     };
-  }
-  if (node.raw !== undefined) {
-    return { field: node.field, operator: node.operator, value: node.raw };
   }
 
   /* **A rule with no value does not filter.** It used to travel with `value: ""`, and that is not «not
@@ -309,39 +317,36 @@ function groupToFilter(node: TreeGroup): BuiltFilter | undefined {
 
 /** A condition back to an editable row: the value goes back to text, which is what an
  *  `<input>` shows — and stays as it came (`raw`), so the rule goes back out the same. A list
- *  —an `in`'s value— is written separated by commas, and kept as chosen values. */
-function conditionToTree(condition: BuiltCondition): TreeCondition {
-  if (WITH_RANGE.has(condition.operator) && Array.isArray(condition.value)) {
-    const [from, to] = condition.value;
-    return {
-      kind: "condition",
-      field: condition.field,
-      operator: condition.operator,
-      value: String(from ?? ""),
-      upper: String(to ?? ""),
-    };
+ *  —an `in`'s value— is kept as chosen values. */
+function conditionToTree({ field, operator, value }: BuiltCondition): TreeCondition {
+  const rule = { kind: "condition", field, operator } as const;
+  if (WITHOUT_VALUE.has(operator)) return { ...rule, value: "" };
+  if (WITH_RANGE.has(operator) && Array.isArray(value)) {
+    const [from, to] = value;
+    return { ...rule, value: valueText(from), upper: valueText(to), raw: value };
   }
-
-  if (WITHOUT_VALUE.has(condition.operator)) {
-    return {
-      kind: "condition",
-      field: condition.field,
-      operator: condition.operator,
-      value: "",
-    };
+  if (Array.isArray(value) && !holdsServerValue(value)) {
+    const values = value.map((id) => ({ id: id as RecordKey, name: "" }));
+    return { ...rule, value: valueText(value), values };
   }
+  return { ...rule, value: valueText(value), ...(value === undefined ? {} : { raw: value }) };
+}
 
-  const value = condition.value;
+/** The same rule asking with another comparison. What was read or chosen stays while the new
+ *  comparison takes a value of the same shape: one, several or the two ends of a range. */
+export function withOperator(rule: TreeCondition, operator: string): TreeCondition {
+  const { raw, values, ...rest } = rule;
+  const isSameShape =
+    WITH_RANGE.has(operator) === WITH_RANGE.has(rule.operator) &&
+    (takesMany(operator) || !Array.isArray(raw) || WITH_RANGE.has(operator));
   return {
-    kind: "condition",
-    field: condition.field,
-    operator: condition.operator,
-    value: Array.isArray(value) ? value.join(",") : String(value ?? ""),
-    ...(Array.isArray(value)
-      ? { values: value.map((id) => ({ id: id as RecordKey, name: "" })) }
-      : value === undefined
-        ? {}
-        : { raw: value }),
+    ...rest,
+    operator,
+    ...(raw === undefined || !isSameShape ? {} : { raw }),
+    /* From several to one keeps the first: a picker of one cannot show three. */
+    ...(values === undefined
+      ? {}
+      : { values: takesMany(operator) ? values : values.slice(0, 1) }),
   };
 }
 
@@ -465,7 +470,9 @@ export function liftRecords(
       children: node.children.map((child) => liftRecords(child, model, modelAt)),
     };
   }
-  if (node.target !== undefined) return node;
+  /* «Responsable es user_id de la sesión» asks for no record by its key: there is none to
+     name, and as a rule about records it would lose what it asks for. */
+  if (node.target !== undefined || holdsServerValue(node.raw)) return node;
   const hops = node.through ?? [];
   const at = (path: readonly TreeHop[]) =>
     path.length === 0 ? model : modelAt?.(path.map((hop) => hop.field));
@@ -565,21 +572,6 @@ export function pathsToLift(node: TreeNode): string[][] {
 
 export function stringifyFilter(filter: BuiltFilter | undefined): string {
   return filter === undefined ? "" : JSON.stringify(filter, null, 2);
-}
-
-/** A condition value, legible: a list is joined with commas, and what has nothing is
- *  said in words instead of showing a bare `true`/`undefined`. */
-function describeValue(value: unknown, operator?: string): string {
-  const copy = currentCopy();
-  if (Array.isArray(value)) {
-    return operator !== undefined && WITH_RANGE.has(operator)
-      ? value.join(` ${copy.search.and} `)
-      : value.join(", ");
-  }
-  /* The same two words the table puts in a boolean cell: a `sí` that
-     is not the `sí` next door is a second way of saying the same thing. */
-  if (typeof value === "boolean") return value ? copy.table.yes : copy.table.no;
-  return String(value ?? "");
 }
 
 /** The filter said in one line, for a chip or a label.
@@ -687,5 +679,10 @@ function say(
      grammar, and it is shown as it came rather than as a sentence it is not. */
   if (!isCondition(node)) return JSON.stringify(node);
   const label = model === undefined ? node.field : fieldLabel(model, node.field, copy.locale);
-  return sayCondition(label, node.operator, describeValue(node.value, node.operator));
+  const isRange = WITH_RANGE.has(node.operator);
+  const value = sayValue(node.value, { field: node.field, model, isRange });
+  /* A period is one value, not two ends: a date is IN «este mes», not between it. */
+  return isRange && isServerValue(node.value)
+    ? fillCopy(copy.search.condition, { field: label, op: copy.search.within, value })
+    : sayCondition(label, node.operator, value);
 }

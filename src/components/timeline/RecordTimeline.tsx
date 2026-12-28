@@ -13,6 +13,7 @@ import {
   unitSpan,
 } from "@sincpro/web-ui/components/timeline/time";
 import { TimelineToolbar } from "@sincpro/web-ui/components/timeline/TimelineToolbar";
+import { useNow } from "@sincpro/web-ui/foundations/clock";
 import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import type { Tone } from "@sincpro/web-ui/foundations/types";
 import { Avatar } from "@sincpro/web-ui/primitives/value/Person";
@@ -135,6 +136,8 @@ export function RecordTimeline<T>({
   const copy = useUiCopy();
   const words = copy.timeline;
   const [ownScale, setOwnScale] = useState<TimelineScale>(defaultScale);
+  /* The line of «now» moves by itself: a planning stays open the whole morning. */
+  const now = useNow(60_000);
   const [ownDate, setOwnDate] = useState<Date>(() => defaultDate ?? new Date());
   const scale = outerScale ?? ownScale;
   const date = outerDate ?? ownDate;
@@ -282,8 +285,8 @@ export function RecordTimeline<T>({
     onCreate(row.id, start, end);
   };
 
-  const now = Date.now();
-  const nowAt = now > from && now < from + span ? ((now - from) / span) * 100 : null;
+  const nowAt =
+    now !== null && now > from && now < from + span ? ((now - from) / span) * 100 : null;
   const percent = (time: number) =>
     ((Math.min(Math.max(time, from), from + span) - from) / span) * 100;
 

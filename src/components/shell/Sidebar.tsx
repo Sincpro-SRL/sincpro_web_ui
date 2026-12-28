@@ -11,8 +11,10 @@ import { SurfaceProvider, useSurface } from "@sincpro/web-ui/foundations/surface
 import { useTheme } from "@sincpro/web-ui/foundations/theme";
 import type { Surface } from "@sincpro/web-ui/foundations/types";
 import { Menu, type MenuGroup, type MenuOption } from "@sincpro/web-ui/primitives/menu/Menu";
+import { useToastIfAny } from "@sincpro/web-ui/primitives/notice/toastContext";
 import { Tag } from "@sincpro/web-ui/primitives/tag/Tag";
-import { Avatar } from "@sincpro/web-ui/primitives/value/Person";
+import { Avatar } from "@sincpro/web-ui/primitives/value/Avatar";
+import { writeClipboard } from "@sincpro/web-ui/primitives/value/writeClipboard";
 import { ChevronsUpDown, type LucideIcon, Monitor, Moon, Sun } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -194,10 +196,20 @@ function User({ user, skin }: { user: NonNullable<SidebarProps["user"]>; skin: S
 }
 
 /** What choosing an account action does, in the list and in the menu alike: copy what it
- *  carries, then report it. */
-function run(action: SidebarAction, onAction: ((id: string) => void) | undefined) {
-  if (action.copy !== undefined) void navigator.clipboard?.writeText(action.copy);
-  onAction?.(action.id);
+ *  carries, report it, and fold the drawer it was chosen in. A copy that did not reach the
+ *  clipboard is said here: the application hears what was chosen, and not whether it copied. */
+function useAccountAction(onAction: ((id: string) => void) | undefined) {
+  const copy = useUiCopy();
+  const drawer = useSidebarDrawer();
+  const toast = useToastIfAny();
+  return async (action: SidebarAction) => {
+    const copied = action.copy === undefined ? undefined : writeClipboard(action.copy);
+    onAction?.(action.id);
+    drawer?.close();
+    if ((await copied) === "failed") {
+      toast?.show({ message: copy.copyable.failed, tone: "bad", key: "sidebar.copy" });
+    }
+  };
 }
 
 function Action({
@@ -210,7 +222,7 @@ function Action({
   onAction?: (id: string) => void;
 }) {
   const copy = useUiCopy();
-  const drawer = useSidebarDrawer();
+  const choose = useAccountAction(onAction);
   const Icon = action.icon;
   const row = `${ROW} ${action.danger === true ? skin.danger : skin.row}`;
   const content = (
@@ -241,14 +253,7 @@ function Action({
     );
   }
   return (
-    <button
-      type="button"
-      className={row}
-      onClick={() => {
-        run(action, onAction);
-        drawer?.close();
-      }}
-    >
+    <button type="button" className={row} onClick={() => void choose(action)}>
       {content}
     </button>
   );
@@ -297,7 +302,7 @@ function Account({
   surface: Surface;
 }) {
   const copy = useUiCopy();
-  const drawer = useSidebarDrawer();
+  const choose = useAccountAction(onAction);
   const { theme: chosen, setTheme } = useTheme();
   const option = (action: SidebarAction): MenuOption => ({
     id: action.id,
@@ -316,9 +321,7 @@ function Account({
       ? {}
       : { hint: copy.field.newTab }),
     onSelect: () => {
-      if (action.href !== undefined) return;
-      run(action, onAction);
-      drawer?.close();
+      if (action.href === undefined) void choose(action);
     },
   });
   const groups: MenuGroup[] = [

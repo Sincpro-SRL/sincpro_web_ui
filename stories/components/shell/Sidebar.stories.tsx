@@ -11,6 +11,7 @@ import {
   type Surface,
   SystrayButton,
   ThemeSwitcher,
+  ToastProvider,
   TopBar,
 } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -28,6 +29,8 @@ import {
 } from "lucide-react";
 import { type ReactElement, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+
+import { answerClipboard } from "../../support/clipboard";
 
 /**
  * Context: **un back office sin barra arriba.** El portal de un colegio profesional: toda su
@@ -248,6 +251,24 @@ export const CuentaEnLista: Story = {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("button", { name: "Salir" }));
     await expect(canvasElement.textContent).toContain("salir");
+  },
+};
+
+/** **Copiar un código desde la cuenta.** La acción con `copy` lo copia y avisa a la aplicación
+ *  qué se eligió; si el navegador no dejó copiar, la barra lo dice: nadie más lo sabe. */
+export const CopiarDesdeLaCuenta: Story = {
+  beforeEach: () => answerClipboard(() => Promise.reject(new Error("denied"))),
+  render: () => (
+    <ToastProvider>
+      <Portal account="list" />
+    </ToastProvider>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const page = within(canvasElement.ownerDocument.body);
+    await userEvent.click(canvas.getByRole("button", { name: /Copiar código de soporte/ }));
+    await expect(canvasElement.textContent).toContain("codigo");
+    await expect(await page.findByRole("alertdialog")).toHaveTextContent("No se pudo copiar");
   },
 };
 

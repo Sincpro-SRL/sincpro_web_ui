@@ -161,7 +161,7 @@ export function ListingBar({
   /** Where I come from. It goes above the row and only on the chrome. */
   crumbs?: ReactNode;
   /** `chrome` paints the whole band navy and everything inside inherits it:
-   *  the search box, the pagination and the switcher. See `system/surface.tsx`. */
+   *  the search box, the pagination and the switcher. See `foundations/surface.tsx`. */
   surface?: Surface;
   /** One line, for a collection inside a record: search, count, views, actions. The
    *  title, the description, the counters and the crumbs are not drawn — the record

@@ -4,7 +4,7 @@ import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { FieldIdsContext } from "@sincpro/web-ui/foundations/form";
 import { type FormMode, useFormMode } from "@sincpro/web-ui/foundations/form";
 import type { OpenTarget, Tone } from "@sincpro/web-ui/foundations/types";
-import { cn, focusRing } from "@sincpro/web-ui/foundations/variants";
+import { focusRing, mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import { Button, ButtonLink, IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import { CellStack, Thumb } from "@sincpro/web-ui/primitives/cell/CellStack";
 import { Menu } from "@sincpro/web-ui/primitives/menu/Menu";
@@ -280,7 +280,7 @@ export function RelationValue({
       href={href}
       onPress={onOpen}
       className={({ isFocusVisible }) =>
-        cn(
+        mergeClasses(
           "cursor-pointer rounded-mark text-primary no-underline underline-offset-2 hover:underline",
           focusRing({ isFocusVisible }),
         )

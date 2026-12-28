@@ -41,6 +41,7 @@ import { useRef, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { VOICE_PEAKS, voiceSample } from "../../support/audio";
+import { answerClipboard } from "../../support/clipboard";
 
 /**
  * Context: **la API del chat.** Un mensaje ya no es sólo texto: se edita en su lugar, se borra
@@ -1061,6 +1062,43 @@ export const PlantillasTipoWhatsApp: Story = {
       await canvas.findByText(/Hola Luis, te esperamos el viernes 12 a las 9:00/),
     ).toBeVisible();
     await expect(readDraft("historia-plantillas")).toBe("");
+  },
+};
+
+/**
+ * **Copiar, cuando el navegador no deja.** Sin permiso —o en una página sin cifrar— el texto no
+ * llega al portapapeles, y quien pega después pega lo que tenía antes. El botón de un código lo
+ * dice en su lugar; el menú de un mensaje, que se cierra al elegir, con un aviso.
+ */
+export const CopiarPuedeFallar: Story = {
+  name: "Copiar, cuando el navegador no deja",
+  beforeEach: () => answerClipboard(() => Promise.reject(new Error("denied"))),
+  render: () => (
+    <ChatProvider now={AHORA}>
+      <ChatThread
+        messages={[
+          { id: "c1", author: "Ana Rojas", body: "¿Con qué código pago?", at: hoy(9, 0) },
+          { ...PLANTILLAS[0]!, id: "c2" },
+        ]}
+        label="WhatsApp · Clínica San Gabriel"
+      />
+    </ChatProvider>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const page = within(canvasElement.ownerDocument.body);
+    const code = await canvas.findByRole(
+      "button",
+      { name: "Copiar código de pago" },
+      { timeout: 10000 },
+    );
+    await userEvent.click(code);
+    await waitFor(() => expect(code).toHaveTextContent("No se pudo copiar"));
+
+    const message = await canvas.findByRole("toolbar", { name: /Ana Rojas/ });
+    await userEvent.click(within(message).getByRole("button", { name: "Más acciones" }));
+    await userEvent.click(await page.findByRole("menuitem", { name: "Copiar el texto" }));
+    await expect(await page.findByRole("alertdialog")).toHaveTextContent("No se pudo copiar");
   },
 };
 

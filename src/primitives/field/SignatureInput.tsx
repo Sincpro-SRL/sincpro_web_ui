@@ -2,7 +2,7 @@
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { useFieldIds, useFormMode } from "@sincpro/web-ui/foundations/form";
-import { cn } from "@sincpro/web-ui/foundations/variants";
+import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import { Button } from "@sincpro/web-ui/primitives/button/Button";
 import {
   controlClasses,
@@ -250,7 +250,7 @@ export function SignatureInput({
     }
   }
 
-  const paper = cn(
+  const paper = mergeClasses(
     "relative h-32 w-full overflow-clip rounded-control border bg-surface font-sans text-ink",
     invalid ? "border-danger" : "border-line-strong",
     disabled ? "bg-ground" : "",
@@ -282,7 +282,7 @@ export function SignatureInput({
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
             onPointerCancel={onPointerUp}
-            className={cn(
+            className={mergeClasses(
               "absolute inset-0 size-full touch-none",
               disabled ? "cursor-not-allowed" : "cursor-crosshair",
             )}

@@ -23,7 +23,7 @@ import { Children, cloneElement, Fragment, isValidElement, type ReactNode } from
  * a badly deduplicated bundle— and then the tree is drawn empty without a single
  * error. The mark travels with the component and survives that.
  *
- * ── This lives in `system/` and not inside an archetype ─────────────
+ * ── This lives in `foundations/` and not inside an archetype ─────────────
  *
  * Because everything written as a tree speaks it. While it was
  * hidden inside `Record.tsx`, being a tree was a privilege of
@@ -119,6 +119,34 @@ export function pickAll<Name extends string>(
  *  needs from it: the slot does not draw, it declares. */
 export function propsOf<P>(node: ReactNode | undefined): P | undefined {
   return isValidElement(node) ? (node.props as P) : undefined;
+}
+
+/** A slot with the props it is written with: what `slot()` makes. */
+export type SlotComponent<Props> = ((props: Props) => ReactNode) & Slotted<string>;
+
+/**
+ * What each node written with that slot says, in the order they were written:
+ * `readSlots(nodes, Record.Page)` is the pages.
+ *
+ * Context: the slot itself is asked for, not its name, so what comes back is what THAT slot
+ * declares. Read by name — `propsOf<PagerProps>(pick(nodes, "crumbs"))` — nothing noticed
+ * when the name and the props were of two different slots.
+ */
+export function readSlots<Props>(
+  nodes: readonly ReactNode[],
+  part: SlotComponent<Props>,
+): Props[] {
+  return nodes.flatMap((node) =>
+    isValidElement<Props>(node) && slotOf(node) === part.__slot ? [node.props] : [],
+  );
+}
+
+/** What the first node written with that slot says, or nothing when it was not written. */
+export function readSlot<Props>(
+  nodes: readonly ReactNode[],
+  part: SlotComponent<Props>,
+): Props | undefined {
+  return readSlots(nodes, part)[0];
 }
 
 /** What is NOT any of those slots. It is the escape hatch: what the archetype did not

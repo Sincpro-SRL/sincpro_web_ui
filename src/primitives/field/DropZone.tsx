@@ -4,7 +4,7 @@ import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { useFieldIds } from "@sincpro/web-ui/foundations/form";
 import { type FormMode, useFormMode } from "@sincpro/web-ui/foundations/form";
 import { lazyComponent } from "@sincpro/web-ui/foundations/lazyComponent";
-import { cn } from "@sincpro/web-ui/foundations/variants";
+import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import { Button, buttonClasses } from "@sincpro/web-ui/primitives/button/Button";
 import { type CameraMode, useCameraWay } from "@sincpro/web-ui/primitives/field/camera";
 import type { CameraCaptureProps } from "@sincpro/web-ui/primitives/field/CameraCapture";
@@ -271,11 +271,11 @@ export function DropZone(props: DropZoneProps) {
           getDropOperation={() => (busy ? "cancel" : "copy")}
           onDrop={(event) => void onDrop(event.items)}
           className={({ isDropTarget, isFocusVisible }) =>
-            cn(
+            mergeClasses(
               "flex rounded-box border transition-colors duration-(--duration-instant) outline-primary outline-offset-2",
               inLine
                 ? "min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3 py-2"
-                : cn(
+                : mergeClasses(
                     "flex-col items-center gap-3 px-4 text-center",
                     size === "sm" ? "py-3" : "py-6",
                   ),

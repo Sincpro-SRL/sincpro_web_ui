@@ -206,8 +206,7 @@ export function Row({
         /* `onPeek` with `onOpen` as a fallback: whoever declares only `onOpen` —what is
          natural if they never heard of the preview— must be able to open
          just the same by clicking anywhere on the row, not only on the
-         name. With the preview turned off (`PeekLayer.tsx`) this is today the
-         case for everyone: a click on the row opens, plain and simple. */
+         name. */
         onClick={click === "open" ? (onOpen ?? onPeek) : (onPeek ?? onOpen)}
         role="presentation"
       >
@@ -397,13 +396,13 @@ export function RowHeader({
   trail?: { actions?: ReactNode; peek?: boolean; open?: boolean; copy?: boolean };
 }) {
   const d = useDensity();
-  const rotulo = `truncate ${HEADER_TEXT}`;
+  const headerText = `truncate ${HEADER_TEXT}`;
 
   return (
     <div
       data-slot="row-header"
       /* It sticks below the list's bar, like the table's header
-         and the sheet's. See `system/sticky.tsx`. */
+         and the sheet's. See `foundations/sticky.tsx`. */
       className={`sticky z-10 flex min-w-0 items-center border-b border-line-strong bg-ground ${byDensity(
         d,
         "gap-3 px-3 py-2",
@@ -431,12 +430,12 @@ export function RowHeader({
           )}`}
         >
           <span className="flex min-w-0 shrink grow basis-(--container-name) flex-col @row-split/row:max-w-(--container-row-text)">
-            <span className={rotulo}>{name}</span>
-            {meta === undefined ? null : <span className={rotulo}>{meta}</span>}
+            <span className={headerText}>{name}</span>
+            {meta === undefined ? null : <span className={headerText}>{meta}</span>}
           </span>
           {tags === undefined ? null : (
             <span className="flex min-w-fit shrink-0 basis-(--container-tags) items-center @max-row-split/row:basis-full">
-              <span className={rotulo}>{tags}</span>
+              <span className={headerText}>{tags}</span>
             </span>
           )}
         </div>

@@ -6,8 +6,7 @@ import {
   Field,
   flatten,
   FormModeProvider,
-  pickAll,
-  propsOf,
+  readSlots,
   slot,
   Tag,
   useFieldIds,
@@ -158,7 +157,7 @@ const ChecklistStep = slot("step", (_props: StepProps): ReactNode => null);
 /** The application's compound piece, written like `List` and `Record`: the steps are what
  *  is WRITTEN inside, in that order — there is no second list that could disagree. */
 function Checklist({ title, children }: { title: string; children: ReactNode }) {
-  const steps = pickAll(flatten(children), "step").map((node) => propsOf<StepProps>(node)!);
+  const steps = readSlots(flatten(children), ChecklistStep);
   const done = steps.filter((one) => one.done === true).length;
   return (
     <section aria-label={title} className="flex max-w-sm flex-col gap-2">
@@ -178,8 +177,8 @@ function Checklist({ title, children }: { title: string; children: ReactNode }) 
 }
 Checklist.Step = ChecklistStep;
 
-/** **Una pieza compuesta.** `slot()` marca las ranuras; `flatten`, `pickAll` y `propsOf` las
- *  leen. Si no está escrita, no está. */
+/** **Una pieza compuesta.** `slot()` marca las ranuras; `flatten` abre los fragmentos y
+ *  `readSlots` dice lo que cada una declara, con su tipo. Si no está escrita, no está. */
 export const PiezaCompuesta: Story = {
   render: () => (
     <Checklist title="Cierre del mes">

@@ -3,7 +3,7 @@
 import { formatClock, placeholderPeaks } from "@sincpro/web-ui/components/chat/blocks";
 import { announcePlaying, useOnePlaying } from "@sincpro/web-ui/components/media/onePlaying";
 import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { cn } from "@sincpro/web-ui/foundations/variants";
+import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import { Button, IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import { Pause, Play, Sparkles } from "lucide-react";
 import { type KeyboardEvent, type MouseEvent, useId, useRef, useState } from "react";
@@ -170,7 +170,7 @@ export function VoiceNote({
             <span
               key={i}
               aria-hidden
-              className={cn(
+              className={mergeClasses(
                 "min-w-px flex-1 rounded-pill transition-colors duration-(--duration-instant)",
                 i / bars.length < progress ? "bg-primary" : "bg-ink/25",
               )}

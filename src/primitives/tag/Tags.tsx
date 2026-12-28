@@ -3,7 +3,7 @@
 import { AriaLocale } from "@sincpro/web-ui/foundations/aria";
 import { bySurface, useSurface } from "@sincpro/web-ui/foundations/surface";
 import type { Surface, Tone } from "@sincpro/web-ui/foundations/types";
-import { cn, focusRing } from "@sincpro/web-ui/foundations/variants";
+import { focusRing, mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import { chosenTone, tagTone } from "@sincpro/web-ui/primitives/tag/Tag";
 import { Avatar } from "@sincpro/web-ui/primitives/value/Person";
 import type { LucideIcon } from "lucide-react";
@@ -300,7 +300,7 @@ function ChipGroup({
             // React Aria's Tag forwards the global DOM attributes but does not type them.
             {...{ title: item.title }}
             className={({ isFocusVisible, isHovered }) =>
-              cn(
+              mergeClasses(
                 shell({
                   item,
                   surface,
@@ -391,7 +391,7 @@ function shell({
   pressable: boolean;
 }): string {
   const box = SIZE[size];
-  return cn(
+  return mergeClasses(
     stack ? "flex w-full justify-start" : "inline-flex shrink-0",
     "min-w-0 items-center rounded-ui-tag transition-colors duration-(--duration-instant)",
     box.box,
@@ -442,7 +442,7 @@ function Remove({ item, surface }: { item: TagItem; surface: Surface }) {
       slot="remove"
       aria-label={item.removeLabel}
       className={({ isFocusVisible }) =>
-        cn(
+        mergeClasses(
           "hit-target inline-flex size-4 shrink-0 cursor-default items-center justify-center rounded-pill transition-colors duration-(--duration-instant)",
           bySurface(
             surface,

@@ -27,10 +27,9 @@ import { useState } from "react";
  * two of them ask the same thing —a list and a frame— and the definition
  * has to be only one.
  *
- * There were two: `ListPresent` in `archetype/ListView.tsx` and this copy. While the
- * two said `rows | table | board` nobody noticed; adding `sheet` to one left
- * four views not compiling, which is exactly what happens when the same
- * idea is written twice.
+ * There were two: `ListPresent` in the archetype and this copy. While the two said
+ * `rows | table | board` nobody noticed; adding `sheet` to one left four views not
+ * compiling, which is exactly what happens when the same idea is written twice.
  *
  *     rows / board   no columns: name, cards and meta.
  *     table          the columns are DECLARED by the code.

@@ -23,7 +23,7 @@ import {
   startsRun,
 } from "@sincpro/web-ui/components/chat/model";
 import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { cn } from "@sincpro/web-ui/foundations/variants";
+import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import { Button, IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import { Checkbox } from "@sincpro/web-ui/primitives/field/Checks";
 import { Tag } from "@sincpro/web-ui/primitives/tag/Tag";
@@ -253,7 +253,9 @@ export function ThreadPanel({
           onLoadOlder={onLoadOlder}
           loadingOlder={loadingOlder}
         />
-        <div className={cn("border-t border-line p-3", box === null && "hidden")}>{box}</div>
+        <div className={mergeClasses("border-t border-line p-3", box === null && "hidden")}>
+          {box}
+        </div>
       </section>
     </ChatScope>
   );

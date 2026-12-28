@@ -2,7 +2,7 @@
 
 import { useFieldIds } from "@sincpro/web-ui/foundations/form";
 import { type FormMode, useFormMode } from "@sincpro/web-ui/foundations/form";
-import { tv } from "@sincpro/web-ui/foundations/variants";
+import { recipe } from "@sincpro/web-ui/foundations/variants";
 import { Check, Minus } from "lucide-react";
 import { type ReactNode, useId } from "react";
 import { Switch as AriaSwitch } from "react-aria-components";
@@ -21,7 +21,7 @@ import { Switch as AriaSwitch } from "react-aria-components";
  * system's color for a chosen state — never the gold of the one main action.
  */
 
-const track = tv({
+const track = recipe({
   base: "relative inline-flex h-5 w-9 shrink-0 items-center rounded-pill transition-colors duration-(--duration-quick) forced-color-adjust-none",
   variants: {
     isSelected: {
@@ -37,7 +37,7 @@ const track = tv({
   },
 });
 
-const thumb = tv({
+const thumb = recipe({
   base: "inline-block size-4 rounded-pill bg-surface shadow-raised transition-transform duration-(--duration-quick) ease-(--ease-out) forced-colors:bg-[ButtonText]",
   variants: {
     isSelected: {

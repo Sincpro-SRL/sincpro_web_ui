@@ -1,7 +1,7 @@
 "use client";
 
 import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { flatten, propsOf, slot, slotOf } from "@sincpro/web-ui/foundations/slots";
+import { flatten, readSlots, slot } from "@sincpro/web-ui/foundations/slots";
 import { Button } from "@sincpro/web-ui/primitives/button/Button";
 import { Check, ChevronRight, CircleAlert } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
@@ -129,13 +129,6 @@ export type StepFlowProps = {
   children?: ReactNode;
 };
 
-/** The steps as written, in order. */
-function readSteps(children: ReactNode): StepFlowStepProps[] {
-  return flatten(children)
-    .filter((node) => slotOf<"step">(node) === "step")
-    .map((node) => propsOf<StepFlowStepProps>(node)!);
-}
-
 type Position = "done" | "current" | "pending";
 
 const DISC: Readonly<Record<Position, string>> = {
@@ -154,7 +147,7 @@ export function StepFlow({
   children,
 }: StepFlowProps) {
   const words = useUiCopy().stepFlow;
-  const steps = readSteps(children);
+  const steps = readSlots(flatten(children), Step);
   const [own, setOwn] = useState<string | undefined>(defaultCurrent);
   const wanted = controlled ?? own;
   /* An id that is not (or no longer) a step falls back to the first: a flow that draws

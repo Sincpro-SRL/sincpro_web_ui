@@ -1,12 +1,12 @@
 "use client";
 
-import { tv } from "@sincpro/web-ui/foundations/variants";
+import { recipe } from "@sincpro/web-ui/foundations/variants";
 import { Popover } from "@sincpro/web-ui/primitives/overlay/Popover";
 import { CircleHelp } from "lucide-react";
 import { type ReactNode, useId } from "react";
 import { Button, Dialog, DialogTrigger } from "react-aria-components";
 
-const mark = tv({
+const mark = recipe({
   base: "hit-target inline-flex size-4 shrink-0 cursor-help items-center justify-center rounded-pill text-muted outline-0 transition-colors duration-(--duration-instant) hover:bg-ink/8 hover:text-ink aria-expanded:bg-ink/8 aria-expanded:text-ink forced-colors:text-[ButtonText]",
   variants: {
     isFocusVisible: {

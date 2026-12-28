@@ -1,3 +1,4 @@
+import { extremesOf } from "@sincpro/web-ui/foundations/extremes";
 import { currentCopy, currentCopyLocale, fillCopy } from "@sincpro/web-ui/foundations/uiCopy";
 
 /**
@@ -127,9 +128,9 @@ function niceStep(raw: number): number {
  * than twelve. A stretch with nothing in it stays — it is part of the shape — and counts 0.
  */
 function histogram(values: number[]): SeriesBar[] {
-  if (values.length === 0) return [];
-  const min = Math.min(...values);
-  const max = Math.max(...values);
+  const extremes = extremesOf(values);
+  if (extremes === null) return [];
+  const { least: min, most: max } = extremes;
   if (min === max) return [{ label: formatTick(min), count: values.length }];
 
   const target = Math.min(BINS, Math.max(2, Math.ceil(Math.log2(values.length)) + 1));

@@ -13,6 +13,7 @@ import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { ComboBox } from "@sincpro/web-ui/primitives/choice/ComboBox";
 import { Picker } from "@sincpro/web-ui/primitives/picker/Picker";
 import { TagsField } from "@sincpro/web-ui/primitives/picker/TagsField";
+import { Tags } from "@sincpro/web-ui/primitives/tag/Tags";
 import { useEffect, useState } from "react";
 
 /* ==================================================================== *
@@ -27,6 +28,7 @@ import { useEffect, useState } from "react";
  *      an enum           es / no es        its words, found by typing    (ComboBox)
  *                        está en / no …    several of its words          (TagsField)
  *      yes / no          es                sí · no                       (select)
+ *      what the server reads               its words —«hoy»—, and an ×   (Tags)
  *      anything else                       what is typed                 (input)
  *
  *  What is read is the name; what travels is the key — `values` keeps both. An application
@@ -179,6 +181,34 @@ function RecordValue({
           const one = found.options.find((each) => String(each.id) === id);
           if (one !== undefined) onValues([one]);
         }}
+      />
+    </span>
+  );
+}
+
+/**
+ * A value the SERVER reads when the filter runs —«hoy», «los últimos 3 meses»—, in words: no
+ * box can hold it. Its × leaves a box to write one in its place.
+ */
+export function ServerRuleValue({
+  words,
+  onReplace,
+}: {
+  words: string;
+  onReplace: () => void;
+}) {
+  const copy = useUiCopy();
+  return (
+    <span className="min-w-0 flex-1 basis-40">
+      <Tags
+        items={[
+          {
+            id: "value",
+            label: words,
+            onRemove: onReplace,
+            removeLabel: copy.builder.replaceValue,
+          },
+        ]}
       />
     </span>
   );

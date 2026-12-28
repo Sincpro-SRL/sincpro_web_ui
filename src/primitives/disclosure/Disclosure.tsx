@@ -1,7 +1,7 @@
 "use client";
 
 import { useFormStyle, useInCard } from "@sincpro/web-ui/foundations/form";
-import { cn, focusRing, tv } from "@sincpro/web-ui/foundations/variants";
+import { focusRing, mergeClasses, recipe } from "@sincpro/web-ui/foundations/variants";
 import { ChevronRight } from "lucide-react";
 import { type ReactNode, useContext } from "react";
 import {
@@ -32,7 +32,7 @@ import {
  * with `aria-expanded`, the panel is `hidden="until-found"` when closed (the browser's
  * find-in-page still opens it), and the height animates from the measure it publishes.
  */
-const row = tv({
+const row = recipe({
   extend: focusRing,
   base: "flex w-full items-center gap-2 rounded-control px-2 py-2 text-left text-meta font-medium text-ink transition-colors duration-(--duration-instant) hover:bg-ink/6 pressed:bg-ink/10",
   variants: {
@@ -72,7 +72,7 @@ function Header({
         <ChevronRight
           aria-hidden
           strokeWidth={2}
-          className={cn(
+          className={mergeClasses(
             "size-(--size-icon-md) shrink-0 text-muted transition-transform duration-(--duration-quick) ease-(--ease-out)",
             isExpanded && "rotate-90",
           )}
@@ -114,7 +114,7 @@ export function Disclosure({
       className={
         card
           ? "rounded-ui-card border border-ui-card-border bg-ui-card px-3 py-1.5"
-          : cn("border-line py-1", inGroup ? "border-b" : "border-y")
+          : mergeClasses("border-line py-1", inGroup ? "border-b" : "border-y")
       }
     >
       <Header title={title} detail={detail} level={level} />

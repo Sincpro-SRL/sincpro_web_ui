@@ -169,6 +169,16 @@ export const Pivote: StoryObj<typeof List<Sale>> = {
       </div>
     );
   },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    /* The grid is fetched when it is drawn: the first crossing says it arrived. */
+    await expect(
+      await canvas.findByRole("columnheader", { name: ROTULO_EJE["branch"]! }),
+    ).toBeVisible();
+    await expect(
+      canvas.getAllByRole("rowheader", { name: BRANCHES[0]! })[0],
+    ).toBeInTheDocument();
+  },
 };
 
 /**
@@ -254,7 +264,7 @@ export const PivoteExplorado: StoryObj<typeof List<Sale>> = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     /* Rows follow the search bar's grouping: «sucursal», and the pivot says so. */
-    await expect(canvas.getByText("del agrupado del buscador")).toBeVisible();
+    await expect(await canvas.findByText("del agrupado del buscador")).toBeVisible();
     await expect(canvas.getAllByText("La Paz").length).toBeGreaterThan(0);
     /* A second measure, ticked on the grid. */
     await userEvent.click(canvas.getByRole("button", { name: "Medidas" }));

@@ -14,8 +14,8 @@ import { byDensity, useDensity } from "@sincpro/web-ui/foundations/density";
  *  No shimmer. A pulse already means «this state is alive».
  * ==================================================================== */
 
-const HECHOS = ["w-16", "w-12", "w-20", "w-24"] as const;
-const SOLAPAS = ["w-14", "w-16", "w-20"] as const;
+const FACT_WIDTHS = ["w-16", "w-12", "w-20", "w-24"] as const;
+const TAB_WIDTHS = ["w-14", "w-16", "w-20"] as const;
 
 export function RecordSkeleton({ label }: { label: string }) {
   const d = useDensity();
@@ -37,7 +37,7 @@ export function RecordSkeleton({ label }: { label: string }) {
         >
           <span className="h-5 w-72 max-w-full rounded-control bg-ink/8" />
           <div className="flex flex-wrap gap-x-6 gap-y-2">
-            {HECHOS.map((width) => (
+            {FACT_WIDTHS.map((width) => (
               <span key={width} className="flex flex-col gap-1">
                 <span className="h-2.5 w-10 rounded-control bg-ink/5" />
                 <span className={`h-3.5 rounded-control bg-ink/8 ${width}`} />
@@ -45,7 +45,7 @@ export function RecordSkeleton({ label }: { label: string }) {
             ))}
           </div>
           <div className="flex gap-4 border-b border-line pb-2">
-            {SOLAPAS.map((width, i) => (
+            {TAB_WIDTHS.map((width, i) => (
               <span
                 key={width}
                 className={`h-3 rounded-control ${i === 0 ? "bg-ink/10" : "bg-ink/5"} ${width}`}

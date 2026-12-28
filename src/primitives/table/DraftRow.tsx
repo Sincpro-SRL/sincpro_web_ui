@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "@sincpro/web-ui/foundations/variants";
+import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import { bareCell } from "@sincpro/web-ui/primitives/table/bareCell";
 import type { DataColumn } from "@sincpro/web-ui/primitives/table/dataColumn";
 import { EditRow, firstControl } from "@sincpro/web-ui/primitives/table/EditableTable";
@@ -164,7 +164,7 @@ export function DraftRow<T>({
           key={column.id}
           data-edit={column.input === undefined ? undefined : ""}
           {...bareCell(
-            cn(DRAFT_CELL, column.numeric === true && "text-right tabular-nums"),
+            mergeClasses(DRAFT_CELL, column.numeric === true && "text-right tabular-nums"),
             places.columns[index],
             DRAFT_PINNED,
           )}

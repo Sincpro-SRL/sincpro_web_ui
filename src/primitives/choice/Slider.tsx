@@ -4,7 +4,7 @@ import { AriaLocale } from "@sincpro/web-ui/foundations/aria";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { controlName, useFieldIds } from "@sincpro/web-ui/foundations/form";
 import { type FormMode, useFormMode } from "@sincpro/web-ui/foundations/form";
-import { tv } from "@sincpro/web-ui/foundations/variants";
+import { recipe } from "@sincpro/web-ui/foundations/variants";
 import { ReadValue } from "@sincpro/web-ui/primitives/field/Field";
 import {
   Slider as AriaSlider,
@@ -27,7 +27,7 @@ import {
  * is `NumberInput`: dragging to 1 250,00 is a game nobody wins.
  */
 
-const thumb = tv({
+const thumb = recipe({
   base: "top-1/2 size-4 rounded-pill border-2 border-primary bg-surface shadow-raised transition-colors duration-(--duration-instant) forced-color-adjust-none forced-colors:border-[Highlight]",
   variants: {
     isDragging: {

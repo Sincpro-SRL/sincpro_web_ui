@@ -2,7 +2,7 @@
 
 import { AriaLocale } from "@sincpro/web-ui/foundations/aria";
 import type { Tone } from "@sincpro/web-ui/foundations/types";
-import { cn } from "@sincpro/web-ui/foundations/variants";
+import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import type { ReactNode } from "react";
 import { ProgressBar as AriaProgressBar } from "react-aria-components";
 
@@ -111,7 +111,7 @@ export function ProgressBar({
             ) : null;
           const track = (
             <span
-              className={cn(
+              className={mergeClasses(
                 "relative block h-(--size-track) overflow-hidden rounded-pill bg-ink/10 forced-colors:outline forced-colors:outline-[ButtonBorder]",
                 showLabel ? "w-full" : width,
               )}
@@ -119,7 +119,7 @@ export function ProgressBar({
               {isIndeterminate ? (
                 <span
                   data-indeterminate
-                  className={cn(
+                  className={mergeClasses(
                     "absolute inset-y-0 left-0 w-2/5 rounded-pill forced-colors:bg-[Highlight]",
                     "motion-safe:animate-progress-sweep motion-reduce:w-full motion-reduce:opacity-40",
                     fill,
@@ -127,7 +127,7 @@ export function ProgressBar({
                 />
               ) : (
                 <span
-                  className={cn(
+                  className={mergeClasses(
                     "block h-full rounded-pill transition-[width] duration-(--duration-panel) ease-(--ease-out) forced-colors:bg-[Highlight]",
                     fill,
                   )}

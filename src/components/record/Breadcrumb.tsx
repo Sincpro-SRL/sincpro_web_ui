@@ -3,7 +3,7 @@
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { useSurface } from "@sincpro/web-ui/foundations/surface";
 import type { Surface } from "@sincpro/web-ui/foundations/types";
-import { focusRing, tv } from "@sincpro/web-ui/foundations/variants";
+import { focusRing, recipe } from "@sincpro/web-ui/foundations/variants";
 import { Menu } from "@sincpro/web-ui/primitives/menu/Menu";
 import { ChevronRight, MoreHorizontal } from "lucide-react";
 import { Breadcrumb as AriaBreadcrumb, Breadcrumbs, Link } from "react-aria-components";
@@ -22,7 +22,7 @@ export interface Crumb {
  *  chevron between them. The chevron is the faintest thing in the row on purpose —
  *  it is punctuation, and punctuation louder than the words makes the words hard to
  *  read. */
-const crumbStyles = tv({
+const crumbStyles = recipe({
   extend: focusRing,
   base: "block min-w-0 rounded-mark transition-colors duration-(--duration-instant)",
   variants: {

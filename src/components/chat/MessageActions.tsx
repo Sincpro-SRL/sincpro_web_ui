@@ -5,11 +5,12 @@ import { EmojiPicker } from "@sincpro/web-ui/components/chat/EmojiPicker";
 import { useEditing, useMessage } from "@sincpro/web-ui/components/chat/messageContext";
 import { messageSide, messageStatus } from "@sincpro/web-ui/components/chat/model";
 import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { cn } from "@sincpro/web-ui/foundations/variants";
+import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import { IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import { Menu, type MenuGroup } from "@sincpro/web-ui/primitives/menu/Menu";
-import { useToastIfAny } from "@sincpro/web-ui/primitives/notice/Toast";
+import { useToastIfAny } from "@sincpro/web-ui/primitives/notice/toastContext";
 import { richTextPlain } from "@sincpro/web-ui/primitives/value/richTextPlain";
+import { writeClipboard } from "@sincpro/web-ui/primitives/value/writeClipboard";
 import {
   Copy,
   MessagesSquare,
@@ -40,6 +41,16 @@ export function MessageActions() {
   const declared = messageActions.filter((action) => action.when?.(message) ?? true);
   const plain = message.format === "html" ? richTextPlain(message.body) : message.body;
 
+  /* The menu closes when pressed, so how it went is said by the notice. */
+  async function copyText() {
+    const outcome = await writeClipboard(plain);
+    toast?.show({
+      message: copy.copyable[outcome],
+      tone: outcome === "done" ? "good" : "bad",
+      key: "chat.copy",
+    });
+  }
+
   async function remove() {
     const undo = await call.onDelete(message);
     if (typeof undo === "function") {
@@ -60,7 +71,7 @@ export function MessageActions() {
                 id: "copy",
                 label: copy.chat.copyText,
                 icon: Copy,
-                onSelect: () => void navigator.clipboard?.writeText(plain),
+                onSelect: () => void copyText(),
               },
             ]),
         ...(has.onPin
@@ -151,11 +162,11 @@ export function MessageActions() {
       data-ui="chat.actions"
       role="toolbar"
       aria-label={fillCopy(copy.chat.actionsOf, { author: message.author })}
-      className={cn(
+      className={mergeClasses(
         "absolute -top-4 z-10 flex items-center gap-0.5 rounded-control border border-line bg-surface p-0.5 shadow-raised",
         "opacity-0 transition-opacity duration-(--duration-instant) group-focus-within/message:opacity-100 group-hover/message:opacity-100 has-[[aria-expanded=true]]:opacity-100",
-        "pointer-coarse:static pointer-coarse:self-start pointer-coarse:opacity-100 pointer-coarse:shadow-none",
-        isActive(message) ? "left-0 pointer-coarse:self-end" : "right-0",
+        "touch:static touch:self-start touch:opacity-100 touch:shadow-none",
+        isActive(message) ? "left-0 touch:self-end" : "right-0",
       )}
     >
       {buttons}

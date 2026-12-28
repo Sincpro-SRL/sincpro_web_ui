@@ -7,7 +7,7 @@ import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { byDensity, useDensity } from "@sincpro/web-ui/foundations/density";
 import { useSurface } from "@sincpro/web-ui/foundations/surface";
 import type { Surface } from "@sincpro/web-ui/foundations/types";
-import { cn, focusRing, tv } from "@sincpro/web-ui/foundations/variants";
+import { focusRing, mergeClasses, recipe } from "@sincpro/web-ui/foundations/variants";
 import { MenuList } from "@sincpro/web-ui/primitives/menu/Menu";
 import { Popover } from "@sincpro/web-ui/primitives/overlay/Popover";
 import { Check, ChevronDown, CircleAlert } from "lucide-react";
@@ -22,7 +22,7 @@ import { Button as AriaButton, MenuTrigger, Radio, RadioGroup } from "react-aria
  *  surface: a tinted well with a hairline, and on the chrome TRANSLUCENT —ink at 8 %
  *  over the navy— so the header's brand wash goes across it and it reads as a layer,
  *  not as one more box stuck on top. */
-const trackStyles = tv({
+const trackStyles = recipe({
   base: "min-w-0 gap-0.5 border p-0.5",
   variants: {
     surface: {
@@ -55,7 +55,7 @@ const trackStyles = tv({
  *  (never a fill), and the stage being viewed is an underline under its label: a
  *  mark of a different KIND, so it can sit on any of the three steps — the current
  *  one included — without competing with the fill. */
-const stageStyles = tv({
+const stageStyles = recipe({
   extend: focusRing,
   base: "relative flex min-w-0 items-center gap-1.5 text-meta whitespace-nowrap transition-colors duration-(--duration-instant)",
   variants: {
@@ -349,7 +349,7 @@ export function StatusBar({
         <span
           title={seen ? stage.hint : undefined}
           aria-current={step === "current" && selectable ? "step" : undefined}
-          className={cn(
+          className={mergeClasses(
             nameClass(step, viewed, "min-w-0 truncate"),
             viewed &&
               "underline decoration-2 underline-offset-4 " +
@@ -425,7 +425,7 @@ export function StatusBar({
       <MenuTrigger>
         <AriaButton
           className={({ isFocusVisible }) =>
-            cn(
+            mergeClasses(
               frame,
               "cursor-pointer transition-colors duration-(--duration-instant)",
               chrome
@@ -506,7 +506,7 @@ export function StatusBar({
           <span aria-hidden className={`block h-1.5 w-full rounded-pill ${barOf(where)}`} />
           <span
             aria-current={where === "current" && selectable ? "step" : undefined}
-            className={cn(
+            className={mergeClasses(
               "mt-1 flex min-w-0 items-center gap-1 text-micro whitespace-nowrap",
               labelOf(where),
               viewed && "underline decoration-2 underline-offset-4",
@@ -562,7 +562,7 @@ export function StatusBar({
             key={stage.id}
             value={stage.id}
             className={({ isFocusVisible }) =>
-              cn(
+              mergeClasses(
                 "flex w-24 min-w-0 cursor-pointer flex-col rounded-mark",
                 isFocusVisible && "outline-2 outline-offset-2 outline-primary",
               )
@@ -643,7 +643,7 @@ export function StatusBar({
           <span
             title={stage.hint}
             aria-current={where === "current" && selectable ? "step" : undefined}
-            className={cn(
+            className={mergeClasses(
               nameClass(where, viewed, "min-w-0 truncate text-meta whitespace-nowrap"),
               labelOf(where),
               viewed && "underline decoration-2 underline-offset-4",
@@ -689,7 +689,7 @@ export function StatusBar({
             key={stage.id}
             value={stage.id}
             className={({ isFocusVisible }) =>
-              cn(
+              mergeClasses(
                 "flex min-w-0 cursor-pointer items-center gap-2 rounded-mark",
                 isFocusVisible && "outline-2 outline-offset-2 outline-primary",
               )
@@ -712,7 +712,7 @@ export function StatusBar({
               key={stage.id}
               aria-current={step === "current" ? "step" : undefined}
               data-failed={step === "current" && failed ? true : undefined}
-              className={cn(
+              className={mergeClasses(
                 stageStyles({
                   surface,
                   step,

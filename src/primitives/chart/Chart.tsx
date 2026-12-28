@@ -7,6 +7,7 @@ import {
   SERIES_COLORS,
 } from "@sincpro/web-ui/foundations/chart";
 import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { extremesOf } from "@sincpro/web-ui/foundations/extremes";
 import type { PivotKey } from "@sincpro/web-ui/foundations/pivot";
 import { Empty } from "@sincpro/web-ui/primitives/notice/Notice";
 import { type CSSProperties, type ReactNode, useMemo, useState } from "react";
@@ -133,10 +134,9 @@ export function Chart({
   );
   const format = (value: number) => data.measure.format?.(value) ?? number.format(value);
 
-  const peak = Math.max(
-    0,
-    ...data.values.flatMap((row) => row.map((value) => Math.abs(value ?? 0))),
-  );
+  const peak =
+    extremesOf(data.values.flatMap((row) => row.map((value) => Math.abs(value ?? 0))))
+      ?.most ?? 0;
   const negative = data.values.some((row) => row.some((value) => (value ?? 0) < 0));
   /* In full up to the millions (7.000, 14.000), compact from there (2,5 M): Spanish compact
      thousands come out as «7 K» next to «14 k» on the same axis. A measure that knows its
@@ -277,7 +277,8 @@ export function Chart({
   }
 
   /* ── Bars and lines: categories along an axis. ────────────────── */
-  const longest = Math.max(0, ...data.categories.map((category) => category.label.length));
+  const longest =
+    extremesOf(data.categories.map((category) => category.label.length))?.most ?? 0;
   const horizontal =
     kind === "bar" && (horizontalProp ?? (data.categories.length > 10 || longest > 18));
   const perCategory = stacked || visible.length <= 1 ? 1 : visible.length;

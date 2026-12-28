@@ -25,6 +25,10 @@ import {
  * `copy.tsx`, built over this same store.
  */
 
+/** One sentence for each unit of the calendar, where a hole for the unit would not agree with
+ *  its article: «los últimos 3 meses», «las últimas 2 semanas». */
+type PerCalendarUnit = Record<"day" | "week" | "month" | "quarter" | "year", string>;
+
 export type UiCopy = {
   /** BCP-47 for `toLocaleString` and `Intl`. */
   locale: string;
@@ -336,6 +340,13 @@ export type UiCopy = {
     askValue: string;
     /** How an already-made question reads: «el nombre · contiene · test». */
     condition: string;
+    /** The comparison of a date against a period —«este mes»—, which is inside it and not
+     *  between two dates: «Emitida está en este mes». */
+    within: string;
+    /** A value of the server's session, by its key: «user_id de la sesión». */
+    fromSession: string;
+    /** A value given when the filter runs, by its name: «el parámetro total». */
+    parameter: string;
     /** The cut of a long phrase: a chip that does not fit in the bar says
      *  nothing, and the builder is there to see it whole. */
     andMore: string;
@@ -632,7 +643,19 @@ export type UiCopy = {
    *  because «1 mes» and «3 meses» are not solved with an `s` in every
    *  language, and an interface that says «3 mes» reads like a draft. */
   dates: {
+    /** A window of whole units before the current one, by its unit: «los últimos {count}
+     *  meses», «las últimas {count} semanas» — the article agrees with the unit, and no
+     *  template with the unit in a hole can. */
+    lastUnits: PerCalendarUnit;
+    /** The same, after the current one: «los próximos {count} días». */
+    nextUnits: PerCalendarUnit;
+    /** A window that also holds the running unit: «{window} y {current}». */
+    withCurrent: string;
+    /** Where a calendar unit begins: «el comienzo del mes». */
+    startOf: PerCalendarUnit;
+    /** @deprecated Nothing reads it: a window is said by its unit, `lastUnits`. */
     last: string;
+    /** @deprecated Nothing reads it: `Intl` says «el mes pasado». */
     prior: string;
     day: string;
     days: string;
@@ -861,6 +884,9 @@ export type UiCopy = {
     noValue: string;
     /** The value of a rule, when it is chosen and not written: an enum's word, a record. */
     ruleValue: string;
+    /** The × of a value the server reads, which leaves a box to write one in. The chip's own
+     *  words follow it: «Escribir un valor en lugar de hoy». */
+    replaceValue: string;
     chooseValue: string;
     from: string;
     to: string;
@@ -1997,6 +2023,9 @@ export const ENGLISH_COPY: UiCopy = {
       "We cannot read this filter as a tree — here it is as it stands. It can still be edited as JSON below.",
     askValue: "to what",
     condition: "{field} {op} {value}",
+    within: "is in",
+    fromSession: "the session's {name}",
+    parameter: "the parameter {name}",
     andMore: "and {count} more",
     valuesChip: "{field}: {values}",
     unfoldHint: "matching “{text}”",
@@ -2179,6 +2208,28 @@ export const ENGLISH_COPY: UiCopy = {
     then: "then by",
   },
   dates: {
+    lastUnits: {
+      day: "the last {count} days",
+      week: "the last {count} weeks",
+      month: "the last {count} months",
+      quarter: "the last {count} quarters",
+      year: "the last {count} years",
+    },
+    nextUnits: {
+      day: "the next {count} days",
+      week: "the next {count} weeks",
+      month: "the next {count} months",
+      quarter: "the next {count} quarters",
+      year: "the next {count} years",
+    },
+    withCurrent: "{window} and {current}",
+    startOf: {
+      day: "the start of the day",
+      week: "the start of the week",
+      month: "the start of the month",
+      quarter: "the start of the quarter",
+      year: "the start of the year",
+    },
     last: "last {count} {unit}",
     prior: "previous {unit}",
     day: "day",
@@ -2352,6 +2403,7 @@ export const ENGLISH_COPY: UiCopy = {
     ruleOperator: "Comparison",
     noValue: "no value",
     ruleValue: "Value",
+    replaceValue: "Write a value instead of",
     chooseValue: "Choose…",
     from: "from…",
     to: "to…",

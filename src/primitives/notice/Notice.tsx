@@ -4,8 +4,9 @@ import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { byDensity, useDensity } from "@sincpro/web-ui/foundations/density";
 import { Button } from "@sincpro/web-ui/primitives/button/Button";
 import { type Live, ROLE_OF_LIVE } from "@sincpro/web-ui/primitives/notice/live";
+import { useCopyText } from "@sincpro/web-ui/primitives/value/useCopyText";
 import { AlertTriangle, Check, Copy, type LucideIcon, PackageX } from "lucide-react";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 
 /**
  * Context: the ways a view says there is no content yet, and they are
@@ -296,50 +297,24 @@ export function currentPage(): string | undefined {
    person has to SEE that there is something to copy, and «Copiar el error» says
    what it copies. Its feedback is said in words too, and a failed copy is said
    as a failure — never a check mark over a clipboard that did not get the text. */
-export function useErrorCopy(report: () => string): {
-  said: string;
-  state: "idle" | "done" | "failed";
-  run: () => Promise<void>;
-} {
+export function useErrorCopy(report: () => string) {
   const copy = useUiCopy();
-  const [state, setState] = useState<"idle" | "done" | "failed">("idle");
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(
-    () => () => {
-      if (timer.current !== null) clearTimeout(timer.current);
-    },
-    [],
-  );
-
-  async function run() {
-    if (timer.current !== null) clearTimeout(timer.current);
-    try {
-      await navigator.clipboard.writeText(report());
-      setState("done");
-    } catch {
-      setState("failed");
-    }
-    timer.current = setTimeout(() => setState("idle"), 2000);
-  }
-
-  const said =
-    state === "done"
-      ? copy.copyable.done
-      : state === "failed"
-        ? copy.copyable.failed
-        : copy.copyable.report;
-  return { said, state, run };
+  const { outcome, copyText } = useCopyText();
+  return {
+    outcome,
+    said: outcome === undefined ? copy.copyable.report : copy.copyable[outcome],
+    run: () => copyText(report()),
+  };
 }
 
 export function ErrorCopy({ report }: { report: () => string }) {
-  const { said, state, run } = useErrorCopy(report);
+  const { said, outcome, run } = useErrorCopy(report);
   return (
     <Button
-      role={state === "failed" ? "danger" : "secondary"}
+      role={outcome === "failed" ? "danger" : "secondary"}
       size="sm"
-      icon={state === "done" ? Check : Copy}
-      onClick={() => void run()}
+      icon={outcome === "done" ? Check : Copy}
+      onClick={run}
     >
       {said}
     </Button>
@@ -429,4 +404,7 @@ export function Missing({
 
 /** The icon `Missing` uses for what broke while being drawn, so that whoever
  *  composes does not have to choose it. */
-export const ICONO_ROTO = AlertTriangle;
+export const BrokenIcon = AlertTriangle;
+
+/** @deprecated `BrokenIcon`: the same icon under a name in English. */
+export const ICONO_ROTO = BrokenIcon;

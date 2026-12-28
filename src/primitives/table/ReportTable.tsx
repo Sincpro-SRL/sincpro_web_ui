@@ -333,7 +333,7 @@ export function ReportTable({
       else bands.push({ id: column.id, projected, span: 1 });
     }
   }
-  const caja = useScrollBox<HTMLDivElement>(height === undefined ? {} : { height });
+  const scrollBox = useScrollBox<HTMLDivElement>(height === undefined ? {} : { height });
 
   function toggle(id: string) {
     setOpen((prev) => {
@@ -353,10 +353,10 @@ export function ReportTable({
        own box — a blank band on top and column titles falling between
        the rows. */
     <div
-      ref={caja.ref}
-      tabIndex={caja.tabIndex}
-      className={`min-w-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary ${caja.className}`}
-      style={caja.style}
+      ref={scrollBox.ref}
+      tabIndex={scrollBox.tabIndex}
+      className={`min-w-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary ${scrollBox.className}`}
+      style={scrollBox.style}
     >
       <table data-ui="table" className="w-full border-collapse px-1">
         {caption === undefined ? null : (

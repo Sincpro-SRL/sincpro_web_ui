@@ -1,6 +1,6 @@
 "use client";
 
-import { composeClasses, focusRing, tv } from "@sincpro/web-ui/foundations/variants";
+import { composeClasses, focusRing, recipe } from "@sincpro/web-ui/foundations/variants";
 import type { Ref } from "react";
 import {
   Button as AriaButton,
@@ -18,7 +18,7 @@ import {
  * focus — because a form mixes both kinds of control in one column, and a date field one
  * pixel taller than the text input above it is the first thing an eye catches.
  */
-export const fieldGroupStyles = tv({
+export const fieldGroupStyles = recipe({
   extend: focusRing,
   base: "group flex h-(--size-control-md) w-full min-w-0 items-center overflow-hidden rounded-ui-control border bg-ui-control text-meta text-ink transition-colors duration-(--duration-instant) forced-colors:bg-[Field]",
   variants: {
@@ -51,7 +51,7 @@ export function FieldGroup({ ref, ...props }: GroupProps & { ref?: Ref<HTMLDivEl
   );
 }
 
-const fieldButton = tv({
+const fieldButton = recipe({
   extend: focusRing,
   base: "inline-flex shrink-0 items-center justify-center rounded-mark p-1 text-muted transition-colors duration-(--duration-instant) hover:bg-ink/6 hover:text-ink pressed:bg-ink/10",
   variants: {
@@ -77,7 +77,7 @@ export function FieldButton(props: AriaButtonProps) {
  * The button that IS the control: what is chosen, and the mark that says a list opens — a
  * `Select`, a `MonthPicker`, a `TreePicker`. The box of every other control.
  */
-export const controlTriggerStyles = tv({
+export const controlTriggerStyles = recipe({
   extend: focusRing,
   base: "flex h-(--size-control-md) w-full min-w-0 cursor-default items-center gap-2 rounded-ui-control border bg-ui-control pr-2 pl-2.5 text-start text-meta text-ink transition-colors duration-(--duration-instant) forced-colors:bg-[Field]",
   variants: {
@@ -101,7 +101,7 @@ export const controlTriggerStyles = tv({
  * keyboard is on), so every list that drops from a field reads as one kind of thing whatever
  * control opened it.
  */
-export const listOptionStyles = tv({
+export const listOptionStyles = recipe({
   base: "group flex min-h-(--size-control-md) cursor-default items-center gap-2 rounded-ui-option px-2 py-1 text-meta text-ink outline-0 select-none forced-color-adjust-none",
   variants: {
     isFocused: {

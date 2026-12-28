@@ -24,7 +24,7 @@ import { MessageReactions } from "@sincpro/web-ui/components/chat/Reactions";
 import { previewKind } from "@sincpro/web-ui/components/preview/previewKind";
 import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { lazyComponent } from "@sincpro/web-ui/foundations/lazyComponent";
-import { cn } from "@sincpro/web-ui/foundations/variants";
+import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import { Button } from "@sincpro/web-ui/primitives/button/Button";
 import { Tag } from "@sincpro/web-ui/primitives/tag/Tag";
 import { DateValue } from "@sincpro/web-ui/primitives/value/DateValue";
@@ -67,7 +67,7 @@ import { type ReactNode, Suspense } from "react";
  *  icons under EVERY message — two to four fixed icons per bubble, the loudest
  *  thing in a thread. They float now over the message's corner: shown on hover,
  *  AND while anything inside the message has the focus (Tab reaches them as
- *  before), AND always on a touch screen, where there is no hover (`pointer-coarse`),
+ *  before), AND always on a touch screen, where there is no hover (`touch:`),
  *  in the flow under the bubble. The reactions already given stay in sight: they
  *  are content, not actions.
  *
@@ -116,14 +116,14 @@ function Root({ children }: { children: ReactNode }) {
       data-side={active ? "active" : "incoming"}
       data-message={note ? "note" : active ? "mine" : "other"}
       data-status={messageStatus(message)}
-      className={cn(
+      className={mergeClasses(
         "group/message flex w-full min-w-0 outline-0",
         variant === "bubble" ? first && "mt-3" : first ? "mt-3" : "mt-1",
         active && "justify-end",
       )}
     >
       <div
-        className={cn(
+        className={mergeClasses(
           "flex w-fit min-w-0 items-start",
           variant === "bubble" ? "max-w-(--container-short) gap-3" : "max-w-5/6 gap-2",
           active && "flex-row-reverse",
@@ -138,7 +138,7 @@ function Root({ children }: { children: ReactNode }) {
 function MessageAvatar() {
   const { message, first, variant } = useMessage();
   const width = variant === "bubble" ? "w-7" : "w-6";
-  if (!first) return <div className={cn(width, "shrink-0")} />;
+  if (!first) return <div className={mergeClasses(width, "shrink-0")} />;
   if (message.internal === true) {
     return (
       <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-pill bg-warn/15 text-warn">
@@ -147,7 +147,7 @@ function MessageAvatar() {
     );
   }
   return (
-    <div className={cn(width, "shrink-0")}>
+    <div className={mergeClasses(width, "shrink-0")}>
       <Avatar
         name={message.author}
         src={message.avatar}
@@ -197,7 +197,7 @@ function Header() {
   }
   return (
     <div
-      className={cn(
+      className={mergeClasses(
         "flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5",
         isActive(message) && "justify-end",
       )}
@@ -242,7 +242,7 @@ function Bubble({ children }: { children?: ReactNode }) {
   return (
     <div
       data-ui="chat.bubble"
-      className={cn(
+      className={mergeClasses(
         "flex min-w-0 flex-col gap-2 rounded-box px-3 py-2.5",
         note
           ? "bg-warn/10"
@@ -322,7 +322,12 @@ function Blocks() {
   /* Under the bubble, each block its own card — as Slack, Teams and WhatsApp draw them: a
      card inside a bubble was a frame inside a frame, the loudest thing in the thread. */
   return (
-    <div className={cn("flex w-full min-w-0 flex-col", isActive(message) && "items-end")}>
+    <div
+      className={mergeClasses(
+        "flex w-full min-w-0 flex-col",
+        isActive(message) && "items-end",
+      )}
+    >
       <Suspense fallback={null}>
         <MessageBlocks message={message} />
       </Suspense>
@@ -416,7 +421,7 @@ function Status() {
     return (
       <span
         role="alert"
-        className={cn(
+        className={mergeClasses(
           "flex min-w-0 flex-wrap items-center gap-2 text-micro text-bad",
           isActive(message) && "justify-end",
         )}
@@ -436,7 +441,7 @@ function Status() {
   if (status === "read" && message.mine === true) {
     return (
       <span
-        className={cn(
+        className={mergeClasses(
           "inline-flex items-center gap-1 text-micro text-muted",
           isActive(message) && "self-end",
         )}
@@ -492,7 +497,7 @@ function Thread() {
       ) : null}
     </>
   );
-  const look = cn(
+  const look = mergeClasses(
     "flex min-w-0 flex-wrap items-center gap-2 self-start rounded-control px-1.5 py-1 text-micro",
     isActive(message) && "self-end",
   );
@@ -508,7 +513,7 @@ function Thread() {
       type="button"
       data-ui="chat.thread-summary"
       onClick={() => call.onOpenThread(message)}
-      className={cn(
+      className={mergeClasses(
         look,
         "cursor-pointer hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-primary",
       )}

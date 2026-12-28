@@ -164,7 +164,7 @@ export function GroupingLevels({
 
         /* A DATE: it unfolds and offers its cuts as checkboxes. */
         const open = isOpen(one.field);
-        const puestos = placed.filter((level) => level.field === one.field);
+        const levelsOfField = placed.filter((level) => level.field === one.field);
         return (
           <div key={one.field} className="flex flex-col">
             <button
@@ -182,13 +182,13 @@ export function GroupingLevels({
               />
               <span
                 className={`min-w-0 flex-1 truncate text-meta ${
-                  puestos.length > 0 ? "font-medium text-ink" : "text-ink"
+                  levelsOfField.length > 0 ? "font-medium text-ink" : "text-ink"
                 }`}
               >
                 {one.label}
               </span>
               {/* How many cuts it has set, so you do not have to open it. */}
-              {puestos.length === 0 ? null : <Count value={puestos.length} />}
+              {levelsOfField.length === 0 ? null : <Count value={levelsOfField.length} />}
             </button>
 
             {!open ? null : (

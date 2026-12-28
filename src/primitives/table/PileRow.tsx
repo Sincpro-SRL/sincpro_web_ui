@@ -3,7 +3,7 @@
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import type { PilePage } from "@sincpro/web-ui/foundations/grouping";
 import { fillCopy } from "@sincpro/web-ui/foundations/uiCopy";
-import { cn } from "@sincpro/web-ui/foundations/variants";
+import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import { aggregateLabel, type DataColumn } from "@sincpro/web-ui/primitives/table/dataColumn";
 import { PilePager } from "@sincpro/web-ui/primitives/table/PilePager";
 import type { WindowedRow } from "@sincpro/web-ui/primitives/table/rowWindow";
@@ -75,7 +75,7 @@ export function PileRow<T>({
         <span className="flex items-center justify-between gap-3">
           {/* The check and the name, on the left together; the pager on the right. */}
           <span
-            className={cn(
+            className={mergeClasses(
               "inline-flex min-w-0 items-center gap-2",
               isPinned && "sticky left-3",
             )}

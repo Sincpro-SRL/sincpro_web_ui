@@ -76,7 +76,7 @@ test("los niveles se encadenan, con su corte", () => {
     />,
   );
   assert.ok(out.includes("registered_at"));
-  assert.ok(out.includes("month"), "el corte va adentro de la ficha");
+  assert.ok(out.includes("Month"), "el corte va adentro de la ficha, con su palabra");
   assert.ok(out.includes("›"));
 });
 

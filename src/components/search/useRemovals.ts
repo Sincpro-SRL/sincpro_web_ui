@@ -9,7 +9,7 @@ import {
   type SearchCriteria,
 } from "@sincpro/web-ui/components/search/criteria";
 import { fillCopy, type UiCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { useToastIfAny } from "@sincpro/web-ui/primitives/notice/Toast";
+import { useToastIfAny } from "@sincpro/web-ui/primitives/notice/toastContext";
 import { useEffect, useId, useRef, useState } from "react";
 
 /** The deepest and the last first, so each removal leaves the next path valid. */

@@ -3,7 +3,7 @@
 import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { stickyTop, useScrollBox } from "@sincpro/web-ui/foundations/sticky";
 import type { Tone } from "@sincpro/web-ui/foundations/types";
-import { cn } from "@sincpro/web-ui/foundations/variants";
+import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import { CELL_TONE } from "@sincpro/web-ui/primitives/table/cellTone";
 import type { WindowedRow } from "@sincpro/web-ui/primitives/table/rowWindow";
 import {
@@ -68,7 +68,7 @@ export function Table({
    *  «row 12 of 40». Leave it out when every row is drawn. */
   rowCount?: number;
 }) {
-  const caja = useScrollBox<HTMLDivElement>(height === undefined ? {} : { height });
+  const scrollBox = useScrollBox<HTMLDivElement>(height === undefined ? {} : { height });
 
   return (
     /* When this box is a scroll container and when it is not is decided by
@@ -76,10 +76,10 @@ export function Table({
        three tables of the system solved it with three copies of the same
        measurement. */
     <div
-      ref={caja.ref}
-      tabIndex={caja.tabIndex}
-      className={`min-w-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary ${caja.className}`}
-      style={caja.style}
+      ref={scrollBox.ref}
+      tabIndex={scrollBox.tabIndex}
+      className={`min-w-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary ${scrollBox.className}`}
+      style={scrollBox.style}
     >
       <table
         data-ui="table"
@@ -108,7 +108,7 @@ export function THead({
     /* It sticks BELOW whatever is already stuck —the application bar and the
        list's— and not at `top: 0`, which tucked it behind both. Without a height on
        `Table` the page is what scrolls, and there the difference is exactly
-       what made the column names disappear. See `system/sticky.tsx`. */
+       what made the column names disappear. See `foundations/sticky.tsx`. */
     <thead className="sticky z-10 bg-ui-table-head" style={stickyTop} data-ui="table.head">
       <tr aria-rowindex={rowIndex}>{children}</tr>
     </thead>
@@ -183,7 +183,7 @@ export function Th({
                 ? "ascending"
                 : "descending"
       }
-      className={cn(
+      className={mergeClasses(
         "border-b border-line-strong px-3 py-2",
         HEADER_TEXT,
         right ? "text-right" : "text-left",
@@ -361,7 +361,7 @@ export function Td({
     ? tone === undefined
       ? rowWash(mark)
       : CELL_TONE[tone]
-    : cn(
+    : mergeClasses(
         PINNED,
         tone !== undefined
           ? PINNED_TONE[tone]

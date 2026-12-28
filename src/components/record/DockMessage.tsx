@@ -31,7 +31,7 @@ const WHOLE = "@max-handheld/dock:whitespace-normal @max-handheld/dock:text-pret
  *
  * It gives way first: one row on a phone too, the sentence truncates and the buttons stay —
  * and, cut, it is still read whole: its text and help in a `Tooltip`, on hover and on keyboard
- * focus (`Entero`). Nothing cut, nothing added: no tooltip, no extra Tab stop.
+ * focus (`WholeOnDemand`). Nothing cut, nothing added: no tooltip, no extra Tab stop.
  */
 export function DockMessage({
   moment,
@@ -74,7 +74,7 @@ export function DockMessage({
               className={`size-(--size-icon-sm) shrink-0 ${INK[tone][surface]}`}
             />
           )}
-          <Entero text={moment.text} detail={moment.detail}>
+          <WholeOnDemand text={moment.text} detail={moment.detail}>
             <span
               data-ui="dock.text"
               className={`truncate text-meta font-medium ${whole ? WHOLE : ""} ${surface === "chrome" ? "text-chrome-ink" : "text-ink"}`}
@@ -90,7 +90,7 @@ export function DockMessage({
                 {moment.detail}
               </span>
             )}
-          </Entero>
+          </WholeOnDemand>
         </span>
       )}
     </>
@@ -106,7 +106,7 @@ export function DockMessage({
  * that shows it on hover and on keyboard focus, and pins it on a press: the pill is cut mostly
  * on a phone, where nothing hovers. Not cut, it is plain text: no extra Tab stop.
  */
-function Entero({
+function WholeOnDemand({
   text,
   detail,
   children,
@@ -117,33 +117,33 @@ function Entero({
 }) {
   // The node by state, not by a ref object: becoming a button mounts a new one, and the
   // measuring has to follow it.
-  const [nodo, setNodo] = useState<HTMLElement | null>(null);
-  const [cortado, setCortado] = useState(false);
-  const [abierto, setAbierto] = useState(false);
+  const [sentence, setSentence] = useState<HTMLElement | null>(null);
+  const [isCut, setIsCut] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
   useLayoutEffect(() => {
-    if (nodo === null) return;
-    const medir = () =>
-      setCortado([...nodo.children].some((linea) => linea.scrollWidth > linea.clientWidth));
-    medir();
-    const observador = new ResizeObserver(medir);
-    observador.observe(nodo);
-    return () => observador.disconnect();
-  }, [nodo, text, detail]);
-  const clase = "flex min-w-0 flex-col leading-tight";
-  if (!cortado)
+    if (sentence === null) return;
+    const measure = () =>
+      setIsCut([...sentence.children].some((line) => line.scrollWidth > line.clientWidth));
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(sentence);
+    return () => observer.disconnect();
+  }, [sentence, text, detail]);
+  const className = "flex min-w-0 flex-col leading-tight";
+  if (!isCut)
     return (
-      <span ref={setNodo} data-ui="dock.sentence" className={clase}>
+      <span ref={setSentence} data-ui="dock.sentence" className={className}>
         {children}
       </span>
     );
   return (
-    <TooltipTrigger open={abierto} onOpenChange={setAbierto} closeOnPress={false}>
+    <TooltipTrigger open={isOpen} onOpenChange={setIsOpen} closeOnPress={false}>
       <button
-        ref={setNodo}
+        ref={setSentence}
         type="button"
         data-ui="dock.sentence"
-        onClick={() => setAbierto((ahora) => !ahora)}
-        className={`${clase} cursor-default rounded-control text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary`}
+        onClick={() => setIsOpen((wasOpen) => !wasOpen)}
+        className={`${className} cursor-default rounded-control text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary`}
       >
         {children}
       </button>

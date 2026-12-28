@@ -2,7 +2,7 @@
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { useFieldIds, useFormMode } from "@sincpro/web-ui/foundations/form";
-import { cn } from "@sincpro/web-ui/foundations/variants";
+import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import { Button, buttonClasses, IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import { type ControlProps, nameOf, ReadValue } from "@sincpro/web-ui/primitives/field/Field";
 import {
@@ -166,12 +166,12 @@ export function ImageInput({
 
   if (readMode) {
     return has ? (
-      <span className={cn("block overflow-clip bg-ground", FRAME[shape])}>
+      <span className={mergeClasses("block overflow-clip bg-ground", FRAME[shape])}>
         <img
           src={value}
           alt={alt}
           style={{ aspectRatio: aspect ?? 4 / 3 }}
-          className={cn(
+          className={mergeClasses(
             "block size-full",
             aspect === undefined ? "object-contain" : "object-cover",
           )}
@@ -299,7 +299,7 @@ export function ImageInput({
         getDropOperation={() => (disabled ? "cancel" : "copy")}
         onDrop={(event) => void onDrop(event.items)}
         className={({ isDropTarget, isFocusVisible }) =>
-          cn(
+          mergeClasses(
             "flex min-w-0 items-center gap-4 rounded-box border p-3 transition-colors duration-(--duration-instant) outline-primary outline-offset-2",
             isDropTarget
               ? "border-primary bg-primary/8 forced-colors:border-[Highlight]"
@@ -311,7 +311,7 @@ export function ImageInput({
         }
       >
         <span
-          className={cn(
+          className={mergeClasses(
             "flex shrink-0 items-center justify-center overflow-clip border border-line bg-ground text-muted",
             FRAME[shape],
           )}
@@ -321,7 +321,7 @@ export function ImageInput({
             <img
               src={value}
               alt={alt}
-              className={cn(
+              className={mergeClasses(
                 "block size-full",
                 aspect === undefined ? "object-contain" : "object-cover",
               )}
@@ -507,7 +507,7 @@ function CropEditor({
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
         style={{ aspectRatio: aspect }}
-        className={cn(
+        className={mergeClasses(
           "block w-full max-w-xs cursor-grab touch-none border border-line-strong bg-ground outline-primary outline-offset-2 focus-visible:outline-2 active:cursor-grabbing",
           shape === "circle" ? "rounded-box" : "rounded-control",
         )}

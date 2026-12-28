@@ -1,5 +1,5 @@
 import { composeRenderProps } from "react-aria-components";
-import { cnMerge, createTV } from "tailwind-variants/config";
+import { extendTailwindMerge } from "tailwind-merge";
 
 /**
  * How a component's classes are composed — the variants of a recipe, and the merge of a
@@ -11,8 +11,13 @@ import { cnMerge, createTV } from "tailwind-variants/config";
  * `meta`, both are `text-*` colors — and `text-meta text-ink` silently loses one. Every
  * named scale in `tokens.css` is declared here so the merger reads it as what it is.
  * `tests/variants.test.ts` holds each pair that used to collide.
+ *
+ * The recipes are written with the words every library of variants shares — `base`,
+ * `variants`, `compoundVariants`, `extend` — and read here in forty lines: the library that
+ * did it (tailwind-variants) carried a merger of its own beside the one Markdown already
+ * brings, 17 KB more in everything that draws a field.
  */
-const twMergeConfig = {
+const merge = extendTailwindMerge({
   extend: {
     theme: {
       text: ["micro", "meta", "body", "lead", "title", "display"],
@@ -37,21 +42,104 @@ const twMergeConfig = {
       shadow: ["raised", "float", "window", "ui-popover"],
     },
   },
-};
-
-/** The system's `tv`: a recipe of base classes and variants, merged with the scales above. */
-export const tv = createTV({ twMergeConfig });
+});
 
 /** Joins classes, and when two set the same property, the LAST one wins. */
-export function cn(...classes: (string | false | null | undefined)[]): string {
-  return cnMerge(...classes)({ twMergeConfig }) ?? "";
+export function mergeClasses(...classes: (string | false | null | undefined)[]): string {
+  return merge(classes);
 }
+
+/** The classes of each option of each variant: `{ isSelected: { true: "bg-primary" } }`. */
+type Variants = Readonly<Record<string, Readonly<Record<string, string>>>>;
+
+/** An option as it is said: by its name, and `true`/`false` as the boolean they are. */
+type OptionOf<Name> = Name extends "true" | "false" ? boolean : Name;
+
+/** What each variant is set to. A state the component does not have reads as `false`. */
+type Chosen<V extends Variants> = {
+  readonly [Name in keyof V]?: OptionOf<keyof V[Name]>;
+};
+
+/** Classes that only a combination brings: every variant named must be one of its options. */
+type CompoundVariant<V extends Variants> = {
+  readonly [Name in keyof V]?: OptionOf<keyof V[Name]> | readonly OptionOf<keyof V[Name]>[];
+} & { readonly class: string };
+
+type Layer = {
+  readonly base: string;
+  readonly variants: Variants;
+  readonly compoundVariants: readonly { readonly class: string }[];
+};
+
+/** A recipe: called with the state of a piece, it answers the piece's classes. */
+export type Recipe<V extends Variants> = {
+  (chosen?: Chosen<V> & { readonly className?: string | undefined }): string;
+  /** What it is made of, for the recipe that extends it. */
+  readonly layers: readonly Layer[];
+};
+
+/**
+ * Declares how a piece looks: its `base` classes, what each of its `variants` adds, and what
+ * only a combination of them does (`compoundVariants`). `extend` starts from another recipe.
+ * A `className` given at the call goes last, so the caller's wins.
+ */
+export function recipe<
+  Own extends Variants = Record<never, never>,
+  Extended extends Variants = Record<never, never>,
+>({
+  extend,
+  base = "",
+  variants,
+  compoundVariants = [],
+}: {
+  extend?: Recipe<Extended>;
+  base?: string;
+  variants?: Own;
+  compoundVariants?: readonly CompoundVariant<NoInfer<Extended & Own>>[];
+}): Recipe<Extended & Own> {
+  const layers: readonly Layer[] = [
+    ...(extend?.layers ?? []),
+    { base, variants: variants ?? {}, compoundVariants },
+  ];
+  return Object.assign(
+    (chosen: Readonly<Record<string, unknown>> = {}) => classesOf(layers, chosen),
+    { layers },
+  );
+}
+
+/* Every base first, then every variant, then every combination: what a state says is never
+   undone by the base of the recipe that extends it. */
+function classesOf(
+  layers: readonly Layer[],
+  chosen: Readonly<Record<string, unknown>>,
+): string {
+  const isChosen = (name: string, wanted: unknown) =>
+    [wanted].flat().some((option) => optionOf(option) === optionOf(chosen[name]));
+  return merge(
+    layers.map((layer) => layer.base),
+    layers.map((layer) =>
+      Object.entries(layer.variants).map(
+        ([name, options]) => options[optionOf(chosen[name])],
+      ),
+    ),
+    layers.map((layer) =>
+      layer.compoundVariants
+        .filter(({ class: _classes, ...wanted }) =>
+          Object.entries(wanted).every(([name, option]) => isChosen(name, option)),
+        )
+        .map((one) => one.class),
+    ),
+    typeof chosen["className"] === "string" && chosen["className"],
+  );
+}
+
+const optionOf = (value: unknown) => String(value ?? false);
 
 /**
  * The focus ring of every interactive piece: the same outline `Button` draws, driven by
  * React Aria's `isFocusVisible` — keyboard focus shows it, a mouse click does not.
  */
-export const focusRing = tv({
+export const focusRing = recipe({
   base: "outline-primary outline-offset-2 forced-colors:outline-[Highlight]",
   variants: {
     isFocusVisible: {
@@ -69,5 +157,5 @@ export function composeClasses<T>(
   className: string | ((state: T) => string) | undefined,
   base: string,
 ): string | ((state: T) => string) {
-  return composeRenderProps(className, (own) => cn(base, own));
+  return composeRenderProps(className, (own) => mergeClasses(base, own));
 }

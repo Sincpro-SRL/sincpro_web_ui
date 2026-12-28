@@ -23,6 +23,8 @@ export type RecordStamp = {
   at: ReactNode | Date;
 };
 
+export type RecordAuditProps = { created?: RecordStamp; updated?: RecordStamp };
+
 /**
  * The last line of the paper: who created the record and who touched it last.
  *
@@ -39,13 +41,7 @@ export type RecordStamp = {
  * Its side padding follows the density: the compact body (a dialog, a card) has none, and a
  * footer with `px-4` stood out of the column of fields it closes.
  */
-export function RecordAudit({
-  created,
-  updated,
-}: {
-  created?: RecordStamp;
-  updated?: RecordStamp;
-}) {
+export function RecordAudit({ created, updated }: RecordAuditProps) {
   const copy = useUiCopy();
   const d = useDensity();
   if (created === undefined && updated === undefined) return null;

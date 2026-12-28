@@ -2,6 +2,7 @@
 
 import type { ChartData } from "@sincpro/web-ui/foundations/chart";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { extremesOf } from "@sincpro/web-ui/foundations/extremes";
 import type { PivotKey } from "@sincpro/web-ui/foundations/pivot";
 import { Empty } from "@sincpro/web-ui/primitives/notice/Notice";
 import { useMemo } from "react";
@@ -44,11 +45,11 @@ export function BarList({ data, label, onPoint }: BarListProps) {
   const amounts = data.categories.map((_, at) =>
     data.series.length === 1 ? (data.values[at]?.[0] ?? null) : (data.totals[at] ?? null),
   );
-  const peak = Math.max(0, ...amounts.map((value) => value ?? 0));
+  const peak = Math.max(0, extremesOf(amounts.map((value) => value ?? 0))?.most ?? 0);
   const written = amounts.map((value) => (value === null ? "—" : format(value)));
   /* One width for the numbers' column, the longest one's: they line up at the right edge
      like a column of a table, whatever the measure writes. */
-  const column = `${String(Math.max(...written.map((text) => text.length), 1) + 1)}ch`;
+  const column = `${String((extremesOf(written.map((text) => text.length))?.most ?? 1) + 1)}ch`;
 
   if (data.categories.length === 0)
     return <Empty sentence={copy.chart.empty} align="start" />;

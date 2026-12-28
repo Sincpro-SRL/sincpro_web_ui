@@ -111,7 +111,7 @@ export {
   ViewSwitcher,
 } from "@sincpro/web-ui/components/listing/ViewSwitcher";
 
-/* The grouping levels' control. The vocabulary is in `system/grouping.ts`. */
+/* The grouping levels' control. The vocabulary is in `foundations/grouping.ts`. */
 export { AxisLevels } from "@sincpro/web-ui/components/listing/AxisLevels";
 export {
   type BoardColumn,
@@ -142,8 +142,5 @@ export {
   type RecordCardField,
   type RecordCardLayout,
 } from "@sincpro/web-ui/components/listing/RecordCard";
-export {
-  type SortField,
-  SortMenu,
-  type SortMenuProps,
-} from "@sincpro/web-ui/components/listing/SortMenu";
+export { SortMenu, type SortMenuProps } from "@sincpro/web-ui/components/listing/SortMenu";
+export type { SortField } from "@sincpro/web-ui/components/listing/SortPanel";

@@ -3,7 +3,7 @@
 import { DateFormatter } from "@internationalized/date";
 import { choiceOf, type Clearable } from "@sincpro/web-ui/foundations/clearable";
 import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
-import { focusRing, tv } from "@sincpro/web-ui/foundations/variants";
+import { focusRing, recipe } from "@sincpro/web-ui/foundations/variants";
 import {
   monthIn,
   monthOf,
@@ -60,7 +60,7 @@ type Shared = PopoverControl & {
   today?: string;
 };
 
-const monthCell = tv({
+const monthCell = recipe({
   extend: focusRing,
   base: "flex h-(--size-control-md) cursor-default items-center justify-center rounded-control border text-meta text-ink transition-colors duration-(--duration-instant) outline-0 select-none first-letter:uppercase forced-color-adjust-none",
   variants: {
@@ -75,7 +75,7 @@ const monthCell = tv({
   },
 });
 
-const jump = tv({
+const jump = recipe({
   extend: focusRing,
   base: "inline-flex h-(--size-control-md) min-w-(--size-control-md) items-center justify-center rounded-control px-1.5 text-meta text-muted transition-colors duration-(--duration-instant) hover:bg-ink/6 hover:text-ink pressed:bg-ink/10",
   variants: { isDisabled: { true: "text-line-strong hover:bg-transparent" } },

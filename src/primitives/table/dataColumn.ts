@@ -1,3 +1,4 @@
+import { extremesOf } from "@sincpro/web-ui/foundations/extremes";
 import { type Pile, pileItems } from "@sincpro/web-ui/foundations/grouping";
 import type { Tone } from "@sincpro/web-ui/foundations/types";
 import { currentCopyLocale, fillCopy, type UiCopy } from "@sincpro/web-ui/foundations/uiCopy";
@@ -194,18 +195,25 @@ export function aggregateOf<T extends object>(
   const numbers = rows
     .map((row) => column.value(row))
     .filter((value): value is number => typeof value === "number");
+  return aggregateNumbers(column.aggregate, numbers);
+}
+
+/** Some numbers brought to one, or `null` when there is none. */
+export function aggregateNumbers(
+  aggregate: Aggregate,
+  numbers: readonly number[],
+): number | null {
   if (numbers.length === 0) return null;
   const sum = () => numbers.reduce((total, each) => total + each, 0);
-  switch (column.aggregate) {
+  switch (aggregate) {
     case "sum":
       return sum();
     case "mean":
       return sum() / numbers.length;
-    /* Folded and not `Math.min(...numbers)`: a call takes so many arguments and no more. */
     case "min":
-      return numbers.reduce((least, each) => Math.min(least, each));
+      return extremesOf(numbers)?.least ?? null;
     case "max":
-      return numbers.reduce((most, each) => Math.max(most, each));
+      return extremesOf(numbers)?.most ?? null;
     case "unique":
       return new Set(numbers).size;
     default:

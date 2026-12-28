@@ -4,6 +4,7 @@ import type {
   RecordOption,
 } from "@sincpro/web-ui/components/search/criteria";
 import { isFilterable, type ModelDefinition } from "@sincpro/web-ui/components/search/model";
+import { holdsServerValue } from "@sincpro/web-ui/components/search/values";
 
 export type { RecordKey, RecordOption };
 
@@ -179,7 +180,7 @@ export function recordsOf(
   const keysOf = (value: unknown, op: unknown): RecordKey[] | null => {
     if (op === "=" && (typeof value === "string" || typeof value === "number"))
       return [value];
-    if (op === "in" && Array.isArray(value)) return value;
+    if (op === "in" && Array.isArray(value) && !holdsServerValue(value)) return value;
     return null;
   };
   if (!target.many && target.column !== undefined) {

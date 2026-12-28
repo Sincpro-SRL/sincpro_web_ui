@@ -315,10 +315,10 @@ export function pileIsOpen<T>(pile: Pile<T>, grouping: Grouping<T> | undefined):
 
 /** The fold key of a path. The separator is a character that does not appear
  *  in a real value, so two different paths cannot produce the same
- *  key by concatenation — `["a", "b"]` and `["a b"]` could with a
+ *  key by concatenation — `["a", "b"]` and `["a\u0000b"]` could with a
  *  writable separator. */
 export function pathKey(path: readonly string[]): string {
-  return path.join(" ");
+  return path.join("\u0000");
 }
 
 /** Which pile each row goes to at each level: its KEY. Trimming a date to

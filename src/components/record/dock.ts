@@ -1,4 +1,5 @@
 import type { Tone } from "@sincpro/web-ui/foundations/types";
+import type { ViewStyle } from "@sincpro/web-ui/foundations/viewStyle";
 import type { MenuGroup, MenuOption } from "@sincpro/web-ui/primitives/menu/Menu";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
@@ -255,5 +256,28 @@ export function dockShortcuts(
             enabled: one.disabled !== true,
           },
         ],
+  );
+}
+
+/** Where a record's actions go: as the rail's buttons, or floating at the bottom of the screen.
+ *  Absent, the record's style decides: `traditional` → `rail`, `modern` → `bottom`. */
+export type RecordDockPlacement = "rail" | "bottom";
+
+/**
+ * Whether a record's dock floats, or its actions are the rail's buttons.
+ *
+ * Context: THE STYLE decides when the dock does not say — the rail's buttons in `traditional`,
+ * the floating pill at the bottom in `modern`; the same `DockAction`s draw both. In compact (a
+ * peek) there is no rail to hold them: the dock floats at the bottom of the drawer in either
+ * style. Dropping them with the rail left a previewed record with no actions — and, edited,
+ * with no way to save.
+ */
+export function isDockFloating(
+  dock: { readonly placement?: RecordDockPlacement },
+  look: ViewStyle,
+  isCompact: boolean,
+): boolean {
+  return (
+    isCompact || (dock.placement ?? (look === "modern" ? "bottom" : "rail")) === "bottom"
   );
 }

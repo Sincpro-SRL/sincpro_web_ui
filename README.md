@@ -112,14 +112,14 @@ export function CompanyName({
 Each level is also its own entry — `@sincpro/web-ui/foundations`, `/primitives`,
 `/components`, `/views` — so what a level offers is one import away.
 
-**What your application ships.** Only what it uses: a `Button` alone is ~2.5 KB gzip, a form
-~74, a `Record` ~130, a `List` ~283 — React aside. The heavy pieces (calendar, Gantt, rich-text
-and JSON editors, charts, PDF) load in their own chunk when they are drawn, and a library's
-stylesheet comes with the component that draws it (the Gantt's alone is ~160 KB), not with
-`tokens.css`. The map is optional on top of that: Leaflet is an optional peer, `List` never
-imports `RecordMap`, and an application that does not install Leaflet never ships it.
-`tests/bundle.test.ts` holds those numbers. Your bundler only needs to handle a
-CSS import from a dependency — Vite, webpack, Turbopack and Next.js do. Tests that load the
+**What your application ships.** Only what it uses: a `Button` alone is ~2.6 KB gzip, a form
+~60, a `Record` ~142, a `List` ~186 — React aside. The heavy pieces (calendar, timeline, Gantt,
+pivot, charts, rich-text and JSON editors, PDF) load in their own chunk when they are drawn, and
+a library's stylesheet comes with the component that draws it (the Gantt's alone is ~160 KB),
+not with `tokens.css`. The map is optional on top of that: Leaflet is an optional peer, `List`
+never imports `RecordMap`, and an application that does not install Leaflet never ships it.
+`tests/bundle.test.ts` holds those numbers. Your bundler only needs to handle a CSS import from
+a dependency — Vite, webpack, Turbopack and Next.js do. Tests that load the
 package in Node (Vitest's `node` environment) inline it so those imports go through Vite:
 `test: { server: { deps: { inline: [/@sincpro\/web-ui/] } } }`.
 

@@ -9,9 +9,9 @@ import {
   InCardScope,
   useFormMode,
 } from "@sincpro/web-ui/foundations/form";
-import { cn } from "@sincpro/web-ui/foundations/variants";
+import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import { Button, IconButton } from "@sincpro/web-ui/primitives/button/Button";
-import { useToastIfAny } from "@sincpro/web-ui/primitives/notice/Toast";
+import { useToastIfAny } from "@sincpro/web-ui/primitives/notice/toastContext";
 import { ArrowDown, ArrowUp, ChevronRight, Plus, Trash2 } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 
@@ -203,7 +203,7 @@ export function FormList<T>({
                         <ChevronRight
                           aria-hidden
                           strokeWidth={2}
-                          className={cn(
+                          className={mergeClasses(
                             "size-(--size-icon-md) shrink-0 text-muted transition-transform duration-(--duration-quick) ease-(--ease-out)",
                             isOpen && "rotate-90",
                           )}

@@ -14,6 +14,7 @@ import {
   dockPlan,
   dockSections,
   dockShortcuts,
+  type RecordDockPlacement,
 } from "@sincpro/web-ui/components/record/dock";
 import { DockMessage } from "@sincpro/web-ui/components/record/DockMessage";
 import { MoreActions } from "@sincpro/web-ui/components/record/MoreActions";
@@ -137,10 +138,6 @@ function DockButton({
     </Button>
   );
 }
-
-/** Where a record's actions go: as the rail's buttons, or floating at the bottom of the screen.
- *  Absent, the record's style decides: `traditional` → `rail`, `modern` → `bottom`. */
-export type RecordDockPlacement = "rail" | "bottom";
 
 /** What `Record.Dock` takes: the dock's, with the record's placements. */
 export type RecordDockProps = Omit<ActionDockProps, "dirty" | "saved" | "placement"> & {

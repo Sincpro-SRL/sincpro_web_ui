@@ -2,6 +2,7 @@
 
 import type { Message } from "@sincpro/web-ui/components/activity/Messages";
 import { instant, replyExcerpt } from "@sincpro/web-ui/components/chat/model";
+import { useBusy } from "@sincpro/web-ui/foundations/busy";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import { Tag } from "@sincpro/web-ui/primitives/tag/Tag";
@@ -66,22 +67,12 @@ function PlanLine({
   onDone: ((plan: ActivityPlan) => void | Promise<unknown>) | undefined;
 }) {
   const copy = useUiCopy();
-  const [busy, setBusy] = useState(false);
+  const { isBusy, run } = useBusy();
   const due = instant(plan.due);
   const today = startOfDay(now);
   const overdue = due < today;
   const isToday = !overdue && startOfDay(due) === today;
   const tone = overdue ? ("bad" as const) : isToday ? ("warn" as const) : ("info" as const);
-
-  async function done() {
-    if (onDone === undefined || busy) return;
-    setBusy(true);
-    try {
-      await onDone(plan);
-    } finally {
-      setBusy(false);
-    }
-  }
 
   return (
     <li
@@ -114,8 +105,8 @@ function PlanLine({
         <IconButton
           icon={Check}
           label={copy.activity.markDone}
-          busy={busy}
-          onClick={() => void done()}
+          busy={isBusy}
+          onClick={() => void run(() => onDone(plan))}
         />
       )}
     </li>

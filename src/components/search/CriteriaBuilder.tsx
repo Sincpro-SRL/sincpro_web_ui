@@ -41,6 +41,7 @@ import {
   peekLabels,
 } from "@sincpro/web-ui/components/search/paths";
 import type { BrowseRecords, SearchRecords } from "@sincpro/web-ui/components/search/records";
+import { grainName } from "@sincpro/web-ui/foundations/calendar";
 import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { GRAIN_ORDER } from "@sincpro/web-ui/foundations/grouping";
 import { useSurface } from "@sincpro/web-ui/foundations/surface";
@@ -190,6 +191,12 @@ function measuresTreeOf(filter: BuiltFilter | undefined, model: ModelDefinition)
 function nextGrain(grain: string | null | undefined): string | null {
   const at = GRAINS.indexOf(grain ?? null);
   return GRAINS[(at + 1) % GRAINS.length] ?? null;
+}
+
+/** What a level's cut is called: «mes». One the calendar does not name reads as it travels. */
+function grainWord(grain: string): string {
+  const known = GRAIN_ORDER.find((one) => one === grain);
+  return known === undefined ? grain : grainName(known);
 }
 
 /** The names a level's field is reached by. `customer.name` is the path the engine
@@ -606,7 +613,7 @@ export function CriteriaBuilder({
                 <AlongChip
                   models={models}
                   field={level.field}
-                  note={level.grain == null ? undefined : level.grain}
+                  note={level.grain == null ? undefined : grainWord(level.grain)}
                   selectTitle={dated ? copy.builder.changeGrain : undefined}
                   onSelect={
                     dated

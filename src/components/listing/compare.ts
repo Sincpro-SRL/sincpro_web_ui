@@ -7,6 +7,7 @@
  * `"use client"`, so a test and a server formatter can call it.
  */
 
+import { extremesOf } from "@sincpro/web-ui/foundations/extremes";
 import type { ReactNode } from "react";
 
 export type CompareBest = "min" | "max";
@@ -57,32 +58,25 @@ export function fieldDiffersFrom<T>(field: CompareField<T>, item: T, reference: 
  *  field declared no ranking, or when no amount could be read. `compare` wins over
  *  `best`/`amountOf`: it is the data-to-data function. */
 export function bestKeysOf<T>(
-  field: CompareField<T>,
+  { ranked, compare, best, amountOf }: CompareField<T>,
   items: readonly T[],
   keyOf: (item: T) => string,
 ): ReadonlySet<string> {
-  if (field.ranked) items = items.filter(field.ranked);
-  if (items.length < 2) return new Set();
-  if (field.compare !== undefined) {
+  const pool = ranked === undefined ? items : items.filter((item) => ranked(item));
+  if (pool.length < 2) return new Set();
+  if (compare !== undefined)
     return new Set(
-      items
-        .filter((item) => items.every((other) => field.compare!(item, other) <= 0))
-        .map(keyOf),
+      pool.filter((item) => pool.every((other) => compare(item, other) <= 0)).map(keyOf),
     );
-  }
-  if (field.best === undefined || field.amountOf === undefined) return new Set();
-  const ranked: { key: string; amount: number }[] = [];
-  for (const item of items) {
-    const amount = field.amountOf(item);
-    if (amount === null || Number.isNaN(amount)) continue;
-    ranked.push({ key: keyOf(item), amount });
-  }
-  if (ranked.length < 2) return new Set();
-  const target =
-    field.best === "min"
-      ? Math.min(...ranked.map((one) => one.amount))
-      : Math.max(...ranked.map((one) => one.amount));
-  return new Set(ranked.filter((one) => one.amount === target).map((one) => one.key));
+  if (best === undefined || amountOf === undefined) return new Set();
+  const amounts = pool.flatMap((item) => {
+    const amount = amountOf(item);
+    return amount === null || Number.isNaN(amount) ? [] : [{ key: keyOf(item), amount }];
+  });
+  const extremes = extremesOf(amounts.map((one) => one.amount));
+  if (extremes === null || amounts.length < 2) return new Set();
+  const target = best === "min" ? extremes.least : extremes.most;
+  return new Set(amounts.filter((one) => one.amount === target).map((one) => one.key));
 }
 
 /** Chosen records, in the order of the set. Selection is the list's; compare only reads it. */
@@ -116,57 +110,51 @@ export type CompareMatrix<T, R> = {
   amountOf?: (row: R, item: T) => number | null;
 };
 
+/** One line of the matrix, as a field of the comparison: its functions already know the line, so
+ *  a line is told apart, ranked and drawn by what a field is. */
+export function matrixFieldOf<T, R>(matrix: CompareMatrix<T, R>, row: R): CompareField<T> {
+  const { summary, difference, render, same, compare, ranked, amountOf } = matrix;
+  return {
+    id: matrix.rowKey(row),
+    label: matrix.rowLabel(row),
+    numeric: matrix.numeric,
+    best: matrix.best,
+    value: (item) => matrix.cell(row, item),
+    summary: summary && ((items) => summary(row, items)),
+    difference: difference && ((item, reference) => difference(row, item, reference)),
+    render: render && ((item) => render(row, item)),
+    same: same && ((a, b) => same(row, a, b)),
+    compare: compare && ((a, b) => compare(row, a, b)),
+    ranked: ranked && ((item) => ranked(row, item)),
+    amountOf: amountOf && ((item) => amountOf(row, item)),
+  };
+}
+
+/** `fieldDiffers`, for a line of the matrix. */
 export function matrixDiffers<T, R>(
   matrix: CompareMatrix<T, R>,
   row: R,
   items: readonly T[],
 ): boolean {
-  if (items.length < 2) return false;
-  const first = items[0]!;
-  if (matrix.same !== undefined) {
-    return items.some((item) => !matrix.same!(row, first, item));
-  }
-  const shown = matrix.cell(row, first);
-  return items.some((item) => matrix.cell(row, item) !== shown);
+  return fieldDiffers(matrixFieldOf(matrix, row), items);
 }
 
+/** `fieldDiffersFrom`, for a line of the matrix. */
 export function matrixDiffersFrom<T, R>(
   matrix: CompareMatrix<T, R>,
   row: R,
   item: T,
   reference: T,
 ): boolean {
-  if (matrix.same !== undefined) return !matrix.same(row, item, reference);
-  return matrix.cell(row, item) !== matrix.cell(row, reference);
+  return fieldDiffersFrom(matrixFieldOf(matrix, row), item, reference);
 }
 
+/** `bestKeysOf`, for a line of the matrix. */
 export function matrixBestKeys<T, R>(
   matrix: CompareMatrix<T, R>,
   row: R,
   items: readonly T[],
   keyOf: (item: T) => string,
 ): ReadonlySet<string> {
-  const pool =
-    matrix.ranked === undefined ? items : items.filter((item) => matrix.ranked!(row, item));
-  if (pool.length < 2) return new Set();
-  if (matrix.compare !== undefined) {
-    return new Set(
-      pool
-        .filter((item) => pool.every((other) => matrix.compare!(row, item, other) <= 0))
-        .map(keyOf),
-    );
-  }
-  if (matrix.best === undefined || matrix.amountOf === undefined) return new Set();
-  const ranked: { key: string; amount: number }[] = [];
-  for (const item of pool) {
-    const amount = matrix.amountOf(row, item);
-    if (amount === null || Number.isNaN(amount)) continue;
-    ranked.push({ key: keyOf(item), amount });
-  }
-  if (ranked.length < 2) return new Set();
-  const target =
-    matrix.best === "min"
-      ? Math.min(...ranked.map((one) => one.amount))
-      : Math.max(...ranked.map((one) => one.amount));
-  return new Set(ranked.filter((one) => one.amount === target).map((one) => one.key));
+  return bestKeysOf(matrixFieldOf(matrix, row), items, keyOf);
 }

@@ -120,7 +120,10 @@ export {
   pick,
   pickAll,
   propsOf,
+  readSlot,
+  readSlots,
   slot,
+  type SlotComponent,
   slotOf,
   type Slotted,
 } from "@sincpro/web-ui/foundations/slots";

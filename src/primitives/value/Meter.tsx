@@ -1,7 +1,7 @@
 "use client";
 
 import { AriaLocale } from "@sincpro/web-ui/foundations/aria";
-import { tv } from "@sincpro/web-ui/foundations/variants";
+import { recipe } from "@sincpro/web-ui/foundations/variants";
 import {
   DEFAULT_THRESHOLDS,
   type MeterLevel,
@@ -27,7 +27,7 @@ import { Meter as AriaMeter } from "react-aria-components";
  * React Aria in the locale of the copy table (`AriaLocale`), in tabular figures so a column
  * of meters keeps its digits aligned.
  */
-const fill = tv({
+const fill = recipe({
   base: "block h-full rounded-pill transition-[width] duration-(--duration-panel) ease-(--ease-out) forced-colors:bg-[Highlight]",
   variants: {
     level: {

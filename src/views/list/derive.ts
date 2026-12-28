@@ -14,6 +14,7 @@ import type { UiCopy } from "@sincpro/web-ui/foundations/uiCopy";
 import {
   aggregateFormat,
   aggregateLabel,
+  aggregateNumbers,
   aggregateOf,
   aggregateText,
   type DataColumn,
@@ -63,6 +64,14 @@ export function groupLevelsOf<T extends object>(
       labelOf: (key: string) => label(key, level, within),
     };
   });
+}
+
+/** The levels the search bar groups by, when it groups by any: what a pivot's rows and a chart's
+ *  axis follow. */
+export function levelsInUse<T extends object>(
+  group: ListGroup<T> | undefined,
+): readonly GroupLevel[] | undefined {
+  return group === undefined || group.levels.length === 0 ? undefined : group.levels;
 }
 
 /**
@@ -291,11 +300,10 @@ export function reportRowsOf<T extends object>(
       switch (column.aggregate) {
         case "sum":
         case "count":
-          return known.reduce((a, b) => a + b, 0);
+          return aggregateNumbers("sum", known);
         case "max":
-          return Math.max(...known);
         case "min":
-          return Math.min(...known);
+          return aggregateNumbers(column.aggregate, known);
         default: {
           /* A mean of means is not the mean, nor a count of distinct values a sum: over the
              rows, when the piles hold them all. */

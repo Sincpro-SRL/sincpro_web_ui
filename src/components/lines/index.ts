@@ -4,11 +4,11 @@ export {
   lineEdits,
   type WriteLines,
 } from "@sincpro/web-ui/components/lines/lineEdits";
-export {
-  type LineAdd,
-  type LineEditorState,
-  type LineItemColumn,
-  LineItems,
-  type LineItemsProps,
-} from "@sincpro/web-ui/components/lines/LineItems";
+export { LineItems } from "@sincpro/web-ui/components/lines/LineItems";
 export type { PastedLine } from "@sincpro/web-ui/components/lines/lines";
+export type {
+  LineAdd,
+  LineEditorState,
+  LineItemColumn,
+  LineItemsProps,
+} from "@sincpro/web-ui/components/lines/types";

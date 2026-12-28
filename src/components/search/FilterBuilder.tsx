@@ -39,6 +39,7 @@ import {
   treeToFilter,
   WITH_RANGE,
   withNames,
+  withOperator,
   WITHOUT_VALUE,
 } from "@sincpro/web-ui/components/search/filterTree";
 import { JoinWord } from "@sincpro/web-ui/components/search/JoinWord";
@@ -63,7 +64,12 @@ import {
   recordTarget,
   type SearchRecords,
 } from "@sincpro/web-ui/components/search/records";
-import { RuleValue } from "@sincpro/web-ui/components/search/RuleValue";
+import { RuleValue, ServerRuleValue } from "@sincpro/web-ui/components/search/RuleValue";
+import {
+  holdsServerValue,
+  sayValue,
+  valueText,
+} from "@sincpro/web-ui/components/search/values";
 import { fillCopy, useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { useSurface } from "@sincpro/web-ui/foundations/surface";
 import { Button } from "@sincpro/web-ui/primitives/button/index";
@@ -513,6 +519,7 @@ function ConditionRow({
       ? offered
       : [child.operator, ...offered];
   const type = leaf?.type ?? "text";
+  const isRange = WITH_RANGE.has(child.operator);
 
   function choosePath(
     next: readonly string[],
@@ -544,14 +551,6 @@ function ConditionRow({
     });
   }
 
-  function setOperator(operator: string) {
-    /* From several to one keeps the first: a picker of one cannot show three. */
-    const many = operator === "in" || operator === "not in";
-    const values =
-      child.values === undefined ? undefined : many ? child.values : child.values.slice(0, 1);
-    onChange({ ...child, operator, ...(values === undefined ? {} : { values }) });
-  }
-
   function setMatch(at: number, match: ThroughMatch) {
     onChange({
       ...child,
@@ -575,7 +574,7 @@ function ConditionRow({
       onChange(
         raw === undefined
           ? { ...bare(child), value: "" }
-          : { ...bare(child), raw, value: String(raw) },
+          : { ...bare(child), raw, value: valueText(raw) },
       ),
     label: copy.builder.ruleValue,
   };
@@ -643,7 +642,7 @@ function ConditionRow({
         data-ui="search.rule.operator"
         aria-label={copy.builder.ruleOperator}
         value={child.operator}
-        onChange={(event) => setOperator(event.target.value)}
+        onChange={(event) => onChange(withOperator(child, event.target.value))}
         className={`min-w-0 flex-1 basis-36 rounded-control border px-2 py-1 text-meta ${box}`}
       >
         {ops.map((operator) => (
@@ -656,11 +655,16 @@ function ConditionRow({
       <span data-ui="search.rule.value" className="contents">
         {WITHOUT_VALUE.has(child.operator) ? (
           <span className="flex-1 text-meta text-muted">{copy.builder.noValue}</span>
+        ) : holdsServerValue(child.raw) ? (
+          <ServerRuleValue
+            words={sayValue(child.raw, { model: leafModel, isRange })}
+            onReplace={() => onChange({ ...bare(child), value: "" })}
+          />
         ) : (
           /* The application's control first, for the fields it draws its own way; the builder's
            for the rest. */
           (valueEditor?.(editor) ??
-          (WITH_RANGE.has(child.operator) ? (
+          (isRange ? (
             <span className="flex min-w-0 flex-1 basis-40 items-center gap-1">
               <input
                 type={inputType(type)}

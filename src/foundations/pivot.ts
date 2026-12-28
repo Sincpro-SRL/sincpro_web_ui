@@ -205,7 +205,7 @@ export type PivotSource = {
  * same key, and they would be two different cells of the grid pointing at the same
  * number.
  */
-const CROSS = "";
+const CROSS = "\u0001";
 
 function crossKey(row: PivotKey, column: PivotKey): string {
   return `${pathKey(row)}${CROSS}${pathKey(column)}`;
