@@ -61,7 +61,10 @@ export const Imagen: Story = {
   args: { file: archivo({ name: "recibo-0418.svg", url: IMAGEN, type: "image/svg+xml" }) },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByRole("img", { name: "recibo-0418.svg" })).toBeVisible();
+    /* It fades in once it is loaded: asked once, a busy machine finds it still transparent. */
+    await waitFor(() =>
+      expect(canvas.getByRole("img", { name: "recibo-0418.svg" })).toBeVisible(),
+    );
     await expect(canvas.getByRole("link", { name: "Descargar" })).toHaveAttribute(
       "download",
       "recibo-0418.svg",

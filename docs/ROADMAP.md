@@ -477,4 +477,36 @@ every public name stays, with the same type.
   are gone, and ten barrels load no module for a type. Lint holds both in `src/`.
 
 **Left, in the order they would pay:** `LineItems`, `Record` and `DropZone` are the most branched pieces
-left; `EditableTable` (1242 lines) and `DataTable` (924) the longest.
+left; `EditableTable` (1242 lines) and `DataTable` (924) the longest. — Done the day after, below.
+
+## The debt, paid (2026-12-28, SP-2026-2691)
+
+What the reading above left, and what measuring it brought up. An application changes nothing.
+
+- **A table draws the rows that say something else.** Ticking one row, reading the same page again or a
+  parent drawing again cost every row; `DataTable`, `EditableTable` and `LineItems` compare what a row
+  draws and read what it runs at the press (docs/ARCHITECTURE.md §4). 80 rows of 10 columns: 12.4 → 3.1 ms
+  to read again, 12.5 → 3.3 to tick one, 43 → 28 to appear. One letter in 190 document lines: 14.4 →
+  1.8 ms. A document of 20 lines appears 1.5–2 ms later than before: that is the price of comparing.
+- **A page downloads what it draws.** Charts, sheets, the pivot, the timeline and the code editor come when
+  they are drawn; two dependencies are gone (`@tanstack/react-table`, `tailwind-variants`). `List` 307 →
+  169 KB gzip, `Record` 145 → 128, `DataTable` 142 → 112, a field with its text 72 → 57.
+- **`EditableTable` (1,814 lines), `Record`, `List`, `LineItems`, `DropZone` and the list's bar are frames**
+  over parts and hooks of their own, with the same HTML in 100,608 combinations of props.
+- **A filter the server resolves is kept.** `{"$": "today"}` and its like were read as text and written back
+  broken; they are said in words now, and kept.
+- **What was written twice has one home** (28 repeated blocks → 5), a control has one contract
+  (`ControlProps`, `useControl`), and a name comes from the module that declares it or from its family's
+  index, never from a third place (`ONE_DOOR`, lint).
+
+**Waiting for someone else:**
+
+- React Aria marked `Radio`, `Switch` and `Checkbox` as deprecated for `RadioField` + `RadioButton` and
+  their like, and Recharts its `Cell` for a `shape`. What they draw is the same today; it is worth
+  doing when one of them is taken out.
+- **React Aria brings its words in thirty-odd languages**, 40 KB gzip of a list's 169. Its bundler plugin
+  (`@react-aria/optimize-locales-plugin`) leaves the ones an application names, and only the application
+  can install it. Not proved here with version 3.53.
+
+**Left, in the order they would pay:** the activity, `Chart`, `StatusBar`, `RecordCard` and
+`CriteriaBuilder` are the most branched pieces; what waits for a major is in docs/API.md.

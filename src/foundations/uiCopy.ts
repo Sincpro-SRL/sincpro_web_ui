@@ -635,7 +635,7 @@ export type UiCopy = {
     /** The second and later criteria: they only decide between rows the first leaves equal. */
     then: string;
   };
-  /** The RELATIVE date cuts. The units go in singular and plural
+  /** The RELATIVE date cuts. A window is said whole for each unit, one and several apart,
    *  because «1 mes» and «3 meses» are not solved with an `s` in every
    *  language, and an interface that says «3 mes» reads like a draft. */
   dates: {
@@ -654,14 +654,19 @@ export type UiCopy = {
     /** @deprecated Nothing reads it: `Intl` says «el mes pasado». */
     prior: string;
     day: string;
-    days: string;
     week: string;
-    weeks: string;
     month: string;
-    months: string;
     quarter: string;
-    quarters: string;
     year: string;
+    /** @deprecated Nothing reads the plurals: a window of several is said whole, `lastUnits`. */
+    days: string;
+    /** @deprecated As `days`. */
+    weeks: string;
+    /** @deprecated As `days`. */
+    months: string;
+    /** @deprecated As `days`. */
+    quarters: string;
+    /** @deprecated As `days`. */
     years: string;
   };
   /**

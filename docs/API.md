@@ -117,6 +117,23 @@ so nobody fixes them by accident, nor copies them:
 | `StoryViewer onPersonChange`           | `onPersonIndexChange`                                                         |
 | `Th onSort`                            | `onSortChange`                                                                |
 | `parseDuration` answers `""`           | it reads a text: an empty one is `""`, and `null` is «this is not a duration» |
+| `THead`, `Tr`, `Th`, `Td`; `ops`       | they are HTML's words and the model contract's, and stand for those           |
+
+## Waiting for the next major
+
+Published, and better said another way. None of them lets a mistake pass or makes anybody
+translate, so none is a reason for a major: they go with the first one that has a reason of its
+own, each with its line in the table below. Until then nothing new is written with them.
+
+| Today                                                                         | Then                                            |
+| ----------------------------------------------------------------------------- | ----------------------------------------------- |
+| `ICONO_ROTO`                                                                  | `BrokenIcon`, which is there already            |
+| `PortalNav`, `PortalNavItem`, `PortalNavLink`, `PortalNavSection`             | `PortalNavigation…`                             |
+| `BoardStat`, `BoardStats`                                                     | `BoardStatistic`, `BoardStatistics`             |
+| `onPrev`; `"prev"` in `tabTarget`; `prev` in the copy                         | `onPrevious`, `"previous"`, `previous`          |
+| `onlyDiff`, `defaultOnlyDiff`, `onOnlyDiffChange`                             | `onlyDifferences`, …                            |
+| `desc` in the copy; `org` of a `Sidebar`'s user; `w` and `h` of a plan        | `descending`; `organization`; `width`, `height` |
+| Copy nobody reads: `dates.last`, `dates.prior`, `unsaved`, the units' plurals | nothing                                         |
 
 ## From one major to the next
 
