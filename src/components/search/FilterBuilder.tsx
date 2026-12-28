@@ -581,16 +581,16 @@ function ConditionRow({
       <span data-ui="search.rule.value" className="contents">
         {WITHOUT_VALUE.has(child.operator) ? (
           <span className="flex-1 text-meta text-muted">{copy.builder.noValue}</span>
-        ) : holdsServerValue(child.raw) ? (
-          <ServerRuleValue
-            words={sayValue(child.raw, { model: leafModel, isRange })}
-            onReplace={() => onChange({ ...bare(child), value: "" })}
-          />
         ) : (
-          /* The application's control first, for the fields it draws its own way; the builder's
-           for the rest. */
+          /* The application's control first, for the fields it draws its own way — a date's own
+           «today» is written and read by it —; the builder's for the rest. */
           (valueEditor?.(editor) ??
-          (isRange ? (
+          (holdsServerValue(child.raw) ? (
+            <ServerRuleValue
+              words={sayValue(child.raw, { model: leafModel, isRange })}
+              onReplace={() => onChange({ ...bare(child), value: "" })}
+            />
+          ) : isRange ? (
             <span className="flex min-w-0 flex-1 basis-40 items-center gap-1">
               <input
                 type={inputType(type)}

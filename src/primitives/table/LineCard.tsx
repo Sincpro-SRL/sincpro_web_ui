@@ -4,6 +4,7 @@ import { useDensity } from "@sincpro/web-ui/foundations/density";
 import type { Pile } from "@sincpro/web-ui/foundations/grouping";
 import { byDensity } from "@sincpro/web-ui/foundations/pickBy";
 import { sameEach, sameProps } from "@sincpro/web-ui/foundations/sameContent";
+import type { UiCopy } from "@sincpro/web-ui/foundations/uiCopy";
 import {
   type BandContent,
   type BandFigure,
@@ -43,6 +44,7 @@ export function useCardPadding(): string {
 
 function DrawnCard({
   id,
+  words,
   handlers,
   isOperable,
   isEditing,
@@ -100,7 +102,7 @@ function DrawnCard({
         {/* Without hover there is no trash waiting on the row: it shows on the card
             being edited, the one a press already chose. */}
         {isEditing && isRemovable ? (
-          <RemoveLine onRemove={() => handlers.onRemove(id)} />
+          <RemoveLine words={words} onRemove={() => handlers.onRemove(id)} />
         ) : null}
       </div>
 
@@ -129,7 +131,11 @@ function DrawnCard({
         </div>
       )}
 
-      <CardControls cells={cells.filter((cell) => cell.isWritten)} line={line} />
+      <CardControls
+        cells={cells.filter((cell) => cell.isWritten)}
+        line={line}
+        words={words}
+      />
       <CardErrors
         cells={cells.filter((cell) => !cell.isWritten && cell.error !== null)}
         line={line}
@@ -150,7 +156,15 @@ export const LineCard = memo(DrawnCard, (one, other) =>
 /** Each control under the column's name: a cell had the header above it, a card has nothing, and
  *  a number box that does not say what it holds is a guess. The name is drawn for the eye; the
  *  control carries its own label. */
-function CardControls({ cells, line }: { cells: readonly LineCell[]; line: string }) {
+function CardControls({
+  cells,
+  line,
+  words,
+}: {
+  cells: readonly LineCell[];
+  line: string;
+  words: UiCopy;
+}) {
   if (cells.length === 0) return null;
   return (
     <div className="grid grid-cols-2 gap-x-3 gap-y-2 pt-1.5">
@@ -164,7 +178,7 @@ function CardControls({ cells, line }: { cells: readonly LineCell[]; line: strin
           <span aria-hidden="true" className="text-micro text-muted">
             {cell.header}
           </span>
-          <CellControl cell={cell} line={line} />
+          <CellControl cell={cell} line={line} words={words} />
           {cell.error === null ? null : <CellError cell={cell} line={line} />}
         </div>
       ))}
@@ -186,6 +200,7 @@ function CardErrors({ cells, line }: { cells: readonly LineCell[]; line: string 
 
 function DrawnBandCard({
   id,
+  words,
   handlers,
   isOperable,
   isEditing,
@@ -224,7 +239,7 @@ function DrawnBandCard({
           </span>
         ))}
         {isEditing && isRemovable ? (
-          <RemoveLine onRemove={() => handlers.onRemove(id)} />
+          <RemoveLine words={words} onRemove={() => handlers.onRemove(id)} />
         ) : null}
       </div>
       {band.isWritten ? <div data-edit="">{band.control}</div> : null}

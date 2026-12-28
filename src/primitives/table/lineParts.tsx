@@ -2,7 +2,9 @@
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { ControlStateContext } from "@sincpro/web-ui/foundations/form";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
 import type { Pile } from "@sincpro/web-ui/foundations/grouping";
+import type { UiCopy } from "@sincpro/web-ui/foundations/uiCopy";
 import { IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import { type FieldNote, NoteCard } from "@sincpro/web-ui/primitives/field/note";
 import { Flag } from "@sincpro/web-ui/primitives/notice/Flag";
@@ -27,8 +29,15 @@ const idOf = (line: string, column: string, what: "error" | "required") =>
  * The control of a cell, wired through the form contract: its error and «required» reach
  * whatever control the column wrote — the package's or the application's own.
  */
-export function CellControl({ cell, line }: { cell: LineCell; line: string }) {
-  const copy = useUiCopy();
+export function CellControl({
+  cell,
+  line,
+  words,
+}: {
+  cell: LineCell;
+  line: string;
+  words: UiCopy;
+}) {
   const { column, control, error, isRequired } = cell;
   const describedBy = [
     error === null ? null : idOf(line, column, "error"),
@@ -51,7 +60,7 @@ export function CellControl({ cell, line }: { cell: LineCell; line: string }) {
             *
           </span>
           <span id={idOf(line, column, "required")} className="sr-only">
-            {copy.field.required}
+            {words.field.required}
           </span>
         </span>
       ) : (
@@ -115,17 +124,18 @@ export function noteOf({ tone, label, detail }: EditFlag): FieldNote {
 
 /** The trash of a line. */
 export function RemoveLine({
+  words,
   tabIndex,
   onRemove,
 }: {
+  words: UiCopy;
   tabIndex?: number | undefined;
   onRemove: () => void;
 }) {
-  const copy = useUiCopy();
   return (
     <IconButton
       icon={Trash2}
-      label={copy.editable.remove}
+      label={words.editable.remove}
       size="sm"
       tone="danger"
       tabIndex={tabIndex}
@@ -142,7 +152,7 @@ export function PileTag<T>({ pile }: { pile: Pile<T> }) {
       <span className="shrink-0 text-micro text-muted">{pile.field}</span>
       <span className="truncate text-micro font-medium text-ink">{pile.label}</span>
       <span className="inline-flex shrink-0 items-center rounded-pill border border-line-strong bg-ink/5 px-2 py-0.5 text-micro tabular-nums text-muted">
-        {pile.count.toLocaleString(copy.locale)}
+        {numberFormat(copy.locale).format(pile.count)}
       </span>
     </span>
   );

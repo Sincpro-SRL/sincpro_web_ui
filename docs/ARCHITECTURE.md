@@ -92,8 +92,11 @@ nothing. Whatever is many — a table's rows, a document's lines — is drawn fr
 record's id and calls the LATEST function (`foundations/latest`). So a letter typed in a line
 draws that line, and a button pressed in a row nobody drew again still runs what the screen says
 now. The one thing it asks of the application: a record that did not change should be the same
-object. **Enforced by**: the stories `Tabla › Se dibuja lo que cambia` and
-`Tabla editable › Una letra dibuja una línea`, which count what React draws.
+object. What a cell reads from outside its row does not reach a row nobody drew again, so nothing
+is read there: the installed words come down with the row (`words`), and what tells the time
+subscribes to it (`DateValue`). **Enforced by**: the stories `Tabla › Se dibuja lo que cambia` and
+`Tabla editable › Una letra dibuja una línea`, which count what React draws, and `Tabla › Hace
+cuánto se actualiza sola` and `Idioma › Con la pantalla puesta`, which change what is outside.
 
 **One home, one door.** A name is exported by the module that declares it and by its family's
 `index.ts`, and by nothing in between: read through the component beside it, a class builder

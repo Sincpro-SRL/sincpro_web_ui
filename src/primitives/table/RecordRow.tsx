@@ -1,7 +1,7 @@
 "use client";
 
-import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { sameEach, sameFields, sameProps } from "@sincpro/web-ui/foundations/sameContent";
+import type { UiCopy } from "@sincpro/web-ui/foundations/uiCopy";
 import {
   type CellContent,
   RecordCell,
@@ -55,6 +55,8 @@ export type LeadControl = "grip" | "check" | "detail";
 
 export type RecordRowProps = {
   id: string;
+  /** The table's words, handed down and not read here: in another language, another row. */
+  words: UiCopy;
   cells: readonly CellContent[];
   handlers: RowHandlers;
   /** The cells before the first column, in order, and where each one is. */
@@ -77,6 +79,7 @@ export type RecordRowProps = {
 
 function DrawnRow({
   id,
+  words,
   cells,
   handlers,
   lead,
@@ -90,7 +93,6 @@ function DrawnRow({
   actions,
   windowed,
 }: RecordRowProps) {
-  const words = useUiCopy();
   /* One answer for all its cells: only one is pressed at a time. */
   const { outcome, copyText } = useCopyText();
   const [copied, setCopied] = useState<string>();

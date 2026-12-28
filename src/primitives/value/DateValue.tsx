@@ -1,9 +1,10 @@
 "use client";
 
+import { useNow } from "@sincpro/web-ui/foundations/clock";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import {
-  dateFormat,
   formatDateTime,
+  formatDay,
   formatRelative,
 } from "@sincpro/web-ui/primitives/value/format";
 
@@ -61,20 +62,29 @@ export function DateValue({
   }
 
   const exact = formatDateTime(date, copy.locale);
-  const text =
-    format === "exact"
-      ? exact
-      : format === "date"
-        ? dateFormat(copy.locale).format(date)
-        : formatRelative(date, now, copy);
-
   return (
     <time
       dateTime={date.toISOString()}
       title={exact}
       className="text-meta whitespace-nowrap tabular-nums text-muted"
     >
-      {text}
+      {format === "exact" ? (
+        exact
+      ) : format === "date" ? (
+        formatDay(date, copy.locale)
+      ) : now === undefined ? (
+        <TimeAgo date={date} />
+      ) : (
+        formatRelative(date, now, copy)
+      )}
     </time>
   );
+}
+
+/** How long ago, against the moment it is drawn at — and drawn again every minute: what is around
+ *  it is drawn when it says something else, and the time that passes is in nobody's record. */
+function TimeAgo({ date }: { date: Date }) {
+  const copy = useUiCopy();
+  useNow(60_000);
+  return formatRelative(date, undefined, copy);
 }

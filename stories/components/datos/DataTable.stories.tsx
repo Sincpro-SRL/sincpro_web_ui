@@ -4,6 +4,7 @@ import {
   CellStack,
   type DataColumn,
   DataTable,
+  DateValue,
   GroupingLevels,
   IconButton,
   levelKey,
@@ -19,7 +20,7 @@ import {
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Ban, Check, Copy, FileDown, Pencil, X } from "lucide-react";
 import { Profiler, useState } from "react";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, mocked, spyOn, userEvent, waitFor, within } from "storybook/test";
 
 import {
   type Invoice,
@@ -665,5 +666,50 @@ export const SeDibujaLoQueCambia: Story = {
         within(rowOf(first)).getByRole("button", { name: /Editar cliente/ }),
       ).toHaveFocus();
     });
+  },
+};
+
+/**
+ * **Hace cuánto.** Una fila se dibuja de nuevo solo cuando su registro dice otra cosa, y el
+ * tiempo que pasa no está en ningún registro: «hace 1 minuto» se pone al día sola, cada minuto,
+ * aunque nadie toque la pantalla.
+ */
+export const HaceCuantoSeActualizaSola: Story = {
+  beforeEach() {
+    const timers = spyOn(window, "setInterval");
+    return () => timers.mockRestore();
+  },
+  render: function Render() {
+    const [received] = useState(() => Date.now() - 59_000);
+    return (
+      <DataTable
+        data={[{ id: "FAC/2026/0142", received }]}
+        columns={[
+          { id: "id", header: "número", value: (row) => row.id },
+          {
+            id: "received",
+            header: "recibida",
+            value: (row) => row.received,
+            cell: (row) => <DateValue when={row.received} />,
+          },
+        ]}
+        getRowId={(row) => row.id}
+      />
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const [said] = await waitFor(() => {
+      const found = [...canvasElement.querySelectorAll("tbody time")];
+      if (found.length === 0) throw new Error("not drawn yet");
+      return found as HTMLTimeElement[];
+    });
+    const age = () => Date.now() - Date.parse(said!.dateTime);
+    await new Promise((resolve) => setTimeout(resolve, Math.max(0, 60_100 - age())));
+    /* The tick of the minute, brought forward: nothing else draws the table again. */
+    const minute = mocked(window.setInterval).mock.calls.find(
+      ([, every]) => every === 60_000,
+    );
+    (minute?.[0] as (() => void) | undefined)?.();
+    await waitFor(() => expect(said).toHaveTextContent("hace 1 minuto"));
   },
 };

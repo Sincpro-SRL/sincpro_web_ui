@@ -2,6 +2,7 @@
 
 import type { ListSet } from "@sincpro/web-ui/components/listing/listSet";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
 import { OPEN_ICON } from "@sincpro/web-ui/primitives/menu/openTargets";
 import type { DataColumn } from "@sincpro/web-ui/primitives/table/dataColumn";
 import { DataTable } from "@sincpro/web-ui/primitives/table/DataTable";
@@ -120,7 +121,7 @@ export function TablePresentation<T extends object>({
   /* The groups made here are their rows, all of them in hand. One counted elsewhere brings a page
      of its rows: what choosing it means is whoever keeps the selection's to say. */
   const isCountedHere = piles !== null && group?.piles === undefined;
-  const inOrder = useListOrder(list);
+  const inOrder = useListOrder(list, "table");
   return (
     <DataTable
       data={items}
@@ -263,7 +264,7 @@ export function SheetPresentation<T extends object>({
           : {
               rowLabel: (index: number) => {
                 const count = entries[index]?.position;
-                return count === undefined ? "" : count.toLocaleString(copy.locale);
+                return count === undefined ? "" : numberFormat(copy.locale).format(count);
               },
             })}
       onCommit={

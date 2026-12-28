@@ -92,8 +92,8 @@ export const ORDENABLES = [
     field: "total",
     label: "total",
     value: (one: Item) => one.total,
-    ascLabel: "de menor a mayor",
-    descLabel: "de mayor a menor",
+    ascendingLabel: "de menor a mayor",
+    descendingLabel: "de mayor a menor",
   },
   { field: "date", label: "fecha", value: (one: Item) => one.date },
 ];
@@ -665,7 +665,7 @@ export const POR_VARIOS = [
     field: "total",
     label: "total",
     value: (one: Item) => one.total,
-    ascLabel: "de menor a mayor",
-    descLabel: "de mayor a menor",
+    ascendingLabel: "de menor a mayor",
+    descendingLabel: "de mayor a menor",
   },
 ];

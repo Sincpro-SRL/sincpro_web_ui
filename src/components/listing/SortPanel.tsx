@@ -34,6 +34,10 @@ export type SortField<T = unknown> = {
    *  saying so avoids the trial click. */
   ascendingLabel?: string;
   descendingLabel?: string;
+  /** @deprecated `ascendingLabel`. */
+  ascLabel?: string;
+  /** @deprecated `descendingLabel`. */
+  descLabel?: string;
 };
 
 export type SortPanelProps = {
@@ -88,8 +92,8 @@ export function SortPanel({ fields, sort, onSortChange }: SortPanelProps) {
             const name = labelOf(item.key);
             const direction =
               item.direction === "asc"
-                ? (field?.ascendingLabel ?? copy.sorting.asc)
-                : (field?.descendingLabel ?? copy.sorting.desc);
+                ? (field?.ascendingLabel ?? field?.ascLabel ?? copy.sorting.asc)
+                : (field?.descendingLabel ?? field?.descLabel ?? copy.sorting.desc);
             const DirectionIcon =
               item.direction === "asc" ? ArrowUpNarrowWide : ArrowDownWideNarrow;
             return (

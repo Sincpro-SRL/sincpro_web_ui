@@ -148,13 +148,21 @@ test("every face of a list draws the set in the same order", () => {
   }
 });
 
-test("switching to a face without headers keeps the order a header set", () => {
+test("told to put them in order, a list keeps the order a header set in every face", () => {
   /* No `sortable`: only the table's headers sort. The order is the set's all the same. */
   const sort = by("total", "desc");
+  const own = { sortable: undefined, sortingMode: "client" } as const;
+  assert.deepEqual(drawn(list("rows", sort, own)), drawn(list("table", sort, own)));
+});
+
+test("told nothing, a face without headers draws them as they came, and only the table sorts", () => {
+  /* They may be a page its server put in order, blanks first: nobody said they are not. */
+  const sort = by("customer", "desc");
   assert.deepEqual(
     drawn(list("rows", sort, { sortable: undefined })),
-    drawn(list("table", sort, { sortable: undefined })),
+    SALES.map((row) => row.id),
   );
+  assert.deepEqual(drawn(list("table", sort, { sortable: undefined })), drawn(table(sort)));
 });
 
 test("a column off the screen still puts the set in order", () => {
@@ -263,15 +271,15 @@ test("sorted by what does not add up, a group goes where its first row does", ()
   ]);
 });
 
-test("the groups are in the same order in every face", () => {
+test("told to put them in order, a list draws the groups in the same one in every face", () => {
   const group = {
     levels: [{ field: "state" }],
     of: (row: Sale) => row.state,
     label: (key: string) => STATE[key] ?? key,
   };
   for (const sort of [by("total", "desc"), by("total", "asc"), by("customer"), by("id")]) {
-    const rows = list("rows", sort, { group });
-    const grid = list("table", sort, { group });
+    const rows = list("rows", sort, { group, sortingMode: "client" });
+    const grid = list("table", sort, { group, sortingMode: "client" });
     assert.deepEqual(groups(rows), groups(grid), JSON.stringify(sort));
     assert.deepEqual(drawn(rows), drawn(grid), JSON.stringify(sort));
   }

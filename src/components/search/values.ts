@@ -5,6 +5,7 @@ import {
 } from "@sincpro/web-ui/components/search/model";
 import type { GroupGrain } from "@sincpro/web-ui/foundations/calendar";
 import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { numberFormat, relativeTimeFormat } from "@sincpro/web-ui/foundations/formatters";
 import { currentCopy } from "@sincpro/web-ui/foundations/uiCopy";
 import { formatDateTime } from "@sincpro/web-ui/primitives/value/format";
 
@@ -78,79 +79,103 @@ export function sayValue(value: unknown, place: ValuePlace = {}): string {
     : choiceLabel(place.model, place.field, text, locale);
 }
 
-/** A value the server reads, in words. One this version does not know is shown as it travels,
- *  never as a sentence it is not. */
+/** A value the server reads, in words. One this version does not know — a newer server's, one
+ *  half written in the builder's JSON — is shown as it travels, never as a sentence it is not. */
 function sayServerValue(value: ServerValue, model: ModelDefinition | undefined): string {
+  return wordsOf(value, model) ?? JSON.stringify(value);
+}
+
+function wordsOf(value: ServerValue, model: ModelDefinition | undefined): string | undefined {
   const { search, locale } = currentCopy();
-  const asWritten = JSON.stringify(value);
+  const shift = shiftOf(value);
+  if (shift === undefined) return undefined;
+  const { key, name } = value;
   switch (value.$) {
     case "today":
-      return sayClock(value, "day");
+      return sayClock("day", shift);
     case "now":
-      return sayClock(value, "second");
+      return sayClock("second", shift);
     case "period":
-      return sayPeriod(value) ?? asWritten;
+      return sayPeriod(value);
     case "context":
-      return sayMoved(fillCopy(search.fromSession, { name: String(value.key) }), value);
+      if (typeof key !== "string") return undefined;
+      return sayMoved(fillCopy(search.fromSession, { name: key }), shift);
     case "param":
-      return sayMoved(fillCopy(search.parameter, { name: String(value.name) }), value);
-    case "field": {
-      const name = String(value.name);
+      if (typeof name !== "string") return undefined;
+      return sayMoved(fillCopy(search.parameter, { name }), shift);
+    case "field":
+      if (typeof name !== "string") return undefined;
       return model === undefined ? name : fieldLabel(model, name, locale);
-    }
     default:
-      return asWritten;
+      return undefined;
   }
 }
 
 type Move = readonly [count: number, unit: Intl.RelativeTimeFormatUnitSingular];
 
-/** `{days: -30}` as `Intl` counts it: `[-30, "day"]`. */
-function movesOf({ plus }: ServerValue): Move[] {
-  if (typeof plus !== "object" || plus === null) return [];
-  return Object.entries(plus).flatMap(([units, count]): Move[] =>
-    typeof count === "number" && count !== 0
-      ? [[count, units.replace(/s$/, "") as Move[1]]]
-      : [],
-  );
+/** How far a date is moved, and the unit it then falls back to the start of. */
+type Shift = { moves: readonly Move[]; startOf: GroupGrain | undefined };
+
+/** The units criteria moves a date by, as `Intl` names them. */
+const UNITS: ReadonlyMap<string, Move[1]> = new Map([
+  ["minutes", "minute"],
+  ["hours", "hour"],
+  ["days", "day"],
+  ["weeks", "week"],
+  ["months", "month"],
+  ["years", "year"],
+]);
+
+/** `{plus: {days: -30}, start_of: "month"}`, as it is said: `{moves: [[-30, "day"]], startOf:
+ *  "month"}`. `undefined` when it counts in something this version does not know: `Intl` throws on
+ *  a unit that is not its own, and one half written would take the screen down. */
+function shiftOf({ plus, start_of }: ServerValue): Shift | undefined {
+  if (start_of !== undefined && !isGrain(start_of)) return undefined;
+  const moves: Move[] = [];
+  for (const [units, count] of Object.entries(plus ?? {})) {
+    const unit = UNITS.get(units);
+    if (unit === undefined || !Number.isFinite(count)) return undefined;
+    if (count !== 0) moves.push([count as number, unit]);
+  }
+  return { moves, startOf: start_of };
 }
 
 /** «hoy», «ayer», «este mes», «la semana pasada» — or, `counted`, always with its number: a
  *  month before today is «hace 1 mes», and not «el mes pasado». */
 function sayRelative([count, unit]: Move, counted = false): string {
   const numeric = counted ? "always" : "auto";
-  return new Intl.RelativeTimeFormat(currentCopy().locale, { numeric }).format(count, unit);
+  return relativeTimeFormat(currentCopy().locale, { numeric }).format(count, unit);
 }
 
 /** Today or this instant, moved: «hoy», «ayer», «hace 30 días», «el comienzo del mes». */
-function sayClock(value: ServerValue, unit: Move[1]): string {
-  const moves = movesOf(value);
+function sayClock(unit: "day" | "second", shift: Shift): string {
+  const { moves, startOf } = shift;
   const [move] = moves;
   if (move === undefined) {
-    return isGrain(value.start_of)
-      ? currentCopy().dates.startOf[value.start_of]
-      : sayRelative([0, unit]);
+    return startOf === undefined
+      ? sayRelative([0, unit])
+      : currentCopy().dates.startOf[startOf];
   }
-  if (moves.length > 1) return sayMoved(sayRelative([0, unit]), value);
+  if (moves.length > 1) return sayMoved(sayRelative([0, unit]), shift);
   const isNextDay = unit === "day" && move[1] === "day" && Math.abs(move[0]) === 1;
-  return withStart(sayRelative(move, !isNextDay), value);
+  return withStart(sayRelative(move, !isNextDay), startOf);
 }
 
 /** Any other date, moved: «report_date de la sesión -3 meses (el comienzo del mes)». */
-function sayMoved(base: string, value: ServerValue): string {
-  const moves = movesOf(value).map(([count, unit]) =>
-    new Intl.NumberFormat(currentCopy().locale, {
+function sayMoved(base: string, { moves, startOf }: Shift): string {
+  const said = moves.map(([count, unit]) =>
+    numberFormat(currentCopy().locale, {
       style: "unit",
       unit,
       unitDisplay: "long",
       signDisplay: "always",
     }).format(count),
   );
-  return withStart([base, ...moves].join(" "), value);
+  return withStart([base, ...said].join(" "), startOf);
 }
 
-function withStart(said: string, { start_of }: ServerValue): string {
-  return isGrain(start_of) ? `${said} (${currentCopy().dates.startOf[start_of]})` : said;
+function withStart(said: string, startOf: GroupGrain | undefined): string {
+  return startOf === undefined ? said : `${said} (${currentCopy().dates.startOf[startOf]})`;
 }
 
 /** The calendar's units, as criteria names a period's. */

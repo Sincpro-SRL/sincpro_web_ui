@@ -344,10 +344,12 @@ export type ListSetProps<T extends object> = {
   /**
    * Who puts the records in the order `sort` says.
    *
-   * `client`, the default: the list, once for every face, by what the field's `value` reads in
-   * `sortable` — else its column's. `server`: they come in it — a page of a longer set, which
-   * nobody can put in order from here —, and the list only draws it and says what was asked. A
-   * field of `sortable` with no `value` says that too: sorted by one, nothing is moved.
+   * `client`: the list, once for every face, by what the field's `value` reads in `sortable` —
+   * else its column's. `server`: they come in it — a page of a longer set, which nobody can put
+   * in order from here —, and the list only draws it and says what was asked.
+   *
+   * Absent, the table goes by its columns and the other faces only by `sortable`. A field of it
+   * with no `value` says that they come in order: sorted by one, nothing is moved.
    */
   sortingMode?: SortingMode;
 

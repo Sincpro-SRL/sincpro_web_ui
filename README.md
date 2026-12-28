@@ -1026,6 +1026,12 @@ the same pair keeps only which ones, and nothing is moved nor widened. `DataTabl
 takes the same two props, and `arrangeColumns`, `moveColumn`, `pinColumn` and `resizeColumn`
 are the plain functions behind it.
 
+**Who puts the rows in order.** `sort` is what was asked for, and `sortingMode` who does it. With
+`"client"`, the list: once for every face, by what a field's `value` reads in `sortable`, else by its
+column. With `"server"` the rows come in that order —a page of a longer set cannot be put in order
+from here— and nothing is moved: the header only says it. Say one of the two. Without it the table goes
+by its columns and the other faces only by `sortable`.
+
 **Rows that hang from one another** — a chart of accounts, the parts of an assembly, the tasks of a
 work breakdown. Every row is a record with the same columns, its parent too:
 

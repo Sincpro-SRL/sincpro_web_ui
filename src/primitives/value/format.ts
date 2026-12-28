@@ -1,4 +1,9 @@
 import {
+  dateTimeFormat,
+  numberFormat,
+  relativeTimeFormat,
+} from "@sincpro/web-ui/foundations/formatters";
+import {
   currentCopy,
   currentCopyLocale,
   type UiCopy,
@@ -17,28 +22,22 @@ import {
 
 /* ── Numbers ─────────────────────────────────────────────────────────── */
 
-function integerFormat(locale: string) {
-  return new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
-}
-function decimalFormat(locale: string) {
-  return new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
-}
+const INTEGER: Intl.NumberFormatOptions = { maximumFractionDigits: 0 };
+const DECIMAL: Intl.NumberFormatOptions = { maximumFractionDigits: 2 };
 /** Four decimals and not two for distances — they live near zero
  *  (`0.0696`, `0.0149`) and with two they turn into `0.07` and `0.01`, which is
  *  losing exactly the part that tells one column from another. */
-function distanceFormat(locale: string) {
-  return new Intl.NumberFormat(locale, {
-    minimumFractionDigits: 4,
-    maximumFractionDigits: 4,
-  });
-}
+const DISTANCE: Intl.NumberFormatOptions = {
+  minimumFractionDigits: 4,
+  maximumFractionDigits: 4,
+};
 
 export const formatCount = (value: number, locale = currentCopyLocale()) =>
-  integerFormat(locale).format(value);
+  numberFormat(locale, INTEGER).format(value);
 export const formatNumber = (value: number, locale = currentCopyLocale()) =>
-  decimalFormat(locale).format(value);
+  numberFormat(locale, DECIMAL).format(value);
 export const formatDistance = (value: number, locale = currentCopyLocale()) =>
-  distanceFormat(locale).format(value);
+  numberFormat(locale, DISTANCE).format(value);
 
 /**
  * A number written with any `Intl.NumberFormatOptions` — a currency, a percentage, fixed decimals —
@@ -53,30 +52,26 @@ export const formatWith = (
   options: Intl.NumberFormatOptions,
   locale = currentCopyLocale(),
 ) =>
-  new Intl.NumberFormat(locale, options).format(
+  numberFormat(locale, options).format(
     typeof value === "number" ? value : (value as Intl.StringNumericLiteral),
   );
 
 /* ── Dates — see `DateValue.tsx` for why the relative stops at a week ── */
 
-function relativeFormat(locale: string) {
-  return new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
-}
-/** The day alone, in digits and in the locale's order. Exported for `DateValue`'s `date`
- *  format; not public. */
-export function dateFormat(locale: string) {
-  return new Intl.DateTimeFormat(locale, {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  });
-}
-function timeFormat(locale: string) {
-  return new Intl.DateTimeFormat(locale, {
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  });
+const DAY_ALONE: Intl.DateTimeFormatOptions = {
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+};
+const TIME_ALONE: Intl.DateTimeFormatOptions = {
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+};
+
+/** The day alone, in digits and in the locale's order. Not public. */
+export function formatDay(when: Date, locale: string): string {
+  return dateTimeFormat(locale, DAY_ALONE).format(when);
 }
 
 const MINUTE = 60_000;
@@ -103,14 +98,17 @@ export function formatRelative(
   const abs = Math.abs(delta);
 
   if (abs < MINUTE) return copy.time.justNow;
-  if (abs > 7 * DAY) return dateFormat(locale).format(when);
+  if (abs > 7 * DAY) return formatDay(when, locale);
 
   const step =
     STEPS.find(([milliseconds]) => abs < milliseconds * 60) ?? STEPS[STEPS.length - 1]!;
   const [length, unit] = step;
-  return relativeFormat(locale).format(Math.round(delta / length), unit);
+  return relativeTimeFormat(locale, { numeric: "auto" }).format(
+    Math.round(delta / length),
+    unit,
+  );
 }
 
 export function formatDateTime(when: Date, locale: string = currentCopyLocale()): string {
-  return `${dateFormat(locale).format(when)} ${timeFormat(locale).format(when)}`;
+  return `${formatDay(when, locale)} ${dateTimeFormat(locale, TIME_ALONE).format(when)}`;
 }

@@ -2,6 +2,7 @@ import {
   Button,
   DataField,
   DensityProvider,
+  EditableTable,
   MessageComposer,
   Record,
   writeANote,
@@ -9,7 +10,7 @@ import {
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Receipt, ShoppingCart, Truck } from "lucide-react";
 import { useState } from "react";
-import { expect, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { CLIENTE, EVENTOS, LINEAS, MENSAJES, RIEL } from "./shared";
 
@@ -316,5 +317,68 @@ export const AuditoriaEnDialogo: Story = {
     /* The author is the chip, and it opens the person's card. */
     await expect(canvas.getByRole("button", { name: /Josefa Muñoz/ })).toBeVisible();
     await expect(canvas.getByText("28/10/2026 17:05")).toBeVisible();
+  },
+};
+
+type Renglon = { id: string; producto: string };
+const RENGLONES: Renglon[] = Array.from({ length: 205 }, (_, at) => ({
+  id: `renglon-${at + 1}`,
+  producto: `Producto ${at + 1}`,
+}));
+
+/**
+ * **Los avisos de un documento largo.** Desde 200 líneas la tabla dibuja las que se ven, y sus
+ * avisos siguen en la actividad aunque la línea esté fuera de la vista. Al quitar líneas y bajar
+ * de 200 se dibujan todas: los avisos son los mismos dos.
+ */
+export const LosAvisosDeUnDocumentoLargo: Story = {
+  render: function Render() {
+    const [renglones, setRenglones] = useState(RENGLONES);
+    return (
+      <div className="flex flex-col gap-3 bg-ground p-4">
+        <Button
+          role="secondary"
+          size="sm"
+          onClick={() => setRenglones((antes) => antes.slice(0, 190))}
+        >
+          Quitar las últimas quince
+        </Button>
+        <Record identity={{ icon: ShoppingCart, title: "S00150" }}>
+          <Record.Paper>
+            <EditableTable<Renglon>
+              rows={renglones}
+              columns={[
+                { id: "producto", header: "producto", render: (renglon) => renglon.producto },
+              ]}
+              getRowId={(renglon) => renglon.id}
+              flag={({ producto }) =>
+                producto === "Producto 100" || producto === "Producto 150"
+                  ? { tone: "warn", label: `Sin stock de ${producto}` }
+                  : null
+              }
+              height="320px"
+            />
+          </Record.Paper>
+          <Record.Activity events={[]} messages={[]} />
+        </Record>
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const avisos = () =>
+      [...canvasElement.querySelectorAll("section")].find((one) =>
+        one.textContent.startsWith("Avisos"),
+      );
+    await waitFor(() => expect(avisos()).toHaveTextContent(/^Avisos\s*2/));
+    await expect(canvas.getByRole("table")).toHaveAttribute("aria-rowcount", "206");
+
+    await userEvent.click(canvas.getByRole("button", { name: "Quitar las últimas quince" }));
+    await waitFor(() =>
+      expect(canvas.getByRole("table")).not.toHaveAttribute("aria-rowcount"),
+    );
+    await expect(avisos()).toHaveTextContent(/^Avisos\s*2/);
+    await expect(avisos()).toHaveTextContent("Sin stock de Producto 100");
+    await expect(avisos()).toHaveTextContent("Sin stock de Producto 150");
   },
 };

@@ -36,11 +36,13 @@ export function useUndrawnNotes<T>({
     if (registry === null) return;
     const undrawn = new Set<string>();
     const theirs = new Set<string>();
-    if (drawn !== null) {
+    /* Every row drawn, there is nothing of theirs to keep — but the ones that just came into it
+       have put theirs already, and only what nobody says any more is dropped. */
+    if (drawn !== null || registered.current.size > 0) {
       for (const [index, entry] of entries.entries()) {
         if (entry.kind === "pile" || isBand(entry.row)) continue;
         for (const warning of lineWarnings(entry.row, table.getRowId(entry.row), table)) {
-          if (drawn.has(index)) {
+          if (drawn === null || drawn.has(index)) {
             theirs.add(warning.noteId);
             continue;
           }

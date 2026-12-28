@@ -229,6 +229,7 @@ export function DataTable<T extends object>(props: DataTableProps<T>) {
           <RecordRow
             key={entry.key}
             id={id}
+            words={words}
             cells={columns.map((column, index) =>
               cellContentOf(column, item, {
                 words,

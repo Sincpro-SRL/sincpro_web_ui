@@ -69,6 +69,20 @@ test.each([
   [{ $: "field", name: "credit_limit" }, "Límite de crédito"],
   /* Lo que esta versión no conoce se muestra como viaja: una frase inventada mentiría. */
   [{ $: "sunrise", at: "La Paz" }, '{"$":"sunrise","at":"La Paz"}'],
+  /* También una unidad que nadie cuenta: a medio escribir, o de un servidor más nuevo. */
+  [{ $: "today", plus: { da: -30 } }, '{"$":"today","plus":{"da":-30}}'],
+  [{ $: "today", plus: { "": -30 } }, '{"$":"today","plus":{"":-30}}'],
+  [
+    { $: "today", plus: { quarters: -1, days: 2 } },
+    '{"$":"today","plus":{"quarters":-1,"days":2}}',
+  ],
+  [
+    { $: "context", key: "report_date", plus: { quarters: -1 } },
+    '{"$":"context","key":"report_date","plus":{"quarters":-1}}',
+  ],
+  [{ $: "now", start_of: "hour" }, '{"$":"now","start_of":"hour"}'],
+  [{ $: "context" }, '{"$":"context"}'],
+  [{ $: "today", plus: { days: 0 } }, "hoy"],
 ])("%j se lee «%s»", (value, said) => {
   assert.equal(sayValue(value, { model: FACTURA }), said);
 });

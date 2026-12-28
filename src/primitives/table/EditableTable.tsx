@@ -244,6 +244,7 @@ export function EditableTable<T>(props: EditableTableProps<T>) {
     const id = getRowId(row);
     return {
       id,
+      words: copy,
       handlers: editing.handlers,
       isOperable: isEditable || opensInForm,
       isEditing: editing.editing === id,

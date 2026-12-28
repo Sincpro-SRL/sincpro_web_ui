@@ -4,6 +4,7 @@ import { useDensity } from "@sincpro/web-ui/foundations/density";
 import type { Pile } from "@sincpro/web-ui/foundations/grouping";
 import { byDensity } from "@sincpro/web-ui/foundations/pickBy";
 import { sameEach, sameFields, sameProps } from "@sincpro/web-ui/foundations/sameContent";
+import type { UiCopy } from "@sincpro/web-ui/foundations/uiCopy";
 import {
   type BandContent,
   type BandFigure,
@@ -39,6 +40,8 @@ import { memo, type ReactNode, useId } from "react";
 /** What the table says of a row, whatever the row is. */
 export type LineState = {
   id: string;
+  /** The table's words, handed down and not read here: in another language, another row. */
+  words: UiCopy;
   handlers: EditHandlers;
   /** A press or a key does something on it. */
   isOperable: boolean;
@@ -65,6 +68,7 @@ export function useCellPadding(): string {
 
 function DrawnLine({
   id,
+  words,
   handlers,
   isOperable,
   isEditing,
@@ -97,7 +101,11 @@ function DrawnLine({
       <GripCell grip={grip} mark={`${mark} ${landing}`} />
       {cells.map((cell, at) => {
         const lineFlag = at === 0 ? flag : null;
-        const said = cell.isWritten ? <CellControl cell={cell} line={line} /> : cell.value;
+        const said = cell.isWritten ? (
+          <CellControl cell={cell} line={line} words={words} />
+        ) : (
+          cell.value
+        );
         return (
           <td
             key={cell.column}
@@ -119,6 +127,7 @@ function DrawnLine({
         );
       })}
       <RemoveCell
+        words={words}
         isRemovable={isRemovable}
         isReached={!isOperable || isTabStop}
         mark={mark}
@@ -139,6 +148,7 @@ export const LineRow = memo(DrawnLine, (one, other) =>
 
 function DrawnBand({
   id,
+  words,
   handlers,
   isOperable,
   isEditing,
@@ -200,6 +210,7 @@ function DrawnBand({
         </td>
       ))}
       <RemoveCell
+        words={words}
         isRemovable={isRemovable}
         isReached={!isOperable || isTabStop}
         mark={mark}
@@ -286,11 +297,13 @@ function Flagged({
 /** The trash, hidden until the row is hovered: a trash can lit up on each of twenty lines is
  *  twenty times the invitation to delete something by accident. */
 function RemoveCell({
+  words,
   isRemovable,
   isReached,
   mark,
   onRemove,
 }: {
+  words: UiCopy;
   isRemovable: boolean;
   /** `Tab` stops on it. Only the row holding the tab stop offers its trash; the others are
    *  reached with the arrows first. */
@@ -305,7 +318,7 @@ function RemoveCell({
         className="flex opacity-0 transition-opacity duration-(--duration-instant) group-hover/row:opacity-100 group-focus-visible/row:opacity-100 focus-within:opacity-100"
         onClick={(event) => event.stopPropagation()}
       >
-        <RemoveLine tabIndex={isReached ? undefined : -1} onRemove={onRemove} />
+        <RemoveLine words={words} tabIndex={isReached ? undefined : -1} onRemove={onRemove} />
       </span>
     </td>
   );
