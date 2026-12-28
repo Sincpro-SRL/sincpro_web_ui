@@ -73,8 +73,9 @@ export function Keypad({
   const rules = decimals === undefined ? {} : { decimals };
   const press = (key: KeypadKey) => onChange(applyKey(value, key, rules));
   const separator =
-    new Intl.NumberFormat(copy.locale).formatToParts(1.5).find((p) => p.type === "decimal")
-      ?.value ?? ".";
+    new Intl.NumberFormat(copy.locale)
+      .formatToParts(1.5)
+      .find((part) => part.type === "decimal")?.value ?? ".";
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (disabled || event.altKey || event.ctrlKey || event.metaKey) return;
@@ -89,12 +90,12 @@ export function Keypad({
   const keyClass = `${buttonClasses("secondary", size)} w-full font-medium tabular-nums ${
     size === "lg" ? "h-14 text-title" : "text-lead"
   }`;
-  const key = (k: KeypadKey, face: ReactNode, label?: string) => (
+  const key = (pressed: KeypadKey, face: ReactNode, label?: string) => (
     <button
-      key={k}
+      key={pressed}
       type="button"
       disabled={disabled}
-      onClick={() => press(k)}
+      onClick={() => press(pressed)}
       aria-label={label}
       data-ui="keypad.key"
       className={keyClass}
@@ -142,7 +143,7 @@ export function Keypad({
           </span>
         </div>
       )}
-      {ROWS.flat().map((k) => key(k, k))}
+      {ROWS.flat().map((one) => key(one, one))}
       {extraKey}
       {key("0", "0")}
       {key(

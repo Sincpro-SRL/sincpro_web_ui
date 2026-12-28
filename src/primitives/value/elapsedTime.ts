@@ -27,12 +27,12 @@ export function elapsedMillis(since: ElapsedSince, now: number): number {
 }
 
 /** «4:05» under an hour, «1:02:03» over it — the way a stopwatch reads, in figures that line up. */
-export function formatElapsed(millis: number): string {
-  const total = Math.floor(millis / 1000);
+export function formatElapsed(milliseconds: number): string {
+  const total = Math.floor(milliseconds / 1000);
   const hours = Math.floor(total / 3600);
   const minutes = Math.floor((total % 3600) / 60);
   const seconds = total % 60;
-  const pad = (n: number) => String(n).padStart(2, "0");
+  const pad = (value: number) => String(value).padStart(2, "0");
   return hours > 0
     ? `${hours}:${pad(minutes)}:${pad(seconds)}`
     : `${minutes}:${pad(seconds)}`;
@@ -40,10 +40,13 @@ export function formatElapsed(millis: number): string {
 
 /** The tone of a wait: `bad` past `badAfter`, `warn` past `warnAfter`, `good` before them,
  *  and `undefined` when no threshold was given (it only informs). */
-export function elapsedTone(millis: number, limits: ElapsedThresholds): Tone | undefined {
+export function elapsedTone(
+  milliseconds: number,
+  limits: ElapsedThresholds,
+): Tone | undefined {
   const { warnAfter, badAfter } = limits;
   if (warnAfter === undefined && badAfter === undefined) return undefined;
-  const minutes = millis / 60_000;
+  const minutes = milliseconds / 60_000;
   if (badAfter !== undefined && minutes >= badAfter) return "bad";
   if (warnAfter !== undefined && minutes >= warnAfter) return "warn";
   return "good";

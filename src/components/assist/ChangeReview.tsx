@@ -136,8 +136,8 @@ function useReview({
   const copy = useUiCopy();
   const toasts = useToastIfAny();
   const groups = readTree(children);
-  const all = groups.flatMap((g) => g.changes);
-  const order = all.map((c) => c.id);
+  const all = groups.flatMap((group) => group.changes);
+  const order = all.map((one) => one.id);
   const [own, setOwn] = useState<string[]>(() => initiallyChosen(all));
   const current = chosen === undefined ? own : order.filter((id) => chosen.includes(id));
   const choose = (next: string[]) => {
@@ -255,8 +255,8 @@ function ReviewBody({ review }: { review: Review }) {
           {fillCopy(copy.assist.chosen, { count: current.length, total: order.length })}
         </span>
       </div>
-      {groups.map((group, i) => (
-        <section key={group.title ?? i} className="flex min-w-0 flex-col">
+      {groups.map((group, index) => (
+        <section key={group.title ?? index} className="flex min-w-0 flex-col">
           {group.title === undefined ? null : (
             <h3 className="px-4 pt-3 pb-1 text-micro font-medium text-muted">
               {group.title}

@@ -137,9 +137,9 @@ function MonthGrid({
   const wholeYear = reach({ start: monthOf(year, 1), end: monthOf(year, 12) });
   /* Keyed by the number of the month and not by `YYYY-MM`: changing the year with the keyboard
      keeps the focus on the same month instead of dropping it with the row. */
-  const months = Array.from({ length: 12 }, (_, i) => ({
-    id: i + 1,
-    value: monthOf(year, i + 1),
+  const months = Array.from({ length: 12 }, (_, index) => ({
+    id: index + 1,
+    value: monthOf(year, index + 1),
   }));
   const isIn = (month: string) =>
     value !== null && month >= value.start && month <= value.end;

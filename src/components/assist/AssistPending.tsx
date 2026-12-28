@@ -55,10 +55,10 @@ export function AssistPending({ label, onCancel, rows = 0 }: AssistPendingProps)
       </span>
       {rows <= 0 ? null : (
         <span aria-hidden className="flex flex-col gap-2 pl-5">
-          {Array.from({ length: rows }, (_, i) => (
+          {Array.from({ length: rows }, (_, index) => (
             <span
-              key={i}
-              className={`h-3 rounded-control bg-ink/8 motion-safe:animate-pulse ${BAR[i % BAR.length]}`}
+              key={index}
+              className={`h-3 rounded-control bg-ink/8 motion-safe:animate-pulse ${BAR[index % BAR.length]}`}
             />
           ))}
         </span>

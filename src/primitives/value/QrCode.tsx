@@ -30,13 +30,13 @@ export type QrCodeProps = {
 
 /** One path for every dark module, in the code's own units. */
 function modulesPath(data: readonly (readonly boolean[])[]): string {
-  let d = "";
+  let outline = "";
   data.forEach((row, y) => {
     row.forEach((dark, x) => {
-      if (dark) d += `M${x + QUIET} ${y + QUIET}h1v1h-1z`;
+      if (dark) outline += `M${x + QUIET} ${y + QUIET}h1v1h-1z`;
     });
   });
-  return d;
+  return outline;
 }
 
 /**

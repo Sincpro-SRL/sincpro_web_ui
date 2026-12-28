@@ -29,7 +29,15 @@ import {
   SquareArrowOutUpRight,
   X,
 } from "lucide-react";
-import { type ReactNode, useContext, useMemo, useRef, useState } from "react";
+import {
+  type ReactNode,
+  type RefObject,
+  useContext,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   Collection,
   ComboBox as AriaComboBox,
@@ -313,7 +321,8 @@ export function Picker<MayBeEmpty extends boolean = false>({
   ...props
 }: PickerProps<MayBeEmpty>) {
   if (useFormMode(mode) === "read") {
-    const name = props.items.find((i) => i.id === props.value)?.name ?? props.valueLabel;
+    const name =
+      props.items.find((item) => item.id === props.value)?.name ?? props.valueLabel;
     return <ReadValue value={(props.value ?? null) === null ? null : (name ?? null)} />;
   }
   /* The filter reads the locale from React Aria's context, so the box that provides it has
@@ -364,7 +373,7 @@ function EditablePicker({
   const shownSearch = searchPlaceholder ?? copy.picker.search;
   const shownLoading = loadingText ?? copy.picker.loading;
 
-  const chosen = items.find((i) => i.id === value);
+  const chosen = items.find((item) => item.id === value);
   const chosenName = chosen?.name ?? (value === undefined ? "" : (valueLabel ?? ""));
 
   /* Both the text and the choice are controlled, so React Aria never rewrites the field
@@ -394,9 +403,11 @@ function EditablePicker({
 
   const searched = onSearch !== undefined;
   const filtered = useMemo(() => {
-    const q = query.trim();
-    if (q === "" || searched) return items;
-    return items.filter((i) => contains(`${i.name} ${i.meta ?? ""} ${i.haystack ?? ""}`, q));
+    const sought = query.trim();
+    if (sought === "" || searched) return items;
+    return items.filter((item) =>
+      contains(`${item.name} ${item.meta ?? ""} ${item.haystack ?? ""}`, sought),
+    );
   }, [items, query, contains, searched]);
 
   /* Searched by the consumer, the items ARE the page it chose to show: all of them. */
@@ -404,8 +415,8 @@ function EditablePicker({
     loading,
     incremental: onLoadMore !== undefined || searched,
   });
-  const hasMarks = items.some((i) => i.icon !== undefined);
-  const hasHints = visible.some((i) => i.meta !== undefined);
+  const hasMarks = items.some((item) => item.icon !== undefined);
+  const hasHints = visible.some((one) => one.meta !== undefined);
 
   /* «See all…» is an OPTION at the end of the list and not a button in a footer: the
      arrows reach it like any other row. As a footer button it was out of the keyboard's
@@ -416,7 +427,7 @@ function EditablePicker({
   const named =
     typed !== "" &&
     items.some(
-      (i) => i.name.localeCompare(typed, copy.locale, { sensitivity: "base" }) === 0,
+      (item) => item.name.localeCompare(typed, copy.locale, { sensitivity: "base" }) === 0,
     );
   const actions: PickerItem[] = loading
     ? []
@@ -457,7 +468,7 @@ function EditablePicker({
       }
       return;
     }
-    setText(items.find((i) => i.id === next)?.name ?? "");
+    setText(items.find((item) => item.id === next)?.name ?? "");
     setQuery("");
     if (next !== value) choose?.(next);
   };
@@ -652,7 +663,7 @@ export function PickerOptions({
   const copy = useUiCopy();
   const entries = useMemo(() => sectioned(items), [items]);
   /* The actions are one block under the records: one hairline above the first of them. */
-  const firstAction = items.find((i) => ACTIONS.has(i.id))?.id;
+  const firstAction = items.find((item) => ACTIONS.has(item.id))?.id;
 
   const renderItem = (item: PickerItem) =>
     ACTIONS.has(item.id) ? (
@@ -884,8 +895,8 @@ function Row({
 
 /** Hands the combobox's `close` to the code outside it: React Aria owns the open state and
  *  offers no controlled `isOpen`, and the «Buscar más…» row has to close the list it lives in. */
-function CloseBridge({ into }: { into: { current: (() => void) | null } }) {
+function CloseBridge({ into }: { into: RefObject<(() => void) | null> }) {
   const state = useContext(ComboBoxStateContext);
-  into.current = state === null ? null : () => state.close();
+  useImperativeHandle(into, () => () => state?.close());
   return null;
 }

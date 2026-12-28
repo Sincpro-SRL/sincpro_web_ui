@@ -101,7 +101,7 @@ export function readDate(text: string, locale: string, today = new Date()): stri
   let month: string;
   let year: string;
   if (named !== null) {
-    const rest = parts.filter((_, i) => i !== monthAt);
+    const rest = parts.filter((_, index) => index !== monthAt);
     month = String(named + 1);
     [day, year] = rest[0]!.length === 4 ? [rest[1]!, rest[0]!] : [rest[0]!, rest[1]!];
   } else if (parts[0]!.length === 4) {
@@ -138,10 +138,10 @@ function monthNames(locale: string): readonly (readonly string[])[] {
       month,
       timeZone: "UTC",
     });
-    return Array.from({ length: 12 }, (_, i) =>
+    return Array.from({ length: 12 }, (_, index) =>
       (
         format
-          .formatToParts(new Date(Date.UTC(2026, i, 1)))
+          .formatToParts(new Date(Date.UTC(2026, index, 1)))
           .find((part) => part.type === "month")?.value ?? ""
       )
         .toLocaleLowerCase(locale)
@@ -150,5 +150,5 @@ function monthNames(locale: string): readonly (readonly string[])[] {
   };
   const [long, short] = [names("long"), names("short")];
   /* «sept» and «sep» are the same month to whoever types them. */
-  return long.map((name, i) => [name, short[i]!, name.slice(0, 3)]);
+  return long.map((name, index) => [name, short[index]!, name.slice(0, 3)]);
 }

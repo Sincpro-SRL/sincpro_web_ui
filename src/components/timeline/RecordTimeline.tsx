@@ -16,6 +16,7 @@ import { TimelineToolbar } from "@sincpro/web-ui/components/timeline/TimelineToo
 import { useNow } from "@sincpro/web-ui/foundations/clock";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { useLatest } from "@sincpro/web-ui/foundations/latest";
 import type { Tone } from "@sincpro/web-ui/foundations/types";
 import { Avatar } from "@sincpro/web-ui/primitives/value/Avatar";
 import { TriangleAlert } from "lucide-react";
@@ -167,11 +168,10 @@ export function RecordTimeline<T>({
   const range = rangeOf(scale, date, copy.locale);
   const from = +range.start;
   const span = +range.end - from;
-  const notifyRange = useRef(onRangeChange);
-  notifyRange.current = onRangeChange;
+  const latest = useLatest({ onRangeChange });
   useEffect(() => {
-    notifyRange.current?.(new Date(from), new Date(from + span));
-  }, [from, span]);
+    latest.current.onRangeChange?.(new Date(from), new Date(from + span));
+  }, [from, span, latest]);
   const step = snapOf(scale);
   const cell = BASE[scale] * (ZOOM[zoom - 1] ?? 1);
   const time = new Intl.DateTimeFormat(copy.locale, {
@@ -255,18 +255,23 @@ export function RecordTimeline<T>({
     const end = +endOf(item);
     const row = rowOf(item);
     const at = rows.findIndex((one) => one.id === row);
-    const dir = event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0;
-    if (dir !== 0) {
+    const direction = event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0;
+    if (direction !== 0) {
       event.preventDefault();
       if (event.shiftKey) {
         report(
           item,
           new Date(start),
-          new Date(Math.max(start + step, end + dir * step)),
+          new Date(Math.max(start + step, end + direction * step)),
           row,
         );
       } else {
-        report(item, new Date(start + dir * step), new Date(end + dir * step), row);
+        report(
+          item,
+          new Date(start + direction * step),
+          new Date(end + direction * step),
+          row,
+        );
       }
       return;
     }

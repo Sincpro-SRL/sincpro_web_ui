@@ -104,9 +104,9 @@ function MetricsReading() {
   return (
     <div className="flex min-w-0 animate-reveal-late flex-wrap gap-2">
       <span className="sr-only">{copy.failed.loading}</span>
-      {[0, 1, 2].map((i) => (
+      {[0, 1, 2].map((one) => (
         <span
-          key={i}
+          key={one}
           aria-hidden
           className="h-(--size-metric) w-(--container-metric) rounded-box border border-line bg-ink/4"
         />

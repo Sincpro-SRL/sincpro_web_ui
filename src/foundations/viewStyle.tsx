@@ -23,7 +23,7 @@ import { createContext, type ReactNode, useContext } from "react";
 
 export type ViewStyle = "traditional" | "modern";
 
-const Ctx = createContext<ViewStyle>("traditional");
+const ViewStyleContext = createContext<ViewStyle>("traditional");
 
 export function ViewStyleProvider({
   value,
@@ -32,11 +32,11 @@ export function ViewStyleProvider({
   value: ViewStyle;
   children: ReactNode;
 }) {
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+  return <ViewStyleContext.Provider value={value}>{children}</ViewStyleContext.Provider>;
 }
 
 /** The style in force: the record's own, else the provider's. */
 export function useViewStyle(own?: ViewStyle): ViewStyle {
-  const inherited = useContext(Ctx);
+  const inherited = useContext(ViewStyleContext);
   return own ?? inherited;
 }

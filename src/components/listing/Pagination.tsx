@@ -64,7 +64,7 @@ export function Pagination({
    *  pager's translucent primary pill. Absent, the view style's: `modern` → `pill`. */
   look?: "plain" | "pill";
 }) {
-  const d = useDensity();
+  const density = useDensity();
   const copy = useUiCopy();
   const activeSurface = useSurface(surface);
   const [editing, setEditing] = useState(false);
@@ -105,7 +105,7 @@ export function Pagination({
   }`;
 
   const canEdit =
-    pageSize !== undefined && onPageSizeChange !== undefined && d === "comfortable";
+    pageSize !== undefined && onPageSizeChange !== undefined && density === "comfortable";
   const sizes =
     pageSize !== undefined && !pageSizes.includes(pageSize)
       ? [...pageSizes, pageSize]
@@ -127,7 +127,7 @@ export function Pagination({
     <div
       data-ui="pagination"
       data-look={pill ? "pill" : "plain"}
-      className={`flex shrink-0 items-center ${byDensity(d, "gap-1", "gap-0.5")} ${
+      className={`flex shrink-0 items-center ${byDensity(density, "gap-1", "gap-0.5")} ${
         pill
           ? `rounded-pill border p-0.5 pl-2.5 ${bySurface(
               activeSurface,
@@ -149,14 +149,14 @@ export function Pagination({
             step={1}
             list={listId}
             value={draft}
-            onChange={(e) => setDraft(e.target.value)}
+            onChange={(event) => setDraft(event.target.value)}
             onBlur={() => commitSize(draft)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
                 commitSize(draft);
               }
-              if (e.key === "Escape") setEditing(false);
+              if (event.key === "Escape") setEditing(false);
             }}
             aria-label={copy.pager.size}
             /* Inside the pill it is a pill: a square box there broke the one shape the
@@ -174,8 +174,8 @@ export function Pagination({
             )}`}
           />
           <datalist id={listId}>
-            {sizes.map((n) => (
-              <option key={n} value={n} />
+            {sizes.map((size) => (
+              <option key={size} value={size} />
             ))}
           </datalist>
         </>

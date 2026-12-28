@@ -116,7 +116,7 @@ export const Timeline = slot("timeline", <T>(_props: ListTimeline<T>): ReactNode
 /** Chosen records side by side (`RecordCompare`). */
 export const Compare = slot(
   "compare",
-  <T, R = never>(_props: ListCompare<T, R>): ReactNode => null,
+  <T, Row = never>(_props: ListCompare<T, Row>): ReactNode => null,
 );
 
 /** Walk the list one record at a time, with the scan beside it (`RecordReview`). */

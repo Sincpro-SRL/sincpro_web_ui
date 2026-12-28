@@ -15,6 +15,7 @@ import {
 } from "@sincpro/web-ui/components/map/tiles";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { useLatest } from "@sincpro/web-ui/foundations/latest";
 import { useShortcuts } from "@sincpro/web-ui/foundations/shortcut";
 import { Button } from "@sincpro/web-ui/primitives/button/Button";
 import { Empty } from "@sincpro/web-ui/primitives/notice/Notice";
@@ -45,7 +46,7 @@ const TONE_PIN: Record<string, string> = {
 const subscribe = () => () => {};
 
 function pinIcon(
-  L: typeof Leaflet,
+  leaflet: typeof Leaflet,
   count: number,
   stop: number | undefined,
   tone: string,
@@ -57,7 +58,7 @@ function pinIcon(
     .replaceAll("&", "&amp;")
     .replaceAll('"', "&quot;")
     .replaceAll("<", "&lt;");
-  return L.divIcon({
+  return leaflet.divIcon({
     className: "record-map-pin",
     iconSize: [32, 40],
     iconAnchor: [16, 40],
@@ -107,11 +108,18 @@ export function RecordMap<T>({
   const layerRef = useRef<LayerGroup | null>(null);
   const leafletRef = useRef<typeof Leaflet | null>(null);
   const [unavailable, setUnavailable] = useState(false);
-  const boundsChange = useRef(onBoundsChange);
-  boundsChange.current = onBoundsChange;
   const fitted = useRef("");
-  const latest = useRef({ set, at, labelOf, toneOf, stopOf, onMove, copy, routes });
-  latest.current = { set, at, labelOf, toneOf, stopOf, onMove, copy, routes };
+  const latest = useLatest({
+    set,
+    at,
+    labelOf,
+    toneOf,
+    stopOf,
+    onMove,
+    onBoundsChange,
+    copy,
+    routes,
+  });
   const { clusters, unplaced } = useMemo(() => mapPinsOf(set.items, at), [set.items, at]);
   const [picked, setPicked] = useState<string | null>(null);
   const [openCluster, setOpenCluster] = useState<string | null>(null);
@@ -173,8 +181,8 @@ export function RecordMap<T>({
 
   useEffect(() => {
     if (!inBrowser) return;
-    const el = host.current;
-    if (el === null || empty) return;
+    const element = host.current;
+    if (element === null || empty) return;
     let cancelled = false;
     let map: LeafletMap | null = null;
 
@@ -196,8 +204,8 @@ export function RecordMap<T>({
       dragId.current = null;
     };
     const onDragOver = (event: DragEvent) => event.preventDefault();
-    el.addEventListener("dragover", onDragOver);
-    el.addEventListener("drop", onDrop);
+    element.addEventListener("dragover", onDragOver);
+    element.addEventListener("drop", onDrop);
 
     const onPointerUp = (event: PointerEvent) => {
       const id = dragId.current;
@@ -206,7 +214,7 @@ export function RecordMap<T>({
       dragMoved.current = false;
       if (map === null || id === null || !moved || latest.current.onMove === undefined)
         return;
-      const rect = el.getBoundingClientRect();
+      const rect = element.getBoundingClientRect();
       const inside =
         event.clientX >= rect.left &&
         event.clientX <= rect.right &&
@@ -231,14 +239,14 @@ export function RecordMap<T>({
     ])
       .then(([loaded]) => {
         if (cancelled || host.current === null) return;
-        const L = loaded;
-        if (typeof L.map !== "function") {
+        const leaflet = loaded;
+        if (typeof leaflet.map !== "function") {
           setUnavailable(true);
           return;
         }
-        leafletRef.current = L;
-        const next = L.map(el, { zoomControl: true, attributionControl: true });
-        const tiles = L.tileLayer(tileUrl, { attribution, maxZoom: 19 });
+        leafletRef.current = leaflet;
+        const next = leaflet.map(element, { zoomControl: true, attributionControl: true });
+        const tiles = leaflet.tileLayer(tileUrl, { attribution, maxZoom: 19 });
         let failed = false;
         tiles.on("loading", () => {
           failed = false;
@@ -252,14 +260,14 @@ export function RecordMap<T>({
         tiles.addTo(next);
         next.on("moveend", () => {
           const bounds = next.getBounds();
-          boundsChange.current?.({
+          latest.current.onBoundsChange?.({
             south: bounds.getSouth(),
             west: bounds.getWest(),
             north: bounds.getNorth(),
             east: bounds.getEast(),
           });
         });
-        const layer = L.layerGroup().addTo(next);
+        const layer = leaflet.layerGroup().addTo(next);
         map = next;
         mapRef.current = next;
         layerRef.current = layer;
@@ -273,8 +281,8 @@ export function RecordMap<T>({
 
     return () => {
       cancelled = true;
-      el.removeEventListener("dragover", onDragOver);
-      el.removeEventListener("drop", onDrop);
+      element.removeEventListener("dragover", onDragOver);
+      element.removeEventListener("drop", onDrop);
       window.removeEventListener("pointerup", onPointerUp);
       map?.remove();
       mapRef.current = null;
@@ -283,20 +291,20 @@ export function RecordMap<T>({
       fitted.current = "";
       setReady(false);
     };
-  }, [empty, inBrowser, tileUrl, attribution]);
+  }, [empty, inBrowser, tileUrl, attribution, latest]);
 
   useEffect(() => {
     const map = mapRef.current;
     const layer = layerRef.current;
-    const L = leafletRef.current;
-    if (!ready || map === null || layer === null || L === null) return;
+    const leaflet = leafletRef.current;
+    if (!ready || map === null || layer === null || leaflet === null) return;
     const now = latest.current;
     layer.clearLayers();
     const paint = getComputedStyle(map.getContainer());
     for (const route of now.routes) {
       if (route.path.length < 2) continue;
       const tone = route.tone ?? "neutral";
-      const line = L.polyline(
+      const line = leaflet.polyline(
         route.path.map((point) => [point.lat, point.lng]),
         {
           color: strokeOf(paint, tone),
@@ -320,8 +328,8 @@ export function RecordMap<T>({
         cluster.items.length > 1
           ? fillCopy(now.copy.map.cluster, { count: cluster.items.length })
           : now.labelOf(head);
-      const marker = L.marker([cluster.at.lat, cluster.at.lng], {
-        icon: pinIcon(L, cluster.items.length, stop, tone, label),
+      const marker = leaflet.marker([cluster.at.lat, cluster.at.lng], {
+        icon: pinIcon(leaflet, cluster.items.length, stop, tone, label),
         draggable: now.onMove !== undefined && cluster.items.length === 1,
         keyboard: true,
         title: label,
@@ -347,13 +355,13 @@ export function RecordMap<T>({
        away from where the person just dropped the pin. */
     if (fitted.current === "" && clusters.length > 0) {
       fitted.current = "fitted";
-      const bounds = L.latLngBounds(
+      const bounds = leaflet.latLngBounds(
         clusters.map((cluster) => [cluster.at.lat, cluster.at.lng]),
       );
       map.fitBounds(bounds.pad(0.2), { maxZoom: 16 });
     }
     map.invalidateSize();
-  }, [ready, clusters, routes]);
+  }, [ready, clusters, routes, latest]);
 
   if (empty) {
     return <Empty sentence={copy.map.empty} />;

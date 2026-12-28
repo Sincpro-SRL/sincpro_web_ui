@@ -66,9 +66,11 @@ export function pressSort(
   if (additive) {
     if (at === null) return [...sort, { key, direction: "asc" }];
     if (at.direction === "asc") {
-      return sort.map((one, i) => (i === at.index ? { key, direction: "desc" } : one));
+      return sort.map((one, index) =>
+        index === at.index ? { key, direction: "desc" } : one,
+      );
     }
-    return sort.filter((_, i) => i !== at.index);
+    return sort.filter((_, index) => index !== at.index);
   }
 
   if (at === null) return [{ key, direction: "asc" }];
@@ -78,8 +80,8 @@ export function pressSort(
 
 /** The criterion at `index` with its direction flipped. */
 export function flipSort(sort: readonly SortState[], index: number): SortState[] {
-  return sort.map((one, i) =>
-    i === index ? { ...one, direction: one.direction === "asc" ? "desc" : "asc" } : one,
+  return sort.map((one, at) =>
+    at === index ? { ...one, direction: one.direction === "asc" ? "desc" : "asc" } : one,
   );
 }
 
@@ -165,12 +167,12 @@ export function compareBy<T>(
   sort: readonly SortState[],
   read: SortReader<T>,
   locale: string = currentCopyLocale(),
-): (a: T, b: T) => number {
+): (one: T, other: T) => number {
   const criteria = criteriaOf(sort, read);
   const collator = collatorOf(locale);
-  return (a, b) => {
+  return (one, other) => {
     for (const { value, sign } of criteria) {
-      const order = compareValues(value(a), value(b), sign, collator);
+      const order = compareValues(value(one), value(other), sign, collator);
       if (order !== 0) return order;
     }
     return 0;
@@ -196,9 +198,9 @@ export function sortRows<T>(
   const collator = collatorOf(locale);
   return rows
     .map((row) => ({ row, values: criteria.map(({ value }) => value(row)) }))
-    .sort((a, b) => {
+    .sort((one, other) => {
       for (const [index, { sign }] of criteria.entries()) {
-        const order = compareValues(a.values[index], b.values[index], sign, collator);
+        const order = compareValues(one.values[index], other.values[index], sign, collator);
         if (order !== 0) return order;
       }
       return 0;

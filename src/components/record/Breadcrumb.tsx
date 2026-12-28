@@ -113,12 +113,12 @@ export function Breadcrumb({
         aria-label={name}
         className={`flex min-w-0 flex-wrap items-center ${size === "lg" ? "gap-1.5" : "gap-1"}`}
       >
-        {shown.map((crumb, i) => {
-          const key = crumb === null ? "folded" : `${i}-${crumb.label}`;
-          const last = i === shown.length - 1;
+        {shown.map((crumb, index) => {
+          const key = crumb === null ? "folded" : `${index}-${crumb.label}`;
+          const last = index === shown.length - 1;
           return (
             <AriaBreadcrumb key={key} id={key} className="flex min-w-0 items-center gap-1">
-              {i === 0 ? null : (
+              {index === 0 ? null : (
                 <ChevronRight
                   className={`${size === "lg" ? "size-(--size-icon-md)" : "size-(--size-icon-sm)"} shrink-0 ${edge}`}
                   strokeWidth={2}

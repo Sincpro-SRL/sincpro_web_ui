@@ -123,7 +123,7 @@ function pathTo(items: readonly NavItem[], id: string | undefined): string[] {
     if (item.id === id) return [];
     if (item.children === undefined) continue;
     const below = pathTo(item.children, id);
-    if (below.length > 0 || item.children.some((c) => c.id === id))
+    if (below.length > 0 || item.children.some((child) => child.id === id))
       return [item.id, ...below];
   }
   return [];

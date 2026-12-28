@@ -27,11 +27,11 @@ export function sectionLines<T>(
   const out = new Map<string, T[]>();
   let current: T[] | null = null;
   for (const row of rows) {
-    const k = kind(row);
-    if (k === "section") {
+    const found = kind(row);
+    if (found === "section") {
       current = [];
       out.set(getRowId(row), current);
-    } else if (k === null) current?.push(row);
+    } else if (found === null) current?.push(row);
   }
   return out;
 }
@@ -45,16 +45,19 @@ export function sectionLines<T>(
 export function stackPlaces(
   columns: readonly { stack?: StackPlace; numeric?: boolean }[],
 ): StackPlace[] {
-  const titleAt = columns.some((c) => c.stack === "title")
+  const titleAt = columns.some((column) => column.stack === "title")
     ? -1
-    : columns.findIndex((c) => c.stack === undefined);
-  const amountAt = columns.some((c) => c.stack === "amount")
+    : columns.findIndex((column) => column.stack === undefined);
+  const amountAt = columns.some((column) => column.stack === "amount")
     ? -1
     : columns.findLastIndex(
-        (c, i) => c.stack === undefined && c.numeric === true && i !== titleAt,
+        (column, index) =>
+          column.stack === undefined && column.numeric === true && index !== titleAt,
       );
   return columns.map(
-    (c, i) => c.stack ?? (i === titleAt ? "title" : i === amountAt ? "amount" : "detail"),
+    (column, index) =>
+      column.stack ??
+      (index === titleAt ? "title" : index === amountAt ? "amount" : "detail"),
   );
 }
 

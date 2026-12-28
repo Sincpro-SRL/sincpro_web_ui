@@ -174,7 +174,7 @@ function iso(value: string | null | undefined): CalendarDate | null | undefined 
 
 function defined<T extends object>(props: T): Partial<T> {
   return Object.fromEntries(
-    Object.entries(props).filter(([, v]) => v !== undefined),
+    Object.entries(props).filter(([, value]) => value !== undefined),
   ) as Partial<T>;
 }
 
@@ -300,10 +300,10 @@ export function RangeCalendar({
       <AriaRangeCalendar {...rest} {...props} visibleDuration={{ months }} className="w-fit">
         <Header jump={months === 1} />
         <div className="flex gap-4">
-          {Array.from({ length: months }, (_, i) => (
+          {Array.from({ length: months }, (_, index) => (
             <CalendarGrid
-              key={i}
-              offset={{ months: i }}
+              key={index}
+              offset={{ months: index }}
               className="border-separate border-spacing-y-0.5"
             >
               <WeekDays />

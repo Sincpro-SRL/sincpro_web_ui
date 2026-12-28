@@ -216,8 +216,8 @@ export function ImageInput({
 
   const types = accept
     .split(",")
-    .map((t) => t.trim())
-    .filter((t) => t !== "");
+    .map((one) => one.trim())
+    .filter((one) => one !== "");
   const describedAll =
     [describedBy, failed ? errorId : null].filter(Boolean).join(" ") || undefined;
   const error = failed ? (
@@ -410,19 +410,19 @@ function CropEditor({
   }, []);
 
   useEffect(() => {
-    const el = canvas.current;
-    if (el === null) return;
+    const element = canvas.current;
+    if (element === null) return;
     const paint = () => {
-      const dpr = window.devicePixelRatio || 1;
-      const width = Math.max(1, Math.round(el.clientWidth * dpr));
-      const height = Math.max(1, Math.round((el.clientWidth / aspect) * dpr));
-      if (el.width !== width) el.width = width;
-      if (el.height !== height) el.height = height;
-      const ctx = el.getContext("2d");
-      if (ctx === null) return;
+      const pixelRatio = window.devicePixelRatio || 1;
+      const width = Math.max(1, Math.round(element.clientWidth * pixelRatio));
+      const height = Math.max(1, Math.round((element.clientWidth / aspect) * pixelRatio));
+      if (element.width !== width) element.width = width;
+      if (element.height !== height) element.height = height;
+      const context = element.getContext("2d");
+      if (context === null) return;
       const region = cropRegion(size, aspect, crop);
-      ctx.clearRect(0, 0, width, height);
-      ctx.drawImage(
+      context.clearRect(0, 0, width, height);
+      context.drawImage(
         image,
         region.x,
         region.y,
@@ -436,20 +436,20 @@ function CropEditor({
       if (shape === "circle") {
         /* What the round preview will cut off, veiled in the surface's colour — read from
            the token at paint time, so the veil follows the theme. */
-        const veil = getComputedStyle(el).getPropertyValue("--color-surface").trim();
-        ctx.save();
-        ctx.globalAlpha = 0.6;
-        ctx.fillStyle = veil === "" ? getComputedStyle(el).backgroundColor : veil;
-        ctx.beginPath();
-        ctx.rect(0, 0, width, height);
-        ctx.arc(width / 2, height / 2, Math.min(width, height) / 2, 0, Math.PI * 2);
-        ctx.fill("evenodd");
-        ctx.restore();
+        const veil = getComputedStyle(element).getPropertyValue("--color-surface").trim();
+        context.save();
+        context.globalAlpha = 0.6;
+        context.fillStyle = veil === "" ? getComputedStyle(element).backgroundColor : veil;
+        context.beginPath();
+        context.rect(0, 0, width, height);
+        context.arc(width / 2, height / 2, Math.min(width, height) / 2, 0, Math.PI * 2);
+        context.fill("evenodd");
+        context.restore();
       }
     };
     paint();
     const observer = new ResizeObserver(paint);
-    observer.observe(el);
+    observer.observe(element);
     return () => observer.disconnect();
   }, [image, size, aspect, crop, shape]);
 

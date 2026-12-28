@@ -517,7 +517,7 @@ export type ListGantt<T> = Omit<RecordGanttProps<T>, "items" | "keyOf" | "onOpen
 export type ListTimeline<T> = Omit<RecordTimelineProps<T>, "items" | "keyOf" | "onOpen">;
 
 /** `List.Compare`: the comparison's own props; the set is the list's. */
-export type ListCompare<T, R = never> = Omit<RecordCompareProps<T, R>, "set">;
+export type ListCompare<T, Row = never> = Omit<RecordCompareProps<T, Row>, "set">;
 
 /** `List.Review`: the review's own props; the set is the list's. */
 export type ListReview<T> = Omit<RecordReviewProps<T>, "set">;

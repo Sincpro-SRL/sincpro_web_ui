@@ -113,14 +113,14 @@ export function Count({
   "aria-hidden": hidden,
 }: CountProps) {
   const copy = useUiCopy();
-  const sup = useSurface(surface);
+  const drawnOn = useSurface(surface);
   const number = useMemo(() => new Intl.NumberFormat(copy.locale), [copy.locale]);
 
   if (value === undefined) {
     return (
       <span
         data-count="dot"
-        className={`inline-block size-1.5 shrink-0 rounded-pill ${DOT[tone][sup]}`}
+        className={`inline-block size-1.5 shrink-0 rounded-pill ${DOT[tone][drawnOn]}`}
         aria-hidden
       />
     );
@@ -133,7 +133,7 @@ export function Count({
       aria-hidden={hidden === true ? true : undefined}
       className={`inline-flex min-w-4 shrink-0 items-center justify-center rounded-pill text-micro tabular-nums ${
         solid ? "px-1 leading-none font-semibold" : "px-1.5 leading-normal font-medium"
-      } ${skinOf(tone, sup, { solid, current, zero: value <= 0 })}`}
+      } ${skinOf(tone, drawnOn, { solid, current, zero: value <= 0 })}`}
     >
       {countText(value, number.format, max)}
     </span>

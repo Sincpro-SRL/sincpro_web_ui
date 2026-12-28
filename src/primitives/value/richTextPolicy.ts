@@ -119,8 +119,8 @@ function seconds(time: string | null): number | null {
   if (time === null) return null;
   const match = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/.exec(time);
   if (match === null || time === "") return null;
-  const [, h = "0", m = "0", s = "0"] = match;
-  const total = Number(h) * 3600 + Number(m) * 60 + Number(s);
+  const [, hours = "0", minutes = "0", rest = "0"] = match;
+  const total = Number(hours) * 3600 + Number(minutes) * 60 + Number(rest);
   return total > 0 ? total : null;
 }
 

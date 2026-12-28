@@ -104,9 +104,10 @@ export function formatRelative(
   if (abs < MINUTE) return copy.time.justNow;
   if (abs > 7 * DAY) return dateFormat(locale).format(when);
 
-  const step = STEPS.find(([ms]) => abs < ms * 60) ?? STEPS[STEPS.length - 1]!;
-  const [ms, unit] = step;
-  return relativeFormat(locale).format(Math.round(delta / ms), unit);
+  const step =
+    STEPS.find(([milliseconds]) => abs < milliseconds * 60) ?? STEPS[STEPS.length - 1]!;
+  const [length, unit] = step;
+  return relativeFormat(locale).format(Math.round(delta / length), unit);
 }
 
 export function formatDateTime(when: Date, locale: string = currentCopyLocale()): string {

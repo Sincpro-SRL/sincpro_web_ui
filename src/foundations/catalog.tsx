@@ -34,35 +34,35 @@ import { createContext, type ReactNode, useContext, useMemo } from "react";
  *    word inside a Spanish application stays Spanish.
  * ==================================================================== */
 
-export type CopyCatalog<C extends object> = {
+export type CopyCatalog<Copy extends object> = {
   /** The factory words: what is there before anything is installed. */
-  english: C;
+  english: Copy;
   /** Sets the session's words — English with `over` on top — and returns them. */
-  install: (over?: CopyOverride<C>) => C;
+  install: (over?: CopyOverride<Copy>) => Copy;
   /** The installed words: for what is not a component. */
-  current: () => C;
+  current: () => Copy;
   /** English with `over` on top, without installing it. */
-  merge: (over?: CopyOverride<C>) => C;
+  merge: (over?: CopyOverride<Copy>) => Copy;
   /** Changes the words for its branch, on top of what encloses it. */
-  Provider: (props: { copy?: CopyOverride<C>; children: ReactNode }) => ReactNode;
+  Provider: (props: { copy?: CopyOverride<Copy>; children: ReactNode }) => ReactNode;
   /** The words of this branch: the nearest `Provider`'s, or the installed ones. */
-  useCopy: () => C;
+  useCopy: () => Copy;
 };
 
-export function createCopy<C extends object>(english: C): CopyCatalog<C> {
+export function createCopy<Copy extends object>(english: Copy): CopyCatalog<Copy> {
   return catalogOver(copyStore(english));
 }
 
 /** The React half over a store that already exists: web-ui's own words are built in a module
  *  without the directive (`uiCopy.ts`), and their `Provider` reads the same installed ones.
  *  Not public. */
-export function catalogOver<C extends object>(store: CopyStore<C>): CopyCatalog<C> {
+export function catalogOver<Copy extends object>(store: CopyStore<Copy>): CopyCatalog<Copy> {
   /* `null` and not English: a context keeps the value it was created with, so with the
      factory words inside it a component without a provider would ignore `install`. */
-  const Context = createContext<C | null>(null);
+  const Context = createContext<Copy | null>(null);
   const useCopy = () => useContext(Context) ?? store.current();
 
-  function Provider({ copy, children }: { copy?: CopyOverride<C>; children: ReactNode }) {
+  function Provider({ copy, children }: { copy?: CopyOverride<Copy>; children: ReactNode }) {
     const enclosing = useCopy();
     const merged = useMemo(() => mergeCopyOver(enclosing, copy), [enclosing, copy]);
     return <Context.Provider value={merged}>{children}</Context.Provider>;

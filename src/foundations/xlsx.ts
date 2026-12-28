@@ -98,11 +98,11 @@ function escapeXml(text: string): string {
 
 /** The name of a column in Excel notation: 0 → A, 25 → Z, 26 → AA. */
 export function columnName(index: number): string {
-  let n = index + 1;
+  let rest = index + 1;
   let out = "";
-  while (n > 0) {
-    out = String.fromCharCode(65 + ((n - 1) % 26)) + out;
-    n = Math.floor((n - 1) / 26);
+  while (rest > 0) {
+    out = String.fromCharCode(65 + ((rest - 1) % 26)) + out;
+    rest = Math.floor((rest - 1) / 26);
   }
   return out;
 }
@@ -156,23 +156,23 @@ function stylesXml(index: ReturnType<typeof styleIndex>): string {
   /* 164 is the first free id: 0 to 163 are the formats that Excel ships
      built in, and overriding one of them changes how cells that are not
      ours are read. */
-  const numFmtId = (format: string) => 164 + index.formats.indexOf(format);
-  const numFmts =
+  const formatIdOf = (format: string) => 164 + index.formats.indexOf(format);
+  const formatsXml =
     index.formats.length === 0
       ? ""
       : `<numFmts count="${String(index.formats.length)}">${index.formats
           .map(
             (format) =>
-              `<numFmt numFmtId="${String(numFmtId(format))}" formatCode="${escapeXml(format)}"/>`,
+              `<numFmt numFmtId="${String(formatIdOf(format))}" formatCode="${escapeXml(format)}"/>`,
           )
           .join("")}</numFmts>`;
 
-  const xfs = index.styles
+  const stylesOfCells = index.styles
     .map((style) => {
-      const fmt = style.format === undefined ? 0 : numFmtId(style.format);
+      const format = style.format === undefined ? 0 : formatIdOf(style.format);
       return (
-        `<xf numFmtId="${String(fmt)}" fontId="${style.bold ? "1" : "0"}" fillId="0" borderId="0" xfId="0"` +
-        `${fmt === 0 ? "" : ' applyNumberFormat="1"'}${style.bold ? ' applyFont="1"' : ""}/>`
+        `<xf numFmtId="${String(format)}" fontId="${style.bold ? "1" : "0"}" fillId="0" borderId="0" xfId="0"` +
+        `${format === 0 ? "" : ' applyNumberFormat="1"'}${style.bold ? ' applyFont="1"' : ""}/>`
       );
     })
     .join("");
@@ -180,14 +180,14 @@ function stylesXml(index: ReturnType<typeof styleIndex>): string {
   /* The two fills and the empty border are not decorative: Excel requires that
      fill 0 be `none` and 1 be `gray125`, and rejects the workbook if they are missing. */
   return (
-    `${HEADER}<styleSheet xmlns="${MAIN}">${numFmts}` +
+    `${HEADER}<styleSheet xmlns="${MAIN}">${formatsXml}` +
     `<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font>` +
     `<font><b/><sz val="11"/><name val="Calibri"/></font></fonts>` +
     `<fills count="2"><fill><patternFill patternType="none"/></fill>` +
     `<fill><patternFill patternType="gray125"/></fill></fills>` +
     `<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>` +
     `<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>` +
-    `<cellXfs count="${String(index.styles.length)}">${xfs}</cellXfs>` +
+    `<cellXfs count="${String(index.styles.length)}">${stylesOfCells}</cellXfs>` +
     /* The declared «Normal» style. Without it, the workbook opens anyway but without a
        default style, and each reader invents its own: Excel puts that of its
        theme and another reader warns that it is missing. A file that triggers a warning is a
@@ -209,17 +209,17 @@ function sheetXml(sheet: XlsxSheet, index: ReturnType<typeof styleIndex>): strin
   }
 
   const rows = [...byRow.entries()]
-    .sort((a, b) => a[0] - b[0])
+    .sort((one, other) => one[0] - other[0])
     .map(([row, cells]) => {
       const inside = [...cells]
-        .sort((a, b) => a.column - b.column)
+        .sort((one, other) => one.column - other.column)
         .map((cell) => {
           const ref = `${columnName(cell.column)}${String(row + 1)}`;
           const style = index.of(cell);
-          const s = style === 0 ? "" : ` s="${String(style)}"`;
+          const styleAttribute = style === 0 ? "" : ` s="${String(style)}"`;
           return typeof cell.value === "number"
-            ? `<c r="${ref}"${s}><v>${String(cell.value)}</v></c>`
-            : `<c r="${ref}"${s} t="inlineStr"><is><t xml:space="preserve">${escapeXml(cell.value)}</t></is></c>`;
+            ? `<c r="${ref}"${styleAttribute}><v>${String(cell.value)}</v></c>`
+            : `<c r="${ref}"${styleAttribute} t="inlineStr"><is><t xml:space="preserve">${escapeXml(cell.value)}</t></is></c>`;
         })
         .join("");
       return `<row r="${String(row + 1)}">${inside}</row>`;
@@ -233,7 +233,7 @@ function sheetXml(sheet: XlsxSheet, index: ReturnType<typeof styleIndex>): strin
         ` topLeftCell="${columnName(sheet.freeze.columns)}${String(sheet.freeze.rows + 1)}"` +
         ` activePane="bottomRight" state="frozen"/>`;
 
-  const cols =
+  const columns =
     sheet.widths === undefined || sheet.widths.length === 0
       ? ""
       : `<cols>${sheet.widths
@@ -259,7 +259,7 @@ function sheetXml(sheet: XlsxSheet, index: ReturnType<typeof styleIndex>): strin
   return (
     `${HEADER}<worksheet xmlns="${MAIN}">` +
     `<sheetViews><sheetView workbookViewId="0">${freeze}</sheetView></sheetViews>` +
-    `${cols}<sheetData>${rows}</sheetData>${merges}</worksheet>`
+    `${columns}<sheetData>${rows}</sheetData>${merges}</worksheet>`
   );
 }
 
@@ -308,18 +308,20 @@ function partsOf(sheet: XlsxSheet): { name: string; text: string }[] {
 
 const CRC_TABLE = (() => {
   const table = new Uint32Array(256);
-  for (let i = 0; i < 256; i += 1) {
-    let c = i;
-    for (let bit = 0; bit < 8; bit += 1) c = (c & 1) === 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-    table[i] = c >>> 0;
+  for (let index = 0; index < 256; index += 1) {
+    let checksum = index;
+    for (let bit = 0; bit < 8; bit += 1)
+      checksum = (checksum & 1) === 1 ? 0xedb88320 ^ (checksum >>> 1) : checksum >>> 1;
+    table[index] = checksum >>> 0;
   }
   return table;
 })();
 
 function crc32(bytes: Uint8Array): number {
-  let c = 0xffffffff;
-  for (const byte of bytes) c = (CRC_TABLE[(c ^ byte) & 0xff] ?? 0) ^ (c >>> 8);
-  return (c ^ 0xffffffff) >>> 0;
+  let checksum = 0xffffffff;
+  for (const byte of bytes)
+    checksum = (CRC_TABLE[(checksum ^ byte) & 0xff] ?? 0) ^ (checksum >>> 8);
+  return (checksum ^ 0xffffffff) >>> 0;
 }
 
 /** The bytes of an integer, in the order the format asks for: least
@@ -327,7 +329,7 @@ function crc32(bytes: Uint8Array): number {
 function le(value: number, bytes: number): number[] {
   const out: number[] = [];
   let rest = value;
-  for (let i = 0; i < bytes; i += 1) {
+  for (let index = 0; index < bytes; index += 1) {
     out.push(rest & 0xff);
     rest = Math.floor(rest / 256);
   }

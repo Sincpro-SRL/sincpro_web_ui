@@ -58,7 +58,7 @@ export function ReloadControl({
   const offered =
     seconds === null || choices.includes(seconds)
       ? choices
-      : [...choices, seconds].sort((a, b) => a - b);
+      : [...choices, seconds].sort((one, other) => one - other);
   return (
     <span className="inline-flex min-w-0 items-center" data-ui="reload">
       {/* Drawn, not left to the tooltip: a button that is off shows none, so whoever looks would

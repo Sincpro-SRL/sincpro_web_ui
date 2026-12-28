@@ -19,7 +19,7 @@ import { Empty } from "@sincpro/web-ui/primitives/notice/Notice";
 import { SelectBox } from "@sincpro/web-ui/primitives/table/Table";
 import { type ReactNode, useState } from "react";
 
-export type RecordCompareProps<T, R = never> = {
+export type RecordCompareProps<T, Row = never> = {
   set: ListSet<T>;
   titleOf: (item: T) => string;
   /** The column head. Defaults to `titleOf`. A framework puts the entity's look here. */
@@ -27,7 +27,7 @@ export type RecordCompareProps<T, R = never> = {
   fields: readonly CompareField<T>[];
   /** At most this many columns. More is said, and nothing is dropped in silence. */
   max?: number;
-  matrix?: CompareMatrix<T, R>;
+  matrix?: CompareMatrix<T, Row>;
   onlyDiff?: boolean;
   defaultOnlyDiff?: boolean;
   onOnlyDiffChange?: (next: boolean) => void;
@@ -55,7 +55,7 @@ const LABEL =
  *
  * «Only differences» and pinning a reference are state of this face, not of the set.
  */
-export function RecordCompare<T, R = never>({
+export function RecordCompare<T, Row = never>({
   set,
   titleOf,
   headerOf,
@@ -68,7 +68,7 @@ export function RecordCompare<T, R = never>({
   pin: pinProp,
   defaultPin = null,
   onPinChange,
-}: RecordCompareProps<T, R>) {
+}: RecordCompareProps<T, Row>) {
   const copy = useUiCopy();
   const chosen = chosenOf(set.items, set.keyOf, set.selection);
   const [focus, setFocus] = useState(0);
@@ -95,12 +95,12 @@ export function RecordCompare<T, R = never>({
   useShortcuts([
     {
       keys: "ArrowRight",
-      run: () => setFocus((n) => Math.min(shown.length - 1, n + 1)),
+      run: () => setFocus((now) => Math.min(shown.length - 1, now + 1)),
       enabled: complete,
     },
     {
       keys: "ArrowLeft",
-      run: () => setFocus((n) => Math.max(0, n - 1)),
+      run: () => setFocus((now) => Math.max(0, now - 1)),
       enabled: complete,
     },
     {
@@ -341,7 +341,7 @@ function CompareRow<T>({
             id={`${field.id}:${id}`}
             numeric={field.numeric}
             differs={fieldDiffersFrom(field, item, reference)}
-            win={best.has(id)}
+            isBest={best.has(id)}
             bestLabel={copy.compare.best}
           >
             {field.render?.(item) ?? field.value(item)}
@@ -356,14 +356,14 @@ function CompareRow<T>({
 function CompareCell({
   id,
   differs,
-  win,
+  isBest,
   numeric,
   bestLabel,
   children,
 }: {
   id: string;
   differs: boolean;
-  win: boolean;
+  isBest: boolean;
   numeric?: boolean;
   bestLabel: string;
   children: ReactNode;
@@ -373,7 +373,7 @@ function CompareCell({
       data-ui="record-compare.cell"
       data-key={id}
       className={`px-3 py-2 align-top text-ink ${numeric ? "text-right tabular-nums" : ""} ${differs ? "bg-ui-compare-diff font-medium" : ""} ${
-        win ? "font-semibold" : ""
+        isBest ? "font-semibold" : ""
       }`}
     >
       <span
@@ -384,7 +384,9 @@ function CompareCell({
         }
       >
         {children}
-        {win ? <span className="text-micro font-medium text-good">{bestLabel}</span> : null}
+        {isBest ? (
+          <span className="text-micro font-medium text-good">{bestLabel}</span>
+        ) : null}
       </span>
     </td>
   );

@@ -151,18 +151,18 @@ export function pivotSheet(pivot: Pivot, options: PivotSheetOptions = {}): XlsxS
   if (namesMeasures) {
     const row = top + headLevels.length;
     pivot.columns.keys.forEach((_key, at) => {
-      measures.forEach((measure, m) => {
+      measures.forEach((measure, index) => {
         cells.push({
           row,
-          column: firstValue + at * perKey + m,
+          column: firstValue + at * perKey + index,
           value: measure.header,
           bold: true,
         });
       });
     });
     if (withRowTotal) {
-      measures.forEach((measure, m) => {
-        cells.push({ row, column: totalColumn + m, value: measure.header, bold: true });
+      measures.forEach((measure, index) => {
+        cells.push({ row, column: totalColumn + index, value: measure.header, bold: true });
       });
     }
   }
@@ -174,14 +174,14 @@ export function pivotSheet(pivot: Pivot, options: PivotSheetOptions = {}): XlsxS
     cell: { count: number; values: Readonly<Record<string, number | null>> } | undefined,
     bold: boolean,
   ) => {
-    measures.forEach((measure, m) => {
+    measures.forEach((measure, index) => {
       const value = valueOf(cell, measure);
       /* A cell without a number is NOT written: see the note above about what
          the file cannot say. */
       if (value === null) return;
       cells.push({
         row,
-        column: column + m,
+        column: column + index,
         value,
         ...(bold ? { bold: true } : {}),
         ...(measure.numberFormat === undefined ? {} : { format: measure.numberFormat }),

@@ -117,13 +117,13 @@ export function mapBoundsOf(points: readonly MapPoint[]): MapBounds | null {
     if (point.lng < west) west = point.lng;
     if (point.lng > east) east = point.lng;
   }
-  const latPad = Math.max((north - south) * 0.12, 0.01);
-  const lngPad = Math.max((east - west) * 0.12, 0.01);
+  const latitudePadding = Math.max((north - south) * 0.12, 0.01);
+  const longitudePadding = Math.max((east - west) * 0.12, 0.01);
   return {
-    south: south - latPad,
-    north: north + latPad,
-    west: west - lngPad,
-    east: east + lngPad,
+    south: south - latitudePadding,
+    north: north + latitudePadding,
+    west: west - longitudePadding,
+    east: east + longitudePadding,
   };
 }
 
@@ -152,10 +152,10 @@ export function nudgeMapPoint(
   dy: number,
   bounds: MapBounds,
 ): MapPoint {
-  const pos = mapPercentOf(point, bounds);
+  const position = mapPercentOf(point, bounds);
   return mapPointFromPercent(
-    Math.min(100, Math.max(0, pos.x + dx)),
-    Math.min(100, Math.max(0, pos.y + dy)),
+    Math.min(100, Math.max(0, position.x + dx)),
+    Math.min(100, Math.max(0, position.y + dy)),
     bounds,
   );
 }
@@ -178,19 +178,21 @@ function radians(degrees: number): number {
 
 /** Great-circle distance. A road distance, when the application has one, comes from its router. */
 export function mapDistanceMeters(from: MapPoint, to: MapPoint): number {
-  const dLat = radians(to.lat - from.lat);
-  const dLng = radians(to.lng - from.lng);
+  const latitudeSpan = radians(to.lat - from.lat);
+  const longitudeSpan = radians(to.lng - from.lng);
   const sin =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(radians(from.lat)) * Math.cos(radians(to.lat)) * Math.sin(dLng / 2) ** 2;
+    Math.sin(latitudeSpan / 2) ** 2 +
+    Math.cos(radians(from.lat)) *
+      Math.cos(radians(to.lat)) *
+      Math.sin(longitudeSpan / 2) ** 2;
   return 2 * EARTH_METERS * Math.asin(Math.min(1, Math.sqrt(sin)));
 }
 
 /** Length of a path the application already has, in metres along the great circle. */
 export function mapPathLengthMeters(path: readonly MapPoint[]): number {
   let meters = 0;
-  for (let i = 1; i < path.length; i++) {
-    meters += mapDistanceMeters(path[i - 1]!, path[i]!);
+  for (let index = 1; index < path.length; index++) {
+    meters += mapDistanceMeters(path[index - 1]!, path[index]!);
   }
   return meters;
 }
@@ -211,6 +213,6 @@ export function mapPathFromStops<T>(
       if (point === null || stop === undefined) return [];
       return [{ stop, point }];
     })
-    .sort((a, b) => a.stop - b.stop)
+    .sort((one, other) => one.stop - other.stop)
     .map((one) => one.point);
 }

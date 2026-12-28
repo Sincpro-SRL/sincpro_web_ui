@@ -89,7 +89,7 @@ type ThemeValue = {
   setTheme: (next: Theme) => void;
 };
 
-const Ctx = createContext<ThemeValue | null>(null);
+const ThemeContext = createContext<ThemeValue | null>(null);
 
 export type ThemeProviderProps = {
   /** Controlled: the app owns the value (and persists it). */
@@ -137,14 +137,14 @@ export function ThemeProvider({
     [theme, systemDark, setTheme],
   );
 
-  return <Ctx.Provider value={context}>{children}</Ctx.Provider>;
+  return <ThemeContext.Provider value={context}>{children}</ThemeContext.Provider>;
 }
 
 /** The choice, the palette it resolves to, and the way to change it. Without a provider it
  *  still reads (what `<html>` and the OS say) and `setTheme` writes `<html>` directly, so a
  *  one-off call site works without wrapping the app. */
 export function useTheme(): ThemeValue {
-  const provided = useContext(Ctx);
+  const provided = useContext(ThemeContext);
   const attribute = useRootAttribute();
   const systemDark = useSystemPrefersDark();
   return useMemo<ThemeValue>(() => {

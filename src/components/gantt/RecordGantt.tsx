@@ -5,6 +5,7 @@ import "@sincpro/web-ui/components/gantt/gantt.css";
 import { TimelineToolbar } from "@sincpro/web-ui/components/timeline/TimelineToolbar";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { useDensity } from "@sincpro/web-ui/foundations/density";
+import { useLatest } from "@sincpro/web-ui/foundations/latest";
 import { useNarrowBox } from "@sincpro/web-ui/foundations/narrowBox";
 import { Skeleton } from "@sincpro/web-ui/primitives/notice/Notice";
 import { Preview } from "@sincpro/web-ui/primitives/overlay/Preview";
@@ -15,7 +16,6 @@ import {
   useContext,
   useEffect,
   useMemo,
-  useRef,
   useState,
   useSyncExternalStore,
 } from "react";
@@ -239,8 +239,8 @@ export function RecordGantt<T>({
           aria-label={title}
           title={preview ? undefined : title}
           className={look + " hover:underline"}
-          onClick={(e) => {
-            e.stopPropagation();
+          onClick={(event) => {
+            event.stopPropagation();
             onOpen(item);
           }}
         >
@@ -270,8 +270,7 @@ export function RecordGantt<T>({
       return progressOf ? progressOf(item) + "%" : titleOf(item);
     },
   };
-  const latest = useRef({ byId, onMove, onProgress, onOpen });
-  latest.current = { byId, onMove, onProgress, onOpen };
+  const latest = useLatest({ byId, onMove, onProgress, onOpen });
   const editable = onMove !== undefined || onProgress !== undefined;
   const inBrowser = useSyncExternalStore(
     subscribe,
@@ -281,21 +280,21 @@ export function RecordGantt<T>({
 
   /* The chart reports through its store's actions: `update-task` for a move, a stretch or the
      progress handle — the finished one, not every pixel of the drag (`inProgress`). */
-  const init = (api: IApi) => {
+  const initialize = (api: IApi) => {
     api.on(
       "update-task",
-      (ev: { id: unknown; task: Record<string, unknown>; inProgress?: boolean }) => {
-        if (ev.inProgress === true) return;
-        const item = latest.current.byId.get(String(ev.id));
+      (event: { id: unknown; task: Record<string, unknown>; inProgress?: boolean }) => {
+        if (event.inProgress === true) return;
+        const item = latest.current.byId.get(String(event.id));
         if (item === undefined) return;
-        const { start, end, progress } = ev.task;
+        const { start, end, progress } = event.task;
         if (start instanceof Date && end instanceof Date)
           latest.current.onMove?.(item, start, end);
         if (typeof progress === "number") latest.current.onProgress?.(item, progress);
       },
     );
-    api.on("select-task", (ev: { id: unknown }) => {
-      const item = latest.current.byId.get(String(ev.id));
+    api.on("select-task", (event: { id: unknown }) => {
+      const item = latest.current.byId.get(String(event.id));
       if (item !== undefined) latest.current.onOpen?.(item);
     });
   };
@@ -344,7 +343,7 @@ export function RecordGantt<T>({
                       cell: Name,
                     },
                   ]}
-                  init={init}
+                  init={initialize}
                 />
               </Willow>
             </Content.Provider>

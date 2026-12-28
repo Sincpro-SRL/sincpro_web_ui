@@ -48,8 +48,8 @@ function StarMark({ fill, size }: { fill: 0 | 0.5 | 1; size: keyof typeof STAR }
   );
 }
 
-const fillOf = (value: number, n: number): 0 | 0.5 | 1 =>
-  value >= n ? 1 : value >= n - 0.5 ? 0.5 : 0;
+const fillOf = (value: number, place: number): 0 | 0.5 | 1 =>
+  value >= place ? 1 : value >= place - 0.5 ? 0.5 : 0;
 
 /**
  * Stars: an average of opinions shown (a product, a supplier, a technician), or the opinion
@@ -94,8 +94,8 @@ export function Rating({ value, max = 5, count, onChange, label, size = "md" }: 
         className="inline-flex items-center gap-1.5"
       >
         <span className="inline-flex items-center gap-0.5">
-          {stars.map((n) => (
-            <StarMark key={n} fill={fillOf(shown, n)} size={size} />
+          {stars.map((star) => (
+            <StarMark key={star} fill={fillOf(shown, star)} size={size} />
           ))}
         </span>
         {value === 0 ? null : (
@@ -113,12 +113,12 @@ export function Rating({ value, max = 5, count, onChange, label, size = "md" }: 
   }
 
   const given = Math.round(value);
-  const step = (event: KeyboardEvent, n: number) => {
+  const step = (event: KeyboardEvent, place: number) => {
     const next =
       event.key === "ArrowRight" || event.key === "ArrowUp"
-        ? Math.min(max, n + 1)
+        ? Math.min(max, place + 1)
         : event.key === "ArrowLeft" || event.key === "ArrowDown"
-          ? Math.max(1, n - 1)
+          ? Math.max(1, place - 1)
           : event.key === "Home"
             ? 1
             : event.key === "End"
@@ -143,23 +143,23 @@ export function Rating({ value, max = 5, count, onChange, label, size = "md" }: 
       data-size={size}
       className="inline-flex items-center gap-0.5"
     >
-      {stars.map((n) => (
+      {stars.map((star) => (
         <button
-          key={n}
+          key={star}
           ref={(node) => {
-            buttons.current[n - 1] = node;
+            buttons.current[star - 1] = node;
           }}
           type="button"
           role="radio"
-          aria-checked={given === n}
-          aria-label={fillCopy(copy.rating.stars, { value: n, max })}
+          aria-checked={given === star}
+          aria-label={fillCopy(copy.rating.stars, { value: star, max })}
           /* One stop in the tab order — the given star, or the first — and the arrows inside. */
-          tabIndex={n === Math.max(given, 1) ? 0 : -1}
-          onClick={() => onChange(n)}
-          onKeyDown={(event) => step(event, n)}
+          tabIndex={star === Math.max(given, 1) ? 0 : -1}
+          onClick={() => onChange(star)}
+          onKeyDown={(event) => step(event, star)}
           className="hit-target rounded-control p-0.5 transition-colors duration-(--duration-instant) hover:bg-ink/6 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
         >
-          <StarMark fill={n <= given ? 1 : 0} size={size} />
+          <StarMark fill={star <= given ? 1 : 0} size={size} />
         </button>
       ))}
     </span>

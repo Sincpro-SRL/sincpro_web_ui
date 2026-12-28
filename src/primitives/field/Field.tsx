@@ -182,7 +182,7 @@ export function Field({
    *  field. */
   copy?: string | false;
 }) {
-  const d = useDensity();
+  const density = useDensity();
   const copy = useUiCopy();
   const settings = useFormStyle() === "settings";
   const copies = useFieldCopy() && copyAs !== false;
@@ -384,7 +384,7 @@ export function Field({
   return (
     <div
       data-field-name={fieldName}
-      className={`group/field flex min-w-0 flex-col ${byDensity(d, "gap-1", "gap-0.5")}`}
+      className={`group/field flex min-w-0 flex-col ${byDensity(density, "gap-1", "gap-0.5")}`}
     >
       <div className="flex min-w-0 items-center gap-2">
         {labelNode}
@@ -433,7 +433,7 @@ export function DataField({
   /** The copy button by the label, as `Field`'s: on by default for a value that is there. */
   copy?: string | false;
 }) {
-  const d = useDensity();
+  const density = useDensity();
   const settings = useFormStyle() === "settings";
   const shown = useRef<HTMLSpanElement>(null);
   const allowed = useFieldCopy() && copyAs !== false;
@@ -522,7 +522,9 @@ export function DataField({
   }
 
   return (
-    <div className={`group/field flex min-w-0 flex-col ${byDensity(d, "gap-1", "gap-0.5")}`}>
+    <div
+      className={`group/field flex min-w-0 flex-col ${byDensity(density, "gap-1", "gap-0.5")}`}
+    >
       <div className="flex min-w-0 items-center gap-2">
         {labelNode}
         {action === undefined ? null : <span className="ml-auto shrink-0">{action}</span>}
@@ -923,7 +925,9 @@ export function Select({
   /* In read mode the option's LABEL is drawn, not its value: `CONTADO` is the backend's
      key, and what the form promised to show was «Al contado». */
   if (useFormMode(mode) === "read") {
-    return <ReadValue value={options.find((o) => o.value === value)?.label ?? null} />;
+    return (
+      <ReadValue value={options.find((option) => option.value === value)?.label ?? null} />
+    );
   }
 
   return (

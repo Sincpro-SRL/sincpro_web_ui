@@ -44,12 +44,12 @@ export type RecordAuditProps = { created?: RecordStamp; updated?: RecordStamp };
  */
 export function RecordAudit({ created, updated }: RecordAuditProps) {
   const copy = useUiCopy();
-  const d = useDensity();
+  const density = useDensity();
   if (created === undefined && updated === undefined) return null;
   return (
     <dl
       className={`flex min-w-0 flex-wrap items-center gap-x-6 gap-y-1.5 border-t border-line ${byDensity(
-        d,
+        density,
         "px-4 py-2.5",
         "py-2",
       )}`}

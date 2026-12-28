@@ -84,7 +84,7 @@ export function transcriptOf(file: string): TranscriptLine[] {
       lines.push(line);
     }
   }
-  return lines.sort((a, b) => a.at - b.at);
+  return lines.sort((one, other) => one.at - other.at);
 }
 
 /** Which of the things in order of time is the one at `seconds` — the last that started —, or

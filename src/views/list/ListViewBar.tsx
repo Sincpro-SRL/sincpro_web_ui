@@ -250,7 +250,7 @@ export function useListBar<T extends object>({
 
 /** Under the bar, in the order they are used: the quick filters (what I narrow by), then
  *  the counters and the metrics (what the set is made of). `undefined` without any. */
-export function useListStats<T extends object>(list: ListViewProps<T>): ReactNode {
+export function useListStatistics<T extends object>(list: ListViewProps<T>): ReactNode {
   const look = useViewStyle();
   const density = useDensity();
   const { filters, metrics, identity } = list;

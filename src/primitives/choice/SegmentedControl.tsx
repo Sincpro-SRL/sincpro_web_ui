@@ -108,7 +108,7 @@ export function SegmentedControl({
   "aria-label": ariaLabel,
   surface,
 }: SegmentedControlProps) {
-  const sup = useSurface(surface);
+  const drawnOn = useSurface(surface);
   /* No `id`: a group of buttons is not something a `<label for>` can point at; the field
      names it through `aria-labelledby`. */
   const { labelledBy, describedBy } = useFieldIds({ describedBy: ownDescribedBy });
@@ -129,21 +129,21 @@ export function SegmentedControl({
         if (next !== undefined && String(next) !== value) onChange?.(String(next));
       }}
       isDisabled={disabled}
-      className={group({ size, surface: sup })}
+      className={group({ size, surface: drawnOn })}
     >
-      {options.map((o) => {
-        const Icon = o.icon;
+      {options.map((option) => {
+        const Icon = option.icon;
         return (
           <ToggleButton
-            key={o.value}
-            id={o.value}
-            isDisabled={o.disabled}
-            className={(state) => segment({ ...state, size, surface: sup })}
+            key={option.value}
+            id={option.value}
+            isDisabled={option.disabled}
+            className={(state) => segment({ ...state, size, surface: drawnOn })}
           >
             {Icon === undefined ? null : (
               <Icon aria-hidden className="size-(--size-icon-md) shrink-0" strokeWidth={2} />
             )}
-            {o.label}
+            {option.label}
           </ToggleButton>
         );
       })}

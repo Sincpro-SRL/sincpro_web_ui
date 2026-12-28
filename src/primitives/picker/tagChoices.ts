@@ -28,7 +28,7 @@ export type TagMatch = {
   /** `label` contains `query`, ignoring case and accents. */
   contains: (label: string, query: string) => boolean;
   /** `a` and `b` are the same word, ignoring case and accents. */
-  same: (a: string, b: string) => boolean;
+  same: (one: string, other: string) => boolean;
 };
 
 /**

@@ -415,12 +415,12 @@ function ComposerRoot({
         rich ? setInsert(one) : setText((current) => appendEmoji(current, one)),
       attach: addFiles,
       removeFile: (index) => {
-        setFiles((current) => current.filter((_, i) => i !== index));
+        setFiles((current) => current.filter((_, at) => at !== index));
         setError(undefined);
       },
       addBlocks: (more) =>
         setBlocks((current) => [...current, ...(Array.isArray(more) ? more : [more])]),
-      removeBlock: (index) => setBlocks((current) => current.filter((_, i) => i !== index)),
+      removeBlock: (index) => setBlocks((current) => current.filter((_, at) => at !== index)),
       setVoice: (next) => {
         if (voiceDraft !== undefined && next?.url !== voiceDraft.url)
           URL.revokeObjectURL(voiceDraft.url);

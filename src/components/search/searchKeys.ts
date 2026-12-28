@@ -114,7 +114,7 @@ const markedPiece: KeyStep = (event, bar) => {
 /** ← and Backspace with nothing written go back: to the last piece set, or one step of the
  *  draft — the comparison, then the field. */
 const goingBack: KeyStep = (event, bar) => {
-  const { field, op, text } = bar.draft;
+  const { field, op: operator, text } = bar.draft;
   if (text !== "") return false;
   if (field === undefined) {
     if (event.key !== "ArrowLeft" && event.key !== "Backspace") return false;
@@ -123,7 +123,7 @@ const goingBack: KeyStep = (event, bar) => {
     return take(event);
   }
   if (event.key !== "Backspace") return false;
-  bar.onStep(op !== undefined && !bar.isAskedByRecords ? { field } : {});
+  bar.onStep(operator !== undefined && !bar.isAskedByRecords ? { field } : {});
   return take(event);
 };
 

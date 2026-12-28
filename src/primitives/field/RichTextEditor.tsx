@@ -2,6 +2,7 @@
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { useLatest } from "@sincpro/web-ui/foundations/latest";
 import { Button, IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import { emailHref, telHref, urlHref } from "@sincpro/web-ui/primitives/field/contact";
 import { PopoverTrigger } from "@sincpro/web-ui/primitives/overlay/PopoverTrigger";
@@ -296,19 +297,19 @@ function Bar({ editor, full, media }: { editor: Editor; full: boolean; media: Me
   const copy = useUiCopy().richText;
   const on = useEditorState({
     editor,
-    selector: ({ editor: e }) => ({
-      bold: e.isActive("bold"),
-      italic: e.isActive("italic"),
-      underline: e.isActive("underline"),
-      strike: e.isActive("strike"),
-      h2: e.isActive("heading", { level: 2 }),
-      h3: e.isActive("heading", { level: 3 }),
-      bullet: e.isActive("bulletList"),
-      ordered: e.isActive("orderedList"),
-      quote: e.isActive("blockquote"),
-      link: e.isActive("link"),
-      undo: e.can().undo(),
-      redo: e.can().redo(),
+    selector: ({ editor: current }) => ({
+      bold: current.isActive("bold"),
+      italic: current.isActive("italic"),
+      underline: current.isActive("underline"),
+      strike: current.isActive("strike"),
+      h2: current.isActive("heading", { level: 2 }),
+      h3: current.isActive("heading", { level: 3 }),
+      bullet: current.isActive("bulletList"),
+      ordered: current.isActive("orderedList"),
+      quote: current.isActive("blockquote"),
+      link: current.isActive("link"),
+      undo: current.can().undo(),
+      redo: current.can().redo(),
     }),
   });
   const chain = () => editor.chain().focus();
@@ -507,16 +508,8 @@ export function RichTextEditor({
   onInserted,
 }: RichTextEditorProps) {
   const copy = useUiCopy().richText;
-  const changed = useRef(onChange);
-  changed.current = onChange;
-  const searching = useRef(mentions);
-  searching.current = mentions;
-  /* `useEditor` keeps `editorProps` from the first render, so Enter and the insert callback
-     are read through refs — the same way `onChange` already is. */
-  const enterRef = useRef(onEnter);
-  enterRef.current = onEnter;
-  const insertedRef = useRef(onInserted);
-  insertedRef.current = onInserted;
+  /* `useEditor` keeps what it is given on the first render, so what it calls is read here. */
+  const latest = useLatest({ onChange, mentions, onEnter, onInserted });
 
   /* Pictures on their way to the application: how many, and the last failure. */
   const [uploading, setUploading] = useState(0);
@@ -527,10 +520,7 @@ export function RichTextEditor({
 
   const [asking, setAsking] = useState<Asking | null>(null);
   const [active, setActive] = useState(0);
-  const activeRef = useRef(0);
-  activeRef.current = active;
-  const askingRef = useRef<Asking | null>(null);
-  askingRef.current = asking;
+  const list = useLatest({ asking, active });
   const listId = useId();
 
   const editor = useEditor({
@@ -560,7 +550,9 @@ export function RichTextEditor({
               renderText: ({ node }) => `@${String(node.attrs["label"] ?? node.attrs["id"])}`,
               suggestion: {
                 char: "@",
-                items: async ({ query }) => [...((await searching.current?.(query)) ?? [])],
+                items: async ({ query }) => [
+                  ...((await latest.current.mentions?.(query)) ?? []),
+                ],
                 render: () => {
                   const show = (
                     props: SuggestionProps<MentionItem, { id: string; label: string }>,
@@ -577,7 +569,7 @@ export function RichTextEditor({
                     onUpdate: show,
                     onExit: () => setAsking(null),
                     onKeyDown: ({ event }: SuggestionKeyDownProps) => {
-                      const now = askingRef.current;
+                      const now = list.current.asking;
                       if (now === null) return false;
                       const count = now.items.length;
                       if (event.key === "Escape") {
@@ -586,15 +578,15 @@ export function RichTextEditor({
                       }
                       if (count === 0) return false;
                       if (event.key === "ArrowDown") {
-                        setActive((activeRef.current + 1) % count);
+                        setActive((list.current.active + 1) % count);
                         return true;
                       }
                       if (event.key === "ArrowUp") {
-                        setActive((activeRef.current - 1 + count) % count);
+                        setActive((list.current.active - 1 + count) % count);
                         return true;
                       }
                       if (event.key === "Enter" || event.key === "Tab") {
-                        const item = now.items[activeRef.current];
+                        const item = now.items[list.current.active];
                         if (item !== undefined) now.pick(item);
                         return true;
                       }
@@ -609,9 +601,9 @@ export function RichTextEditor({
     editorProps: {
       handleKeyDown: (_view, event) => {
         /* A mention list that is open owns Enter: it picks the person, it does not send. */
-        if (askingRef.current !== null) return false;
+        if (list.current.asking !== null) return false;
         if (event.key !== "Enter" || event.shiftKey || event.isComposing) return false;
-        const send = enterRef.current;
+        const send = latest.current.onEnter;
         if (send === undefined) return false;
         event.preventDefault();
         send();
@@ -638,7 +630,8 @@ export function RichTextEditor({
         "aria-multiline": "true",
       },
     },
-    onUpdate: ({ editor: e }) => changed.current?.(e.isEmpty ? "" : e.getHTML()),
+    onUpdate: ({ editor: current }) =>
+      latest.current.onChange?.(current.isEmpty ? "" : current.getHTML()),
   });
 
   /* The field's wiring on the editable element itself — React Aria-style ids from `Field`,
@@ -744,8 +737,8 @@ export function RichTextEditor({
     const before = from > 0 ? editor.state.doc.textBetween(from - 1, from, "\n", "\n") : "";
     const gap = before !== "" && !/\s/.test(before) ? " " : "";
     editor.chain().focus().insertContent(`${gap}${insert}`).run();
-    insertedRef.current?.();
-  }, [editor, insert]);
+    latest.current.onInserted?.();
+  }, [editor, insert, latest]);
 
   const media: Media = {
     pickImage: images === undefined ? undefined : () => fileInput.current?.click(),

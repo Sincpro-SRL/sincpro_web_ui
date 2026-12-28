@@ -115,7 +115,7 @@ export function TopBar({
   onUserSelect?: (id: string) => void;
 }) {
   const copy = useUiCopy();
-  const actual = apps?.find((a) => a.id === currentApp);
+  const actual = apps?.find((app) => app.id === currentApp);
   const brand = app ?? actual;
 
   return (
@@ -158,18 +158,18 @@ export function TopBar({
             className="scroll-quiet flex min-w-0 items-center gap-0.5"
             aria-label={copy.shell.menus}
           >
-            {menus.map((m) => (
+            {menus.map((menu) => (
               <Menu
-                key={m.id}
-                label={m.label}
-                groups={m.groups}
+                key={menu.id}
+                label={menu.label}
+                groups={menu.groups}
                 surface="chrome"
                 variant="text"
                 chevron={false}
-                current={m.id === currentMenu}
-                layout={m.layout}
-                count={m.count}
-                onSelect={(id) => onMenuSelect?.(m.id, id)}
+                current={menu.id === currentMenu}
+                layout={menu.layout}
+                count={menu.count}
+                onSelect={(id) => onMenuSelect?.(menu.id, id)}
               />
             ))}
           </nav>
@@ -217,7 +217,7 @@ export function AppSwitcher({
     <div className="relative shrink-0">
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => setOpen((now) => !now)}
         aria-expanded={open}
         aria-haspopup="menu"
         aria-label={copy.shell.modules}
@@ -244,24 +244,28 @@ export function AppSwitcher({
             role="menu"
             className="absolute top-full left-0 z-50 mt-1 grid w-(--container-apps) grid-cols-3 gap-1 rounded-ui-popover border border-ui-popover-border bg-ui-popover p-1 shadow-ui-popover"
           >
-            {apps.map((a) => {
-              const here = a.id === current;
+            {apps.map((app) => {
+              const here = app.id === current;
               return (
                 <button
-                  key={a.id}
+                  key={app.id}
                   type="button"
                   role="menuitem"
-                  title={a.hint}
+                  title={app.hint}
                   onClick={() => {
-                    onSelect?.(a.id);
+                    onSelect?.(app.id);
                     setOpen(false);
                   }}
                   className={`flex flex-col items-center gap-1.5 rounded-control px-2 py-3 text-center transition-colors duration-(--duration-instant) focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary ${
                     here ? "bg-primary/8 text-primary" : "text-ink hover:bg-ink/5"
                   }`}
                 >
-                  <a.icon className="size-(--size-icon-lg)" strokeWidth={1.75} aria-hidden />
-                  <span className="text-micro leading-tight">{a.label}</span>
+                  <app.icon
+                    className="size-(--size-icon-lg)"
+                    strokeWidth={1.75}
+                    aria-hidden
+                  />
+                  <span className="text-micro leading-tight">{app.label}</span>
                 </button>
               );
             })}

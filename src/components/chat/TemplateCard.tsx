@@ -243,9 +243,9 @@ export function TemplateCard({
         )}
         {aside}
       </div>
-      {buttons.map((button, i) => (
+      {buttons.map((button, index) => (
         <ButtonRow
-          key={button.id ?? `${button.kind}-${String(i)}`}
+          key={button.id ?? `${button.kind}-${String(index)}`}
           button={button}
           answer={block.answer}
           act={act}

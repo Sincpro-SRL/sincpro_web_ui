@@ -23,8 +23,8 @@ import type { ReactNode } from "react";
 const isoDay = (date: Date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 const fromIso = (iso: string) => {
-  const [y, m, d] = iso.split("-").map(Number);
-  return new Date(y ?? 1970, (m ?? 1) - 1, d ?? 1);
+  const [y, month, day] = iso.split("-").map(Number);
+  return new Date(y ?? 1970, (month ?? 1) - 1, day ?? 1);
 };
 
 export type TimelineToolbarProps = {

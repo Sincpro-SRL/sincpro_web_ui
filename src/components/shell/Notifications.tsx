@@ -131,11 +131,11 @@ const ICON_TONE: Record<NonNullable<InboxItem["tone"]>, string> = {
   bad: "text-bad",
 };
 
-function sameDay(a: Date, b: Date): boolean {
+function sameDay(one: Date, other: Date): boolean {
   return (
-    a.getFullYear() === b.getFullYear() &&
-    a.getMonth() === b.getMonth() &&
-    a.getDate() === b.getDate()
+    one.getFullYear() === other.getFullYear() &&
+    one.getMonth() === other.getMonth() &&
+    one.getDate() === other.getDate()
   );
 }
 

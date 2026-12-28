@@ -81,9 +81,9 @@ export function Peek({
 }: PeekProps) {
   const copy = useUiCopy();
   const { keyboardProps } = useKeyboard({
-    onKeyDown: (e) => {
-      if (e.key === "Escape") onClose();
-      else e.continuePropagation();
+    onKeyDown: (event) => {
+      if (event.key === "Escape") onClose();
+      else event.continuePropagation();
     },
   });
 

@@ -79,8 +79,8 @@ export function withColumns(frame: Frame, ids: readonly string[]): Frame {
 export function cellNumber(cell: FrameCell): number | null {
   if (typeof cell === "number" && Number.isFinite(cell)) return cell;
   if (typeof cell === "string" && cell.trim() !== "") {
-    const n = Number(cell.replace(",", "."));
-    return Number.isFinite(n) ? n : null;
+    const value = Number(cell.replace(",", "."));
+    return Number.isFinite(value) ? value : null;
   }
   return null;
 }
@@ -105,7 +105,7 @@ export function columnSeries(frame: Frame, columnId: string): SeriesBar[] {
   }
 
   const numbers = cells.map(cellNumber);
-  const numeric = numbers.filter((n): n is number => n !== null);
+  const numeric = numbers.filter((number): number is number => number !== null);
   const filled = cells.filter(present).length;
   if (filled === 0) return [];
 
@@ -167,7 +167,7 @@ function categories(cells: FrameCell[]): SeriesBar[] {
     tally.set(label, (tally.get(label) ?? 0) + 1);
   }
   const ranked = [...tally.entries()]
-    .sort((a, b) => b[1] - a[1])
+    .sort((one, other) => other[1] - one[1])
     .map(([label, count]) => ({
       label: label === "" ? currentCopy().cell.emptyBin : label,
       count,
@@ -186,6 +186,6 @@ function categories(cells: FrameCell[]): SeriesBar[] {
   ];
 }
 
-function formatTick(n: number): string {
-  return n.toLocaleString(currentCopyLocale(), { maximumFractionDigits: 2 });
+function formatTick(value: number): string {
+  return value.toLocaleString(currentCopyLocale(), { maximumFractionDigits: 2 });
 }

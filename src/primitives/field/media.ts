@@ -118,7 +118,10 @@ export type PathStep =
   | { kind: "quad"; control: Point; to: Point }
   | { kind: "line"; to: Point };
 
-const midpoint = (a: Point, b: Point): Point => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+const midpoint = (one: Point, other: Point): Point => ({
+  x: (one.x + other.x) / 2,
+  y: (one.y + other.y) / 2,
+});
 
 /**
  * The path of one stroke, smoothed: each sampled point becomes the CONTROL of a quadratic
@@ -134,11 +137,11 @@ export function strokeSteps(points: readonly Point[]): PathStep[] {
   if (first === undefined) return [];
   if (points.length === 1) return [{ kind: "dot", at: first }];
   const steps: PathStep[] = [{ kind: "move", to: first }];
-  for (let i = 1; i < points.length - 1; i += 1) {
+  for (let index = 1; index < points.length - 1; index += 1) {
     steps.push({
       kind: "quad",
-      control: points[i]!,
-      to: midpoint(points[i]!, points[i + 1]!),
+      control: points[index]!,
+      to: midpoint(points[index]!, points[index + 1]!),
     });
   }
   steps.push({ kind: "line", to: points[points.length - 1]! });

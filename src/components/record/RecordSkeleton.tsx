@@ -19,8 +19,8 @@ const FACT_WIDTHS = ["w-16", "w-12", "w-20", "w-24"] as const;
 const TAB_WIDTHS = ["w-14", "w-16", "w-20"] as const;
 
 export function RecordSkeleton({ label }: { label: string }) {
-  const d = useDensity();
-  const page = d === "comfortable";
+  const density = useDensity();
+  const page = density === "comfortable";
 
   return (
     <article aria-busy="true" className="flex min-w-0 animate-reveal-late flex-col">
@@ -34,7 +34,7 @@ export function RecordSkeleton({ label }: { label: string }) {
       ) : null}
       <div aria-hidden className={page ? "border border-line bg-surface" : "bg-surface"}>
         <div
-          className={`flex flex-col ${byDensity(d, "gap-3 px-4 pt-3.5 pb-4", "gap-2 py-2")}`}
+          className={`flex flex-col ${byDensity(density, "gap-3 px-4 pt-3.5 pb-4", "gap-2 py-2")}`}
         >
           <span className="h-5 w-72 max-w-full rounded-control bg-ink/8" />
           <div className="flex flex-wrap gap-x-6 gap-y-2">
@@ -46,10 +46,10 @@ export function RecordSkeleton({ label }: { label: string }) {
             ))}
           </div>
           <div className="flex gap-4 border-b border-line pb-2">
-            {TAB_WIDTHS.map((width, i) => (
+            {TAB_WIDTHS.map((width, index) => (
               <span
                 key={width}
-                className={`h-3 rounded-control ${i === 0 ? "bg-ink/10" : "bg-ink/5"} ${width}`}
+                className={`h-3 rounded-control ${index === 0 ? "bg-ink/10" : "bg-ink/5"} ${width}`}
               />
             ))}
           </div>

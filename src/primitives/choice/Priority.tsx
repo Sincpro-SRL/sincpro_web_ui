@@ -33,10 +33,10 @@ export function Priority({ value, max = 3, onChange, label }: PriorityProps) {
   const said =
     value === 0 ? copy.priority.none : fillCopy(copy.priority.level, { value, max });
 
-  const icon = (n: number) => (
+  const icon = (place: number) => (
     <Star
       aria-hidden
-      className={`size-(--size-icon-md) ${n <= value ? "fill-warn text-warn" : "text-line-strong"}`}
+      className={`size-(--size-icon-md) ${place <= value ? "fill-warn text-warn" : "text-line-strong"}`}
       strokeWidth={1.75}
     />
   );
@@ -48,19 +48,19 @@ export function Priority({ value, max = 3, onChange, label }: PriorityProps) {
         aria-label={`${name}: ${said}`}
         className="inline-flex items-center gap-0.5"
       >
-        {stars.map((n) => (
-          <span key={n}>{icon(n)}</span>
+        {stars.map((star) => (
+          <span key={star}>{icon(star)}</span>
         ))}
       </span>
     );
   }
 
-  const step = (event: KeyboardEvent, n: number) => {
+  const step = (event: KeyboardEvent, place: number) => {
     const next =
       event.key === "ArrowRight" || event.key === "ArrowUp"
-        ? Math.min(max, n + 1)
+        ? Math.min(max, place + 1)
         : event.key === "ArrowLeft" || event.key === "ArrowDown"
-          ? Math.max(1, n - 1)
+          ? Math.max(1, place - 1)
           : null;
     if (next === null) return;
     event.preventDefault();
@@ -70,23 +70,23 @@ export function Priority({ value, max = 3, onChange, label }: PriorityProps) {
 
   return (
     <span role="radiogroup" aria-label={name} className="inline-flex items-center gap-0.5">
-      {stars.map((n) => (
+      {stars.map((star) => (
         <button
-          key={n}
+          key={star}
           ref={(node) => {
-            buttons.current[n - 1] = node;
+            buttons.current[star - 1] = node;
           }}
           type="button"
           role="radio"
-          aria-checked={value === n}
-          aria-label={fillCopy(copy.priority.level, { value: n, max })}
+          aria-checked={value === star}
+          aria-label={fillCopy(copy.priority.level, { value: star, max })}
           /* One stop in the tab order — the set star, or the first — and the arrows inside. */
-          tabIndex={n === Math.max(value, 1) ? 0 : -1}
-          onClick={() => onChange(n === value ? 0 : n)}
-          onKeyDown={(event) => step(event, n)}
+          tabIndex={star === Math.max(value, 1) ? 0 : -1}
+          onClick={() => onChange(star === value ? 0 : star)}
+          onKeyDown={(event) => step(event, star)}
           className="relative z-10 rounded-control p-0.5 transition-colors duration-(--duration-instant) hover:bg-ink/6 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
         >
-          {icon(n)}
+          {icon(star)}
         </button>
       ))}
     </span>

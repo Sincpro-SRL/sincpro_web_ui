@@ -42,9 +42,9 @@ export function StageStrip({
       className="grid w-full min-w-0 gap-x-1.5 gap-y-1"
       style={{ gridTemplateColumns: `repeat(${stages.length}, minmax(0, 1fr))` }}
     >
-      {stages.map((stage, i) => {
-        const here = i === at;
-        const Icon = here && failed ? CircleAlert : i < at ? Check : null;
+      {stages.map((stage, index) => {
+        const here = index === at;
+        const Icon = here && failed ? CircleAlert : index < at ? Check : null;
         const name = (
           <>
             {Icon === null ? null : (
@@ -66,12 +66,12 @@ export function StageStrip({
           >
             <span
               aria-hidden
-              style={{ gridRow: named ? 1 : 2, gridColumn: i + 1 }}
-              className={`h-1.5 rounded-pill ${here && failed ? fell : i <= at ? reached : ahead}`}
+              style={{ gridRow: named ? 1 : 2, gridColumn: index + 1 }}
+              className={`h-1.5 rounded-pill ${here && failed ? fell : index <= at ? reached : ahead}`}
             />
             {named ? (
               <span
-                style={{ gridRow: 2, gridColumn: i + 1 }}
+                style={{ gridRow: 2, gridColumn: index + 1 }}
                 className={`flex min-w-0 items-start gap-1 text-micro ${here ? `font-semibold ${ink}` : muted}`}
               >
                 {name}

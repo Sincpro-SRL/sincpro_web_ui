@@ -49,9 +49,9 @@ export function DateValue({
   now?: Date;
 }) {
   const copy = useUiCopy();
-  const d = when instanceof Date ? when : toDate(when);
+  const date = when instanceof Date ? when : toDate(when);
 
-  if (Number.isNaN(d.getTime())) {
+  if (Number.isNaN(date.getTime())) {
     return (
       <span className="text-meta text-muted italic" title={copy.time.invalid}>
         {copy.time.noDate}
@@ -59,17 +59,17 @@ export function DateValue({
     );
   }
 
-  const exact = formatDateTime(d, copy.locale);
+  const exact = formatDateTime(date, copy.locale);
   const text =
     format === "exact"
       ? exact
       : format === "date"
-        ? dateFormat(copy.locale).format(d)
-        : formatRelative(d, now, copy);
+        ? dateFormat(copy.locale).format(date)
+        : formatRelative(date, now, copy);
 
   return (
     <time
-      dateTime={d.toISOString()}
+      dateTime={date.toISOString()}
       title={exact}
       className="text-meta whitespace-nowrap tabular-nums text-muted"
     >

@@ -108,9 +108,9 @@ export function useFormIndexEntry(title: string | undefined): string | undefined
 }
 
 function inDocumentOrder(entries: readonly Entry[]): Entry[] {
-  return [...entries].sort((a, b) => {
-    const first = document.getElementById(a.id);
-    const second = document.getElementById(b.id);
+  return [...entries].sort((one, other) => {
+    const first = document.getElementById(one.id);
+    const second = document.getElementById(other.id);
     if (first === null || second === null) return 0;
     return first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
   });

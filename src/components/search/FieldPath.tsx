@@ -346,10 +346,12 @@ function Levels({
   const rows = listed
     .filter((row) => !naming.has(row.name))
     .filter((row) => {
-      const q = fold(query.trim());
-      return q === "" || fold(row.label).includes(q) || fold(row.name).includes(q);
+      const sought = fold(query.trim());
+      return (
+        sought === "" || fold(row.label).includes(sought) || fold(row.name).includes(sought)
+      );
     })
-    .sort((a, b) => a.label.localeCompare(b.label, copy.locale));
+    .sort((one, other) => one.label.localeCompare(other.label, copy.locale));
 
   /* Backspace or ← in an empty search goes up a level: the hand that typed is already
      on the key. → enters the focused relation, the same gesture the bar uses to unfold
@@ -415,7 +417,7 @@ function Levels({
           sentence={copy.fieldPath.failedHint}
           detail={`${at.join(".") || "/"} — ${level.error}`}
           action={
-            <Button role="secondary" size="sm" onClick={() => setAttempt((n) => n + 1)}>
+            <Button role="secondary" size="sm" onClick={() => setAttempt((now) => now + 1)}>
               {copy.attachments.retry}
             </Button>
           }

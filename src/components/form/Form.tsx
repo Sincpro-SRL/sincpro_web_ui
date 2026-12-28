@@ -61,7 +61,7 @@ export function FormSection({
   columns?: 1 | 2 | 3;
   children: ReactNode;
 }) {
-  const d = useDensity();
+  const density = useDensity();
   const style = useFormStyle();
   const settings = style === "settings";
   // Inside a card it is a group of that card: no box of its own, and no line in the index.
@@ -71,7 +71,7 @@ export function FormSection({
   const grouped = useInFormGroup();
   const CardTitle = grouped ? "h3" : "h2";
   const indexed = useFormIndexEntry(settings || sections ? title : undefined);
-  const asGrid = columns > 1 && d === "comfortable";
+  const asGrid = columns > 1 && density === "comfortable";
   const grid = columns === 3 ? "grid-cols-3" : "grid-cols-2";
   const withHeader =
     title !== undefined ||
@@ -129,7 +129,7 @@ export function FormSection({
       <section
         id={indexed}
         data-ui="form.section"
-        className={`@container flex min-w-0 scroll-mt-3 flex-col rounded-ui-card border border-ui-card-border bg-ui-card ${byDensity(d, "gap-3 px-5 py-4", "gap-2 px-3 py-3")}`}
+        className={`@container flex min-w-0 scroll-mt-3 flex-col rounded-ui-card border border-ui-card-border bg-ui-card ${byDensity(density, "gap-3 px-5 py-4", "gap-2 px-3 py-3")}`}
       >
         {withHeader ? (
           <header className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
@@ -153,8 +153,8 @@ export function FormSection({
           <div
             className={`min-w-0 ${
               asGrid
-                ? `grid ${grid} gap-x-8 ${byDensity(d, "gap-y-3.5", "gap-y-2.5")}`
-                : `flex flex-col ${byDensity(d, "gap-3.5", "gap-2.5")}`
+                ? `grid ${grid} gap-x-8 ${byDensity(density, "gap-y-3.5", "gap-y-2.5")}`
+                : `flex flex-col ${byDensity(density, "gap-3.5", "gap-2.5")}`
             }`}
           >
             {children}
@@ -164,7 +164,7 @@ export function FormSection({
     );
   }
   return (
-    <section className={`flex min-w-0 flex-col ${byDensity(d, "gap-3", "gap-2")}`}>
+    <section className={`flex min-w-0 flex-col ${byDensity(density, "gap-3", "gap-2")}`}>
       {withHeader ? (
         <header className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
           {title === undefined && hint === undefined ? null : (
@@ -184,8 +184,8 @@ export function FormSection({
       <div
         className={`min-w-0 ${
           asGrid
-            ? `grid ${grid} gap-x-8 ${byDensity(d, "gap-y-3.5", "gap-y-2.5")}`
-            : `flex flex-col ${byDensity(d, "gap-3.5", "gap-2.5")}`
+            ? `grid ${grid} gap-x-8 ${byDensity(density, "gap-y-3.5", "gap-y-2.5")}`
+            : `flex flex-col ${byDensity(density, "gap-3.5", "gap-2.5")}`
         }`}
       >
         {children}
@@ -267,13 +267,13 @@ export function FormGroup({
   columns?: 1 | 2;
   children: ReactNode;
 }) {
-  const d = useDensity();
+  const density = useDensity();
   const indexed = useFormIndexEntry(title);
   return (
     <section
       id={indexed}
       data-ui="form.group"
-      className={`@container/group flex min-w-0 scroll-mt-3 flex-col ${byDensity(d, "gap-3", "gap-2")}`}
+      className={`@container/group flex min-w-0 scroll-mt-3 flex-col ${byDensity(density, "gap-3", "gap-2")}`}
     >
       <header className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
         <h2 className="min-w-0 text-title font-semibold text-ink first-letter:uppercase">
@@ -287,7 +287,7 @@ export function FormGroup({
       </header>
       <FormGroupScope>
         <div
-          className={`min-w-0 ${columns === 2 ? "grid items-start @2xl/group:grid-cols-2" : "flex flex-col"} ${byDensity(d, "gap-4", "gap-3")}`}
+          className={`min-w-0 ${columns === 2 ? "grid items-start @2xl/group:grid-cols-2" : "flex flex-col"} ${byDensity(density, "gap-4", "gap-3")}`}
         >
           {children}
         </div>

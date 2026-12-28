@@ -134,15 +134,15 @@ export function instant(when: Date | string | number): number {
 /** The local calendar day of a date, as `YYYY-MM-DD`. */
 export function dayKey(date: Date): string {
   const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${y}-${month}-${day}`;
 }
 
 /** Messages in the order they were written, cut into the days they were written on.
  *  The input may come unsorted (a reconnect delivers out of order); the output never is. */
 export function groupByDay(messages: readonly ChatMessage[]): DayGroup[] {
-  const ordered = [...messages].sort((a, b) => a.at.getTime() - b.at.getTime());
+  const ordered = [...messages].sort((one, other) => one.at.getTime() - other.at.getTime());
   const groups: DayGroup[] = [];
   for (const message of ordered) {
     const key = dayKey(message.at);
@@ -214,7 +214,7 @@ export function startsRun(messages: readonly RunMessage[], index: number): boole
   const previous = messages[index - 1];
   const current = messages[index];
   if (previous === undefined || current === undefined) return true;
-  const who = (m: RunMessage) => m.authorId ?? m.author;
+  const who = (month: RunMessage) => month.authorId ?? month.author;
   if (who(previous) !== who(current) || messageSide(previous) !== messageSide(current)) {
     return true;
   }
@@ -232,11 +232,13 @@ export function firstUnread(
   from: { unreadFrom?: string; lastReadAt?: Date | string | number },
 ): string | undefined {
   if (from.unreadFrom !== undefined) {
-    return messages.some((m) => m.id === from.unreadFrom) ? from.unreadFrom : undefined;
+    return messages.some((message) => message.id === from.unreadFrom)
+      ? from.unreadFrom
+      : undefined;
   }
   if (from.lastReadAt === undefined) return undefined;
   const read = instant(from.lastReadAt);
-  return messages.find((m) => m.mine !== true && instant(m.at) > read)?.id;
+  return messages.find((message) => message.mine !== true && instant(message.at) > read)?.id;
 }
 
 /** How many messages arrived after the one with this id — the «3 nuevos» of the button that
@@ -246,7 +248,7 @@ export function countAfter(
   id: string | undefined,
 ): number {
   if (id === undefined) return 0;
-  const at = messages.findIndex((m) => m.id === id);
+  const at = messages.findIndex((message) => message.id === id);
   return at === -1 ? 0 : messages.length - at - 1;
 }
 

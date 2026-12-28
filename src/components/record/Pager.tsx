@@ -50,7 +50,7 @@ export function Pager({
   labels?: { prev: string; next: string };
 }) {
   const copy = useUiCopy();
-  const { prev, next } = labels ?? copy.record;
+  const { prev: previous, next } = labels ?? copy.record;
   const surface = useSurface(surfaceProp);
   const isChrome = surface === "chrome";
   const pill = look === "pill";
@@ -62,7 +62,7 @@ export function Pager({
       : [
           {
             keys: keys.prev,
-            label: prev,
+            label: previous,
             run: () => onPrev?.(),
             enabled: onPrev !== undefined && !atStart,
           },
@@ -127,8 +127,8 @@ export function Pager({
         type="button"
         onClick={atStart ? undefined : onPrev}
         aria-disabled={atStart || undefined}
-        aria-label={prev}
-        title={titled(prev, prevHint)}
+        aria-label={previous}
+        title={titled(previous, prevHint)}
         aria-keyshortcuts={prevHint?.aria}
         className={arrow}
       >

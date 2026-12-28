@@ -272,8 +272,11 @@ function Credits({ items, label }: { items: readonly TotalsCredit[]; label: stri
         {label}
       </p>
       <ul aria-labelledby={id} className="flex flex-col gap-1">
-        {items.map((credit, i) => (
-          <li key={i} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        {items.map((credit, index) => (
+          <li
+            key={index}
+            className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1"
+          >
             <span className="flex min-w-0 flex-col">
               <span className="text-meta text-ink">{credit.label}</span>
               {credit.detail === undefined ? null : (
@@ -324,19 +327,19 @@ export function Totals({
   return (
     <div className="ml-auto flex w-full max-w-(--container-search) flex-col gap-3">
       <dl className="flex flex-col gap-1.5">
-        {rows.map((row, i) =>
+        {rows.map((row, index) =>
           row.total === true ? (
             balanceLeads ? (
-              <ClosingRow key={i} row={row} />
+              <ClosingRow key={index} row={row} />
             ) : (
-              <LeadRow key={i} row={row} mark={settled} />
+              <LeadRow key={index} row={row} mark={settled} />
             )
           ) : (
-            <PlainRow key={i} row={row} />
+            <PlainRow key={index} row={row} />
           ),
         )}
-        {deductions.map((item, i) => (
-          <DeductionRow key={i} item={item} />
+        {deductions.map((item, index) => (
+          <DeductionRow key={index} item={item} />
         ))}
         {balance === undefined ? null : balanceLeads ? (
           <LeadRow row={balance} mark={settled} />

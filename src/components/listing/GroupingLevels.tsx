@@ -192,13 +192,13 @@ export function GroupingLevels({
 
             {!open ? null : (
               <div className="flex flex-col pl-(--spacing-indent)">
-                {GRAIN_ORDER.filter((g) => grains.includes(g)).map((g) => {
-                  const on = control.has(one.field, g);
+                {GRAIN_ORDER.filter((grain) => grains.includes(grain)).map((each) => {
+                  const on = control.has(one.field, each);
                   return (
                     <button
-                      key={g}
+                      key={each}
                       type="button"
-                      onClick={() => control.toggle(one.field, g)}
+                      onClick={() => control.toggle(one.field, each)}
                       aria-pressed={on}
                       className="flex items-center gap-2 rounded-ui-option px-1.5 py-1 text-left transition-colors duration-(--duration-instant) hover:bg-ui-option-active"
                     >
@@ -208,7 +208,7 @@ export function GroupingLevels({
                           on ? "font-medium text-ink" : "text-muted"
                         }`}
                       >
-                        {grain(g)}
+                        {grain(each)}
                       </span>
                     </button>
                   );

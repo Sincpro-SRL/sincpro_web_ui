@@ -51,8 +51,8 @@ function PlanNode({ icon: Icon, tone }: { icon: LucideIcon; tone: "bad" | "warn"
 
 /** Midnight of the day an instant falls on, here. */
 function startOfDay(time: number): number {
-  const d = new Date(time);
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const date = new Date(time);
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
 }
 
 /** One plan: what, when — overdue in words, not only in red — whose, and its «hecha». */

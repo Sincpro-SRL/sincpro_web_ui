@@ -396,8 +396,8 @@ export function Sidebar({
   bell,
 }: SidebarProps) {
   const copy = useUiCopy();
-  const sup = useSurface(surface);
-  const skin = SKIN[sup];
+  const drawnOn = useSurface(surface);
+  const skin = SKIN[drawnOn];
   /* The person goes to the foot as a menu only when there is a person AND something to put
      in it: verbs and no user stay listed, and a person with nothing to choose stays a name —
      a button that opens «nothing matches» is a door to an empty room. */
@@ -407,10 +407,10 @@ export function Sidebar({
   const foot =
     asMenu || (actions !== undefined && actions.length > 0) || footer !== undefined;
   return (
-    <SurfaceProvider value={sup}>
+    <SurfaceProvider value={drawnOn}>
       <div
         data-ui="sidebar"
-        data-surface={sup}
+        data-surface={drawnOn}
         className={`flex h-full min-h-0 min-w-0 flex-col ${skin.root}`}
       >
         {head ? (
@@ -419,7 +419,7 @@ export function Sidebar({
               <Brand
                 brand={brand}
                 skin={skin}
-                surface={sup === "chrome" ? "chrome" : "canvas"}
+                surface={drawnOn === "chrome" ? "chrome" : "canvas"}
               />
             )}
             {user === undefined || asMenu ? null : (
@@ -458,7 +458,7 @@ export function Sidebar({
                   theme={theme}
                   bell={bell}
                   skin={skin}
-                  surface={sup}
+                  surface={drawnOn}
                 />
               </>
             ) : actions === undefined || actions.length === 0 ? null : (

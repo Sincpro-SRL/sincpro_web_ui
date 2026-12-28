@@ -227,32 +227,32 @@ export function Tabs({
           : "flex min-w-0 flex-wrap items-end gap-1"
       }
     >
-      {tabs.map((a, at) => {
-        const Icon = a.icon;
+      {tabs.map((tab, at) => {
+        const Icon = tab.icon;
         const before = tabs[at - 1];
-        const parted = before !== undefined && before.group !== a.group;
+        const parted = before !== undefined && before.group !== tab.group;
         /* A zero asks for nothing, so it is not drawn. That is the difference from the
            counter, where «0» is an answer. */
-        const notice = a.notice?.count === 0 ? undefined : a.notice;
-        const isSelected = a.id === current;
+        const notice = tab.notice?.count === 0 ? undefined : tab.notice;
+        const isSelected = tab.id === current;
         return [
           parted ? (
             <span
-              key={`${a.id}-sep`}
+              key={`${tab.id}-sep`}
               aria-hidden
               className="mx-1.5 my-auto h-(--size-icon-md) w-px shrink-0 bg-line-strong"
             />
           ) : null,
           <button
-            key={a.id}
+            key={tab.id}
             type="button"
             role="tab"
-            data-tab={a.id}
+            data-tab={tab.id}
             aria-selected={isSelected}
             tabIndex={isSelected ? 0 : -1}
-            id={base === null ? undefined : tabIdOf(base, a.id)}
-            aria-controls={base === null ? undefined : panelIdOf(base, a.id)}
-            onClick={() => onSelect?.(a.id)}
+            id={base === null ? undefined : tabIdOf(base, tab.id)}
+            aria-controls={base === null ? undefined : panelIdOf(base, tab.id)}
+            onClick={() => onSelect?.(tab.id)}
             data-ui="tabs.tab"
             className={`inline-flex shrink-0 cursor-default items-center px-3 text-meta outline-0 transition-colors duration-(--duration-instant) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary ${
               underline
@@ -278,10 +278,10 @@ export function Tabs({
                   aria-hidden
                 />
               )}
-              {a.label}
-              {a.badge === undefined ? null : <Tag>{a.badge}</Tag>}
-              {a.count === undefined ? null : (
-                <Count value={a.count} showZero current={isSelected} />
+              {tab.label}
+              {tab.badge === undefined ? null : <Tag>{tab.badge}</Tag>}
+              {tab.count === undefined ? null : (
+                <Count value={tab.count} showZero current={isSelected} />
               )}
               {/* The notification's word travels INSIDE the tab and not in an
                     `aria-label`: so a screen reader reads it on arrival, and the name

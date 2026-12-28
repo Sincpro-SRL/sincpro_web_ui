@@ -165,7 +165,7 @@ export function RangeSlider({
     describedBy: ownDescribedBy,
   });
   const name = label ?? controlName(labelledBy, ariaLabel);
-  const written = (n: number) => new Intl.NumberFormat(copy.locale, format).format(n);
+  const written = (value: number) => new Intl.NumberFormat(copy.locale, format).format(value);
   if (useFormMode(mode) === "read") {
     return <ReadValue value={`${written(value[0])} – ${written(value[1])}`} />;
   }

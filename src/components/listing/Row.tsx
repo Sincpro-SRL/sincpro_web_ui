@@ -66,8 +66,8 @@ function Trail({
       {onPeek === undefined ? null : (
         <button
           type="button"
-          onClick={(e) => {
-            e.stopPropagation();
+          onClick={(event) => {
+            event.stopPropagation();
             onPeek();
           }}
           title={copy.list.peek}
@@ -80,8 +80,8 @@ function Trail({
       {onOpen === undefined ? null : (
         <button
           type="button"
-          onClick={(e) => {
-            e.stopPropagation();
+          onClick={(event) => {
+            event.stopPropagation();
             onOpen();
           }}
           title={openAs}
@@ -92,7 +92,7 @@ function Trail({
         </button>
       )}
       {more === undefined || more.length === 0 ? null : (
-        <span onClick={(e) => e.stopPropagation()} role="presentation">
+        <span onClick={(event) => event.stopPropagation()} role="presentation">
           <Menu
             label={fillCopy(copy.selection.moreOf, { name })}
             groups={more}
@@ -185,7 +185,7 @@ export function Row({
    *  lists that need it. */
   children?: ReactNode;
 }) {
-  const d = useDensity();
+  const density = useDensity();
   const copy = useUiCopy();
   const openAs = openHint ?? copy.list.open;
   /* A read-only row (nothing to peek, nothing to open) does not light up on hover: a wash
@@ -209,7 +209,7 @@ export function Row({
          padding is shorter by exactly that inset, so the text does not move. */
         className={`group/row flex min-w-0 items-center rounded-control transition-colors duration-(--duration-instant) ${
           interactive ? "cursor-pointer hover:bg-ink/4" : ""
-        } ${byDensity(d, "gap-3 px-2 py-2", "gap-2 px-1.5 py-1")}`}
+        } ${byDensity(density, "gap-3 px-2 py-2", "gap-2 px-1.5 py-1")}`}
         /* `onPeek` with `onOpen` as a fallback: whoever declares only `onOpen` —what is
          natural if they never heard of the preview— must be able to open
          just the same by clicking anywhere on the row, not only on the
@@ -222,14 +222,14 @@ export function Row({
              the target chooses the row, it never opens it. */
           <label
             className="hit-target inline-flex shrink-0 cursor-pointer"
-            onClick={(e) => e.stopPropagation()}
+            onClick={(event) => event.stopPropagation()}
           >
             <input
               type="checkbox"
               checked={selected ?? false}
               aria-label={fillCopy(copy.selection.named, { name })}
-              onChange={(e) => onSelectedChange(e.target.checked)}
-              onClick={(e) => e.stopPropagation()}
+              onChange={(event) => onSelectedChange(event.target.checked)}
+              onClick={(event) => event.stopPropagation()}
               className="size-3.5 shrink-0 cursor-pointer accent-primary touch:size-5"
             />
           </label>
@@ -264,7 +264,7 @@ export function Row({
         <div className="@container/row min-w-0 grow">
           <div
             className={`flex min-w-0 items-center gap-y-1 @max-row-split/row:flex-wrap ${byDensity(
-              d,
+              density,
               "gap-x-3",
               "gap-x-2",
             )}`}
@@ -345,7 +345,7 @@ export function Row({
           same visual line that did not align. */}
       <div
         className={`flex min-w-0 flex-col gap-1 border-l border-line-strong ${byDensity(
-          d,
+          density,
           "mb-2 ml-8 pb-0.5 pl-3 pr-3",
           "mb-1.5 ml-6 pl-2.5 pr-2.5",
         )}`}
@@ -402,7 +402,7 @@ export function RowHeader({
    *  the header reserves exactly that width. Takes over from `withActions`. */
   trail?: { actions?: ReactNode; peek?: boolean; open?: boolean; copy?: boolean };
 }) {
-  const d = useDensity();
+  const density = useDensity();
   const headerText = `truncate ${HEADER_TEXT}`;
 
   return (
@@ -411,7 +411,7 @@ export function RowHeader({
       /* It sticks below the list's bar, like the table's header
          and the sheet's. See `foundations/sticky.tsx`. */
       className={`sticky z-10 flex min-w-0 items-center border-b border-line-strong bg-ground ${byDensity(
-        d,
+        density,
         "gap-3 px-3 py-2",
         "gap-2 px-2.5 py-1.5",
       )}`}
@@ -431,7 +431,7 @@ export function RowHeader({
       <div className="@container/row min-w-0 grow">
         <div
           className={`flex min-w-0 items-center gap-y-1 @max-row-split/row:flex-wrap ${byDensity(
-            d,
+            density,
             "gap-x-3",
             "gap-x-2",
           )}`}
@@ -510,7 +510,7 @@ export function GroupHeader({
    *  pager, it makes the band a strip — a check cannot live inside the folding button. */
   choice?: { state: boolean | "some"; toggle: () => void };
 }) {
-  const d = useDensity();
+  const density = useDensity();
   const copy = useUiCopy();
   const content = (
     <>
@@ -544,7 +544,7 @@ export function GroupHeader({
      list's edge — the band would stop reading as a stripe. The hover
      does not replace that background: it is a mark set inside, rounded. */
   const box = `flex min-w-0 items-center gap-2 border-b border-line bg-ground ${byDensity(
-    d,
+    density,
     "px-3 py-1.5",
     "px-2.5 py-1",
   )}`;
@@ -622,10 +622,10 @@ export function GroupMore({
   /** What it pages: the rows of a pile, or the piles of a level («Ver 50 grupos más»). */
   of?: "rows" | "piles";
 }) {
-  const d = useDensity();
+  const density = useDensity();
   return (
     <div
-      className={`border-b border-line ${byDensity(d, "px-3 py-1", "px-2.5 py-0.5")}`}
+      className={`border-b border-line ${byDensity(density, "px-3 py-1", "px-2.5 py-0.5")}`}
       style={
         depth === 0 ? undefined : { paddingLeft: `calc(var(--spacing-indent) * ${depth})` }
       }

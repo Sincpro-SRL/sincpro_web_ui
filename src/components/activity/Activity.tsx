@@ -853,8 +853,8 @@ export function Activity({
   );
   const notices = alerts.length + notes.length;
   const tones = [
-    ...alerts.map((a) => a.tone ?? "info"),
-    ...notes.map((n) => n.note.tone ?? "info"),
+    ...alerts.map((alert) => alert.tone ?? "info"),
+    ...notes.map((note) => note.note.tone ?? "info"),
   ];
   const alertTone =
     tones.length === 0 ? undefined : mostUrgent(tones.map((tone) => ({ tone })));
@@ -868,7 +868,7 @@ export function Activity({
       ? []
       : filter === "all"
         ? said
-        : said.filter((m) => (filter === "notes") === (m.internal === true));
+        : said.filter((message) => (filter === "notes") === (message.internal === true));
   const keptEvents = filter === "all" || filter === "events" ? logged : [];
   const kept: StreamItem<Message, ActivityEvent>[] = activityStream(
     keptMessages,
@@ -880,8 +880,8 @@ export function Activity({
   const empty = said.length + logged.length === 0;
   const pages = usePagination(kept, { pageSize: 20 });
   const counts = {
-    conversation: said.filter((m) => m.internal !== true).length,
-    notes: said.filter((m) => m.internal === true).length,
+    conversation: said.filter((one) => one.internal !== true).length,
+    notes: said.filter((one) => one.internal === true).length,
     events: logged.length,
   };
 
@@ -890,10 +890,10 @@ export function Activity({
   const SHOWN = 3;
 
   /* A count with its shape and, for a screen reader, its word: «💬 1» is «Conversación 1». */
-  const counted = (Icon: LucideIcon, n: number, word: string) => (
+  const counted = (Icon: LucideIcon, count: number, word: string) => (
     <span className="inline-flex shrink-0 items-center gap-1 text-micro text-muted tabular-nums">
       <Icon className="size-3.5" strokeWidth={2} aria-hidden />
-      {n}
+      {count}
       <span className="sr-only">{word}</span>
     </span>
   );
@@ -1036,8 +1036,8 @@ export function Activity({
               </h3>
               {(() => {
                 const rows: { key: string; node: ReactNode }[] = [
-                  ...alerts.map(({ children, ...alert }, i) => ({
-                    key: `a${i}`,
+                  ...alerts.map(({ children, ...alert }, index) => ({
+                    key: `a${index}`,
                     node: (
                       <Callout {...alert} dismissLabel={copy.shell.closeNotice}>
                         {children}
@@ -1123,9 +1123,9 @@ export function Activity({
                   aria-label={copy.activity.viewTimeline}
                   className="-mx-1 flex min-w-0 flex-col"
                 >
-                  {pages.pageItems.map((entry, i) => {
+                  {pages.pageItems.map((entry, index) => {
                     const day = dayKey(new Date(entry.at));
-                    const before = pages.pageItems[i - 1];
+                    const before = pages.pageItems[index - 1];
                     const newDay =
                       before === undefined || dayKey(new Date(before.at)) !== day;
                     return (

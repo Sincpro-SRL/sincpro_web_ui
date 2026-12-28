@@ -181,8 +181,9 @@ export function normalizeLevels(levels: readonly GroupLevel[]): GroupLevel[] {
     group.length === 1
       ? group
       : [...group].sort(
-          (a, b) =>
-            GRAIN_ORDER.indexOf(a.grain ?? "year") - GRAIN_ORDER.indexOf(b.grain ?? "year"),
+          (one, other) =>
+            GRAIN_ORDER.indexOf(one.grain ?? "year") -
+            GRAIN_ORDER.indexOf(other.grain ?? "year"),
         ),
   );
 }

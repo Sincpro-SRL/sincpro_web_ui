@@ -84,10 +84,10 @@ export function Gallery({
   const up = (event: PointerEvent) => {
     const start = swipe.current;
     if (start === null || total < 2) return;
-    const dx = event.clientX - start.x;
-    if (Math.abs(dx) < SWIPE) return;
+    const distance = event.clientX - start.x;
+    if (Math.abs(distance) < SWIPE) return;
     start.moved = true;
-    show(index + (dx < 0 ? 1 : -1));
+    show(index + (distance < 0 ? 1 : -1));
   };
 
   if (image === undefined) {

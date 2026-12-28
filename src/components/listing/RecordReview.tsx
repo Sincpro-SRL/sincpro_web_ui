@@ -105,7 +105,7 @@ export function RecordReview<T>({
   const skip = () => {
     if (current === undefined) return;
     const id = set.keyOf(current);
-    setSkipped((prev) => new Set(prev).add(id));
+    setSkipped((previous) => new Set(previous).add(id));
     setLastSkip(id);
     setAt(nextReviewIndex(stack, set.keyOf, safeAt, new Set(skipped).add(id), 1));
     onSkip?.(current);
@@ -118,8 +118,8 @@ export function RecordReview<T>({
 
   const undoSkip = () => {
     if (lastSkip === null) return;
-    setSkipped((prev) => {
-      const next = new Set(prev);
+    setSkipped((previous) => {
+      const next = new Set(previous);
       next.delete(lastSkip);
       return next;
     });

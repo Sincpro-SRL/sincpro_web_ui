@@ -129,9 +129,9 @@ export function luhnValid(digits: string): boolean {
   const clean = cardDigits(digits);
   if (clean.length === 0) return false;
   let sum = 0;
-  for (let i = 0; i < clean.length; i++) {
-    let digit = Number(clean[clean.length - 1 - i]);
-    if (i % 2 === 1) {
+  for (let index = 0; index < clean.length; index++) {
+    let digit = Number(clean[clean.length - 1 - index]);
+    if (index % 2 === 1) {
       digit *= 2;
       if (digit > 9) digit -= 9;
     }

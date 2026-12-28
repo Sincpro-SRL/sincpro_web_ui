@@ -429,10 +429,10 @@ function readChildren(raws: readonly unknown[]): TreeNode[] | null {
 /** The operators a rule about records offers: one record or several, in or out — and, through
  *  a column that admits it, «está vacío». A to-many relation is asked by some of its records
  *  or none of them. */
-export function recordOps(target: RecordTarget): string[] {
+export function recordOperators(target: RecordTarget): string[] {
   if (target.many) return ["in", "not in"];
   const empty = ["is null", "is not null"].filter(
-    (op) => target.column !== undefined && target.ops.includes(op),
+    (operator) => target.column !== undefined && target.ops.includes(operator),
   );
   return ["=", "!=", "in", "not in", ...empty];
 }
@@ -490,7 +490,7 @@ export function liftRecords(
     for (const name of Object.keys(here.fields)) {
       const target = recordTarget(here, name);
       if (target === undefined || target.many || target.column !== node.field) continue;
-      if (!recordOps(target).includes(node.operator)) return node;
+      if (!recordOperators(target).includes(node.operator)) return node;
       return {
         kind: "condition",
         ...(hops.length === 0 ? {} : { through: hops }),
@@ -627,9 +627,9 @@ function sayRecords(
     const asked = recordsOf(target, node);
     if (asked === null) continue;
     const one = asked.keys.length === 1 && !target.many;
-    const op = asked.negate ? (one ? "!=" : "not in") : one ? "=" : "in";
+    const operator = asked.negate ? (one ? "!=" : "not in") : one ? "=" : "in";
     const said = asked.keys.map((key) => names?.(name, key) ?? String(key)).join(", ");
-    return sayCondition(fieldLabel(model, name, currentCopy().locale), op, said);
+    return sayCondition(fieldLabel(model, name, currentCopy().locale), operator, said);
   }
   return null;
 }

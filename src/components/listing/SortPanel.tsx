@@ -32,8 +32,8 @@ export type SortField<T = unknown> = {
   /** What «ascendente» means for this field. Without this, «ascendente».
    *  A date ascends from old to new and an amount from small to large, and
    *  saying so avoids the trial click. */
-  ascLabel?: string;
-  descLabel?: string;
+  ascendingLabel?: string;
+  descendingLabel?: string;
 };
 
 export type SortPanelProps = {
@@ -88,8 +88,8 @@ export function SortPanel({ fields, sort, onSortChange }: SortPanelProps) {
             const name = labelOf(item.key);
             const direction =
               item.direction === "asc"
-                ? (field?.ascLabel ?? copy.sorting.asc)
-                : (field?.descLabel ?? copy.sorting.desc);
+                ? (field?.ascendingLabel ?? copy.sorting.asc)
+                : (field?.descendingLabel ?? copy.sorting.desc);
             const DirectionIcon =
               item.direction === "asc" ? ArrowUpNarrowWide : ArrowDownWideNarrow;
             return (

@@ -55,7 +55,8 @@ export function Stepper({
   const atMin = value <= min;
   const atMax = max !== undefined && value >= max;
   const removes = atMin && onRemove !== undefined;
-  const clamp = (n: number) => Math.min(max ?? Number.POSITIVE_INFINITY, Math.max(min, n));
+  const clamp = (value: number) =>
+    Math.min(max ?? Number.POSITIVE_INFINITY, Math.max(min, value));
   /* «Sumar uno: Capuchino» — the unit after the verb, so a list of steppers is told apart. */
   const named = (verb: string) => (unitLabel === undefined ? verb : `${verb}: ${unitLabel}`);
   const lower = () => (removes ? onRemove() : onChange(clamp(value - step)));

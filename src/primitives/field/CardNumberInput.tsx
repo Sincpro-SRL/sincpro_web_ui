@@ -38,7 +38,7 @@ import { Input, TextField as AriaTextField } from "react-aria-components";
  * way everywhere. `masked={false}` shows it whole, for the one screen that has to. An
  * application that only keeps the last four passes those and the `brand`.
  */
-const isDigit = (char: string) => /\d/.test(char);
+const isDigit = (character: string) => /\d/.test(character);
 
 export function CardNumberInput({
   id: ownId,

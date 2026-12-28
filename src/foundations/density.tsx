@@ -38,7 +38,7 @@ import { createContext, type ReactNode, useContext } from "react";
  *  and not five.
  * ==================================================================== */
 
-const Ctx = createContext<Density>("comfortable");
+const DensityContext = createContext<Density>("comfortable");
 
 /** The surface declares it: `Peek` and the narrow dialogs set it to `compact`;
  *  a panel leaves it at `comfortable`. */
@@ -49,9 +49,9 @@ export function DensityProvider({
   value: Density;
   children: ReactNode;
 }) {
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+  return <DensityContext.Provider value={value}>{children}</DensityContext.Provider>;
 }
 
 export function useDensity(): Density {
-  return useContext(Ctx);
+  return useContext(DensityContext);
 }

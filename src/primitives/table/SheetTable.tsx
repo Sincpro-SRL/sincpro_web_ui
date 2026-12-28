@@ -207,7 +207,7 @@ export function SheetTable({
   onAddRow?: () => void;
 }) {
   const copy = useUiCopy();
-  const labelOf = rowLabel ?? ((i: number) => (i + 1).toLocaleString(copy.locale));
+  const labelOf = rowLabel ?? ((index: number) => (index + 1).toLocaleString(copy.locale));
 
   /* `"auto"` is for a set that already came CUT —a page of eighty— and
      in effect stops virtualising: with no scroll of its own, the visible window is the
@@ -215,65 +215,67 @@ export function SheetTable({
      a million— a height must be declared, and then only the ~30 in
      view are drawn. When the box is a scroll container is decided by `useScrollBox`. */
   const scrollBox = useScrollBox<HTMLDivElement>(height === "auto" ? {} : { height });
-  const v = useVirtualizer({
+  const virtualizer = useVirtualizer({
     count: rows,
     getScrollElement: () => scrollBox.ref.current,
     estimateSize: () => HEIGHT,
     overscan: 12,
   });
 
-  const items = v.getVirtualItems();
+  const items = virtualizer.getVirtualItems();
 
-  const [active, setActive] = useState<{ r: number; c: number } | null>(null);
+  const [active, setActive] = useState<{ rowIndex: number; columnIndex: number } | null>(
+    null,
+  );
   const [draft, setDraft] = useState<string | null>(null);
   const editing = draft !== null;
   const isEditable = onCommit !== undefined;
 
-  function canEdit(r: number, c: number): boolean {
+  function canEdit(rowIndex: number, columnIndex: number): boolean {
     if (!isEditable) return false;
-    const col = columns[c];
-    if (col === undefined) return false;
-    return editable === undefined || editable(r, col, c);
+    const column = columns[columnIndex];
+    if (column === undefined) return false;
+    return editable === undefined || editable(rowIndex, column, columnIndex);
   }
 
-  function goTo(r: number, c: number) {
-    const rr = Math.max(0, Math.min(rows - 1, r));
-    const cc = Math.max(0, Math.min(columns.length - 1, c));
-    setActive({ r: rr, c: cc });
+  function goTo(rowIndex: number, columnIndex: number) {
+    const rr = Math.max(0, Math.min(rows - 1, rowIndex));
+    const cc = Math.max(0, Math.min(columns.length - 1, columnIndex));
+    setActive({ rowIndex: rr, columnIndex: cc });
     setDraft(null);
-    v.scrollToIndex(rr);
+    virtualizer.scrollToIndex(rr);
   }
 
-  function openCell(r: number, c: number, initial?: string) {
-    if (!canEdit(r, c)) return;
-    const col = columns[c]!;
-    setActive({ r, c });
-    setDraft(initial ?? String(value(r, col, c) ?? ""));
+  function openCell(rowIndex: number, columnIndex: number, initial?: string) {
+    if (!canEdit(rowIndex, columnIndex)) return;
+    const column = columns[columnIndex]!;
+    setActive({ rowIndex, columnIndex });
+    setDraft(initial ?? String(value(rowIndex, column, columnIndex) ?? ""));
   }
 
   function commit(dr: number, dc: number) {
     if (active === null || draft === null) return;
-    const col = columns[active.c];
-    if (col !== undefined) onCommit?.(active.r, col, active.c, draft);
+    const column = columns[active.columnIndex];
+    if (column !== undefined) onCommit?.(active.rowIndex, column, active.columnIndex, draft);
     setDraft(null);
-    if (dr !== 0 || dc !== 0) goTo(active.r + dr, active.c + dc);
+    if (dr !== 0 || dc !== 0) goTo(active.rowIndex + dr, active.columnIndex + dc);
   }
 
   /* The column the active cell waits in until the added row arrives, and how many rows
      there were when it was asked for. */
   const canAdd = isEditable && onAddRow !== undefined;
   const [arriving, setArriving] = useState<{ c: number; from: number } | null>(null);
-  function addRow(c: number) {
+  function addRow(columnIndex: number) {
     if (!canAdd) return;
-    setArriving({ c, from: rows });
+    setArriving({ c: columnIndex, from: rows });
     onAddRow?.();
   }
   useEffect(() => {
     if (arriving === null || rows <= arriving.from) return;
     setArriving(null);
-    setActive({ r: rows - 1, c: arriving.c });
+    setActive({ rowIndex: rows - 1, columnIndex: arriving.c });
     setDraft(null);
-    v.scrollToIndex(rows - 1);
+    virtualizer.scrollToIndex(rows - 1);
     scrollBox.ref.current?.focus();
     /* `v` and `scrollBox` are new objects every render; the row count is what decides. */
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -282,68 +284,69 @@ export function SheetTable({
   /* All the keyboard handling in one place. Splitting it between the box and
      each cell is how you end up with spreadsheets whose arrows sometimes move
      and sometimes scroll. */
-  function onKey(e: KeyboardEvent<HTMLDivElement>) {
+  function onKey(event: KeyboardEvent<HTMLDivElement>) {
     /* A key on a button inside the grid — a band's toggle, a «Ver más» — is that button's:
        Enter, Space and Tab belong to it, not to the active cell. */
-    if (e.target instanceof Element && e.target.closest("[data-sheet-widget],button")) return;
+    if (event.target instanceof Element && event.target.closest("[data-sheet-widget],button"))
+      return;
     if (active === null) return;
-    const { r, c } = active;
+    const { rowIndex, columnIndex } = active;
 
     if (editing) {
-      if (e.key === "Escape") {
-        e.preventDefault();
+      if (event.key === "Escape") {
+        event.preventDefault();
         setDraft(null);
-      } else if (e.key === "Enter") {
-        e.preventDefault();
-        if (!e.shiftKey && canAdd && r === rows - 1) {
+      } else if (event.key === "Enter") {
+        event.preventDefault();
+        if (!event.shiftKey && canAdd && rowIndex === rows - 1) {
           commit(0, 0);
-          addRow(c);
-        } else commit(e.shiftKey ? -1 : 1, 0);
-      } else if (e.key === "Tab") {
-        e.preventDefault();
-        commit(0, e.shiftKey ? -1 : 1);
+          addRow(columnIndex);
+        } else commit(event.shiftKey ? -1 : 1, 0);
+      } else if (event.key === "Tab") {
+        event.preventDefault();
+        commit(0, event.shiftKey ? -1 : 1);
       }
       return;
     }
 
-    switch (e.key) {
+    switch (event.key) {
       case "ArrowDown":
-        e.preventDefault();
-        goTo(r + 1, c);
+        event.preventDefault();
+        goTo(rowIndex + 1, columnIndex);
         return;
       case "ArrowUp":
-        e.preventDefault();
-        goTo(r - 1, c);
+        event.preventDefault();
+        goTo(rowIndex - 1, columnIndex);
         return;
       case "ArrowRight":
       case "Tab":
-        e.preventDefault();
-        goTo(r, c + (e.shiftKey && e.key === "Tab" ? -1 : 1));
+        event.preventDefault();
+        goTo(rowIndex, columnIndex + (event.shiftKey && event.key === "Tab" ? -1 : 1));
         return;
       case "ArrowLeft":
-        e.preventDefault();
-        goTo(r, c - 1);
+        event.preventDefault();
+        goTo(rowIndex, columnIndex - 1);
         return;
       case "Enter":
       case "F2":
-        e.preventDefault();
-        openCell(r, c);
+        event.preventDefault();
+        openCell(rowIndex, columnIndex);
         return;
       case "Delete":
       case "Backspace":
-        e.preventDefault();
-        if (canEdit(r, c)) {
-          const col = columns[c];
-          if (col !== undefined) onCommit?.(r, col, c, "");
+        event.preventDefault();
+        if (canEdit(rowIndex, columnIndex)) {
+          const column = columns[columnIndex];
+          if (column !== undefined) onCommit?.(rowIndex, column, columnIndex, "");
         }
         return;
       default:
         /* Typing with the cell active starts editing and keeps the keystroke:
            it is what anyone coming from a spreadsheet does, and losing the first
            character feels like the app is not responding. */
-        if (e.key.length === 1 && !e.metaKey && !e.ctrlKey && !e.altKey) {
-          e.preventDefault();
-          openCell(r, c, e.key);
+        if (event.key.length === 1 && !event.metaKey && !event.ctrlKey && !event.altKey) {
+          event.preventDefault();
+          openCell(rowIndex, columnIndex, event.key);
         }
     }
   }
@@ -374,7 +377,7 @@ export function SheetTable({
             says there are no more columns, which is something else. */}
         <div
           style={{
-            minWidth: `${ROW_LABEL_WIDTH + columns.reduce((a, c) => a + (c.width ?? WIDTH), 0)}px`,
+            minWidth: `${ROW_LABEL_WIDTH + columns.reduce((total, column) => total + (column.width ?? WIDTH), 0)}px`,
           }}
         >
           {/* The header */}
@@ -387,24 +390,24 @@ export function SheetTable({
               className="sticky left-0 z-30 shrink-0 border-r border-line bg-ground"
               style={{ width: ROW_LABEL_WIDTH }}
             />
-            {columns.map((c) => (
+            {columns.map((column) => (
               <div
-                key={c.id}
+                key={column.id}
                 role="columnheader"
-                style={{ width: c.width ?? WIDTH }}
+                style={{ width: column.width ?? WIDTH }}
                 className={`flex shrink-0 flex-col justify-center gap-0.5 border-r border-line px-2.5 py-1.5 ${
-                  c.numeric === true ? "items-end" : "items-start"
+                  column.numeric === true ? "items-end" : "items-start"
                 }`}
               >
                 <span
                   className="max-w-full truncate text-meta font-medium text-ink"
-                  title={c.header}
+                  title={column.header}
                 >
-                  {c.header}
+                  {column.header}
                 </span>
-                {c.type === undefined ? null : (
+                {column.type === undefined ? null : (
                   <span className="max-w-full truncate font-mono text-micro text-muted">
-                    {c.type}
+                    {column.type}
                   </span>
                 )}
               </div>
@@ -412,7 +415,7 @@ export function SheetTable({
             <div className="flex-1" />
           </div>
 
-          <div style={{ height: v.getTotalSize(), position: "relative" }}>
+          <div style={{ height: virtualizer.getTotalSize(), position: "relative" }}>
             {items.map((item) => {
               const below = foot?.(item.index);
               if (below !== undefined) {
@@ -499,15 +502,15 @@ export function SheetTable({
                     {/* The pile's label takes the FIRST column, which is
                         where someone looks for it; from the second on go the
                         totals, each under its own. */}
-                    {columns.map((c, ci) => {
-                      const total = heap.total?.(c, ci) ?? null;
+                    {columns.map((column, ci) => {
+                      const total = heap.total?.(column, ci) ?? null;
                       return (
                         <div
-                          key={c.id}
+                          key={column.id}
                           role="gridcell"
-                          style={{ width: c.width ?? WIDTH }}
+                          style={{ width: column.width ?? WIDTH }}
                           className={`flex shrink-0 items-center overflow-hidden border-r border-line px-2.5 whitespace-nowrap ${
-                            c.numeric === true ? "justify-end" : "justify-start"
+                            column.numeric === true ? "justify-end" : "justify-start"
                           }`}
                         >
                           {ci === 0 ? (
@@ -529,11 +532,11 @@ export function SheetTable({
                               {typeof total === "number"
                                 ? total.toLocaleString(
                                     copy.locale,
-                                    c.decimals === undefined
+                                    column.decimals === undefined
                                       ? {}
                                       : {
-                                          minimumFractionDigits: c.decimals,
-                                          maximumFractionDigits: c.decimals,
+                                          minimumFractionDigits: column.decimals,
+                                          maximumFractionDigits: column.decimals,
                                         },
                                   )
                                 : total}
@@ -560,17 +563,19 @@ export function SheetTable({
                     {labelOf(item.index)}
                   </div>
 
-                  {columns.map((c, ci) => {
-                    const t = tone?.(item.index, c, ci);
-                    const n = note?.(item.index, c, ci);
+                  {columns.map((column, ci) => {
+                    const cellTone = tone?.(item.index, column, ci);
+                    const cellNote = note?.(item.index, column, ci);
                     const isActive =
-                      active !== null && active.r === item.index && active.c === ci;
+                      active !== null &&
+                      active.rowIndex === item.index &&
+                      active.columnIndex === ci;
                     const isEditingHere = isActive && editing;
                     return (
                       <div
-                        key={c.id}
+                        key={column.id}
                         role="gridcell"
-                        title={n}
+                        title={cellNote}
                         aria-selected={isActive}
                         onClick={
                           isEditable && !isEditingHere
@@ -586,10 +591,10 @@ export function SheetTable({
                               }
                             : undefined
                         }
-                        style={{ width: c.width ?? WIDTH }}
+                        style={{ width: column.width ?? WIDTH }}
                         className={`relative flex shrink-0 items-center overflow-hidden border-r border-line px-2.5 text-meta tabular-nums whitespace-nowrap text-ink ${
-                          c.numeric === true ? "justify-end" : "justify-start"
-                        } ${t === undefined || c.look === "tag" ? "" : TONE[t]} ${
+                          column.numeric === true ? "justify-end" : "justify-start"
+                        } ${cellTone === undefined || column.look === "tag" ? "" : TONE[cellTone]} ${
                           /* The outline of the active cell goes on the inside
                            (`inset-ring`) and not on the outside: a 2 px border
                            would push the content and the whole row would dance
@@ -603,25 +608,32 @@ export function SheetTable({
                       >
                         {isEditingHere ? (
                           <input
-                            aria-label={c.header}
+                            aria-label={column.header}
                             autoFocus
                             value={draft}
-                            onChange={(ev) => setDraft(ev.target.value)}
+                            onChange={(event) => setDraft(event.target.value)}
                             onBlur={() => commit(0, 0)}
                             className={`absolute inset-0 w-full bg-surface px-2.5 text-meta tabular-nums text-ink outline-none ${
-                              c.numeric === true ? "text-right" : "text-left"
+                              column.numeric === true ? "text-right" : "text-left"
                             }`}
                           />
                         ) : (
                           (() => {
-                            const v = value(item.index, c, ci);
+                            const cellValue = value(item.index, column, ci);
                             const content =
-                              c.look === "tag" &&
-                              t !== undefined &&
-                              v !== null &&
-                              v !== "" ? (
-                                <Tag tone={t} title={typeof v === "string" ? v : undefined}>
-                                  <span className="max-w-full truncate">{String(v)}</span>
+                              column.look === "tag" &&
+                              cellTone !== undefined &&
+                              cellValue !== null &&
+                              cellValue !== "" ? (
+                                <Tag
+                                  tone={cellTone}
+                                  title={
+                                    typeof cellValue === "string" ? cellValue : undefined
+                                  }
+                                >
+                                  <span className="max-w-full truncate">
+                                    {String(cellValue)}
+                                  </span>
                                 </Tag>
                               ) : (
                                 /* Cut by the column's WIDTH, with «…» and the whole text a hover
@@ -629,17 +641,25 @@ export function SheetTable({
                                the column, and was clipped mid-letter. */
                                 <span
                                   className="min-w-0 truncate"
-                                  title={typeof v === "string" && v !== "" ? v : undefined}
+                                  title={
+                                    typeof cellValue === "string" && cellValue !== ""
+                                      ? cellValue
+                                      : undefined
+                                  }
                                 >
-                                  <Cell value={v} max={24} decimals={c.decimals} />
+                                  <Cell
+                                    value={cellValue}
+                                    max={24}
+                                    decimals={column.decimals}
+                                  />
                                 </span>
                               );
                             if (!renderCell) return content;
                             const custom = renderCell({
                               row: item.index,
-                              column: c,
+                              column,
                               columnIndex: ci,
-                              value: v,
+                              value: cellValue,
                               content,
                             });
                             return custom === undefined || custom === content ? (

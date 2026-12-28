@@ -102,11 +102,11 @@ export function rangeOf(scale: TimelineScale, date: Date, locale: string): TimeR
 /** The date one period before or after: the toolbar's arrows. */
 export function shiftDate(scale: TimelineScale, date: Date, steps: number): Date {
   const y = date.getFullYear();
-  const m = date.getMonth();
-  const d = date.getDate();
-  if (scale === "day") return new Date(y, m, d + steps);
-  if (scale === "week") return new Date(y, m, d + 7 * steps);
-  if (scale === "month") return new Date(y, m + steps, 1);
+  const month = date.getMonth();
+  const day = date.getDate();
+  if (scale === "day") return new Date(y, month, day + steps);
+  if (scale === "week") return new Date(y, month, day + 7 * steps);
+  if (scale === "month") return new Date(y, month + steps, 1);
   return new Date(y + steps, 0, 1);
 }
 
@@ -146,7 +146,7 @@ export function lanesOf<T>(
 ): { lane: Map<T, number>; count: number } {
   const ends: number[] = [];
   const lane = new Map<T, number>();
-  for (const item of [...items].sort((a, b) => +startOf(a) - +startOf(b))) {
+  for (const item of [...items].sort((one, other) => +startOf(one) - +startOf(other))) {
     const start = +startOf(item);
     let at = ends.findIndex((end) => end <= start);
     if (at === -1) at = ends.length;
@@ -167,7 +167,7 @@ export function clashesOf<T>(
   endOf: (item: T) => Date,
 ): ReadonlySet<T> {
   const clashing = new Set<T>();
-  const sorted = [...items].sort((a, b) => +startOf(a) - +startOf(b));
+  const sorted = [...items].sort((one, other) => +startOf(one) - +startOf(other));
   /* The one that ends last so far: a short bar inside a long one does not hide the next. */
   let last: T | undefined;
   for (const item of sorted) {
@@ -181,7 +181,7 @@ export function clashesOf<T>(
 }
 
 /** «03:48»: a duration as hours and minutes. */
-export function hoursMinutes(ms: number): string {
-  const minutes = Math.round(ms / MINUTE);
+export function hoursMinutes(milliseconds: number): string {
+  const minutes = Math.round(milliseconds / MINUTE);
   return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 }

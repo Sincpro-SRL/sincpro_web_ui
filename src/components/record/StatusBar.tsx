@@ -220,11 +220,11 @@ export function StatusBar({
    */
   renderStage?: (stage: Stage, state: StageState) => ReactNode;
 }) {
-  const d = useDensity();
+  const density = useDensity();
   const surface = useSurface(surfaceProp);
   const copy = useUiCopy();
-  const at = stages.findIndex((s) => s.id === current);
-  const shape = layout ?? byDensity(d, "trail", "stacked");
+  const at = stages.findIndex((stage) => stage.id === current);
+  const shape = layout ?? byDensity(density, "trail", "stacked");
   const stacked = shape === "stacked";
   const selectable = onSelect !== undefined;
   /* Stages drawn by the application are not a phone's `StageStrip`: they stay in the bar. Past
@@ -238,9 +238,9 @@ export function StatusBar({
     at >= 0 &&
     stages.length > NAMED_STAGES;
 
-  function stepOf(i: number): "done" | "current" | "next" {
-    if (i === at) return "current";
-    return at >= 0 && i < at ? "done" : "next";
+  function stepOf(index: number): "done" | "current" | "next" {
+    if (index === at) return "current";
+    return at >= 0 && index < at ? "done" : "next";
   }
 
   /** The icon a stage wears now: its `activeIcon` when it is current or looked at. */
@@ -273,10 +273,10 @@ export function StatusBar({
   }
 
   /** On a phone, a stage whose name is only said and that has no icon shows its number. */
-  function numberOnPhone(i: number) {
+  function numberOnPhone(index: number) {
     return (
       <span aria-hidden className="min-w-(--size-icon-sm) text-center tabular-nums sm:hidden">
-        {(i + 1).toLocaleString(copy.locale)}
+        {(index + 1).toLocaleString(copy.locale)}
       </span>
     );
   }
@@ -284,7 +284,12 @@ export function StatusBar({
   /** The alert, the stage's icon, the check, its number — or nothing. Stacked keeps the slot
    *  even when it is empty, so the labels line up in a column; side by side an empty slot
    *  would only be a gap. */
-  function mark(stage: Stage, i: number, step: "done" | "current" | "next", viewed: boolean) {
+  function mark(
+    stage: Stage,
+    index: number,
+    step: "done" | "current" | "next",
+    viewed: boolean,
+  ) {
     const icon = "size-(--size-icon-sm) shrink-0";
     if (step === "current" && failed) {
       return <CircleAlert className={icon} strokeWidth={2} aria-hidden />;
@@ -296,7 +301,7 @@ export function StatusBar({
     if (!nameShown(step, viewed)) {
       return (
         <span aria-hidden className="min-w-(--size-icon-sm) text-center tabular-nums">
-          {(i + 1).toLocaleString(copy.locale)}
+          {(index + 1).toLocaleString(copy.locale)}
         </span>
       );
     }
@@ -306,7 +311,7 @@ export function StatusBar({
           {step === "done" ? (
             <Check className={`${icon} max-sm:hidden`} strokeWidth={2} aria-hidden />
           ) : null}
-          {numberOnPhone(i)}
+          {numberOnPhone(index)}
         </>
       );
     }
@@ -327,7 +332,7 @@ export function StatusBar({
 
   function content(
     stage: Stage,
-    i: number,
+    index: number,
     step: "done" | "current" | "next",
     viewed: boolean,
   ) {
@@ -336,7 +341,7 @@ export function StatusBar({
         step,
         failed: step === "current" && failed,
         viewed,
-        index: i,
+        index,
       });
     }
     const seen = nameShown(step, viewed);
@@ -346,7 +351,7 @@ export function StatusBar({
         className="flex min-w-0 items-center gap-1.5"
         title={seen ? undefined : (stage.hint ?? stage.label)}
       >
-        {mark(stage, i, step, viewed)}
+        {mark(stage, index, step, viewed)}
         <span
           title={seen ? stage.hint : undefined}
           aria-current={step === "current" && selectable ? "step" : undefined}
@@ -500,8 +505,8 @@ export function StatusBar({
           : chrome
             ? "text-chrome-muted"
             : "text-muted";
-    const segment = (stage: Stage, i: number, viewed: boolean) => {
-      const where = stepOf(i);
+    const segment = (stage: Stage, index: number, viewed: boolean) => {
+      const where = stepOf(index);
       return (
         <>
           <span aria-hidden className={`block h-1.5 w-full rounded-pill ${barOf(where)}`} />
@@ -536,14 +541,14 @@ export function StatusBar({
     if (!selectable) {
       return (
         <ol aria-label={copy.record.status} data-look="progress" className={row}>
-          {stages.map((stage, i) => (
+          {stages.map((stage, index) => (
             <li
               key={stage.id}
-              aria-current={stepOf(i) === "current" ? "step" : undefined}
-              data-failed={stepOf(i) === "current" && failed ? true : undefined}
+              aria-current={stepOf(index) === "current" ? "step" : undefined}
+              data-failed={stepOf(index) === "current" && failed ? true : undefined}
               className="flex w-24 min-w-0 flex-col"
             >
-              {segment(stage, i, false)}
+              {segment(stage, index, false)}
             </li>
           ))}
         </ol>
@@ -558,7 +563,7 @@ export function StatusBar({
         data-look="progress"
         className={row}
       >
-        {stages.map((stage, i) => (
+        {stages.map((stage, index) => (
           <Radio
             key={stage.id}
             value={stage.id}
@@ -569,7 +574,7 @@ export function StatusBar({
               )
             }
           >
-            {({ isSelected }) => segment(stage, i, isSelected)}
+            {({ isSelected }) => segment(stage, index, isSelected)}
           </Radio>
         ))}
       </RadioGroup>
@@ -598,27 +603,27 @@ export function StatusBar({
           : chrome
             ? "text-chrome-muted"
             : "text-muted";
-    const joinOf = (i: number) =>
-      i <= at
+    const joinOf = (index: number) =>
+      index <= at
         ? chrome
           ? "bg-chrome-ink/45"
           : "bg-ink/35"
         : chrome
           ? "bg-chrome-muted/35"
           : "bg-line-strong";
-    const step = (stage: Stage, i: number, viewed: boolean) => {
-      const where = stepOf(i);
+    const step = (stage: Stage, index: number, viewed: boolean) => {
+      const where = stepOf(index);
       if (renderStage !== undefined) {
         return (
           <>
-            {i === 0 ? null : (
-              <span aria-hidden className={`h-px w-5 shrink-0 ${joinOf(i)}`} />
+            {index === 0 ? null : (
+              <span aria-hidden className={`h-px w-5 shrink-0 ${joinOf(index)}`} />
             )}
             {renderStage(stage, {
               step: where,
               failed: where === "current" && failed,
               viewed,
-              index: i,
+              index,
             })}
           </>
         );
@@ -626,7 +631,9 @@ export function StatusBar({
       const StepIcon = display === "label" ? undefined : iconOf(stage, where, viewed);
       return (
         <>
-          {i === 0 ? null : <span aria-hidden className={`h-px w-5 shrink-0 ${joinOf(i)}`} />}
+          {index === 0 ? null : (
+            <span aria-hidden className={`h-px w-5 shrink-0 ${joinOf(index)}`} />
+          )}
           <span aria-hidden className={`size-2 shrink-0 rounded-pill ${dotOf(where)}`} />
           {where === "current" && failed ? (
             <CircleAlert
@@ -664,14 +671,14 @@ export function StatusBar({
           aria-label={copy.record.status}
           className="flex min-w-0 shrink-0 items-center gap-2"
         >
-          {stages.map((stage, i) => (
+          {stages.map((stage, index) => (
             <li
               key={stage.id}
-              aria-current={stepOf(i) === "current" ? "step" : undefined}
-              data-failed={stepOf(i) === "current" && failed ? true : undefined}
+              aria-current={stepOf(index) === "current" ? "step" : undefined}
+              data-failed={stepOf(index) === "current" && failed ? true : undefined}
               className="flex min-w-0 items-center gap-2"
             >
-              {step(stage, i, false)}
+              {step(stage, index, false)}
             </li>
           ))}
         </ol>
@@ -685,7 +692,7 @@ export function StatusBar({
         onChange={onSelect}
         className="flex min-w-0 shrink-0 items-center gap-2"
       >
-        {stages.map((stage, i) => (
+        {stages.map((stage, index) => (
           <Radio
             key={stage.id}
             value={stage.id}
@@ -696,7 +703,7 @@ export function StatusBar({
               )
             }
           >
-            {({ isSelected }) => step(stage, i, isSelected)}
+            {({ isSelected }) => step(stage, index, isSelected)}
           </Radio>
         ))}
       </RadioGroup>
@@ -706,8 +713,8 @@ export function StatusBar({
   if (!selectable) {
     const bar = (
       <ol aria-label={copy.record.status} className={track}>
-        {stages.map((stage, i) => {
-          const step = stepOf(i);
+        {stages.map((stage, index) => {
+          const step = stepOf(index);
           return (
             <li
               key={stage.id}
@@ -725,7 +732,7 @@ export function StatusBar({
                 folds && step !== "current" && "max-sm:sr-only",
               )}
             >
-              {content(stage, i, step, false)}
+              {content(stage, index, step, false)}
               {folds && step === "current" ? (
                 <span aria-hidden className="shrink-0 tabular-nums opacity-70 sm:hidden">
                   {`${(at + 1).toLocaleString(copy.locale)}/${stages.length.toLocaleString(copy.locale)}`}
@@ -766,8 +773,8 @@ export function StatusBar({
       onChange={onSelect}
       className={track}
     >
-      {stages.map((stage, i) => {
-        const step = stepOf(i);
+      {stages.map((stage, index) => {
+        const step = stepOf(index);
         return (
           <Radio
             key={stage.id}
@@ -785,7 +792,7 @@ export function StatusBar({
               })
             }
           >
-            {({ isSelected }) => content(stage, i, step, isSelected)}
+            {({ isSelected }) => content(stage, index, step, isSelected)}
           </Radio>
         );
       })}

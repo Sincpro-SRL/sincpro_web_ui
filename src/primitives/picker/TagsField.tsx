@@ -5,6 +5,7 @@ import { controlName } from "@sincpro/web-ui/foundations/controlName";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { type FormMode, useFieldIds, useFormMode } from "@sincpro/web-ui/foundations/form";
+import { useLatest } from "@sincpro/web-ui/foundations/latest";
 import type { OpenTarget } from "@sincpro/web-ui/foundations/types";
 import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import { fieldGroupStyles, listOptionStyles } from "@sincpro/web-ui/primitives/field/aria";
@@ -228,14 +229,13 @@ function EditableTagsField({
   const arrival = useOpensOnArrival();
   /* The value after an `await` is the one of THEN, not the one of the render that started
      creating: a tag removed meanwhile must not come back. */
-  const latest = useRef(value);
-  latest.current = value;
+  const latest = useLatest(value);
 
   const { available, create } = tagChoices(
     options,
     value,
     text,
-    { contains, same: (a, b) => collator.compare(a.trim(), b) === 0 },
+    { contains, same: (one, other) => collator.compare(one.trim(), other) === 0 },
     onCreate !== undefined && !disabled,
     onSearch !== undefined,
   );

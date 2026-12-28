@@ -39,7 +39,7 @@ export function narrowed(
 ): { offered: readonly ListPresent[]; present: ListPresent } {
   const folds = isNarrow && (presents === undefined || presents.includes("rows"));
   return {
-    offered: (presents ?? []).filter((p) => !folds || !wide.includes(p)),
+    offered: (presents ?? []).filter((present) => !folds || !wide.includes(present)),
     present: folds && wide.includes(requested) ? "rows" : requested,
   };
 }

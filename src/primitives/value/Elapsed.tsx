@@ -43,12 +43,12 @@ export function Elapsed({ since, now: fixed, warnAfter, badAfter }: ElapsedProps
   const live = useNow();
   const now = fixed ?? live;
   if (now === null) return null;
-  const millis = elapsedMillis(since, now);
-  const tone = elapsedTone(millis, {
+  const milliseconds = elapsedMillis(since, now);
+  const tone = elapsedTone(milliseconds, {
     ...(warnAfter === undefined ? {} : { warnAfter }),
     ...(badAfter === undefined ? {} : { badAfter }),
   });
-  const text = formatElapsed(millis);
+  const text = formatElapsed(milliseconds);
   return (
     <span
       data-ui="elapsed"

@@ -15,9 +15,9 @@ import { useToastIfAny } from "@sincpro/web-ui/primitives/notice/toastContext";
 import { useEffect, useId, useRef, useState } from "react";
 
 /** The deepest and the last first, so each removal leaves the next path valid. */
-function deepestFirst(a: CriteriaPath, b: CriteriaPath): number {
-  for (let step = 0; step < Math.max(a.length, b.length); step++) {
-    const difference = (b[step] ?? -1) - (a[step] ?? -1);
+function deepestFirst(one: CriteriaPath, other: CriteriaPath): number {
+  for (let step = 0; step < Math.max(one.length, other.length); step++) {
+    const difference = (other[step] ?? -1) - (one[step] ?? -1);
     if (difference !== 0) return difference;
   }
   return 0;

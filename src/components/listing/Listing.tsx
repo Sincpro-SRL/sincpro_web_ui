@@ -96,7 +96,7 @@ export function Listing({
   metrics?: ReactNode;
   children: ReactNode;
 }) {
-  const d = useDensity();
+  const density = useDensity();
   /* The bar STICKS to the top and the rows go beneath it.
      Context: with 187 rows, scrolling to see the last one left you without search,
      without pager and without the presentation switcher — so cutting
@@ -110,7 +110,7 @@ export function Listing({
      scroll. A band stuck there is painted over the drawer's white paper —it
      looks like a stain— to solve a scroll that does not exist in five rows.
      It is the same reason `ListingBar` does not draw the identity there either. */
-  const isStuck = sticky && d === "comfortable";
+  const isStuck = sticky && density === "comfortable";
   /* With a sidebar the bar is the screen's header: it goes in the frame's full-width slot,
      above the sidebar (see `shell/headerSlot.ts`), and the frame does the sticking. */
   const slot = useHeaderSlot();
@@ -123,7 +123,9 @@ export function Listing({
        rectangles are what make a product read like a cloud console. */
     /* `isolate`: the list's sticky bar and floating pill stay over its rows, and under
        whatever the host lays on the list — a workspace's modal (see `Record`). */
-    <div className={`isolate flex min-w-0 flex-col ${byDensity(d, "gap-2.5", "gap-2")}`}>
+    <div
+      className={`isolate flex min-w-0 flex-col ${byDensity(density, "gap-2.5", "gap-2")}`}
+    >
       {/* The BAR sticks, not the metrics. The background is mandatory and not
           aesthetic: without it the rows are seen passing under the text. The
           metrics stay out because they are the only ones that in a chromeless list

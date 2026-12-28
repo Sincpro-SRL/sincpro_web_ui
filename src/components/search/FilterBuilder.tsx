@@ -28,7 +28,7 @@ import {
   namesOf,
   pathsToLift,
   reachesOne,
-  recordOps,
+  recordOperators,
   stringifyFilter,
   type TreeCondition,
   treeFromFilter,
@@ -327,7 +327,7 @@ export function SelectionTree({
   function setChild(index: number, next: TreeNode) {
     onChange({
       ...group,
-      children: group.children.map((c, at) => (at === index ? next : c)),
+      children: group.children.map((child, at) => (at === index ? next : child)),
     });
   }
 
@@ -493,11 +493,11 @@ function ConditionRow({
   const target = child.target;
   /* A rule about records offers the comparisons that pick them —one, several, in or out—;
      any other, the ones the model publishes for the field. */
-  const offered = target !== undefined ? recordOps(target) : (leaf?.ops ?? []);
+  const offered = target !== undefined ? recordOperators(target) : (leaf?.ops ?? []);
   /* What the criteria says is always shown: an operator the model does not offer for this field
      — a criteria written by hand, a field the model does not know — read as a blank box, and
      the rule seemed to ask nothing. It stays, first, until someone picks another. */
-  const ops =
+  const operators =
     child.operator === "" || offered.includes(child.operator)
       ? offered
       : [child.operator, ...offered];
@@ -523,12 +523,15 @@ function ConditionRow({
       searchRecords !== undefined && isRelation(last.field) && parent !== undefined
         ? recordTarget(parent, name)
         : undefined;
-    const nextOps = nextTarget !== undefined ? recordOps(nextTarget) : last.field.ops;
+    const nextOperators =
+      nextTarget !== undefined ? recordOperators(nextTarget) : last.field.ops;
     onChange({
       kind: "condition",
       ...(nextHops.length === 0 ? {} : { through: nextHops }),
       field: name,
-      operator: nextOps.includes(child.operator) ? child.operator : (nextOps[0] ?? "="),
+      operator: nextOperators.includes(child.operator)
+        ? child.operator
+        : (nextOperators[0] ?? "="),
       value: nextTarget === undefined && child.target === undefined ? child.value : "",
       ...(nextTarget === undefined ? {} : { target: nextTarget }),
     });
@@ -537,13 +540,13 @@ function ConditionRow({
   function setMatch(at: number, match: ThroughMatch) {
     onChange({
       ...child,
-      through: hops.map((hop, i) => (i === at ? { ...hop, match } : hop)),
+      through: hops.map((hop, index) => (index === at ? { ...hop, match } : hop)),
     });
   }
 
   const editor: ValueEditorProps = {
     name: child.field,
-    field: leaf ?? { type, nullable: true, sortable: false, ops },
+    field: leaf ?? { type, nullable: true, sortable: false, ops: operators },
     path,
     ...(leafModel === undefined ? {} : { model: leafModel }),
     operator: child.operator,
@@ -628,7 +631,7 @@ function ConditionRow({
         onChange={(event) => onChange(withOperator(child, event.target.value))}
         className={`min-w-0 flex-1 basis-36 rounded-control border px-2 py-1 text-meta ${box}`}
       >
-        {ops.map((operator) => (
+        {operators.map((operator) => (
           <option key={operator} value={operator}>
             {opLabel(operator)}
           </option>

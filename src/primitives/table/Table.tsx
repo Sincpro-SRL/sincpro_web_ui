@@ -157,13 +157,14 @@ export function Th({
 }) {
   const copy = useUiCopy();
   const at = sortKey === undefined ? null : sortPosition(sort, sortKey);
-  const dir = at?.direction;
+  const direction = at?.direction;
   /* The place is drawn only when there is more than one criterion: «1» alone says nothing
      the arrow did not. */
   const ranked = at !== null && (sort?.length ?? 0) > 1;
   const right = (align ?? (numeric ? "right" : "left")) === "right";
 
-  const Icon = dir === "asc" ? ArrowUp : dir === "desc" ? ArrowDown : ChevronsUpDown;
+  const Icon =
+    direction === "asc" ? ArrowUp : direction === "desc" ? ArrowDown : ChevronsUpDown;
 
   return (
     <th
@@ -181,7 +182,7 @@ export function Th({
             ? "none"
             : at.index > 0
               ? undefined
-              : dir === "asc"
+              : direction === "asc"
                 ? "ascending"
                 : "descending"
       }
@@ -227,7 +228,7 @@ export function Th({
             <span className="sr-only">
               {fillCopy(copy.sorting.place, {
                 place: String(at.index + 1),
-                direction: dir === "asc" ? copy.sorting.asc : copy.sorting.desc,
+                direction: direction === "asc" ? copy.sorting.asc : copy.sorting.desc,
               })}
             </span>
           ) : null}
@@ -410,18 +411,18 @@ export function SelectBox({
        row, which would open the record instead of choosing it. */
     <label
       className="hit-target inline-flex shrink-0 cursor-pointer"
-      onClick={(e) => e.stopPropagation()}
+      onClick={(event) => event.stopPropagation()}
     >
       <input
         type="checkbox"
         checked={checked}
         disabled={disabled}
         aria-label={label}
-        ref={(el) => {
-          if (el !== null) el.indeterminate = indeterminate && !checked;
+        ref={(element) => {
+          if (element !== null) element.indeterminate = indeterminate && !checked;
         }}
-        onChange={(e) => onChange?.(e.target.checked)}
-        onClick={(e) => e.stopPropagation()}
+        onChange={(event) => onChange?.(event.target.checked)}
+        onClick={(event) => event.stopPropagation()}
         className="size-3.5 shrink-0 cursor-pointer accent-primary disabled:cursor-default touch:size-5"
       />
     </label>

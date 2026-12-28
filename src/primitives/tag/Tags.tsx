@@ -139,15 +139,17 @@ export function Tags({
    */
   scroll?: boolean;
 }) {
-  const sup = useSurface(surface);
+  const drawnOn = useSurface(surface);
   if (items.length === 0) return null;
-  const interactive = items.some((i) => i.onSelect !== undefined || i.onRemove !== undefined);
+  const interactive = items.some(
+    (item) => item.onSelect !== undefined || item.onRemove !== undefined,
+  );
   const layout = stack ? STACK : scroll ? SCROLL : STRIP[size];
   if (!interactive)
     return (
       <StillStrip
         items={items}
-        surface={sup}
+        surface={drawnOn}
         label={label}
         stack={stack}
         layout={layout}
@@ -158,7 +160,7 @@ export function Tags({
     <AriaLocale>
       <ChipGroup
         items={items}
-        surface={sup}
+        surface={drawnOn}
         label={label}
         labelledBy={labelledBy}
         stack={stack}
@@ -247,13 +249,17 @@ function ChipGroup({
   size: TagsSize;
 }) {
   const byId = new Map(items.map((item) => [item.id, item]));
-  const removable = items.some((i) => i.onRemove !== undefined);
+  const removable = items.some((item) => item.onRemove !== undefined);
   /* Selection is React Aria's only when the chips SAY whether they are chosen: then the
      strip is announced as a selectable list and each chip as selected or not. Chips that
      only act (`onSelect` without `selected`) are actions, and pressing one does not leave
      anything «selected» behind. */
-  const selecting = items.some((i) => i.selected !== undefined && i.onSelect !== undefined);
-  const chosen = new Set(items.filter((i) => i.selected === true).map((i) => i.id));
+  const selecting = items.some(
+    (item) => item.selected !== undefined && item.onSelect !== undefined,
+  );
+  const chosen = new Set(
+    items.filter((item) => item.selected === true).map((item) => item.id),
+  );
 
   /* The choice is the consumer's: the strip reports which chip was pressed and waits for the
      next `selected`. In a single choice the chip that ARRIVES is the one pressed; pressing
@@ -261,8 +267,8 @@ function ChipGroup({
   const onSelectionChange = (next: Selection) => {
     if (next === "all") return;
     const keys = new Set([...next].map(String));
-    const added = [...keys].filter((k) => !chosen.has(k));
-    const dropped = [...chosen].filter((k) => !keys.has(k));
+    const added = [...keys].filter((one) => !chosen.has(one));
+    const dropped = [...chosen].filter((one) => !keys.has(one));
     const pressed = multiple ? [...added, ...dropped] : added.length > 0 ? added : dropped;
     for (const key of pressed) byId.get(key)?.onSelect?.();
   };
@@ -278,7 +284,7 @@ function ChipGroup({
       /* The name falls back to the chips themselves: «cliente: Andina, estado: vencida» says
          what the strip holds, which is better than an anonymous grid. */
       {...(labelledBy === undefined
-        ? { "aria-label": label ?? items.map((i) => i.label).join(", ") }
+        ? { "aria-label": label ?? items.map((item) => item.label).join(", ") }
         : { "aria-labelledby": labelledBy })}
       onRemove={removable ? onRemove : undefined}
       selectionMode={selecting ? (multiple ? "multiple" : "single") : undefined}

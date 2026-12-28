@@ -117,8 +117,8 @@ export function pickAll<Name extends string>(
 
 /** The props a slot was written with. It is the only thing the archetype
  *  needs from it: the slot does not draw, it declares. */
-export function propsOf<P>(node: ReactNode | undefined): P | undefined {
-  return isValidElement(node) ? (node.props as P) : undefined;
+export function propsOf<Props>(node: ReactNode | undefined): Props | undefined {
+  return isValidElement(node) ? (node.props as Props) : undefined;
 }
 
 /** A slot with the props it is written with: what `slot()` makes. */

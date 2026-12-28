@@ -92,7 +92,7 @@ export function lateActions(
  * always at the same place at the row's end; what is done to the record follows, quiet. */
 function WayButton({ way, pill }: { way: RowAction; pill: boolean }) {
   if (way.menu !== undefined) {
-    const byId = new Map(way.menu.map((m) => [m.id, m]));
+    const byId = new Map(way.menu.map((one) => [one.id, one]));
     return (
       <Menu
         label={way.label}
@@ -104,7 +104,13 @@ function WayButton({ way, pill }: { way: RowAction; pill: boolean }) {
         size="sm"
         align="end"
         groups={[
-          { options: way.menu.map((m) => ({ id: m.id, label: m.label, icon: m.icon })) },
+          {
+            options: way.menu.map((one) => ({
+              id: one.id,
+              label: one.label,
+              icon: one.icon,
+            })),
+          },
         ]}
         onSelect={(id) => byId.get(id)?.onSelect()}
       />
@@ -152,17 +158,17 @@ export function RowActionButtons({
   const inline = asked ?? (phone ? 0 : 2);
   if (actions.length === 0) return null;
   /* The ways in are never folded into ⋯: each is one press away. The rest share `inline`. */
-  const ways = phone && rowOpens ? [] : actions.filter((a) => a.way === true);
-  const done = actions.filter((a) => a.way !== true);
+  const ways = phone && rowOpens ? [] : actions.filter((action) => action.way === true);
+  const done = actions.filter((action) => action.way !== true);
   /* With only one left over there is no `⋯`: a menu with a single item is one
      extra click to reach the same button. */
   const inlineActions = done.length <= inline + 1 ? done : done.slice(0, inline);
   const overflow = done.slice(inlineActions.length);
-  const byId = new Map(actions.map((a) => [a.id, a]));
+  const byId = new Map(actions.map((action) => [action.id, action]));
   return (
     <span
       data-ui="row.actions"
-      onClick={(e) => e.stopPropagation()}
+      onClick={(event) => event.stopPropagation()}
       className="flex items-center justify-end gap-0.5"
     >
       {ways.length === 0 ? null : (
@@ -178,15 +184,15 @@ export function RowActionButtons({
           ))}
         </span>
       )}
-      {inlineActions.map((a) => (
+      {inlineActions.map((action) => (
         <IconButton
-          key={a.id}
-          icon={a.icon}
-          label={a.label}
+          key={action.id}
+          icon={action.icon}
+          label={action.label}
           size="sm"
-          tone={a.tone}
-          disabled={a.disabled}
-          onClick={a.onSelect}
+          tone={action.tone}
+          disabled={action.disabled}
+          onClick={action.onSelect}
         />
       ))}
       {overflow.length === 0 ? null : (
@@ -198,11 +204,11 @@ export function RowActionButtons({
           align="end"
           groups={[
             {
-              options: overflow.map((a) => ({
-                id: a.id,
-                label: a.label,
-                icon: a.icon,
-                disabled: a.disabled,
+              options: overflow.map((action) => ({
+                id: action.id,
+                label: action.label,
+                icon: action.icon,
+                disabled: action.disabled,
               })),
             },
           ]}

@@ -153,7 +153,7 @@ export function StepFlow({
   const wanted = controlled ?? own;
   /* An id that is not (or no longer) a step falls back to the first: a flow that draws
      nothing because a step was renamed is a blank modal with no way out. */
-  const found = steps.findIndex((s) => s.id === wanted);
+  const found = steps.findIndex((step) => step.id === wanted);
   const at = found === -1 ? 0 : found;
   const step = steps[at];
   const currentId = step?.id;
@@ -198,8 +198,8 @@ export function StepFlow({
         data-ui="step-flow.steps"
         className="flex min-w-0 shrink-0 flex-wrap items-center gap-x-1 gap-y-1 border-b border-line px-4 py-2.5"
       >
-        {steps.map((s, i) => {
-          const state: Position = i < at ? "done" : i === at ? "current" : "pending";
+        {steps.map((step, index) => {
+          const state: Position = index < at ? "done" : index === at ? "current" : "pending";
           const content = (
             <>
               <span
@@ -209,10 +209,10 @@ export function StepFlow({
                 {state === "done" ? (
                   <Check className="size-(--size-icon-sm)" strokeWidth={2.5} />
                 ) : (
-                  i + 1
+                  index + 1
                 )}
               </span>
-              <span className="min-w-0 truncate">{s.title}</span>
+              <span className="min-w-0 truncate">{step.title}</span>
               {state === "current" ? null : (
                 <span className="sr-only">
                   {` (${state === "done" ? words.done : words.pending})`}
@@ -222,13 +222,13 @@ export function StepFlow({
           );
           return (
             <li
-              key={s.id}
+              key={step.id}
               data-ui="step-flow.step"
-              data-key={s.id}
+              data-key={step.id}
               data-state={state}
               className="flex min-w-0 items-center gap-1"
             >
-              {i === 0 ? null : (
+              {index === 0 ? null : (
                 <ChevronRight
                   aria-hidden
                   className="size-(--size-icon-sm) shrink-0 text-muted"
@@ -237,7 +237,7 @@ export function StepFlow({
               {state === "done" && !busy ? (
                 <button
                   type="button"
-                  onClick={() => go(s.id)}
+                  onClick={() => go(step.id)}
                   className="inline-flex min-w-0 items-center gap-1.5 rounded-control px-1.5 py-1 text-micro text-ink transition-colors duration-(--duration-instant) hover:bg-ink/6 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
                 >
                   {content}

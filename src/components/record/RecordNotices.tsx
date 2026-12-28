@@ -77,8 +77,9 @@ export function orderNotices<T extends { tone?: CalloutProps["tone"] }>(
   return notices
     .map((notice, at) => ({ notice, at }))
     .sort(
-      (a, b) =>
-        URGENCY[a.notice.tone ?? "info"] - URGENCY[b.notice.tone ?? "info"] || a.at - b.at,
+      (one, other) =>
+        URGENCY[one.notice.tone ?? "info"] - URGENCY[other.notice.tone ?? "info"] ||
+        one.at - other.at,
     )
     .map(({ notice }) => notice);
 }
@@ -90,8 +91,8 @@ export function splitNotices(notices: readonly RecordNoticeSpec[]): {
 } {
   const ordered = orderNotices(notices);
   return {
-    blocking: ordered.filter((n) => n.tone === "bad"),
-    rest: ordered.filter((n) => n.tone !== "bad"),
+    blocking: ordered.filter((one) => one.tone === "bad"),
+    rest: ordered.filter((one) => one.tone !== "bad"),
   };
 }
 
@@ -119,8 +120,8 @@ export function RecordBlocking({
       {hasError ? (
         <Failed heading={errorHeading ?? copy.failed.operation} sentence={error} />
       ) : null}
-      {notices.map(({ children, ...notice }, i) => (
-        <Callout key={i} {...notice} dismissLabel={copy.shell.closeNotice}>
+      {notices.map(({ children, ...notice }, index) => (
+        <Callout key={index} {...notice} dismissLabel={copy.shell.closeNotice}>
           {children}
         </Callout>
       ))}
@@ -164,7 +165,8 @@ export function RecordNoticeIndicator({
   /* The most urgent of all of them gives the chip its tone; a field's `bad` note warns —
      what blocks the record is the blocking band, not this chip. */
   const order = ["bad", "warn", "info", "good"] as const;
-  const worst = order.find((t) => all.some((n) => (n.tone ?? "info") === t)) ?? "info";
+  const worst =
+    order.find((tone) => all.some((notice) => (notice.tone ?? "info") === tone)) ?? "info";
   const tone = worst === "bad" ? "warn" : worst;
   const Icon = ICON[tone];
   const count = fillCopy(all.length === 1 ? copy.record.noticeOne : copy.record.noticeMany, {
@@ -212,8 +214,8 @@ export function RecordNoticeIndicator({
           <Heading slot="title" className="text-meta font-semibold text-ink">
             {copy.record.notices}
           </Heading>
-          {notices.map(({ children, ...notice }, i) => (
-            <Callout key={i} {...notice} dismissLabel={copy.shell.closeNotice}>
+          {notices.map(({ children, ...notice }, index) => (
+            <Callout key={index} {...notice} dismissLabel={copy.shell.closeNotice}>
               {children}
             </Callout>
           ))}

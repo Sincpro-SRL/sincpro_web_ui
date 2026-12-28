@@ -83,7 +83,7 @@ export function Callout({
   report,
   live = "polite",
 }: CalloutProps) {
-  const d = useDensity();
+  const density = useDensity();
   const copy = useUiCopy();
   const Icon = icon ?? NOTICE_ICON[tone];
   const dismiss = dismissLabel ?? copy.shell.closeNotice;
@@ -96,7 +96,7 @@ export function Callout({
     <div
       role={ROLE_OF_LIVE[live]}
       className={`flex min-w-0 items-start gap-2.5 rounded-box border ${NOTICE_SKIN[tone]} ${byDensity(
-        d,
+        density,
         "px-3 py-2.5",
         "px-2.5 py-2",
       )}`}

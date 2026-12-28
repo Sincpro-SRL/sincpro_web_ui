@@ -36,7 +36,7 @@ function initials(name: string): string {
   const parts = name
     .trim()
     .split(/\s+/)
-    .filter((p) => p.length > 0);
+    .filter((one) => one.length > 0);
   const first = parts[0]?.[0] ?? "?";
   const last = parts.length > 1 ? parts[parts.length - 1]?.[0] : undefined;
   return `${first}${last ?? ""}`.toUpperCase();
@@ -54,10 +54,10 @@ const CHROME_PALETTE = [
 ] as const;
 
 function toneOf(name: string, surface: "canvas" | "chrome" = "canvas"): string {
-  let h = 0;
-  for (const ch of name) h = (h * 31 + ch.codePointAt(0)!) % 100000;
+  let hash = 0;
+  for (const character of name) hash = (hash * 31 + character.codePointAt(0)!) % 100000;
   const palette = surface === "chrome" ? CHROME_PALETTE : PALETTE;
-  return palette[h % palette.length]!;
+  return palette[hash % palette.length]!;
 }
 
 /* The text doesn't go below `micro`: two initials at 10 px can't be read, and an

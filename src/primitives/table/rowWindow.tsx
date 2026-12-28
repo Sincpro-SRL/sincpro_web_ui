@@ -84,13 +84,13 @@ type Scroller = HTMLElement | "page";
 
 /** The nearest ancestor that scrolls vertically, or the page. */
 function scrollerOf(node: HTMLElement): Scroller {
-  for (let el = node.parentElement; el !== null; el = el.parentElement) {
-    if (el === document.body || el === document.documentElement) break;
-    const { overflowY } = getComputedStyle(el);
+  for (let element = node.parentElement; element !== null; element = element.parentElement) {
+    if (element === document.body || element === document.documentElement) break;
+    const { overflowY } = getComputedStyle(element);
     const scrolls = overflowY === "auto" || overflowY === "scroll" || overflowY === "overlay";
     /* A box that is `overflow-auto` only because the table is WIDER than it grows with
        its content and never scrolls down: it is not the one. */
-    if (scrolls && el.scrollHeight > el.clientHeight + 1) return el;
+    if (scrolls && element.scrollHeight > element.clientHeight + 1) return element;
   }
   return "page";
 }
@@ -168,11 +168,11 @@ export function useRowWindow({
       const first = Math.max(0, range.startIndex - OVERSCAN);
       const last = Math.min(count - 1, range.endIndex + OVERSCAN);
       const out: number[] = [];
-      for (let i = first; i <= last; i += 1) out.push(i);
+      for (let index = first; index <= last; index += 1) out.push(index);
       const keep = pinned.current;
       if (keep !== null && keep < count && (keep < first || keep > last)) {
         out.push(keep);
-        out.sort((a, b) => a - b);
+        out.sort((one, other) => one - other);
       }
       return out;
     },
@@ -186,7 +186,7 @@ export function useRowWindow({
     ...options,
     enabled: on && scroller === "page",
   });
-  const v = scroller === "page" ? inPage : inBox;
+  const virtualizer = scroller === "page" ? inPage : inBox;
 
   /* «Take me to line 1 500» (`goToRow`), from a list of what is wrong that is not this table's:
      asked of the body itself, because only the window knows where a row it does not draw is. */
@@ -198,7 +198,7 @@ export function useRowWindow({
       for (let index = 0; index < count; index += 1) {
         if (getKey(index) !== wanted) continue;
         event.preventDefault();
-        v.scrollToIndex(index, { align: "center" });
+        virtualizer.scrollToIndex(index, { align: "center" });
         return;
       }
     };
@@ -219,13 +219,13 @@ export function useRowWindow({
     ? all()
     : scroller === null
       ? all().slice(0, FIRST_FRAME)
-      : v.getVirtualItems().map((item) => ({
+      : virtualizer.getVirtualItems().map((item) => ({
           index: item.index,
           start: item.start - margin,
           end: item.end - margin,
         }));
-  const measure = scroller === null ? notMeasured : v.measureElement;
-  const total = !on ? 0 : scroller === null ? count * ESTIMATE : v.getTotalSize();
+  const measure = scroller === null ? notMeasured : virtualizer.measureElement;
+  const total = !on ? 0 : scroller === null ? count * ESTIMATE : virtualizer.getTotalSize();
 
   const spacer = (height: number, columns: number, key: string) =>
     height <= 0 ? null : (
@@ -254,7 +254,7 @@ export function useRowWindow({
       return spacer(total - end, columns, "\u0000tail");
     },
     reveal: (index) => {
-      if (on && scroller !== null) v.scrollToIndex(index, { align: "auto" });
+      if (on && scroller !== null) virtualizer.scrollToIndex(index, { align: "auto" });
     },
   };
 }

@@ -20,11 +20,11 @@ export type FloorBox = {
 export const DEFAULT_FLOOR_BOX: FloorBox = { x: 4, y: 4, w: 10, h: 10 };
 
 export function clampBox(box: FloorBox): FloorBox {
-  const w = Math.min(100, Math.max(2, box.w));
-  const h = Math.min(100, Math.max(2, box.h));
-  const x = Math.min(100 - w, Math.max(0, box.x));
-  const y = Math.min(100 - h, Math.max(0, box.y));
-  return { x, y, w, h };
+  const width = Math.min(100, Math.max(2, box.w));
+  const height = Math.min(100, Math.max(2, box.h));
+  const x = Math.min(100 - width, Math.max(0, box.x));
+  const y = Math.min(100 - height, Math.max(0, box.y));
+  return { x, y, w: width, h: height };
 }
 
 /** A drop on the drawing: the pointer as a percent of the image, centred on the box. */
@@ -67,9 +67,9 @@ export function pointInBox(point: FloorPoint, box: FloorBox): boolean {
 /** Length of a path on the drawing, in percent of the image diagonal's units. */
 export function floorPathLength(path: readonly FloorPoint[]): number {
   let length = 0;
-  for (let i = 1; i < path.length; i++) {
-    const from = path[i - 1]!;
-    const to = path[i]!;
+  for (let index = 1; index < path.length; index++) {
+    const from = path[index - 1]!;
+    const to = path[index]!;
     length += Math.hypot(to.x - from.x, to.y - from.y);
   }
   return length;

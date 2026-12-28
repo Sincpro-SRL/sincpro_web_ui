@@ -134,7 +134,10 @@ export function MediaPlayer({
     "video";
   useOnePlaying(media);
 
-  const inOrder = useMemo(() => [...moments].sort((a, b) => a.at - b.at), [moments]);
+  const inOrder = useMemo(
+    () => [...moments].sort((one, other) => one.at - other.at),
+    [moments],
+  );
   const beside = inOrder.length > 0 || transcript.length > 0;
 
   function seek(seconds: number) {
@@ -208,7 +211,7 @@ export function MediaPlayer({
 
   const speeds = SPEEDS.includes(speed as (typeof SPEEDS)[number])
     ? SPEEDS
-    : [...SPEEDS, speed].sort((a, b) => a - b);
+    : [...SPEEDS, speed].sort((one, other) => one - other);
 
   return (
     /* A group and not a region: the preview it is drawn in is already the region of that name. */

@@ -176,7 +176,9 @@ export function FrameView({
       label: column.header,
     }));
     const values = (rows: readonly number[], id: string) =>
-      rows.map((row) => cellNumber(cell(row, id))).filter((n): n is number => n !== null);
+      rows
+        .map((row) => cellNumber(cell(row, id)))
+        .filter((row): row is number => row !== null);
     const measures: PivotFold<number>[] = numbers.flatMap((column) => [
       {
         id: `sum:${column.id}`,
@@ -184,7 +186,7 @@ export function FrameView({
         additive: true,
         fold: (rows) => {
           const found = values(rows, column.id);
-          return found.length === 0 ? null : found.reduce((a, b) => a + b, 0);
+          return found.length === 0 ? null : found.reduce((total, value) => total + value, 0);
         },
       },
       {
@@ -192,7 +194,9 @@ export function FrameView({
         header: fillCopy(copy.chart.averageOf, { name: column.header }),
         fold: (rows) => {
           const found = values(rows, column.id);
-          return found.length === 0 ? null : found.reduce((a, b) => a + b, 0) / found.length;
+          return found.length === 0
+            ? null
+            : found.reduce((total, value) => total + value, 0) / found.length;
         },
       },
     ]);
@@ -207,7 +211,7 @@ export function FrameView({
     const splits = fields
       .map((field) => ({ field: field.field, count: distinct(field.field) }))
       .filter((one) => one.count >= 2 && one.count < frame.rows)
-      .sort((a, b) => a.count - b.count)[0]?.field;
+      .sort((one, other) => one.count - other.count)[0]?.field;
     const start = frame.columns.find((column) => column.id === chartColumn);
     const axis =
       start !== undefined && start.numeric !== true ? start.id : (splits ?? fields[0]?.field);

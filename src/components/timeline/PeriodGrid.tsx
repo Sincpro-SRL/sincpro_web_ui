@@ -96,14 +96,15 @@ function navigate(event: KeyboardEvent<HTMLElement>) {
   event.preventDefault();
   event.stopPropagation();
   const step = event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 1;
-  let r = row.rowIndex,
-    c = cell.cellIndex;
+  let rowIndex = row.rowIndex,
+    columnIndex = cell.cellIndex;
   while (true) {
-    if (horizontal) c += step;
-    else r += step;
-    const nextRow = table.rows[r];
-    if (!nextRow || (horizontal && !nextRow.cells[c])) return;
-    const trigger = nextRow.cells[c]?.querySelector<HTMLElement>("[data-period-trigger]");
+    if (horizontal) columnIndex += step;
+    else rowIndex += step;
+    const nextRow = table.rows[rowIndex];
+    if (!nextRow || (horizontal && !nextRow.cells[columnIndex])) return;
+    const trigger =
+      nextRow.cells[columnIndex]?.querySelector<HTMLElement>("[data-period-trigger]");
     if (trigger) {
       trigger.focus();
       return;
@@ -210,9 +211,9 @@ export function PeriodGrid<T>({
             <th scope="col" className={ROW}>
               {rowHeader}
             </th>
-            {periods.map((p) => (
-              <th key={p.id} scope="col" className={CELL + " font-medium text-muted"}>
-                {p.label}
+            {periods.map((period) => (
+              <th key={period.id} scope="col" className={CELL + " font-medium text-muted"}>
+                {period.label}
               </th>
             ))}
             {hasTotal && (

@@ -14,10 +14,10 @@ export function boxOf(element: Element): Box | null {
   if (wraps(element)) {
     const boxes = [...element.children].map(boxOf).filter((box): box is Box => box !== null);
     if (boxes.length === 0) return null;
-    const top = Math.min(...boxes.map((b) => b.top));
-    const left = Math.min(...boxes.map((b) => b.left));
-    const bottom = Math.max(...boxes.map((b) => b.top + b.height));
-    const right = Math.max(...boxes.map((b) => b.left + b.width));
+    const top = Math.min(...boxes.map((box) => box.top));
+    const left = Math.min(...boxes.map((box) => box.left));
+    const bottom = Math.max(...boxes.map((box) => box.top + box.height));
+    const right = Math.max(...boxes.map((box) => box.left + box.width));
     return { top, left, width: right - left, height: bottom - top };
   }
   if (!element.checkVisibility({ visibilityProperty: true })) return null;

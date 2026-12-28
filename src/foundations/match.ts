@@ -12,14 +12,14 @@
 
 export type MatchSpan = { text: string; hit: boolean };
 
-function fold(char: string, locale: string | undefined): string {
-  return char.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase(locale);
+function fold(character: string, locale: string | undefined): string {
+  return character.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase(locale);
 }
 
 /** The text cut into what matched the query and what did not, in order. An empty query (or
  *  one that does not occur) is one span with no hit. */
 export function matchSpans(text: string, query: string, locale?: string): MatchSpan[] {
-  const wanted = [...query.trim()].map((char) => fold(char, locale)).join("");
+  const wanted = [...query.trim()].map((character) => fold(character, locale)).join("");
   if (wanted === "") return [{ text, hit: false }];
 
   /* `origin[i]` is where, in the original text, folded character i came from. One more entry
@@ -27,11 +27,11 @@ export function matchSpans(text: string, query: string, locale?: string): MatchS
   let folded = "";
   const origin: number[] = [];
   let at = 0;
-  for (const char of text) {
-    const piece = fold(char, locale);
-    for (let k = 0; k < piece.length; k += 1) origin.push(at);
+  for (const character of text) {
+    const piece = fold(character, locale);
+    for (let index = 0; index < piece.length; index += 1) origin.push(at);
     folded += piece;
-    at += char.length;
+    at += character.length;
   }
   origin.push(text.length);
 

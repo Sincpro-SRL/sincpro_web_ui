@@ -3,6 +3,7 @@
 import type { AttachmentFile } from "@sincpro/web-ui/components/attachments/files";
 import type { BlockAction, MessageBlock } from "@sincpro/web-ui/components/chat/blocks";
 import type { AnyMessage } from "@sincpro/web-ui/components/chat/model";
+import { useLatest } from "@sincpro/web-ui/foundations/latest";
 import type { MentionItem } from "@sincpro/web-ui/primitives/field/RichTextEditor";
 import type { LucideIcon } from "lucide-react";
 import {
@@ -11,7 +12,6 @@ import {
   type ReactNode,
   useContext,
   useMemo,
-  useRef,
 } from "react";
 
 /* ==================================================================== *
@@ -102,31 +102,31 @@ export type DeleteResult = void | (() => void) | Promise<void | (() => void)>;
  * own `ChatMessage` back (its `at` a `Date`), so a handler typed for it keeps compiling; a
  * provider over both the chat and the record's activity takes the loose `AnyMessage`.
  */
-export type ChatCallbacks<M extends AnyMessage = AnyMessage> = {
+export type ChatCallbacks<Message extends AnyMessage = AnyMessage> = {
   /** A block's button was pressed. A promise keeps the button busy until it settles. */
   onAction?: (event: BlockActionEvent) => void | Promise<unknown>;
   /** Add this emoji to the message, or take it back. Absent = the reactions are read. */
-  onReact?: (message: M, emoji: string) => void;
+  onReact?: (message: Message, emoji: string) => void;
   /** Start an answer to this message, quoting it. */
-  onReply?: (message: M) => void;
+  onReply?: (message: Message) => void;
   /** Open this message's thread. Present = «Responder en hilo» and the summary are buttons. */
-  onOpenThread?: (message: M) => void;
+  onOpenThread?: (message: Message) => void;
   /** Save the new text of a message. Offered on the viewer's own messages. */
-  onEdit?: (message: M, body: string) => void | Promise<unknown>;
+  onEdit?: (message: Message, body: string) => void | Promise<unknown>;
   /** Delete a message. Return how to bring it back, and the notice offers «Deshacer» —
    *  never «¿Estás seguro?» (PRINCIPLES §7). Offered on the viewer's own messages. */
-  onDelete?: (message: M) => DeleteResult;
+  onDelete?: (message: Message) => DeleteResult;
   /** Send again a message that failed. */
-  onRetry?: (message: M) => void;
+  onRetry?: (message: Message) => void;
   /** Pin it or unpin it. */
-  onPin?: (message: M, pinned: boolean) => void;
+  onPin?: (message: Message, pinned: boolean) => void;
   /** Open a file a message carries. WHERE it opens is the application's. */
-  onOpenFile?: (file: AttachmentFile, message: M) => void;
+  onOpenFile?: (file: AttachmentFile, message: Message) => void;
   /** Download a file by code (a signed URL). Without it a file with a `url` downloads by link. */
-  onDownloadFile?: (file: AttachmentFile, message: M) => void | Promise<unknown>;
+  onDownloadFile?: (file: AttachmentFile, message: Message) => void | Promise<unknown>;
 };
 
-export type ChatConfig<M extends AnyMessage = AnyMessage> = ChatCallbacks<M> & {
+export type ChatConfig<Message extends AnyMessage = AnyMessage> = ChatCallbacks<Message> & {
   /** Who draws each custom block's `type` — or replaces a built-in kind («record»). */
   blocks?: Readonly<Record<string, ComponentType<BlockRendererProps>>>;
   /** Pieces drawn the application's way. */
@@ -204,8 +204,7 @@ const EMPTY_VALUE: ChatContextValue = {
 export function useChatScope(own: ChatConfig): ChatContextValue {
   const outer = useContext(ChatContext);
   /* The latest callbacks: own over outer. Read at call time, never captured at render. */
-  const latest = useRef<{ own: ChatConfig; outer: ChatContextValue | null }>({ own, outer });
-  latest.current = { own, outer };
+  const latest = useLatest({ own, outer });
 
   const off = own.without ?? [];
   const flags = CALLBACKS.map(
@@ -218,7 +217,7 @@ export function useChatScope(own: ChatConfig): ChatContextValue {
   const has = useMemo(
     () =>
       Object.fromEntries(
-        CALLBACKS.map((name, i) => [name, flagKey[i] === "1"]),
+        CALLBACKS.map((name, at) => [name, flagKey[at] === "1"]),
       ) as ChatAbilities,
     [flagKey],
   );
@@ -228,18 +227,15 @@ export function useChatScope(own: ChatConfig): ChatContextValue {
       Object.fromEntries(
         CALLBACKS.map((name) => [
           name,
-          (...args: unknown[]) => {
+          (...given: unknown[]) => {
             const { own: mine, outer: around } = latest.current;
-            const fn = (mine[name] ?? undefined) as
-              ((...a: unknown[]) => unknown) | undefined;
-            if (fn !== undefined) return fn(...args);
-            const inherited = around?.call[name] as
-              ((...a: unknown[]) => unknown) | undefined;
-            return inherited?.(...args);
+            const called = (mine[name] ?? around?.call[name]) as
+              ((...given: unknown[]) => unknown) | undefined;
+            return called?.(...given);
           },
         ]),
       ) as Required<ChatCallbacks>,
-    [],
+    [latest],
   );
 
   const base = outer ?? EMPTY_VALUE;

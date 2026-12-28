@@ -142,7 +142,7 @@ const OPENS: Readonly<Record<string, "all" | "any" | "not">> = {
 
 /* The operators that can be written in front of the value, from longest to
    shortest: if `<` were tried before `<=`, «<=100» would be read as «< =100». */
-const WRITTEN_OPS: readonly string[] = ["<=", ">=", "!=", "<", ">", "="];
+const WRITTEN_OPERATORS: readonly string[] = ["<=", ">=", "!=", "<", ">", "="];
 
 /**
  * Those that ORDER. Only something that has an order can answer them —a number, a
@@ -199,7 +199,7 @@ export function readTyped(text: string): TypedValue {
     return { value: rest, shape, attribute: true };
   }
 
-  const written = WRITTEN_OPS.find((op) => clean.startsWith(op));
+  const written = WRITTEN_OPERATORS.find((operator) => clean.startsWith(operator));
   const rest = written === undefined ? clean : clean.slice(written.length).trim();
   const quoted =
     rest.length > 1 && rest.startsWith('"') && rest.endsWith('"')
@@ -379,8 +379,10 @@ export function defaultOp(field: QueryField, typed: TypedValue): string {
 
 /** The value as it travels: a pattern is translated to the engine's wildcard, and the rest
  *  goes as it was written. */
-export function valueFor(op: string, typed: TypedValue): string {
-  return op === "like" && typed.shape === "glob" ? globToLike(typed.value) : typed.value;
+export function valueFor(operator: string, typed: TypedValue): string {
+  return operator === "like" && typed.shape === "glob"
+    ? globToLike(typed.value)
+    : typed.value;
 }
 
 /* ---------------------------------------------------------------- *
@@ -448,14 +450,14 @@ export type QuerySuggestion =
 /** What an operator is called for whoever reads it. It comes from the copy, so an
  *  operator the server adds appears with its symbol until somebody gives it
  *  a word — and does not disappear. */
-export function opLabel(op: string): string {
-  return currentCopy().ops[op] ?? op;
+export function opLabel(operator: string): string {
+  return currentCopy().ops[operator] ?? operator;
 }
 
 /** Whether the operator takes no value: asking whether something is empty needs nothing
  *  to be written. */
-export function withoutValue(op: string): boolean {
-  return op === "is null" || op === "is not null";
+export function withoutValue(operator: string): boolean {
+  return operator === "is null" || operator === "is not null";
 }
 
 /**
@@ -466,8 +468,8 @@ export function withoutValue(op: string): boolean {
  * is not a laxer question but one the engine cannot answer. They are
  * asked in the builder, which has both fields.
  */
-export function withTwoValues(op: string): boolean {
-  return op === "between";
+export function withTwoValues(operator: string): boolean {
+  return operator === "between";
 }
 
 function matches(field: QueryField, text: string): boolean {
@@ -479,8 +481,8 @@ function matches(field: QueryField, text: string): boolean {
 }
 
 /** Two words are the same one, whatever their case and accents: «pagada» is «Pagada». */
-function same(a: string, b: string): boolean {
-  return a.trim() !== "" && contains(a, b) && contains(b, a);
+function same(one: string, other: string): boolean {
+  return one.trim() !== "" && contains(one, other) && contains(other, one);
 }
 
 /** Which field a value chip belongs to: a relation by the relational field, anything else
@@ -571,16 +573,16 @@ function questionAbout(
       text: typed.value,
     };
   }
-  const op = defaultOp(field, typed);
+  const operator = defaultOp(field, typed);
   return {
     kind: "condition",
     id: `c:${field.field}`,
     label: field.label,
-    hint: `${opLabel(op)} ${valueFor(op, typed)}`,
+    hint: `${opLabel(operator)} ${valueFor(operator, typed)}`,
     field,
-    op,
-    value: valueFor(op, typed),
-    ...(records && field.relation !== undefined && op === "like"
+    op: operator,
+    value: valueFor(operator, typed),
+    ...(records && field.relation !== undefined && operator === "like"
       ? { unfolds: true as const }
       : {}),
   };
@@ -638,7 +640,7 @@ export function suggest(
        name that ends in an asterisk, which does not exist and nobody meant to ask for.
        It only overrides equality —whoever chose «mayor que» and wrote a `*` is
        writing something else entirely— and only if the field publishes `like`. */
-    const op =
+    const operator =
       typed.shape === "glob" && EQUALITY.has(draft.op) && field.ops.includes("like")
         ? "like"
         : draft.op;
@@ -646,12 +648,12 @@ export function suggest(
        chip, «Estado: Pagada o Vencida»—; with any other comparison, a question of its own. */
     const values = choiceValues(field, typed.value);
     const ready: QuerySuggestion[] = values.map((one) =>
-      op === "="
+      operator === "="
         ? {
             kind: "value",
             id: `v:${fieldKey(field)}:${one.id}`,
             label: one.name,
-            hint: `${field.label} ${opLabel(op)}`,
+            hint: `${field.label} ${opLabel(operator)}`,
             field,
             option: one,
           }
@@ -659,9 +661,9 @@ export function suggest(
             kind: "condition",
             id: `v:${one.id}`,
             label: one.name,
-            hint: `${field.label} ${opLabel(op)}`,
+            hint: `${field.label} ${opLabel(operator)}`,
             field,
-            op,
+            op: operator,
             value: String(one.id),
           },
     );
@@ -669,11 +671,11 @@ export function suggest(
       ready.unshift({
         kind: "condition",
         id: "v:typed",
-        label: valueFor(op, typed),
-        hint: `${field.label} ${opLabel(op)}`,
+        label: valueFor(operator, typed),
+        hint: `${field.label} ${opLabel(operator)}`,
         field,
-        op,
-        value: valueFor(op, typed),
+        op: operator,
+        value: valueFor(operator, typed),
       });
     }
     return ready;
@@ -685,24 +687,29 @@ export function suggest(
   if (draft.field !== undefined) {
     const field = draft.field;
     const first = defaultOp(field, typed);
-    const ops = [first, ...field.ops.filter((one) => one !== first)].filter(
-      (op) => !withTwoValues(op) && field.ops.includes(op),
+    const operators = [first, ...field.ops.filter((one) => one !== first)].filter(
+      (operator) => !withTwoValues(operator) && field.ops.includes(operator),
     );
-    return ops.map((op) =>
+    return operators.map((operator) =>
       /* The one that takes NO value is a whole question as soon as it is chosen: sending it
          to the value step left whoever chose «está vacío» typing something that
          means nothing, with an empty list below and Enter doing nothing. */
-      withoutValue(op)
+      withoutValue(operator)
         ? {
             kind: "condition" as const,
-            id: `op:${op}`,
-            label: opLabel(op),
+            id: `op:${operator}`,
+            label: opLabel(operator),
             hint: field.label,
             field,
-            op,
+            op: operator,
             value: "",
           }
-        : { kind: "op" as const, id: `op:${op}`, label: opLabel(op), op },
+        : {
+            kind: "op" as const,
+            id: `op:${operator}`,
+            label: opLabel(operator),
+            op: operator,
+          },
     );
   }
 
@@ -845,15 +852,23 @@ export function suggest(
  * It takes the label ALREADY resolved and not the field: who knows what
  * `row_count` is called is the model, and this only knows how to build the sentence.
  */
-export function sayCondition(label: string, op: string, value: string): string {
-  return withoutValue(op)
-    ? `${label} ${opLabel(op)}`
-    : fillCopy(currentCopy().search.condition, { field: label, op: opLabel(op), value });
+export function sayCondition(label: string, operator: string, value: string): string {
+  return withoutValue(operator)
+    ? `${label} ${opLabel(operator)}`
+    : fillCopy(currentCopy().search.condition, {
+        field: label,
+        op: opLabel(operator),
+        value,
+      });
 }
 
 /** How an already-made question reads, for the chip: «el nombre contiene test». */
-export function describeCondition(field: QueryField, op: string, value: string): string {
-  return sayCondition(field.label, op, value);
+export function describeCondition(
+  field: QueryField,
+  operator: string,
+  value: string,
+): string {
+  return sayCondition(field.label, operator, value);
 }
 
 /* ---------------------------------------------------------------- *
@@ -869,14 +884,14 @@ export function describeCondition(field: QueryField, op: string, value: string):
  *  «nombre contiene test». */
 export function conditionCriteria(
   field: QueryField,
-  op: string,
+  operator: string,
   value: string,
 ): SearchCriteria {
   return filterCriteria(
     /* The one that takes no value travels with `true`, which is what the engine expects of
        «está vacío»: sending it the empty string would be asking for the field that is "". */
-    { field: field.field, operator: op, value: withoutValue(op) ? true : value },
-    describeCondition(field, op, value),
+    { field: field.field, operator, value: withoutValue(operator) ? true : value },
+    describeCondition(field, operator, value),
   );
 }
 
@@ -907,9 +922,9 @@ export function chipParts(
   }
   const selection = node.selection;
   if (!("operator" in selection)) return undefined;
-  const op = selection.operator;
+  const operator = selection.operator;
   const raw = selection.value;
-  const value = withoutValue(op)
+  const value = withoutValue(operator)
     ? ""
     : typeof raw === "string" || typeof raw === "number"
       ? String(raw)
@@ -917,9 +932,9 @@ export function chipParts(
   if (value === undefined) return undefined;
   const field = fields.find(
     (one) =>
-      one.field === selection.field && node.label === describeCondition(one, op, value),
+      one.field === selection.field && node.label === describeCondition(one, operator, value),
   );
-  return field === undefined ? undefined : { kind: "condition", field, op, value };
+  return field === undefined ? undefined : { kind: "condition", field, op: operator, value };
 }
 
 /** The same chip asking with another comparison or value — its identity (`id`) kept, so it
@@ -927,10 +942,10 @@ export function chipParts(
 export function withParts(
   node: SearchCriteria,
   field: QueryField,
-  op: string,
+  operator: string,
   value: string,
 ): SearchCriteria {
-  return { ...conditionCriteria(field, op, value), id: node.id };
+  return { ...conditionCriteria(field, operator, value), id: node.id };
 }
 
 /** What asks for these values of a field: records of a relation by their key (see

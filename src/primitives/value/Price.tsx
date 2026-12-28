@@ -44,7 +44,8 @@ export type PriceProps = {
  */
 export function Price({ value, currency, compareAt, per, size = "md", format }: PriceProps) {
   const copy = useUiCopy();
-  const write = (n: number | string) => formatPrice(n, { currency, format }, copy.locale);
+  const write = (amount: number | string) =>
+    formatPrice(amount, { currency, format }, copy.locale);
   const off = discountPercent(value, compareAt);
   const before = off === undefined ? undefined : compareAt;
   return (

@@ -43,7 +43,7 @@ import {
  * a company that works in 24h passes `hourCycle={24}` — the value stays `"15:05"` either way.
  */
 
-const pad = (n: number) => String(n).padStart(2, "0");
+const pad = (value: number) => String(value).padStart(2, "0");
 
 const hhmm = (time: { hour: number; minute: number }) =>
   `${pad(time.hour)}:${pad(time.minute)}`;

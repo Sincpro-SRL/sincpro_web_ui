@@ -103,15 +103,15 @@ export type ButtonPopup = "menu" | "dialog" | "listbox";
  *  (`--ui-button-radius`) and its part (`data-ui="button"`, `data-emphasis`), which keep
  *  every button of the product changing together; `role`, because here it is the button's ROLE in the hierarchy
  *  (`primary`…), not an ARIA role; and the attributes the props below already own. */
-type NativeProps<E extends "button" | "a", Own extends string> = Omit<
-  ComponentPropsWithRef<E>,
+type NativeProps<TagName extends "button" | "a", Own extends string> = Omit<
+  ComponentPropsWithRef<TagName>,
   "children" | "className" | "style" | "role" | Own
 >;
 
 /** `aria-haspopup` + `aria-expanded`, only when the button opens something. Spread AFTER the
  *  native props, and only when it applies, so it never erases what a React Aria trigger
  *  already wrote. */
-function popupAttrs(expanded: boolean | undefined, haspopup: ButtonPopup | undefined) {
+function popupAttributes(expanded: boolean | undefined, haspopup: ButtonPopup | undefined) {
   if (expanded === undefined && haspopup === undefined) return {};
   return {
     "aria-haspopup": haspopup ?? "menu",
@@ -207,7 +207,7 @@ export function Button({
         }
         onClick?.(event);
       }}
-      {...popupAttrs(expanded, haspopup)}
+      {...popupAttributes(expanded, haspopup)}
       data-held={held ? true : undefined}
       /* The role in the DOM: `make smoke` counts the primaries of a view — the rule is
          ONE per screen, and a rule nobody checks is a suggestion. It is also the part's
@@ -430,7 +430,7 @@ export function IconButton({
             }
             onClick?.(event);
           }}
-          {...popupAttrs(expanded, haspopup)}
+          {...popupAttributes(expanded, haspopup)}
           data-ui="icon-button"
           data-tone={tone}
           data-size={size}

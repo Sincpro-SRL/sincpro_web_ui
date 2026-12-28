@@ -11,7 +11,7 @@ import {
 } from "@sincpro/web-ui/primitives/field/pattern";
 import { Input, TextField as AriaTextField } from "react-aria-components";
 
-const isSlotChar = (char: string) => /[a-z\d]/i.test(char);
+const isSlotCharacter = (character: string) => /[a-z\d]/i.test(character);
 
 /**
  * An identifier with a fixed shape — a NIT, a CI, a bank account, an IBAN — typed on its
@@ -53,7 +53,7 @@ export function PatternInput({
   });
   const clean = patternValue(value, pattern);
   const drawn = formatPattern(clean, pattern);
-  const { input, keep } = useMaskCaret(drawn, isSlotChar);
+  const { input, keep } = useMaskCaret(drawn, isSlotCharacter);
 
   if (useFormMode(mode) === "read") {
     return <ReadValue mono value={clean === "" ? null : drawn} />;

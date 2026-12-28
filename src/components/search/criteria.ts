@@ -286,7 +286,9 @@ export function restoreRemoval(
 ): SearchCriteria[] | null {
   if (removal.removed.every((one) => one.path.length === 1)) {
     const next = [...current];
-    const ordered = [...removal.removed].sort((a, b) => (a.path[0] ?? 0) - (b.path[0] ?? 0));
+    const ordered = [...removal.removed].sort(
+      (one, other) => (one.path[0] ?? 0) - (other.path[0] ?? 0),
+    );
     for (const one of ordered) {
       if (next.some((each) => each.id === one.node.id)) continue;
       next.splice(Math.min(one.path[0] ?? next.length, next.length), 0, one.node);

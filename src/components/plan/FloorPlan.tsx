@@ -82,9 +82,9 @@ export function FloorPlan<T>({
   const unplaced = set.items.filter((item) => boxOf(item) === null);
 
   const percentOf = (event: { clientX: number; clientY: number }) => {
-    const el = stage.current;
-    if (el === null) return { x: 50, y: 50 };
-    const rect = el.getBoundingClientRect();
+    const element = stage.current;
+    if (element === null) return { x: 50, y: 50 };
+    const rect = element.getBoundingClientRect();
     return {
       x: ((event.clientX - rect.left) / rect.width) * 100,
       y: ((event.clientY - rect.top) / rect.height) * 100,
@@ -137,9 +137,9 @@ export function FloorPlan<T>({
       setGhost(null);
       return;
     }
-    const stageEl = stage.current;
-    if (stageEl !== null) {
-      const rect = stageEl.getBoundingClientRect();
+    const stageElement = stage.current;
+    if (stageElement !== null) {
+      const rect = stageElement.getBoundingClientRect();
       const inside =
         event.clientX >= rect.left &&
         event.clientX <= rect.right &&
@@ -200,14 +200,14 @@ export function FloorPlan<T>({
             <Button
               role="secondary"
               size="sm"
-              onClick={() => setZoom((z) => Math.max(0.5, z - 0.25))}
+              onClick={() => setZoom((now) => Math.max(0.5, now - 0.25))}
             >
               {copy.plan.zoomOut}
             </Button>
             <Button
               role="secondary"
               size="sm"
-              onClick={() => setZoom((z) => Math.min(3, z + 0.25))}
+              onClick={() => setZoom((now) => Math.min(3, now + 0.25))}
             >
               {copy.plan.zoomIn}
             </Button>

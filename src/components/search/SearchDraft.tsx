@@ -23,7 +23,7 @@ import type { ComponentProps } from "react";
  * × returns to step 1, the comparison's to step 2.
  */
 export function DraftChips({
-  draft: { field, op },
+  draft: { field, op: operator },
   landsIn,
   surface,
   onStep,
@@ -61,11 +61,11 @@ export function DraftChips({
       onRemove: () => onStep({}),
       removeLabel: copy.search.dropField,
     });
-  if (field !== undefined && op !== undefined)
+  if (field !== undefined && operator !== undefined)
     chips.push({
       id: "draft-op",
-      label: opLabel(op),
-      note: op,
+      label: opLabel(operator),
+      note: operator,
       selected: true,
       onRemove: () => onStep({ field }),
       removeLabel: copy.search.dropOp,

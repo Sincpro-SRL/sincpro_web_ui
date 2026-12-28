@@ -128,7 +128,7 @@ export function spreadByWeight<T extends AllocationItem>(
     }
     const given = new Map(parts.map((one) => [one.id, Math.floor(one.part)]));
     let over = left - [...given.values()].reduce((sum, one) => sum + one, 0);
-    const byLoss = [...parts].sort((a, b) => (b.part % 1) - (a.part % 1));
+    const byLoss = [...parts].sort((one, other) => (other.part % 1) - (one.part % 1));
     for (const one of byLoss) {
       if (over <= 0) break;
       given.set(one.id, given.get(one.id)! + 1);

@@ -122,11 +122,11 @@ export function SmartButtons({ children }: { children: ReactNode }) {
           the next one, and the last was clipped («devoluciones» cut on a phone). When the
           group does not fit, it scrolls — every counter stays whole and reachable. */}
       <div className="scroll-quiet flex max-w-full min-w-0 items-stretch rounded-control border border-chrome-ink/15 bg-chrome-ink/8">
-        {items.map((child, i) => (
+        {items.map((child, index) => (
           <div
-            key={i}
+            key={index}
             className={
-              i === 0 ? "flex shrink-0" : "flex shrink-0 border-l border-chrome-ink/20"
+              index === 0 ? "flex shrink-0" : "flex shrink-0 border-l border-chrome-ink/20"
             }
           >
             {child}

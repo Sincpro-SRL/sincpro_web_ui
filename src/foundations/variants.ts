@@ -56,13 +56,14 @@ type Variants = Readonly<Record<string, Readonly<Record<string, string>>>>;
 type OptionOf<Name> = Name extends "true" | "false" ? boolean : Name;
 
 /** What each variant is set to. A state the component does not have reads as `false`. */
-type Chosen<V extends Variants> = {
-  readonly [Name in keyof V]?: OptionOf<keyof V[Name]>;
+type Chosen<Offered extends Variants> = {
+  readonly [Name in keyof Offered]?: OptionOf<keyof Offered[Name]>;
 };
 
 /** Classes that only a combination brings: every variant named must be one of its options. */
-type CompoundVariant<V extends Variants> = {
-  readonly [Name in keyof V]?: OptionOf<keyof V[Name]> | readonly OptionOf<keyof V[Name]>[];
+type CompoundVariant<Offered extends Variants> = {
+  readonly [Name in keyof Offered]?:
+    OptionOf<keyof Offered[Name]> | readonly OptionOf<keyof Offered[Name]>[];
 } & { readonly class: string };
 
 type Layer = {
@@ -72,8 +73,8 @@ type Layer = {
 };
 
 /** A recipe: called with the state of a piece, it answers the piece's classes. */
-export type Recipe<V extends Variants> = {
-  (chosen?: Chosen<V> & { readonly className?: string | undefined }): string;
+export type Recipe<Offered extends Variants> = {
+  (chosen?: Chosen<Offered> & { readonly className?: string | undefined }): string;
   /** What it is made of, for the recipe that extends it. */
   readonly layers: readonly Layer[];
 };

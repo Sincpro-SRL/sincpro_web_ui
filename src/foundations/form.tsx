@@ -112,7 +112,7 @@ export function useFieldIds(own: { id?: string; describedBy?: string; invalid?: 
 
 export type FormMode = "edit" | "read";
 
-const Ctx = createContext<FormMode>("edit");
+const FormModeContext = createContext<FormMode>("edit");
 
 export function FormModeProvider({
   value,
@@ -121,13 +121,13 @@ export function FormModeProvider({
   value: FormMode;
   children: ReactNode;
 }) {
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+  return <FormModeContext.Provider value={value}>{children}</FormModeContext.Provider>;
 }
 
 /** The mode of this field. The prop beats the context — a computed field stays
  *  in read mode inside a form that is being edited. */
 export function useFormMode(explicit?: FormMode): FormMode {
-  const inherited = useContext(Ctx);
+  const inherited = useContext(FormModeContext);
   return explicit ?? inherited;
 }
 
@@ -159,7 +159,7 @@ export function useFormMode(explicit?: FormMode): FormMode {
  */
 export type FormStyle = "dense" | "settings" | "sections";
 
-const StyleCtx = createContext<FormStyle>("dense");
+const FormStyleContext = createContext<FormStyle>("dense");
 
 export function FormStyleProvider({
   value,
@@ -168,11 +168,11 @@ export function FormStyleProvider({
   value: FormStyle;
   children: ReactNode;
 }) {
-  return <StyleCtx.Provider value={value}>{children}</StyleCtx.Provider>;
+  return <FormStyleContext.Provider value={value}>{children}</FormStyleContext.Provider>;
 }
 
 export function useFormStyle(): FormStyle {
-  return useContext(StyleCtx);
+  return useContext(FormStyleContext);
 }
 
 /** Whether what is drawn is already INSIDE a card — a section of the «sections» style: a

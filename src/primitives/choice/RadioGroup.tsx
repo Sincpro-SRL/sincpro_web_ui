@@ -92,11 +92,13 @@ function Swatches({
   invalid: boolean;
   disabled: boolean;
 }) {
-  const colours = options.some((o) => o.swatch !== undefined);
+  const colours = options.some((option) => option.swatch !== undefined);
   const chosen = labelOf(options, value);
   /* On what is drawn, not on the radio: React Aria's button does not pass a `title` on. */
-  const titleOf = (o: ChoiceOption) =>
-    o.description === undefined ? o.label : `${o.label} · ${o.description}`;
+  const titleOf = (option: ChoiceOption) =>
+    option.description === undefined
+      ? option.label
+      : `${option.label} · ${option.description}`;
   return (
     <AriaRadioGroup
       id={id}
@@ -111,13 +113,18 @@ function Swatches({
       data-look="swatches"
       className="flex min-w-0 flex-wrap items-center gap-2 py-1"
     >
-      {options.map((o) => (
-        <RadioField key={o.value} value={o.value} isDisabled={o.disabled} className="flex">
+      {options.map((option) => (
+        <RadioField
+          key={option.value}
+          value={option.value}
+          isDisabled={option.disabled}
+          className="flex"
+        >
           <RadioButton
             data-ui="radio-group.swatch"
             className={({ isSelected, isFocusVisible, isDisabled }) =>
               `relative flex shrink-0 cursor-pointer items-center justify-center transition-colors duration-(--duration-instant) ${
-                o.swatch === undefined
+                option.swatch === undefined
                   ? `h-(--size-control-md) min-w-(--size-control-md) rounded-ui-control border px-3 text-meta font-medium ${
                       isSelected
                         ? "border-primary bg-primary/6 text-ink ring-1 ring-primary"
@@ -135,9 +142,9 @@ function Swatches({
           >
             {({ isDisabled }) => (
               <>
-                {o.swatch === undefined ? (
-                  <span title={titleOf(o)} className={isDisabled ? "line-through" : ""}>
-                    {o.label}
+                {option.swatch === undefined ? (
+                  <span title={titleOf(option)} className={isDisabled ? "line-through" : ""}>
+                    {option.label}
                   </span>
                 ) : (
                   <>
@@ -145,14 +152,14 @@ function Swatches({
                         not melt into the paper. */}
                     <span
                       aria-hidden
-                      title={titleOf(o)}
+                      title={titleOf(option)}
                       className="size-full rounded-pill border border-ink/15"
-                      style={{ background: o.swatch }}
+                      style={{ background: option.swatch }}
                     />
-                    <span className="sr-only">{o.label}</span>
+                    <span className="sr-only">{option.label}</span>
                   </>
                 )}
-                {isDisabled && o.swatch !== undefined ? (
+                {isDisabled && option.swatch !== undefined ? (
                   /* Struck through, not hidden: a colour out of stock is still a colour that
                      exists. */
                   <span
@@ -220,13 +227,13 @@ export function RadioGroup({
         data-look="cards"
         className="grid min-w-0 grid-cols-(--grid-tiles-sm) gap-2"
       >
-        {options.map((o) => {
-          const Icon = o.icon;
+        {options.map((option) => {
+          const Icon = option.icon;
           return (
             <RadioField
-              key={o.value}
-              value={o.value}
-              isDisabled={o.disabled}
+              key={option.value}
+              value={option.value}
+              isDisabled={option.disabled}
               className="flex min-w-0"
             >
               <RadioButton
@@ -258,10 +265,12 @@ export function RadioGroup({
                       />
                     )}
                     <span className="min-w-0 pr-6 text-body font-medium text-ink">
-                      {o.label}
+                      {option.label}
                     </span>
-                    {o.description === undefined ? null : (
-                      <span className="min-w-0 text-micro text-muted">{o.description}</span>
+                    {option.description === undefined ? null : (
+                      <span className="min-w-0 text-micro text-muted">
+                        {option.description}
+                      </span>
                     )}
                   </>
                 )}
@@ -290,11 +299,11 @@ export function RadioGroup({
           : "flex min-w-0 flex-col gap-2.5 py-2"
       }
     >
-      {options.map((o) => (
+      {options.map((option) => (
         <RadioField
-          key={o.value}
-          value={o.value}
-          isDisabled={o.disabled}
+          key={option.value}
+          value={option.value}
+          isDisabled={option.disabled}
           className="flex min-w-0 flex-col"
         >
           {/* The option fades when it cannot be chosen; its description does NOT: it is
@@ -310,13 +319,13 @@ export function RadioGroup({
                     }`}
                   />
                 </span>
-                <span className="min-w-0">{o.label}</span>
+                <span className="min-w-0">{option.label}</span>
               </>
             )}
           </RadioButton>
-          {o.description === undefined ? null : (
+          {option.description === undefined ? null : (
             <Text slot="description" className="ml-6.5 text-micro text-muted">
-              {o.description}
+              {option.description}
             </Text>
           )}
         </RadioField>

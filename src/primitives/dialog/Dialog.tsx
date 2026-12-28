@@ -261,13 +261,13 @@ export function Dialog({
     const from = { x: event.clientX - offset.x, y: event.clientY - offset.y };
     /* Never further than half the screen from the centre: the header — the only handle — has
        to stay where a pointer can reach it. */
-    const halfW = window.innerWidth / 2;
-    const halfH = window.innerHeight / 2;
+    const halfWidth = window.innerWidth / 2;
+    const halfHeight = window.innerHeight / 2;
     const clamp = (value: number, half: number) => Math.max(-half, Math.min(half, value));
     const move = (next: globalThis.PointerEvent) =>
       setOffset({
-        x: clamp(next.clientX - from.x, halfW),
-        y: clamp(next.clientY - from.y, halfH),
+        x: clamp(next.clientX - from.x, halfWidth),
+        y: clamp(next.clientY - from.y, halfHeight),
       });
     const stop = () => {
       window.removeEventListener("pointermove", move);
@@ -370,7 +370,7 @@ export function Wizard({
 }: WizardProps) {
   /* The words of the wizard's own buttons come from the copy table. */
   const words = useUiCopy().dialog;
-  const at = steps.findIndex((s) => s.id === current);
+  const at = steps.findIndex((step) => step.id === current);
   const step = steps[at];
   const last = at === steps.length - 1;
   const blocked = step?.blocked;
@@ -386,16 +386,16 @@ export function Wizard({
           eye did not know which one to press. Here is an ink disc. Done stays
           readable, at a normal weight, because going back is reviewing. */}
       <ol className="flex min-w-0 flex-wrap items-center gap-0.5 rounded-box bg-ink/4 p-1">
-        {steps.map((s, i) => {
-          const done = i < at;
-          const here = i === at;
+        {steps.map((step, index) => {
+          const done = index < at;
+          const here = index === at;
           return (
-            <li key={s.id} className="flex items-center">
+            <li key={step.id} className="flex items-center">
               <button
                 type="button"
-                disabled={i > at}
+                disabled={index > at}
                 onClick={() => {
-                  if (!here) onStepChange?.(s.id);
+                  if (!here) onStepChange?.(step.id);
                 }}
                 aria-current={here ? "step" : undefined}
                 data-state={here ? "current" : done ? "done" : "pending"}
@@ -416,9 +416,9 @@ export function Wizard({
                         : "bg-ink/8 text-muted"
                   }`}
                 >
-                  {i + 1}
+                  {index + 1}
                 </span>
-                {s.label}
+                {step.label}
               </button>
             </li>
           );

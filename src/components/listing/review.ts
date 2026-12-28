@@ -50,10 +50,10 @@ export function nextReviewIndex<T>(
   direction: 1 | -1,
 ): number {
   if (stack.length === 0) return 0;
-  const n = stack.length;
-  for (let step = 1; step <= n; step++) {
-    const at = (from + direction * step + n * 8) % n;
+  const count = stack.length;
+  for (let step = 1; step <= count; step++) {
+    const at = (from + direction * step + count * 8) % count;
     if (!skipped.has(keyOf(stack[at]!))) return at;
   }
-  return (from + direction + n) % n;
+  return (from + direction + count) % count;
 }

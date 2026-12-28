@@ -68,8 +68,8 @@ export type ColumnControl = {
 
 const AS_DECLARED: ColumnLayout = {};
 
-function sameSet(a: readonly string[], b: readonly string[]): boolean {
-  return a.length === b.length && a.every((id) => b.includes(id));
+function sameSet(one: readonly string[], other: readonly string[]): boolean {
+  return one.length === other.length && one.every((id) => other.includes(id));
 }
 
 export function useColumnControl(

@@ -25,7 +25,7 @@ export {
   liftRecords,
   namesOf,
   type RecordNames,
-  recordOps,
+  recordOperators as recordOps,
   takesMany,
   type TreeCondition,
   treeFromFilter,

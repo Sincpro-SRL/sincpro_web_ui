@@ -77,7 +77,7 @@ export function Flag({ tone, label, children }: FlagProps) {
     <DialogTrigger>
       {/* A press on the mark must not also press what it sits in — a table row that
           opens for editing, a card that opens its record. */}
-      <span className="inline-flex shrink-0" onClick={(e) => e.stopPropagation()}>
+      <span className="inline-flex shrink-0" onClick={(event) => event.stopPropagation()}>
         <Button aria-label={label} className={(state) => mark({ ...state, tone })}>
           <Icon className="size-(--size-icon-sm)" strokeWidth={2.25} aria-hidden />
         </Button>

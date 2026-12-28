@@ -353,8 +353,8 @@ export function CriteriaBuilder({
       icon={Plus}
     />
   );
-  const names = Object.keys(model.fields).sort((a, b) =>
-    label(a).localeCompare(label(b), copy.locale),
+  const names = Object.keys(model.fields).sort((one, other) =>
+    label(one).localeCompare(label(other), copy.locale),
   );
   /* A relational and a value-object have no comparison of their own (empty `ops`).
      A measure and an order ask a column of this record. A level can name a path. */

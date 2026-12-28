@@ -224,9 +224,9 @@ export function indexOptions(
   options: readonly MenuOption[],
   into: Map<string, MenuOption> = new Map(),
 ): Map<string, MenuOption> {
-  for (const o of options) {
-    into.set(o.id, o);
-    if (o.items !== undefined) indexOptions(o.items, into);
+  for (const option of options) {
+    into.set(option.id, option);
+    if (option.items !== undefined) indexOptions(option.items, into);
   }
   return into;
 }
@@ -325,7 +325,7 @@ export function Menu({
   const copy = useUiCopy();
   const { contains } = useFilter({ sensitivity: "base" });
 
-  const byId = indexOptions(groups.flatMap((g) => g.options));
+  const byId = indexOptions(groups.flatMap((group) => group.options));
 
   const menu = (
     <MenuList
@@ -465,16 +465,20 @@ export function MenuList({
    *  without one — the `ContextMenu` — asks for it. */
   autoFocus?: boolean;
 }) {
-  const sectionKey = (g: MenuGroup, index: number) => g.label ?? String(index);
-  const folds = (g: MenuGroup) => foldable && g.collapsible === true && g.label !== undefined;
+  const sectionKey = (group: MenuGroup, index: number) => group.label ?? String(index);
+  const folds = (group: MenuGroup) =>
+    foldable && group.collapsible === true && group.label !== undefined;
   /* Which folded sections are open. One that holds something ticked starts open: otherwise
      what is set hides behind a chevron and you have to guess where. */
   const [unfolded, setUnfolded] = useState<ReadonlySet<string>>(
     () =>
       new Set(
         groups
-          .filter((g) => folds(g) && g.options.some((o) => o.checked === true))
-          .map((g) => g.label!),
+          .filter(
+            (group) =>
+              folds(group) && group.options.some((option) => option.checked === true),
+          )
+          .map((group) => group.label!),
       ),
   );
   const act = (key: Key) => {
@@ -494,32 +498,42 @@ export function MenuList({
   /* Per panel: a submenu without icons does not inherit its parent's mark column. A section's
      icon sits in that column too, so its title starts where its rows' text does. */
   const hasMarks = groups.some(
-    (g) =>
-      (g.label !== undefined && g.icon !== undefined) ||
-      g.options.some((o) => o.checked !== undefined || o.icon !== undefined),
+    (group) =>
+      (group.label !== undefined && group.icon !== undefined) ||
+      group.options.some(
+        (option) => option.checked !== undefined || option.icon !== undefined,
+      ),
   );
-  const hasHints = groups.some((g) => g.options.some((o) => o.hint !== undefined));
+  const hasHints = groups.some((group) =>
+    group.options.some((option) => option.hint !== undefined),
+  );
 
   /** Its label names a thing, not a stretch of rows: in ink, from the panel's start. */
-  const strong = (g: MenuGroup) => g.nested === true || g.status !== undefined;
+  const strong = (group: MenuGroup) => group.nested === true || group.status !== undefined;
 
-  const row = (o: MenuOption, indent: "none" | "fold" | "line" = "none") => {
-    const Icon = o.icon;
-    const opens = o.items !== undefined;
-    const checked = !opens && o.checked === true;
+  const row = (option: MenuOption, indent: "none" | "fold" | "line" = "none") => {
+    const Icon = option.icon;
+    const opens = option.items !== undefined;
+    const checked = !opens && option.checked === true;
     return (
       <MenuItem
-        key={o.id}
-        id={o.id}
-        textValue={[o.label, o.note === undefined ? undefined : `(${o.note})`, o.hint]
+        key={option.id}
+        id={option.id}
+        textValue={[
+          option.label,
+          option.note === undefined ? undefined : `(${option.note})`,
+          option.hint,
+        ]
           .filter(Boolean)
           .join(" ")}
-        isDisabled={o.disabled}
-        {...(o.href === undefined || opens
+        isDisabled={option.disabled}
+        {...(option.href === undefined || opens
           ? {}
           : {
-              href: o.href,
-              ...(o.target === undefined ? {} : { target: o.target, rel: "noreferrer" }),
+              href: option.href,
+              ...(option.target === undefined
+                ? {}
+                : { target: option.target, rel: "noreferrer" }),
             })}
         data-ui="menu.item"
         className={`flex cursor-default rounded-ui-option ${
@@ -529,7 +543,7 @@ export function MenuList({
         } ${
           hasHints ? "items-start py-1.5" : "items-center py-1"
         } gap-2 ${indent === "fold" ? "pr-2 pl-(--spacing-indent)" : "px-2"} text-left outline-0 transition-colors duration-(--duration-instant) ${
-          o.danger === true
+          option.danger === true
             ? "data-focused:bg-danger/10"
             : "data-focused:bg-ui-option-active data-open:bg-ui-option-active"
         } disabled:opacity-45`}
@@ -549,7 +563,7 @@ export function MenuList({
               />
             ) : Icon !== undefined ? (
               <Icon
-                className={`size-(--size-icon-sm) ${o.danger === true ? "text-danger" : "text-muted"}`}
+                className={`size-(--size-icon-sm) ${option.danger === true ? "text-danger" : "text-muted"}`}
                 strokeWidth={2}
                 aria-hidden
               />
@@ -560,43 +574,43 @@ export function MenuList({
           <span className="flex items-center gap-1.5">
             <span
               className={`truncate text-meta ${
-                o.danger === true
+                option.danger === true
                   ? "text-danger"
                   : checked
                     ? "font-medium text-ink"
                     : "text-ink"
               }`}
             >
-              {o.label}
-              {o.note === undefined ? null : (
+              {option.label}
+              {option.note === undefined ? null : (
                 <>
                   {" "}
-                  <span className="font-normal text-muted">({o.note})</span>
+                  <span className="font-normal text-muted">({option.note})</span>
                 </>
               )}
             </span>
-            {o.badge === undefined ? null : typeof o.badge === "number" ? (
+            {option.badge === undefined ? null : typeof option.badge === "number" ? (
               <span className="ml-auto flex shrink-0">
-                <Count value={o.badge} />
+                <Count value={option.badge} />
               </span>
-            ) : typeof o.badge === "string" ? (
+            ) : typeof option.badge === "string" ? (
               <span className="inline-flex shrink-0 items-center rounded-pill border border-warn/30 bg-warn/10 px-2 py-0.5 text-micro text-warn">
-                {o.badge}
+                {option.badge}
               </span>
             ) : (
-              <span className="ml-auto shrink-0">{o.badge}</span>
+              <span className="ml-auto shrink-0">{option.badge}</span>
             )}
           </span>
-          {o.hint === undefined ? null : (
-            <span className="mt-0.5 block truncate text-micro text-muted">{o.hint}</span>
+          {option.hint === undefined ? null : (
+            <span className="mt-0.5 block truncate text-micro text-muted">{option.hint}</span>
           )}
         </span>
         {/* React Aria links the `Keyboard` slot to the row (aria-describedby), so the
             shortcut is heard as well as seen. Mono and muted: it is a reference, not a
             label competing with the verb. */}
-        {o.shortcut === undefined ? null : (
+        {option.shortcut === undefined ? null : (
           <Keyboard className="shrink-0 self-center pl-3 font-mono text-micro text-muted">
-            {o.shortcut}
+            {option.shortcut}
           </Keyboard>
         )}
         {/* The chevron is what tells a row that OPENS from one that RUNS — without it,
@@ -626,11 +640,11 @@ export function MenuList({
         layout === "columns" ? "flex flex-col sm:flex-row sm:items-stretch" : ""
       }`}
     >
-      {groups.map((g, gi) => {
-        const key = sectionKey(g, gi);
-        const folding = folds(g);
+      {groups.map((group, gi) => {
+        const key = sectionKey(group, gi);
+        const folding = folds(group);
         const open = !folding || unfolded.has(key);
-        if (g.inline === true) {
+        if (group.inline === true) {
           /* One row: the label, then each option as an icon toggle. They are still menu
              items — the arrows walk them and Enter picks — only laid side by side. */
           return (
@@ -642,36 +656,38 @@ export function MenuList({
                  `aria-checked` — the tint alone told a screen reader nothing. */
               selectionMode="single"
               disallowEmptySelection
-              selectedKeys={g.options.filter((o) => o.checked === true).map((o) => o.id)}
+              selectedKeys={group.options
+                .filter((option) => option.checked === true)
+                .map((option) => option.id)}
               className={`${SECTION[layout]} flex items-center gap-1 px-2 py-1`}
             >
-              {g.label === undefined ? null : (
+              {group.label === undefined ? null : (
                 <Header className="min-w-0 flex-1 truncate text-meta text-ink">
-                  {g.label}
+                  {group.label}
                 </Header>
               )}
-              {g.options.map((o) => {
-                const Icon = o.icon;
+              {group.options.map((option) => {
+                const Icon = option.icon;
                 return (
                   <MenuItem
-                    key={o.id}
-                    id={o.id}
-                    textValue={o.label}
-                    aria-label={o.label}
-                    isDisabled={o.disabled}
+                    key={option.id}
+                    id={option.id}
+                    textValue={option.label}
+                    aria-label={option.label}
+                    isDisabled={option.disabled}
                     /* Picking a theme shows it at once: the menu stays to compare. */
                     shouldCloseOnSelect={false}
                     data-ui="menu.item"
-                    data-checked={o.checked === true ? true : undefined}
+                    data-checked={option.checked === true ? true : undefined}
                     className={`flex size-(--size-control-sm) shrink-0 cursor-default items-center justify-center rounded-control outline-0 transition-colors duration-(--duration-instant) data-focused:bg-ui-option-active ${
-                      o.checked === true
+                      option.checked === true
                         ? "bg-ink/8 text-ink inset-ring inset-ring-line-strong"
                         : "text-muted"
                     }`}
                   >
-                    <span title={o.label} className="contents">
+                    <span title={option.label} className="contents">
                       {Icon === undefined ? (
-                        <span className="text-micro">{o.label}</span>
+                        <span className="text-micro">{option.label}</span>
                       ) : (
                         <Icon className="size-(--size-icon-sm)" strokeWidth={2} aria-hidden />
                       )}
@@ -688,23 +704,23 @@ export function MenuList({
             data-ui="menu.section"
             className={`${SECTION[layout]} ${
               /* A title with its state needs its width: the column takes its own. */
-              layout === "columns" && g.status !== undefined ? "sm:flex-auto" : ""
+              layout === "columns" && group.status !== undefined ? "sm:flex-auto" : ""
             }`}
           >
-            {g.label === undefined ? null : folding ? (
+            {group.label === undefined ? null : folding ? (
               /* A folded section is a ROW you press — it is the door to the options, so it
                reads as one (ink, the row's size) and says how many wait behind it. The
                chevron points down and turns: a submenu's points to the side. */
               <MenuItem
                 id={`${FOLD}${key}`}
-                textValue={g.label}
+                textValue={group.label}
                 shouldCloseOnSelect={false}
                 aria-expanded={open}
                 data-ui="menu.fold"
                 className="flex w-full cursor-default items-center gap-2 rounded-ui-option px-2 py-1 text-left outline-0 transition-colors duration-(--duration-instant) data-focused:bg-ui-option-active"
               >
-                {g.icon !== undefined ? (
-                  <g.icon
+                {group.icon !== undefined ? (
+                  <group.icon
                     className="size-(--size-icon-sm) shrink-0 text-muted"
                     strokeWidth={2}
                     aria-hidden
@@ -713,9 +729,9 @@ export function MenuList({
                   <span className="size-(--size-icon-sm) shrink-0" aria-hidden />
                 ) : null}
                 <span className="min-w-0 flex-1 truncate text-meta font-semibold text-ink">
-                  {g.label}
+                  {group.label}
                 </span>
-                {open ? null : <Count value={g.options.length} aria-hidden />}
+                {open ? null : <Count value={group.options.length} aria-hidden />}
                 <ChevronDown
                   className={`size-(--size-icon-sm) shrink-0 text-muted transition-transform duration-(--duration-instant) ${
                     open ? "rotate-180" : ""
@@ -730,47 +746,47 @@ export function MenuList({
                it names the block, it is not one more thing to choose. */
               <Header
                 className={`flex items-center gap-2 px-2 pt-1.5 pb-1 ${
-                  strong(g)
+                  strong(group)
                     ? "text-meta font-semibold text-ink"
                     : "text-micro font-semibold text-muted"
                 }`}
               >
-                {g.icon !== undefined ? (
-                  <g.icon
+                {group.icon !== undefined ? (
+                  <group.icon
                     className="size-(--size-icon-sm) shrink-0"
                     strokeWidth={2}
                     aria-hidden
                   />
-                ) : hasMarks && !strong(g) ? (
+                ) : hasMarks && !strong(group) ? (
                   <span className="size-(--size-icon-sm) shrink-0" aria-hidden />
                 ) : null}
-                <span className="min-w-0 flex-1 truncate">{g.label}</span>
-                {g.status === undefined ? null : (
-                  <Tag tone={g.status.tone}>{g.status.label}</Tag>
+                <span className="min-w-0 flex-1 truncate">{group.label}</span>
+                {group.status === undefined ? null : (
+                  <Tag tone={group.status.tone}>{group.status.label}</Tag>
                 )}
               </Header>
             )}
-            {(open ? g.options : []).flatMap((o) => {
+            {(open ? group.options : []).flatMap((one) => {
               const indent =
-                g.nested === true && g.label !== undefined
+                group.nested === true && group.label !== undefined
                   ? "line"
                   : folding
                     ? "fold"
                     : "none";
               const item =
-                o.items === undefined ? (
-                  row(o, indent)
+                one.items === undefined ? (
+                  row(one, indent)
                 ) : (
-                  <SubmenuTrigger key={o.id}>
-                    {row(o, indent)}
+                  <SubmenuTrigger key={one.id}>
+                    {row(one, indent)}
                     <Popover
                       offset={SUBMENU_OFFSET}
                       crossOffset={SUBMENU_CROSS_OFFSET}
                       className={WIDTH[width]}
                     >
                       <MenuList
-                        label={o.label}
-                        groups={[{ options: [...o.items] }]}
+                        label={one.label}
+                        groups={[{ options: [...one.items] }]}
                         onAction={onAction}
                         closeOnSelect={closeOnSelect}
                         emptyText={emptyText}
@@ -779,10 +795,10 @@ export function MenuList({
                     </Popover>
                   </SubmenuTrigger>
                 );
-              return o.divider === true
+              return one.divider === true
                 ? [
                     <Separator
-                      key={`${o.id}-divider`}
+                      key={`${one.id}-divider`}
                       className="my-1 h-px border-0 bg-line"
                     />,
                     item,

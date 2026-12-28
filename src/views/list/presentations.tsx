@@ -279,8 +279,8 @@ export function SheetPresentation<T extends object>({
           ? {}
           : {
               rowLabel: (index: number) => {
-                const n = entries[index]?.n;
-                return n === undefined ? "" : n.toLocaleString(copy.locale);
+                const count = entries[index]?.position;
+                return count === undefined ? "" : count.toLocaleString(copy.locale);
               },
             })}
       onCommit={

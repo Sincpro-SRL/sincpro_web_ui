@@ -132,7 +132,10 @@ export function RelationCard({
   return (
     /* React events bubble through the popover's portal to the React parents of the link —
        a table row that opens on click among them. A click inside the card stays here. */
-    <div className="flex w-72 max-w-full flex-col gap-3" onClick={(e) => e.stopPropagation()}>
+    <div
+      className="flex w-72 max-w-full flex-col gap-3"
+      onClick={(event) => event.stopPropagation()}
+    >
       <div className="flex min-w-0 items-start gap-3">
         {media === undefined ? null : media.person === true ? (
           /* The name is written beside it: the photo's `alt` would say it twice. */

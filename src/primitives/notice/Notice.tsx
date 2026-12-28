@@ -41,14 +41,14 @@ const BAR = "rounded-control bg-ink/8";
 const BAR_QUIET = "rounded-control bg-ink/5";
 
 function SkeletonRows({ rows }: { rows: number }) {
-  const d = useDensity();
-  return Array.from({ length: rows }, (_, i) => (
+  const density = useDensity();
+  return Array.from({ length: rows }, (_, index) => (
     <div
-      key={i}
+      key={index}
       aria-hidden
-      className={`flex items-center ${byDensity(d, "gap-3 px-2 py-2", "gap-2 px-1.5 py-1")}`}
+      className={`flex items-center ${byDensity(density, "gap-3 px-2 py-2", "gap-2 px-1.5 py-1")}`}
     >
-      <span className={`h-3.5 ${BAR} ${SKELETON_NAME[i % SKELETON_NAME.length]}`} />
+      <span className={`h-3.5 ${BAR} ${SKELETON_NAME[index % SKELETON_NAME.length]}`} />
       <span className={`ml-auto h-3 w-14 ${BAR_QUIET}`} />
     </div>
   ));
@@ -57,8 +57,8 @@ function SkeletonRows({ rows }: { rows: number }) {
 /* A header and four columns: a name, two short facts, a figure on the right — the scan of a
    table, so the columns land where the bars were. */
 function SkeletonTable({ rows }: { rows: number }) {
-  const d = useDensity();
-  const cell = byDensity(d, "px-3 py-2.5", "px-2 py-1.5");
+  const density = useDensity();
+  const cell = byDensity(density, "px-3 py-2.5", "px-2 py-1.5");
   return (
     <div aria-hidden className="flex flex-col">
       <div className={`flex items-center gap-6 border-b border-line ${cell}`}>
@@ -67,9 +67,12 @@ function SkeletonTable({ rows }: { rows: number }) {
         <span className={`h-2.5 w-14 ${BAR_QUIET}`} />
         <span className={`ml-auto h-2.5 w-14 ${BAR_QUIET}`} />
       </div>
-      {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className={`flex items-center gap-6 border-b border-line/60 ${cell}`}>
-          <span className={`h-3.5 ${BAR} ${SKELETON_NAME[i % SKELETON_NAME.length]}`} />
+      {Array.from({ length: rows }, (_, index) => (
+        <div
+          key={index}
+          className={`flex items-center gap-6 border-b border-line/60 ${cell}`}
+        >
+          <span className={`h-3.5 ${BAR} ${SKELETON_NAME[index % SKELETON_NAME.length]}`} />
           <span className={`h-3 w-16 ${BAR_QUIET}`} />
           <span className={`h-3 w-12 ${BAR_QUIET}`} />
           <span className={`ml-auto h-3 w-16 ${BAR}`} />
@@ -83,9 +86,9 @@ function SkeletonTable({ rows }: { rows: number }) {
 function SkeletonTiles({ rows }: { rows: number }) {
   return (
     <div aria-hidden className="grid grid-cols-(--grid-tiles-md) gap-3 p-3">
-      {Array.from({ length: rows }, (_, i) => (
+      {Array.from({ length: rows }, (_, index) => (
         <div
-          key={i}
+          key={index}
           className="flex flex-col gap-2 rounded-ui-record-card border border-line p-2"
         >
           <span className={`aspect-(--aspect-tile) w-full ${BAR_QUIET}`} />
@@ -102,19 +105,19 @@ function SkeletonBoard() {
   const cards = [3, 2, 1];
   return (
     <div aria-hidden className="flex items-start gap-3 overflow-hidden p-3">
-      {cards.map((n, lane) => (
+      {cards.map((card, lane) => (
         <div
           key={lane}
           className="flex w-(--container-lane) shrink-0 flex-col gap-2 rounded-box bg-ink/3 p-2"
         >
           <span className={`h-3 w-24 ${BAR}`} />
-          {Array.from({ length: n }, (_, i) => (
+          {Array.from({ length: card }, (_, index) => (
             <div
-              key={i}
+              key={index}
               className="flex flex-col gap-2 rounded-ui-record-card border border-line bg-surface p-3"
             >
               <span
-                className={`h-3.5 ${BAR} ${SKELETON_NAME[(lane + i) % SKELETON_NAME.length]}`}
+                className={`h-3.5 ${BAR} ${SKELETON_NAME[(lane + index) % SKELETON_NAME.length]}`}
               />
               <span className={`h-3 w-20 ${BAR_QUIET}`} />
             </div>

@@ -73,22 +73,22 @@ export function VoiceNote({
   useOnePlaying(audio);
 
   function toggle() {
-    const el = audio.current;
-    if (el === null) return;
-    if (el.paused) {
-      announcePlaying(el);
-      el.playbackRate = rate;
-      void el.play().catch(() => setPlaying(false));
+    const element = audio.current;
+    if (element === null) return;
+    if (element.paused) {
+      announcePlaying(element);
+      element.playbackRate = rate;
+      void element.play().catch(() => setPlaying(false));
     } else {
-      el.pause();
+      element.pause();
     }
   }
 
   function seek(seconds: number) {
-    const el = audio.current;
-    if (el === null || total <= 0) return;
+    const element = audio.current;
+    if (element === null || total <= 0) return;
     const to = Math.max(0, Math.min(total, seconds));
-    el.currentTime = to;
+    element.currentTime = to;
     setCurrent(to);
   }
 
@@ -167,13 +167,13 @@ export function VoiceNote({
           onKeyDown={onKey}
           className="flex h-8 min-w-0 flex-1 cursor-pointer items-center gap-px rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
-          {bars.map((height, i) => (
+          {bars.map((height, index) => (
             <span
-              key={i}
+              key={index}
               aria-hidden
               className={mergeClasses(
                 "min-w-px flex-1 rounded-pill transition-colors duration-(--duration-instant)",
-                i / bars.length < progress ? "bg-primary" : "bg-ink/25",
+                index / bars.length < progress ? "bg-primary" : "bg-ink/25",
               )}
               style={{
                 height: `${String(Math.round(Math.max(0.08, Math.min(1, height)) * 100))}%`,

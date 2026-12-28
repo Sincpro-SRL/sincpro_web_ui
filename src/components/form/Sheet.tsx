@@ -74,13 +74,13 @@ function Facts({
   columns: 1 | 2 | 3 | 4;
   layout: SheetLayout;
 }) {
-  const d = useDensity();
+  const density = useDensity();
   const idBase = useId();
   const horizontal = layout === "horizontal";
   /* Horizontal facts are a run of pairs, not a grid stretched across the
      paper. A two-column grid put «Total Bs 12.480» on the left and «Vence
      15 nov» on the right, with the middle of the card empty. */
-  const asGrid = !horizontal && columns > 1 && d === "comfortable";
+  const asGrid = !horizontal && columns > 1 && density === "comfortable";
   const grid =
     columns === 4
       ? "grid-cols-2 @lg:grid-cols-4"
@@ -94,8 +94,8 @@ function Facts({
         horizontal
           ? "flex min-w-0 flex-wrap items-baseline gap-x-6 gap-y-1.5"
           : asGrid
-            ? `@container grid min-w-0 ${grid} ${byDensity(d, "gap-x-8 gap-y-2.5", "gap-x-6 gap-y-2")}`
-            : `flex min-w-0 flex-col ${byDensity(d, "gap-2.5", "gap-2")}`
+            ? `@container grid min-w-0 ${grid} ${byDensity(density, "gap-x-8 gap-y-2.5", "gap-x-6 gap-y-2")}`
+            : `flex min-w-0 flex-col ${byDensity(density, "gap-2.5", "gap-2")}`
       }
     >
       {fields.map((field, at) => {
@@ -176,7 +176,7 @@ export function Sheet({
   index?: boolean;
   children?: ReactNode;
 }) {
-  const d = useDensity();
+  const density = useDensity();
   const style = useFormStyle();
   const settings = style === "settings" || style === "sections";
   const facts = fields !== undefined && fields.length > 0;
@@ -184,7 +184,7 @@ export function Sheet({
 
   const top =
     facts || head !== undefined ? (
-      <div className={`flex min-w-0 flex-col ${byDensity(d, "gap-4", "gap-3")}`}>
+      <div className={`flex min-w-0 flex-col ${byDensity(density, "gap-4", "gap-3")}`}>
         {facts ? (
           style === "sections" ? (
             /* The record's own facts, a card with no name: they are its head, not a section
@@ -222,7 +222,7 @@ export function Sheet({
   return (
     <FieldLayoutProvider value={layout}>
       <div
-        className={`flex min-w-0 flex-col ${byDensity(d, "gap-(--spacing-block)", "gap-2.5")}`}
+        className={`flex min-w-0 flex-col ${byDensity(density, "gap-(--spacing-block)", "gap-2.5")}`}
       >
         {top}
         {children}
@@ -241,10 +241,10 @@ export function SheetGroups({
   children: ReactNode;
   columns?: 2 | 3 | 4;
 }) {
-  const d = useDensity();
+  const density = useDensity();
   const inCard = useInCard();
   const cards = useFormStyle() === "sections" && !inCard;
-  const stacked = d === "compact";
+  const stacked = density === "compact";
   // Below `handheld` the columns stack the way compact density does: two 180 px
   // columns on a phone left each label beside a control with no width at all. The
   // container is a wrapper because a grid cannot query its own width.
@@ -268,16 +268,16 @@ export function SheetGroups({
   return (
     <div className="@container min-w-0">
       <div className={`grid min-w-0 ${grid}`}>
-        {items.map((child, i) => {
-          const first = i === 0;
-          const last = i === items.length - 1;
+        {items.map((child, index) => {
+          const first = index === 0;
+          const last = index === items.length - 1;
           const edge = stacked
             ? `${first ? "" : "border-t border-line pt-3"} ${last ? "" : "pb-3"}`
             : `${first ? "" : "border-l border-line pl-6 @max-handheld:border-l-0 @max-handheld:border-t @max-handheld:pl-0 @max-handheld:pt-3"} ${
                 last ? "" : "pr-6 @max-handheld:pr-0 @max-handheld:pb-3"
               }`;
           return (
-            <div key={i} className={`min-w-0 ${edge}`}>
+            <div key={index} className={`min-w-0 ${edge}`}>
               {child}
             </div>
           );
@@ -306,7 +306,7 @@ export function SheetGroup({
   icon?: LucideIcon;
   children: ReactNode;
 }) {
-  const d = useDensity();
+  const density = useDensity();
   const withHeader = title !== undefined;
   /* «sections», on the ground: the group is a card, listed in the index by its title. */
   const inCard = useInCard();
@@ -316,7 +316,7 @@ export function SheetGroup({
     <section
       id={indexed}
       data-ui={card ? "form.section" : undefined}
-      className={`flex min-w-0 flex-col ${byDensity(d, "gap-2.5", "gap-2")} ${card ? `scroll-mt-3 ${CARD}` : ""}`}
+      className={`flex min-w-0 flex-col ${byDensity(density, "gap-2.5", "gap-2")} ${card ? `scroll-mt-3 ${CARD}` : ""}`}
     >
       {withHeader ? (
         /* A group title is ABOVE its labels, not one of them: at the labels' size and weight
@@ -336,7 +336,7 @@ export function SheetGroup({
       ) : hint === undefined ? null : (
         <Hint>{hint}</Hint>
       )}
-      <div className={`flex min-w-0 flex-col ${byDensity(d, "gap-2.5", "gap-2")}`}>
+      <div className={`flex min-w-0 flex-col ${byDensity(density, "gap-2.5", "gap-2")}`}>
         {children}
       </div>
     </section>

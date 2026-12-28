@@ -111,7 +111,7 @@ export function UserChip({
     onOpen !== undefined ||
     onOpenIn !== undefined ||
     (contact !== undefined &&
-      Object.values(contact).some((v) => v !== undefined && v !== ""));
+      Object.values(contact).some((value) => value !== undefined && value !== ""));
   if (!reachable) {
     return <span className="inline-flex min-w-0 items-center gap-2">{face}</span>;
   }
@@ -178,10 +178,10 @@ export function UserStack({
 
   return (
     <span className="inline-flex items-center" title={names.join(", ")}>
-      {visible.map((n, i) => (
-        <span key={n} className={i === 0 ? "" : OVERLAP[size]}>
+      {visible.map((one, index) => (
+        <span key={one} className={index === 0 ? "" : OVERLAP[size]}>
           <span className="block rounded-pill ring-1 ring-surface">
-            <Avatar name={n} size={size} />
+            <Avatar name={one} size={size} />
           </span>
         </span>
       ))}

@@ -149,13 +149,13 @@ export function Chart({
   /* One object per category, the shape Recharts reads: `s0`, `s1`… per series. */
   const rows = useMemo(
     () =>
-      data.categories.map((category, c) => {
+      data.categories.map((category, categoryIndex) => {
         const row: Record<string, string | number | null> = {
           label: category.label,
           tick: category.tick ?? category.label,
         };
-        data.series.forEach((_, s) => {
-          row[`s${String(s)}`] = data.values[c]?.[s] ?? null;
+        data.series.forEach((_, seriesIndex) => {
+          row[`s${String(seriesIndex)}`] = data.values[categoryIndex]?.[seriesIndex] ?? null;
         });
         return row;
       }),
@@ -432,23 +432,31 @@ export function Chart({
     };
     const ring = { r: 5, stroke: "var(--color-surface)", strokeWidth: 2 };
     const filled = kind === "area" || stacked;
-    const valueAt = (s: number, c: number) => data.values[c]?.[s] ?? null;
+    const valueAt = (seriesIndex: number, categoryIndex: number) =>
+      data.values[categoryIndex]?.[seriesIndex] ?? null;
     /* A dot only where the line cannot draw: a value alone between two holes (or at an edge
        next to one), and the last value of a series — where it stands now. */
-    const marked = (s: number, c: number) => {
-      if (valueAt(s, c) === null) return false;
-      const before = c === 0 ? null : valueAt(s, c - 1);
-      const after = c === rows.length - 1 ? null : valueAt(s, c + 1);
-      const last = data.values.every((_, at) => at <= c || valueAt(s, at) === null);
+    const marked = (seriesIndex: number, categoryIndex: number) => {
+      if (valueAt(seriesIndex, categoryIndex) === null) return false;
+      const before = categoryIndex === 0 ? null : valueAt(seriesIndex, categoryIndex - 1);
+      const after =
+        categoryIndex === rows.length - 1 ? null : valueAt(seriesIndex, categoryIndex + 1);
+      const last = data.values.every(
+        (_, at) => at <= categoryIndex || valueAt(seriesIndex, at) === null,
+      );
       return (before === null && after === null) || last;
     };
     /* A hole INSIDE a series: a null with a value somewhere before and after it. */
-    const holed = (s: number) =>
+    const holed = (seriesIndex: number) =>
       data.values.some(
-        (_, c) =>
-          valueAt(s, c) === null &&
-          data.values.some((__, at) => at < c && valueAt(s, at) !== null) &&
-          data.values.some((__, at) => at > c && valueAt(s, at) !== null),
+        (_, categoryIndex) =>
+          valueAt(seriesIndex, categoryIndex) === null &&
+          data.values.some(
+            (__, at) => at < categoryIndex && valueAt(seriesIndex, at) !== null,
+          ) &&
+          data.values.some(
+            (__, at) => at > categoryIndex && valueAt(seriesIndex, at) !== null,
+          ),
       );
     plot = (
       <ComposedChart {...common} stackOffset={negative ? "sign" : "none"}>

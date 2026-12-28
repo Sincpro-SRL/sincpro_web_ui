@@ -205,10 +205,10 @@ export function ThreadPanel({
               </span>
             </div>
             <ol className="flex min-w-0 flex-col">
-              {answers.map((message, i) => (
+              {answers.map((message, index) => (
                 <li key={message.id} className="min-w-0">
                   <MessageProvider
-                    value={{ message, first: startsRun(answers, i), variant: "entry" }}
+                    value={{ message, first: startsRun(answers, index), variant: "entry" }}
                   >
                     <MessageView />
                   </MessageProvider>

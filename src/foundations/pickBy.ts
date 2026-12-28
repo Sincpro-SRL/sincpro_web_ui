@@ -13,8 +13,8 @@ import type { Density, Surface } from "@sincpro/web-ui/foundations/types";
  *  It exists so the difference between the two stays on ONE readable line next
  *  to the class, and not scattered across conditionals — which is how one of
  *  the two densities ends up unmaintained. */
-export function byDensity<T>(d: Density, comfortable: T, compact: T): T {
-  return d === "compact" ? compact : comfortable;
+export function byDensity<T>(density: Density, comfortable: T, compact: T): T {
+  return density === "compact" ? compact : comfortable;
 }
 
 /** Picks between two values according to the surface. The twin of `byDensity`. */
