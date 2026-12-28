@@ -258,6 +258,8 @@ function TraditionalBar({
      here burns the only line there is for the search box — which is what is actually needed. */
   const hasIdentity = density === "comfortable";
   const hasControls = actions !== undefined || hasIdentity || views !== undefined;
+  /* A list that is only its name has no first row: empty, its hairline was a stray line. */
+  const hasPlace = crumbs !== undefined || center !== null || pagination !== undefined;
 
   /* The search field goes in the CENTRE of the line, centred against the line: it asks for
      `--container-search` and the two sides share what is left in equal halves. Before, it took
@@ -280,7 +282,7 @@ function TraditionalBar({
       {/* On the light bar the two rows are two questions — where I am / what I can do — and a
           hairline between them says so; without it the crumbs, the search and the actions
           read as one crowded line under the sidebar. */}
-      {!onChrome && hasControls ? (
+      {!hasPlace ? null : !onChrome && hasControls ? (
         <div className="border-b border-line pb-2">{where}</div>
       ) : (
         where
