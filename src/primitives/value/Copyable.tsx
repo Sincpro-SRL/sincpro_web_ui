@@ -55,7 +55,8 @@ export function CopyTrigger({
       aria-label={label}
       title={label}
       data-print="none"
-      className={`inline-flex shrink-0 items-center justify-center rounded-control ${
+      /* `relative`: over the reach of what is beside it — a field's hint answers around its mark. */
+      className={`relative inline-flex shrink-0 items-center justify-center rounded-control ${
         outcome === "done"
           ? "p-0.5 text-good"
           : outcome === undefined
