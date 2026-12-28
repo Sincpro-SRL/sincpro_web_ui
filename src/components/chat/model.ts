@@ -15,6 +15,7 @@
 
 import type { AttachmentFile } from "@sincpro/web-ui/components/attachments/files";
 import type { MessageBlock } from "@sincpro/web-ui/components/chat/blocks";
+import { dateTimeFormat } from "@sincpro/web-ui/foundations/formatters";
 import { richTextPlain } from "@sincpro/web-ui/primitives/value/richTextPlain";
 
 /** Which edge a message sits on. `active` is the person chatting (the right, in a
@@ -172,7 +173,7 @@ export function dayLabel(
   const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
   if (dayKey(day) === dayKey(now)) return words.today;
   if (dayKey(day) === dayKey(yesterday)) return words.yesterday;
-  return new Intl.DateTimeFormat(locale, {
+  return dateTimeFormat(locale, {
     weekday: "long",
     day: "numeric",
     month: "long",

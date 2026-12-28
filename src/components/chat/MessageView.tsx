@@ -18,6 +18,7 @@ import { MessageReactions } from "@sincpro/web-ui/components/chat/Reactions";
 import { previewKind } from "@sincpro/web-ui/components/preview/previewKind";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { dateTimeFormat, numberFormat } from "@sincpro/web-ui/foundations/formatters";
 import { lazyComponent } from "@sincpro/web-ui/foundations/lazyComponent";
 import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import { Button } from "@sincpro/web-ui/primitives/button/Button";
@@ -174,9 +175,7 @@ function Time() {
   }
   return (
     <time dateTime={at.toISOString()} className="text-micro text-muted">
-      {new Intl.DateTimeFormat(copy.locale, { hour: "2-digit", minute: "2-digit" }).format(
-        at,
-      )}
+      {dateTimeFormat(copy.locale, { hour: "2-digit", minute: "2-digit" }).format(at)}
     </time>
   );
 }
@@ -458,7 +457,9 @@ function Thread() {
   const count =
     thread.count === 1
       ? copy.chat.threadOne
-      : fillCopy(copy.chat.threadMany, { count: thread.count.toLocaleString(copy.locale) });
+      : fillCopy(copy.chat.threadMany, {
+          count: numberFormat(copy.locale).format(thread.count),
+        });
   const inside = (
     <>
       {thread.participants === undefined || thread.participants.length === 0 ? null : (

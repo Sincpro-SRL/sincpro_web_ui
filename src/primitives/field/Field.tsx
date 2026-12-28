@@ -13,6 +13,7 @@ import {
   useFormMode,
   useFormStyle,
 } from "@sincpro/web-ui/foundations/form";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
 import { byDensity } from "@sincpro/web-ui/foundations/pickBy";
 import {
   controlTriggerStyles,
@@ -608,8 +609,7 @@ export function TextInput({
 /** The amount, the quantity, the percentage — read in the copy's locale, every time. */
 function useReadNumber(format: Intl.NumberFormatOptions | undefined) {
   const { locale } = useUiCopy();
-  const formatter = new Intl.NumberFormat(locale, format);
-  return (value: number) => formatter.format(value);
+  return (value: number) => numberFormat(locale, format).format(value);
 }
 
 const stepper =

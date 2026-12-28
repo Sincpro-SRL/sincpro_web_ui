@@ -123,6 +123,9 @@ idea; this file is how to keep it.
   key of the bar, a step of `searchKeys`. None goes back into the frame.
 - **What is not on screen is not worked out.** A face of a list computes in its own component, so at
   rest it costs nothing (`tests/listFacesAtRest.test.tsx`): rows used to fold the pivot too.
+- **A formatter is made once.** `new Intl.…` and `toLocaleString` make one on every draw, and it costs
+  thirty times what using it does: a number, a date or an order of texts goes through
+  `foundations/formatters` (`numberFormat(locale, options).format(value)`). Lint keeps it.
 - **What is drawn is compared, what is run is read when it runs** — the row of a table, the line of a
   document: `docs/ARCHITECTURE.md` («Where does what I am about to write go?») says how and why.
 - A component an application may want to look different reads its look from `--ui-*` tokens

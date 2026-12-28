@@ -1,3 +1,5 @@
+import { dateTimeFormat } from "@sincpro/web-ui/foundations/formatters";
+
 /**
  * Context: the arithmetic of a timeline, apart from any screen — what period a scale shows
  * around a date, its columns, how far a drag snaps, and how bars that overlap in one row are
@@ -32,8 +34,7 @@ const isWeekend = (date: Date) => date.getDay() === 0 || date.getDay() === 6;
 
 /** The period a scale shows around `date`, with its columns, written in `locale`. */
 export function rangeOf(scale: TimelineScale, date: Date, locale: string): TimeRange {
-  const say = (options: Intl.DateTimeFormatOptions) =>
-    new Intl.DateTimeFormat(locale, options);
+  const say = (options: Intl.DateTimeFormatOptions) => dateTimeFormat(locale, options);
   if (scale === "day") {
     const start = startOfDay(date);
     const units = Array.from({ length: 24 }, (_, hour) => ({

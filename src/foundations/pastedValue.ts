@@ -1,3 +1,5 @@
+import { dateTimeFormat, decimalMark } from "@sincpro/web-ui/foundations/formatters";
+
 /* ==================================================================== *
  *  PASTED VALUE — what a cell copied from a spreadsheet SAYS, read.
  *
@@ -63,11 +65,6 @@ function wholeOf(figure: string): string | null {
   return groups.length === 1 || areGroups(groups) ? groups.join("") : null;
 }
 
-function decimalMark(locale: string): string {
-  const parts = new Intl.NumberFormat(locale).formatToParts(1.5);
-  return parts.find((part) => part.type === "decimal")?.value ?? ".";
-}
-
 /** The figure with a dot for its decimals and nothing between its thousands. */
 function withoutGroups(figure: string, decimal: string): string | null {
   const marks = figure.replace(/\d/g, "");
@@ -122,7 +119,7 @@ export function readDate(text: string, locale: string, today = new Date()): stri
   } else if (parts[0]!.length === 4) {
     [year, month, day] = parts as [string, string, string];
   } else {
-    const order = new Intl.DateTimeFormat(locale)
+    const order = dateTimeFormat(locale)
       .formatToParts(today)
       .flatMap((part) =>
         part.type === "day" || part.type === "month" || part.type === "year"
@@ -148,7 +145,7 @@ export function readDate(text: string, locale: string, today = new Date()): stri
 /** How a language calls each month, whole and short, without the dot. */
 function monthNames(locale: string): readonly (readonly string[])[] {
   const names = (month: "long" | "short") => {
-    const format = new Intl.DateTimeFormat(locale, {
+    const format = dateTimeFormat(locale, {
       day: "numeric",
       month,
       timeZone: "UTC",

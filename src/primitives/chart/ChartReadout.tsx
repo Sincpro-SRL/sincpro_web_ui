@@ -1,8 +1,8 @@
 "use client";
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
 import { ChartSwatch } from "@sincpro/web-ui/primitives/chart/ChartSwatch";
-import { useMemo } from "react";
 import type { TooltipContentProps } from "recharts";
 
 /** What hovering (or arrowing to) a category says: its name, and each series' number. */
@@ -18,15 +18,11 @@ export function ChartReadout({
   compare?: boolean;
 }) {
   const copy = useUiCopy();
-  const percent = useMemo(
-    () =>
-      new Intl.NumberFormat(copy.locale, {
-        style: "percent",
-        maximumFractionDigits: 1,
-        signDisplay: "exceptZero",
-      }),
-    [copy.locale],
-  );
+  const percent = numberFormat(copy.locale, {
+    style: "percent",
+    maximumFractionDigits: 1,
+    signDisplay: "exceptZero",
+  });
   if (active !== true || payload === undefined || payload.length === 0) return null;
   /* The full label of the category («Enero de 2025»), not the tick the axis wrote («ene»). */
   const row: unknown = payload[0]?.payload;

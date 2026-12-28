@@ -3,6 +3,7 @@
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { useDensity } from "@sincpro/web-ui/foundations/density";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
 import { pathKey } from "@sincpro/web-ui/foundations/grouping";
 import { byDensity } from "@sincpro/web-ui/foundations/pickBy";
 import {
@@ -78,7 +79,7 @@ function Amount({
   return (
     <span className={value === 0 ? "text-muted" : value < 0 ? "text-bad" : "text-ink"}>
       {format === undefined
-        ? value.toLocaleString(currentCopyLocale(), { maximumFractionDigits: 2 })
+        ? numberFormat(currentCopyLocale(), { maximumFractionDigits: 2 }).format(value)
         : format(value)}
     </span>
   );

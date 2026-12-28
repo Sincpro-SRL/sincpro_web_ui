@@ -5,6 +5,7 @@ import "@sincpro/web-ui/components/gantt/gantt.css";
 import { TimelineToolbar } from "@sincpro/web-ui/components/timeline/TimelineToolbar";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { useDensity } from "@sincpro/web-ui/foundations/density";
+import { dateTimeFormat } from "@sincpro/web-ui/foundations/formatters";
 import { useFullscreen } from "@sincpro/web-ui/foundations/fullscreen";
 import { useLatest } from "@sincpro/web-ui/foundations/latest";
 import { useNarrowBox } from "@sincpro/web-ui/foundations/narrowBox";
@@ -37,8 +38,7 @@ export type GanttZoom = "day" | "week" | "month";
 /* The two rows of the time scale per zoom, written with `Intl` in the system's language
    (SVAR's own format strings would ignore it), and how wide one cell of the finer row is. */
 function scalesOf(zoom: GanttZoom, locale: string) {
-  const say = (options: Intl.DateTimeFormatOptions) =>
-    new Intl.DateTimeFormat(locale, options).format;
+  const say = (options: Intl.DateTimeFormatOptions) => dateTimeFormat(locale, options).format;
   const week = say({ day: "numeric", month: "short" });
   return {
     day: {
@@ -156,19 +156,12 @@ export function RecordGantt<T>({
 }: RecordGanttProps<T>) {
   const copy = useUiCopy();
   const compact = useDensity() === "compact";
-  const dates = useMemo(
-    () =>
-      new Intl.DateTimeFormat(copy.locale, {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      }),
-    [copy.locale],
-  );
-  const short = useMemo(
-    () => new Intl.DateTimeFormat(copy.locale, { day: "numeric", month: "short" }),
-    [copy.locale],
-  );
+  const dates = dateTimeFormat(copy.locale, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+  const short = dateTimeFormat(copy.locale, { day: "numeric", month: "short" });
   /* The toolbar's: the scale starts at `zoom`, the closeness in the middle. */
   const [scale, setScale] = useState<GanttZoom>(zoom);
   const [closeness, setCloseness] = useState(3);

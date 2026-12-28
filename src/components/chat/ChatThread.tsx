@@ -22,6 +22,7 @@ import {
 } from "@sincpro/web-ui/components/chat/model";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
 import { Button } from "@sincpro/web-ui/primitives/button/Button";
 import { Empty } from "@sincpro/web-ui/primitives/notice/Notice";
 import { useVirtualizer } from "@tanstack/react-virtual";
@@ -419,7 +420,7 @@ function ThreadBody({
             <Button role="secondary" size="sm" onClick={toBottom}>
               {unseen > 0
                 ? fillCopy(copy.chat.jumpLatestCount, {
-                    count: unseen.toLocaleString(copy.locale),
+                    count: numberFormat(copy.locale).format(unseen),
                   })
                 : copy.chat.jumpLatest}
             </Button>

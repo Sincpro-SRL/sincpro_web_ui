@@ -2,6 +2,7 @@
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
 import type { PilePage } from "@sincpro/web-ui/foundations/grouping";
 import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import { aggregateLabel, type DataColumn } from "@sincpro/web-ui/primitives/table/dataColumn";
@@ -92,7 +93,7 @@ export function PileRow<T>({
               <span className="text-micro font-normal text-muted">{level}</span>
               <span>{pile.label}</span>
               <span className="inline-flex shrink-0 items-center rounded-pill border border-line-strong bg-ink/5 px-2 py-0.5 text-micro tabular-nums text-muted">
-                {pile.count.toLocaleString(copy.locale)}
+                {numberFormat(copy.locale).format(pile.count)}
               </span>
               {pile.detail === undefined ? null : (
                 <span className="text-micro font-normal tabular-nums text-muted">

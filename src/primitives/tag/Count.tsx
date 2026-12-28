@@ -1,11 +1,11 @@
 "use client";
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
 import { useSurface } from "@sincpro/web-ui/foundations/surface";
 import type { Surface, Tone } from "@sincpro/web-ui/foundations/types";
 import { countText } from "@sincpro/web-ui/primitives/tag/countText";
 import { DOT_TONE } from "@sincpro/web-ui/primitives/tag/dotTone";
-import { useMemo } from "react";
 
 /* ==================================================================== *
  *  COUNT — how many things are behind something, or that something asks.
@@ -108,7 +108,7 @@ export function Count({
 }: CountProps) {
   const copy = useUiCopy();
   const drawnOn = useSurface(surface);
-  const number = useMemo(() => new Intl.NumberFormat(copy.locale), [copy.locale]);
+  const number = numberFormat(copy.locale);
 
   if (value === undefined) {
     return (

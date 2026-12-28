@@ -16,6 +16,7 @@ import { TimelineToolbar } from "@sincpro/web-ui/components/timeline/TimelineToo
 import { useNow } from "@sincpro/web-ui/foundations/clock";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { dateTimeFormat } from "@sincpro/web-ui/foundations/formatters";
 import { useFullscreen } from "@sincpro/web-ui/foundations/fullscreen";
 import { useLatest } from "@sincpro/web-ui/foundations/latest";
 import type { Tone } from "@sincpro/web-ui/foundations/types";
@@ -169,13 +170,13 @@ export function RecordTimeline<T>({
   }, [from, span, latest]);
   const step = snapOf(scale);
   const cell = BASE[scale] * (ZOOM[zoom - 1] ?? 1);
-  const time = new Intl.DateTimeFormat(copy.locale, {
+  const time = dateTimeFormat(copy.locale, {
     hour: "2-digit",
     minute: "2-digit",
     /* 09:12–13:13 and not «09:12 a. m.–01:13 p. m.»: a bar has room for the hours. */
     hourCycle: "h23",
   });
-  const day = new Intl.DateTimeFormat(copy.locale, { day: "numeric", month: "short" });
+  const day = dateTimeFormat(copy.locale, { day: "numeric", month: "short" });
 
   const rows: readonly TimelineRow[] =
     givenRows ?? [...new Set(items.map(rowOf))].map((id) => ({ id, label: id }));

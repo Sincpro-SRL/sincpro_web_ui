@@ -1,6 +1,7 @@
 "use client";
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
 import { useShortcutGroup } from "@sincpro/web-ui/foundations/shortcut";
 import { readSum, sumOpenedBy } from "@sincpro/web-ui/foundations/sum";
 import {
@@ -8,7 +9,6 @@ import {
   type KeyboardEvent,
   useContext,
   useEffect,
-  useMemo,
   useRef,
   useState,
 } from "react";
@@ -51,11 +51,10 @@ export function NumberBox({
   const [begun, setBegun] = useState<{ text: string; over: number } | null>(null);
   const [isRefused, setRefused] = useState(false);
   const frame = useRef<HTMLSpanElement>(null);
-  const figures = useMemo(
-    () =>
-      new Intl.NumberFormat(copy.locale, { useGrouping: false, maximumFractionDigits: 10 }),
-    [copy.locale],
-  );
+  const figures = numberFormat(copy.locale, {
+    useGrouping: false,
+    maximumFractionDigits: 10,
+  });
   useShortcutGroup({
     title: copy.shortcuts.number,
     shortcuts: [{ label: copy.shortcuts.sum, keys: ["+", "-", "*", "/"] }],

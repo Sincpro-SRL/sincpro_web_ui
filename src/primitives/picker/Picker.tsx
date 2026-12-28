@@ -5,6 +5,7 @@ import { choiceOf, type Clearable } from "@sincpro/web-ui/foundations/clearable"
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { type ControlProps, useControl, useFormMode } from "@sincpro/web-ui/foundations/form";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
 import { matchedWord, matches } from "@sincpro/web-ui/foundations/match";
 import type { OpenTarget } from "@sincpro/web-ui/foundations/types";
 import { mergeClasses, recipe } from "@sincpro/web-ui/foundations/variants";
@@ -568,7 +569,9 @@ function EditablePicker({
         {remaining > 0 && !browsable ? (
           <div className="flex shrink-0 items-center gap-2 border-t border-line bg-ground px-2.5 py-1.5">
             <span className="text-micro tabular-nums text-muted">
-              {fillCopy(copy.picker.more, { count: remaining.toLocaleString(copy.locale) })}
+              {fillCopy(copy.picker.more, {
+                count: numberFormat(copy.locale).format(remaining),
+              })}
             </span>
             <span className="text-micro text-muted">{copy.picker.refine}</span>
           </div>
@@ -634,7 +637,7 @@ export function PickerOptions({
           {item.id !== BROWSE_ALL || remaining === 0 ? null : (
             <span className="text-micro tabular-nums text-muted">
               {fillCopy(copy.picker.more, {
-                count: remaining.toLocaleString(copy.locale),
+                count: numberFormat(copy.locale).format(remaining),
               })}
             </span>
           )}

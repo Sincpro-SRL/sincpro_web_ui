@@ -1,5 +1,6 @@
 import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { extremesOf } from "@sincpro/web-ui/foundations/extremes";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
 import { currentCopy, currentCopyLocale } from "@sincpro/web-ui/foundations/uiCopy";
 
 /**
@@ -187,5 +188,5 @@ function categories(cells: FrameCell[]): SeriesBar[] {
 }
 
 function formatTick(value: number): string {
-  return value.toLocaleString(currentCopyLocale(), { maximumFractionDigits: 2 });
+  return numberFormat(currentCopyLocale(), { maximumFractionDigits: 2 }).format(value);
 }

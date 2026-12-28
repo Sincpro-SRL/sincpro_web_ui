@@ -1,4 +1,5 @@
 import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { dateTimeFormat } from "@sincpro/web-ui/foundations/formatters";
 import { currentCopy, currentCopyLocale } from "@sincpro/web-ui/foundations/uiCopy";
 
 /** The grain of a date level. Without a grain, a date field splits by
@@ -144,8 +145,8 @@ export function dateLabel(
     const when = new Date(year, Number(parts[2]) - 1, 1);
     return capitalized(
       said("year")
-        ? format(locale, { month: "long" }).format(when)
-        : format(locale, { month: "long", year: "numeric" }).format(when),
+        ? dateTimeFormat(locale, { month: "long" }).format(when)
+        : dateTimeFormat(locale, { month: "long", year: "numeric" }).format(when),
     );
   }
 
@@ -157,9 +158,10 @@ export function dateLabel(
   /* Inside a week, the day is its NAME: there are seven and none repeats,
      so «Martes» is enough and the day number would be noise. Outside it is not: a bare
      «Martes» does not say which of the fifty-two. */
-  if (said("week")) return capitalized(format(locale, { weekday: "long" }).format(when));
+  if (said("week"))
+    return capitalized(dateTimeFormat(locale, { weekday: "long" }).format(when));
   return capitalized(
-    format(locale, {
+    dateTimeFormat(locale, {
       weekday: "long",
       day: "numeric",
       month: "short",
@@ -198,7 +200,9 @@ export function dateTick(key: string, grain: GroupGrain, withYear = false): stri
   const bare = (text: string) => text.replace(".", "");
   if (grain === "month") {
     const month = bare(
-      format(locale, { month: "short" }).format(new Date(year, Number(parts[2]) - 1, 1)),
+      dateTimeFormat(locale, { month: "short" }).format(
+        new Date(year, Number(parts[2]) - 1, 1),
+      ),
     );
     return withYear ? `${month} ${short}` : month;
   }
@@ -206,7 +210,7 @@ export function dateTick(key: string, grain: GroupGrain, withYear = false): stri
   const when = new Date(year, Number(parts[2]) - 1, day);
   if (when.getDate() !== day) return key;
   return bare(
-    format(locale, {
+    dateTimeFormat(locale, {
       day: "numeric",
       month: "short",
       ...(withYear ? { year: "2-digit" } : {}),
@@ -281,7 +285,9 @@ export function dateKeysBetween(
  *  without holding any date, like the cut by period. */
 export function monthName(month: number): string {
   return capitalized(
-    format(currentCopyLocale(), { month: "long" }).format(new Date(2000, month - 1, 1)),
+    dateTimeFormat(currentCopyLocale(), { month: "long" }).format(
+      new Date(2000, month - 1, 1),
+    ),
   );
 }
 
@@ -311,10 +317,6 @@ function isoWeek(date: Date): [year: number, week: number] {
         7,
     );
   return [thursday.getFullYear(), week];
-}
-
-function format(locale: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
-  return new Intl.DateTimeFormat(locale, options);
 }
 
 /** A label heads a bucket, and in Spanish `Intl` returns «septiembre» in

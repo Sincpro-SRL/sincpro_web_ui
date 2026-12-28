@@ -19,6 +19,7 @@ import { VoiceNote } from "@sincpro/web-ui/components/chat/VoiceNote";
 import { useBusy } from "@sincpro/web-ui/foundations/busy";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { dateTimeFormat } from "@sincpro/web-ui/foundations/formatters";
 import type { Tone } from "@sincpro/web-ui/foundations/types";
 import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import { Button } from "@sincpro/web-ui/primitives/button/Button";
@@ -296,7 +297,7 @@ function EventCard({ block, act }: { block: EventBlock; act: BlockRendererProps[
   const { has } = useChat();
   const start = new Date(instant(block.start));
   const end = block.end === undefined ? undefined : new Date(instant(block.end));
-  const time = new Intl.DateTimeFormat(copy.locale, { hour: "2-digit", minute: "2-digit" });
+  const time = dateTimeFormat(copy.locale, { hour: "2-digit", minute: "2-digit" });
   const when = block.allDay
     ? copy.chat.allDay
     : end === undefined
@@ -344,7 +345,7 @@ function EventCard({ block, act }: { block: EventBlock; act: BlockRendererProps[
           className="flex w-11 shrink-0 flex-col items-center rounded-control border border-line bg-ground py-1"
         >
           <span className="text-micro text-muted uppercase">
-            {new Intl.DateTimeFormat(copy.locale, { month: "short" }).format(start)}
+            {dateTimeFormat(copy.locale, { month: "short" }).format(start)}
           </span>
           <span className="text-lead leading-none font-semibold text-ink tabular-nums">
             {start.getDate()}
@@ -366,7 +367,7 @@ function EventCard({ block, act }: { block: EventBlock; act: BlockRendererProps[
           </span>
           <span className="text-micro text-muted">
             <time dateTime={start.toISOString()}>
-              {new Intl.DateTimeFormat(copy.locale, {
+              {dateTimeFormat(copy.locale, {
                 weekday: "long",
                 day: "numeric",
                 month: "long",

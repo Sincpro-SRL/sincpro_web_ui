@@ -2,6 +2,7 @@
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
 import type { PileFoot } from "@sincpro/web-ui/foundations/grouping";
 
 /**
@@ -24,7 +25,7 @@ export function PileFootLine({
   of?: "rows" | "piles";
 }) {
   const copy = useUiCopy();
-  const write = (value: number) => value.toLocaleString(copy.locale);
+  const write = (value: number) => numberFormat(copy.locale).format(value);
   const words =
     of === "piles"
       ? {

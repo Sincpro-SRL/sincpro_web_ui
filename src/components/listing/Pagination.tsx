@@ -4,6 +4,7 @@ import { PAGE_SIZES } from "@sincpro/web-ui/components/listing/pageSizes";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { useDensity } from "@sincpro/web-ui/foundations/density";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
 import { byDensity, bySurface } from "@sincpro/web-ui/foundations/pickBy";
 import { useSurface } from "@sincpro/web-ui/foundations/surface";
 import type { Surface } from "@sincpro/web-ui/foundations/types";
@@ -209,15 +210,15 @@ export function Pagination({
                     )}`
               } focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary`}
             >
-              {from.toLocaleString(copy.locale)}–{to.toLocaleString(copy.locale)}
+              {numberFormat(copy.locale).format(from)}–{numberFormat(copy.locale).format(to)}
             </button>
           ) : (
             <span className={strong}>
-              {from.toLocaleString(copy.locale)}–{to.toLocaleString(copy.locale)}
+              {numberFormat(copy.locale).format(from)}–{numberFormat(copy.locale).format(to)}
             </span>
           )}
           <span className="mx-1">/</span>
-          {total.toLocaleString(copy.locale)}
+          {numberFormat(copy.locale).format(total)}
         </span>
       )}
 

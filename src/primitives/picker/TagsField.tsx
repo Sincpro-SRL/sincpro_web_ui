@@ -4,6 +4,7 @@ import { AriaLocale } from "@sincpro/web-ui/foundations/aria";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { type ControlProps, useControl, useFormMode } from "@sincpro/web-ui/foundations/form";
+import { collator } from "@sincpro/web-ui/foundations/formatters";
 import { useLatest } from "@sincpro/web-ui/foundations/latest";
 import type { OpenTarget } from "@sincpro/web-ui/foundations/types";
 import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
@@ -28,7 +29,6 @@ import {
   type RefObject,
   useContext,
   useEffect,
-  useMemo,
   useRef,
   useState,
 } from "react";
@@ -186,10 +186,7 @@ function EditableTagsField({
   const chosen = useChips({ options, value, onOpen, openTarget });
   const { contains } = useFilter({ sensitivity: "base" });
   const { locale } = useLocale();
-  const collator = useMemo(
-    () => new Intl.Collator(locale, { sensitivity: "base", usage: "search" }),
-    [locale],
-  );
+  const texts = collator(locale, { sensitivity: "base", usage: "search" });
   const [text, setTextOnly] = useState("");
   /* What the consumer last heard: an add or a reopen starts the search over, and telling it
      `""` twice would ask the server twice for the same page. */
@@ -213,7 +210,7 @@ function EditableTagsField({
     options,
     value,
     text,
-    { contains, same: (one, other) => collator.compare(one.trim(), other) === 0 },
+    { contains, same: (one, other) => texts.compare(one.trim(), other) === 0 },
     onCreate !== undefined && !disabled,
     onSearch !== undefined,
   );

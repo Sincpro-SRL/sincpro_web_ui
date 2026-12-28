@@ -6,6 +6,7 @@ import { announcePlaying, useOnePlaying } from "@sincpro/web-ui/components/media
 import { indexAt, type TranscriptLine } from "@sincpro/web-ui/components/media/transcript";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
 import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import { Button, IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import { SegmentedControl } from "@sincpro/web-ui/primitives/choice/SegmentedControl";
@@ -271,7 +272,7 @@ export function MediaPlayer({
               }}
               options={speeds.map((one) => ({
                 value: String(one),
-                label: `${one.toLocaleString(copy.locale)}×`,
+                label: `${numberFormat(copy.locale).format(one)}×`,
               }))}
             />
           </div>

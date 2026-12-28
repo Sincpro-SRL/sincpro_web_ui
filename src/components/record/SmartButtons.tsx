@@ -1,6 +1,7 @@
 "use client";
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
 import { bySurface } from "@sincpro/web-ui/foundations/pickBy";
 import { useSurface } from "@sincpro/web-ui/foundations/surface";
 import type { Surface } from "@sincpro/web-ui/foundations/types";
@@ -94,7 +95,7 @@ export function SmartButton({
             empty ? "text-chrome-muted" : "text-chrome-ink",
           )}`}
         >
-          {count === undefined ? "—" : count.toLocaleString(copy.locale)}
+          {count === undefined ? "—" : numberFormat(copy.locale).format(count)}
         </span>
         <span
           className={`text-micro ${isInline ? "" : "block"} ${bySurface(activeSurface, "text-muted", "text-chrome-muted")}`}

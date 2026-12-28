@@ -1,3 +1,5 @@
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
+
 /* ==================================================================== *
  *  FILES — what a file IS, read from what the server says about it: its kind (for the icon
  *  and the thumbnail) and its size (for a person, not for a disk).
@@ -154,7 +156,7 @@ export function formatFileSize(bytes: number, locale: string): string {
   if (rounded >= STEP && unit < UNITS.length - 1) {
     return formatFileSize(STEP ** (unit + 1), locale);
   }
-  const number = new Intl.NumberFormat(locale, {
+  const number = numberFormat(locale, {
     maximumFractionDigits: digits,
     minimumFractionDigits: 0,
   }).format(rounded);

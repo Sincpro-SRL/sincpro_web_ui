@@ -1,6 +1,7 @@
 "use client";
 
 import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
 import { sameFields, sameProps } from "@sincpro/web-ui/foundations/sameContent";
 import type { Tone } from "@sincpro/web-ui/foundations/types";
 import type { UiCopy } from "@sincpro/web-ui/foundations/uiCopy";
@@ -111,7 +112,9 @@ function contentOf<T>(
   if (typeof value === "number") {
     /* A number is written the way the column writes its numbers — the same way its footer and
        its piles write them —, so a cell, its pile and the total never disagree on decimals. */
-    return columnFormat(column, words.locale)?.(value) ?? value.toLocaleString(words.locale);
+    return (
+      columnFormat(column, words.locale)?.(value) ?? numberFormat(words.locale).format(value)
+    );
   }
   const { look = "word", onToggle, when } = column.yesNo ?? {};
   if (look !== "checkbox" && look !== "switch") return <YesNo value={value} look={look} />;

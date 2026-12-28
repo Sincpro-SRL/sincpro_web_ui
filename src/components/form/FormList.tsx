@@ -10,6 +10,7 @@ import {
   InCardScope,
   useFormMode,
 } from "@sincpro/web-ui/foundations/form";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
 import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import { Button, IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import { useToastIfAny } from "@sincpro/web-ui/primitives/notice/toastContext";
@@ -128,7 +129,7 @@ export function FormList<T>({
 
   const nameOf = (item: T, index: number) =>
     titleOf?.(item).trim() ||
-    fillCopy(words.untitled, { number: (index + 1).toLocaleString(copy.locale) });
+    fillCopy(words.untitled, { number: numberFormat(copy.locale).format(index + 1) });
   const fold = (key: string, opens: boolean) =>
     setOpen((current) => new Map(current).set(key, opens));
 
@@ -172,8 +173,8 @@ export function FormList<T>({
           <p id={headingId} className="text-meta font-medium text-ink">
             {label}
             <span className="ml-1.5 font-normal text-muted tabular-nums">
-              {items.length.toLocaleString(copy.locale)}
-              {max === undefined ? "" : ` / ${max.toLocaleString(copy.locale)}`}
+              {numberFormat(copy.locale).format(items.length)}
+              {max === undefined ? "" : ` / ${numberFormat(copy.locale).format(max)}`}
             </span>
           </p>
           {items.length === 0 ? (

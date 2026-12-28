@@ -3,6 +3,7 @@
 import { DockMessage } from "@sincpro/web-ui/components/record/DockMessage";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
 import { bySurface } from "@sincpro/web-ui/foundations/pickBy";
 import { useKeysHint, useShortcuts } from "@sincpro/web-ui/foundations/shortcut";
 import { SurfaceProvider, useSurface } from "@sincpro/web-ui/foundations/surface";
@@ -115,7 +116,7 @@ export function DirtyActions({
     );
   const pending = counted
     ? fillCopy(changes === 1 ? copy.record.unsavedOne : copy.record.unsavedMany, {
-        count: changes.toLocaleString(copy.locale),
+        count: numberFormat(copy.locale).format(changes),
       })
     : undefined;
   /* Never drawn: in the rail the changed fields are in sight, and in the pill the screen may

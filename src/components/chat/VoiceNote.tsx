@@ -4,6 +4,7 @@ import { formatClock, placeholderPeaks } from "@sincpro/web-ui/components/chat/b
 import { announcePlaying, useOnePlaying } from "@sincpro/web-ui/components/media/onePlaying";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
 import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import { Button, IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import { Pause, Play, Sparkles } from "lucide-react";
@@ -121,7 +122,7 @@ export function VoiceNote({
     if (audio.current !== null) audio.current.playbackRate = next;
   }
 
-  const rateWord = `${rate.toLocaleString(copy.locale)}×`;
+  const rateWord = `${numberFormat(copy.locale).format(rate)}×`;
   const position = fillCopy(copy.chat.position, {
     current: formatClock(current),
     total: formatClock(total),

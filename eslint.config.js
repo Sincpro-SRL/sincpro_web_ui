@@ -29,6 +29,19 @@ const RESTRICTED = [
   },
 ];
 
+/** A formatter is dear to make and cheap to use, and a cell that makes its own makes eight hundred:
+ *  `foundations/formatters` makes each once. `toLocaleString` makes one every time it is called. */
+const ONE_FORMATTER = [
+  {
+    selector: "NewExpression[callee.object.name='Intl']",
+    message: "Ask `foundations/formatters` for it: made once, and not on every draw.",
+  },
+  {
+    selector: "CallExpression[callee.property.name=/^toLocale(Date|Time)?String$/]",
+    message: "It makes a formatter every time: `numberFormat(locale).format(value)`.",
+  },
+];
+
 /** A name has one home, the module that declares it, and one door, its family's `index.ts`.
  *  A second door in between hides which module a name is, and loads it for whoever only wanted
  *  the other: a plain function read through a component brought the component. */
@@ -127,6 +140,10 @@ export default tseslint.config(
   {
     files: ["src/**/*.{ts,tsx}"],
     ignores: ["src/**/index.ts"],
+    rules: { "no-restricted-syntax": ["error", ...RESTRICTED, ONE_DOOR, ...ONE_FORMATTER] },
+  },
+  {
+    files: ["src/foundations/formatters.ts"],
     rules: { "no-restricted-syntax": ["error", ...RESTRICTED, ONE_DOOR] },
   },
   {

@@ -488,6 +488,9 @@ What the reading above left, and what measuring it brought up. An application ch
   draws and read what it runs at the press (docs/ARCHITECTURE.md §4). 80 rows of 10 columns: 12.4 → 3.1 ms
   to read again, 12.5 → 3.3 to tick one, 43 → 28 to appear. One letter in 190 document lines: 14.4 →
   1.8 ms. A document of 20 lines appears 1.5–2 ms later than before: that is the price of comparing.
+- **A formatter is made once.** `new Intl.NumberFormat` costs thirty times what formatting with it does, and
+  every cell made its own on every draw. A table of 80 rows appears in 4.6 ms with two columns of dates,
+  17.1 before, and in 5.0 with three of numbers, 9.3 before (`foundations/formatters`, and lint).
 - **A page downloads what it draws.** Charts, sheets, the pivot, the timeline and the code editor come when
   they are drawn; two dependencies are gone (`@tanstack/react-table`, `tailwind-variants`). `List` 307 →
   169 KB gzip, `Record` 145 → 128, `DataTable` 142 → 112, a field with its text 72 → 57.

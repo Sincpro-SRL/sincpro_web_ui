@@ -1,6 +1,7 @@
 "use client";
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
 import type { Keys } from "@sincpro/web-ui/foundations/keys";
 import { useKeysHint, useShortcuts } from "@sincpro/web-ui/foundations/shortcut";
 import { useSurface } from "@sincpro/web-ui/foundations/surface";
@@ -116,7 +117,7 @@ export function Pager({
       <span
         className={`tabular-nums ${pill ? `px-2 text-meta font-semibold ${faint}` : `text-micro ${faint}`}`}
       >
-        {index} / {total.toLocaleString(copy.locale)}
+        {index} / {numberFormat(copy.locale).format(total)}
       </span>
       {/* At the ends the arrow TURNS OFF, it does not disappear: a control that
           hides shifts the others, and whoever was going to press «previous»

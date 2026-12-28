@@ -2,11 +2,12 @@
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
 import { bySurface } from "@sincpro/web-ui/foundations/pickBy";
 import { useSurface } from "@sincpro/web-ui/foundations/surface";
 import type { Tone } from "@sincpro/web-ui/foundations/types";
 import { ArrowDownRight, ArrowUpRight, ChevronRight, type LucideIcon } from "lucide-react";
-import { Children, type ReactNode, useMemo } from "react";
+import { Children, type ReactNode } from "react";
 
 /**
  * A metric that also FILTERS: «2 por confirmar», «41 por entregar».
@@ -85,15 +86,11 @@ export function Metric({
   const copy = useUiCopy();
   const drawnOn = useSurface();
   const look = TONE[tone];
-  const percent = useMemo(
-    () =>
-      new Intl.NumberFormat(copy.locale, {
-        style: "percent",
-        maximumFractionDigits: 1,
-        signDisplay: "exceptZero",
-      }),
-    [copy.locale],
-  );
+  const percent = numberFormat(copy.locale, {
+    style: "percent",
+    maximumFractionDigits: 1,
+    signDisplay: "exceptZero",
+  });
 
   /* At rest the box is the sheet with a hair of border: that is what makes four
      metrics read as one row and not as four notices. Lit up it gets tinted, and
@@ -116,7 +113,7 @@ export function Metric({
     value === undefined
       ? "—"
       : typeof value === "number"
-        ? value.toLocaleString(copy.locale)
+        ? numberFormat(copy.locale).format(value)
         : value;
 
   const content = (

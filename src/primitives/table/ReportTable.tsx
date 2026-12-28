@@ -3,6 +3,7 @@
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { useDensity } from "@sincpro/web-ui/foundations/density";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
 import { byDensity } from "@sincpro/web-ui/foundations/pickBy";
 import { useScrollBox } from "@sincpro/web-ui/foundations/sticky";
 import { stickyTop } from "@sincpro/web-ui/foundations/stickyStyle";
@@ -87,7 +88,7 @@ export interface ReportColumn {
    `2023,04` next to `258.015,31` in es-ES— and in a column of amounts that
    inconsistency reads as a data error. */
 function amountFormat(locale: string) {
-  return new Intl.NumberFormat(locale, {
+  return numberFormat(locale, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
     /* `true` is not enough: it still leaves four-digit numbers without a separator. */

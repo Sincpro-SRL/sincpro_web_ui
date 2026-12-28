@@ -3,6 +3,7 @@
 import type { ChartData, ChartKind } from "@sincpro/web-ui/foundations/chart";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
 import { useLatest } from "@sincpro/web-ui/foundations/latest";
 import { lazyComponent } from "@sincpro/web-ui/foundations/lazyComponent";
 import type { PivotKey } from "@sincpro/web-ui/foundations/pivot";
@@ -272,7 +273,7 @@ function SliceFigure({
     return <Empty sentence={copy.chart.pieNegative} />;
   const whole = slices.reduce((total, slice) => total + slice.value, 0);
   if (whole === 0) return <Empty sentence={copy.chart.empty} />;
-  const percent = new Intl.NumberFormat(copy.locale, {
+  const percent = numberFormat(copy.locale, {
     style: "percent",
     maximumFractionDigits: 1,
   });

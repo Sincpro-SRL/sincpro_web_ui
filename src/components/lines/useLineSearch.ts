@@ -4,6 +4,7 @@ import { columnText, filterLines } from "@sincpro/web-ui/components/lines/lines"
 import type { LineItemsProps } from "@sincpro/web-ui/components/lines/types";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
 import { useMemo, useState } from "react";
 
 export type LineSearch<T> = {
@@ -49,7 +50,7 @@ export function useLineSearch<T>({
       ? found
       : found.filter((line) => structure.kind(line) === "line");
   }, [lines, columns, searchText, wanted, copy.locale, structure]);
-  const written = (amount: number) => amount.toLocaleString(copy.locale);
+  const written = (amount: number) => numberFormat(copy.locale).format(amount);
 
   return {
     query,

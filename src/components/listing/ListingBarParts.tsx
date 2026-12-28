@@ -3,6 +3,7 @@
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { useDensity } from "@sincpro/web-ui/foundations/density";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
 import { byDensity } from "@sincpro/web-ui/foundations/pickBy";
 import { useSurface } from "@sincpro/web-ui/foundations/surface";
 import type { Tone } from "@sincpro/web-ui/foundations/types";
@@ -65,7 +66,7 @@ export function BarSelection({ count, onClear, actions, matching }: ListingBarSe
           onChrome ? "bg-chrome-ink/14 text-chrome-ink" : "bg-ink/8 text-ink"
         }`}
       >
-        <span className="tabular-nums">{count.toLocaleString(copy.locale)}</span>
+        <span className="tabular-nums">{numberFormat(copy.locale).format(count)}</span>
         {count === 1 ? copy.selection.chosenOne : copy.selection.chosen}
         <button
           type="button"
@@ -90,7 +91,7 @@ export function BarSelection({ count, onClear, actions, matching }: ListingBarSe
           }`}
         >
           {fillCopy(copy.selection.allMatching, {
-            count: matching.total.toLocaleString(copy.locale),
+            count: numberFormat(copy.locale).format(matching.total),
           })}
         </button>
       )}
@@ -111,7 +112,7 @@ export function BarCount({ count }: { count: number }) {
     <span role="status" className="shrink-0 text-meta text-muted tabular-nums">
       {count === 1
         ? copy.list.countOne
-        : fillCopy(copy.list.count, { count: count.toLocaleString(copy.locale) })}
+        : fillCopy(copy.list.count, { count: numberFormat(copy.locale).format(count) })}
     </span>
   );
 }
@@ -147,7 +148,7 @@ function BarCounter({ counter }: { counter: ListCounter }) {
   const words = (
     <>
       <span className={`text-meta font-medium tabular-nums ${figureTone(counter, onChrome)}`}>
-        {typeof value === "number" ? value.toLocaleString(copy.locale) : value}
+        {typeof value === "number" ? numberFormat(copy.locale).format(value) : value}
       </span>
       <span className={`text-micro ${onChrome ? "text-chrome-muted" : "text-muted"}`}>
         {label}

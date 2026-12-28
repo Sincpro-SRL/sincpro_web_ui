@@ -5,6 +5,7 @@ import { StageStrip } from "@sincpro/web-ui/components/record/StageStrip";
 import { ByScreen } from "@sincpro/web-ui/foundations/ByScreen";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { useDensity } from "@sincpro/web-ui/foundations/density";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
 import { byDensity } from "@sincpro/web-ui/foundations/pickBy";
 import { useSurface } from "@sincpro/web-ui/foundations/surface";
 import type { Surface } from "@sincpro/web-ui/foundations/types";
@@ -276,7 +277,7 @@ export function StatusBar({
   function numberOnPhone(index: number) {
     return (
       <span aria-hidden className="min-w-(--size-icon-sm) text-center tabular-nums sm:hidden">
-        {(index + 1).toLocaleString(copy.locale)}
+        {numberFormat(copy.locale).format(index + 1)}
       </span>
     );
   }
@@ -301,7 +302,7 @@ export function StatusBar({
     if (!nameShown(step, viewed)) {
       return (
         <span aria-hidden className="min-w-(--size-icon-sm) text-center tabular-nums">
-          {(index + 1).toLocaleString(copy.locale)}
+          {numberFormat(copy.locale).format(index + 1)}
         </span>
       );
     }
@@ -325,7 +326,7 @@ export function StatusBar({
   function countOf(stage: Stage) {
     return stage.count === undefined ? null : (
       <span className="shrink-0 tabular-nums opacity-70">
-        {stage.count.toLocaleString(copy.locale)}
+        {numberFormat(copy.locale).format(stage.count)}
       </span>
     );
   }
@@ -465,7 +466,7 @@ export function StatusBar({
                     : { icon: stage.icon }),
                   ...(stage.count === undefined
                     ? {}
-                    : { hint: stage.count.toLocaleString(copy.locale) }),
+                    : { hint: numberFormat(copy.locale).format(stage.count) }),
                   checked: stage.id === (selected ?? current),
                 })),
               },
@@ -735,7 +736,7 @@ export function StatusBar({
               {content(stage, index, step, false)}
               {folds && step === "current" ? (
                 <span aria-hidden className="shrink-0 tabular-nums opacity-70 sm:hidden">
-                  {`${(at + 1).toLocaleString(copy.locale)}/${stages.length.toLocaleString(copy.locale)}`}
+                  {`${numberFormat(copy.locale).format(at + 1)}/${numberFormat(copy.locale).format(stages.length)}`}
                 </span>
               ) : null}
             </li>

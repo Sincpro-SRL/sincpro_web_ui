@@ -4,6 +4,7 @@ import { ActionDock, useDockHost } from "@sincpro/web-ui/components/record/Actio
 import type { DockAction } from "@sincpro/web-ui/components/record/dock";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
 import { bySurface } from "@sincpro/web-ui/foundations/pickBy";
 import { useSurface } from "@sincpro/web-ui/foundations/surface";
 import { useViewStyle } from "@sincpro/web-ui/foundations/viewStyle";
@@ -162,7 +163,7 @@ function DockCount({
           "bg-chrome-ink/14 text-chrome-ink",
         )}`}
       >
-        <span className="tabular-nums">{count.toLocaleString(copy.locale)}</span>
+        <span className="tabular-nums">{numberFormat(copy.locale).format(count)}</span>
         {count === 1 ? copy.selection.chosenOne : copy.selection.chosen}
         <button
           type="button"
@@ -189,7 +190,7 @@ function DockCount({
           )}`}
         >
           {fillCopy(copy.selection.allMatching, {
-            count: matching.total.toLocaleString(copy.locale),
+            count: numberFormat(copy.locale).format(matching.total),
           })}
         </button>
       )}

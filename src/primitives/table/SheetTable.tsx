@@ -2,6 +2,7 @@
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
 import type { PileFoot } from "@sincpro/web-ui/foundations/grouping";
 import { useScrollBox } from "@sincpro/web-ui/foundations/sticky";
 import { stickyTop } from "@sincpro/web-ui/foundations/stickyStyle";
@@ -209,7 +210,8 @@ export function SheetTable({
   onAddRow?: () => void;
 }) {
   const copy = useUiCopy();
-  const labelOf = rowLabel ?? ((index: number) => (index + 1).toLocaleString(copy.locale));
+  const labelOf =
+    rowLabel ?? ((index: number) => numberFormat(copy.locale).format(index + 1));
 
   /* `"auto"` is for a set that already came CUT —a page of eighty— and
      in effect stops virtualising: with no scroll of its own, the visible window is the
@@ -526,13 +528,13 @@ export function SheetTable({
                                 {heap.label}
                               </span>
                               <span className="inline-flex shrink-0 items-center rounded-pill border border-line-strong bg-ink/5 px-2 py-0.5 text-micro tabular-nums text-muted">
-                                {heap.count.toLocaleString(copy.locale)}
+                                {numberFormat(copy.locale).format(heap.count)}
                               </span>
                             </span>
                           ) : total === null ? null : (
                             <span className="truncate text-meta font-medium tabular-nums text-ink">
                               {typeof total === "number"
-                                ? total.toLocaleString(
+                                ? numberFormat(
                                     copy.locale,
                                     column.decimals === undefined
                                       ? {}
@@ -540,7 +542,7 @@ export function SheetTable({
                                           minimumFractionDigits: column.decimals,
                                           maximumFractionDigits: column.decimals,
                                         },
-                                  )
+                                  ).format(total)
                                 : total}
                             </span>
                           )}

@@ -4,6 +4,7 @@ import { RecordLink } from "@sincpro/web-ui/components/listing/RecordLink";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { useDensity } from "@sincpro/web-ui/foundations/density";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
 import type { PileFoot } from "@sincpro/web-ui/foundations/grouping";
 import { byDensity } from "@sincpro/web-ui/foundations/pickBy";
 import { stickyTop } from "@sincpro/web-ui/foundations/stickyStyle";
@@ -530,7 +531,7 @@ export function GroupHeader({
       <span className="truncate text-meta font-medium text-ink">{label}</span>
       {count === undefined ? null : (
         <span className="inline-flex shrink-0 items-center rounded-pill border border-line-strong bg-ink/5 px-2 py-0.5 text-micro tabular-nums text-muted">
-          {count.toLocaleString(copy.locale)}
+          {numberFormat(copy.locale).format(count)}
         </span>
       )}
       {detail === undefined ? null : (

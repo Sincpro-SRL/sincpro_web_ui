@@ -4,6 +4,7 @@ import {
   SERIES_COLORS,
 } from "@sincpro/web-ui/foundations/chart";
 import { extremesOf } from "@sincpro/web-ui/foundations/extremes";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
 
 /** One series as it is drawn: which column of the data it is, its colour, and whether a person
  *  turned it off. */
@@ -104,11 +105,11 @@ export function hasNegative(data: ChartData): boolean {
  */
 export function figureWordsOf(data: ChartData, locale: string): FigureWords {
   /* Grouping ALWAYS: Spanish writes 7000 but 14.000, and one axis cannot say both. */
-  const number = new Intl.NumberFormat(locale, {
+  const number = numberFormat(locale, {
     maximumFractionDigits: 2,
     useGrouping: "always",
   });
-  const compact = new Intl.NumberFormat(locale, {
+  const compact = numberFormat(locale, {
     notation: "compact",
     maximumFractionDigits: 1,
   });

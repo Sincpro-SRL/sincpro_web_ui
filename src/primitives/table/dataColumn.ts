@@ -1,5 +1,6 @@
 import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { extremesOf } from "@sincpro/web-ui/foundations/extremes";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
 import { type Pile, pileItems } from "@sincpro/web-ui/foundations/grouping";
 import type { Tone } from "@sincpro/web-ui/foundations/types";
 import { currentCopyLocale, type UiCopy } from "@sincpro/web-ui/foundations/uiCopy";
@@ -171,10 +172,10 @@ export function columnFormat<T>(
   return digits === undefined
     ? undefined
     : (value) =>
-        value.toLocaleString(locale, {
+        numberFormat(locale, {
           minimumFractionDigits: digits,
           maximumFractionDigits: digits,
-        });
+        }).format(value);
 }
 
 /**
@@ -256,7 +257,7 @@ export function aggregateLabel<T>(
   column: DataColumn<T>,
   value: number,
 ): string {
-  const plain = value.toLocaleString(copy.locale);
+  const plain = numberFormat(copy.locale).format(value);
   /* Raw, a sum of amounts read «78.752,9»: one decimal lost and no currency, under a
      column whose every cell says «Bs. 12.300,00». */
   const format = columnFormat(column, copy.locale);
@@ -270,7 +271,7 @@ export function aggregateLabel<T>(
       return fillCopy(copy.table.mean, {
         value:
           format === undefined
-            ? value.toLocaleString(copy.locale, { maximumFractionDigits: 2 })
+            ? numberFormat(copy.locale, { maximumFractionDigits: 2 }).format(value)
             : amount,
       });
     case "min":

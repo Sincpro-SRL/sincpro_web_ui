@@ -1,6 +1,7 @@
 /* What makes the search bar's powers found: the sentence the empty bar says and the filters
    drawn under it. Pure, so a server prepares the same and node tests it. */
 
+import { listFormat } from "@sincpro/web-ui/foundations/formatters";
 import type { MenuGroup, MenuOption } from "@sincpro/web-ui/primitives/menu/Menu";
 
 /** How many fields the empty bar names. More reads as a list, not as a hint. */
@@ -23,7 +24,7 @@ export function searchPlaceholder(
 ): string | undefined {
   const named = facets.slice(0, NAMED).map((facet) => inSentence(facet.label, words.locale));
   if (named.length === 0) return undefined;
-  const fields = new Intl.ListFormat(words.locale, { type: "disjunction" }).format(named);
+  const fields = listFormat(words.locale, { type: "disjunction" }).format(named);
   return words.search.placeholderFields.replace("{fields}", fields);
 }
 

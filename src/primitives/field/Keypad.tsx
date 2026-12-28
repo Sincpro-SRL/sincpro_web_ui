@@ -2,6 +2,7 @@
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { useFieldIds } from "@sincpro/web-ui/foundations/form";
+import { decimalMark } from "@sincpro/web-ui/foundations/formatters";
 import { buttonClasses } from "@sincpro/web-ui/primitives/button/classes";
 import {
   applyKey,
@@ -72,10 +73,7 @@ export function Keypad({
   const { id, labelledBy, describedBy } = useFieldIds({ id: ownId });
   const rules = decimals === undefined ? {} : { decimals };
   const press = (key: KeypadKey) => onChange(applyKey(value, key, rules));
-  const separator =
-    new Intl.NumberFormat(copy.locale)
-      .formatToParts(1.5)
-      .find((part) => part.type === "decimal")?.value ?? ".";
+  const separator = decimalMark(copy.locale);
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (disabled || event.altKey || event.ctrlKey || event.metaKey) return;

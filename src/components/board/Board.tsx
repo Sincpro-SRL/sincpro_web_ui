@@ -2,6 +2,7 @@
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
 import type { Tone } from "@sincpro/web-ui/foundations/types";
 import { Button } from "@sincpro/web-ui/primitives/button/Button";
 import { Sparkline } from "@sincpro/web-ui/primitives/chart/Sparkline";
@@ -10,7 +11,7 @@ import type { Live } from "@sincpro/web-ui/primitives/notice/live";
 import { Failed } from "@sincpro/web-ui/primitives/notice/Notice";
 import { MetricChange, type MetricProps } from "@sincpro/web-ui/primitives/value/Metric";
 import type { LucideIcon } from "lucide-react";
-import { type CSSProperties, type ReactNode, useMemo } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 /** What a tile — or the board's own headline reading — is doing. */
 export type BoardState =
@@ -362,21 +363,17 @@ export function BoardStat({
   span = 1,
 }: BoardStatProps) {
   const copy = useUiCopy();
-  const percent = useMemo(
-    () =>
-      new Intl.NumberFormat(copy.locale, {
-        style: "percent",
-        maximumFractionDigits: 1,
-        signDisplay: "exceptZero",
-      }),
-    [copy.locale],
-  );
+  const percent = numberFormat(copy.locale, {
+    style: "percent",
+    maximumFractionDigits: 1,
+    signDisplay: "exceptZero",
+  });
   const loading = state.status === "loading";
   const missing = value === undefined;
   const figure = missing
     ? copy.board.noData
     : typeof value === "number"
-      ? value.toLocaleString(copy.locale)
+      ? numberFormat(copy.locale).format(value)
       : value;
   const shade = tone === undefined ? "" : TONE[tone].tile;
   return (

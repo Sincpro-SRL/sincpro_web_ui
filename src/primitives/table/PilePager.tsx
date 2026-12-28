@@ -1,6 +1,7 @@
 "use client";
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
 import type { PilePage } from "@sincpro/web-ui/foundations/grouping";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
@@ -18,7 +19,7 @@ const ARROW =
  */
 export function PilePager({ page }: { page: PilePage }) {
   const copy = useUiCopy();
-  const write = (value: number) => value.toLocaleString(copy.locale);
+  const write = (value: number) => numberFormat(copy.locale).format(value);
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: it only keeps its presses to itself
     <span

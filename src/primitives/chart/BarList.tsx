@@ -3,9 +3,9 @@
 import type { ChartData } from "@sincpro/web-ui/foundations/chart";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { extremesOf } from "@sincpro/web-ui/foundations/extremes";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
 import type { PivotKey } from "@sincpro/web-ui/foundations/pivot";
 import { Empty } from "@sincpro/web-ui/primitives/notice/Notice";
-import { useMemo } from "react";
 
 /**
  * A BAR LIST: a ranking read as a list — the name, a bar, the number — one row each.
@@ -39,10 +39,7 @@ export type BarListProps = {
  *  it comes. A quantity against a known limit is a `Meter`. */
 export function BarList({ data, label, onPoint }: BarListProps) {
   const copy = useUiCopy();
-  const number = useMemo(
-    () => new Intl.NumberFormat(copy.locale, { maximumFractionDigits: 2 }),
-    [copy.locale],
-  );
+  const number = numberFormat(copy.locale, { maximumFractionDigits: 2 });
   const format = (value: number) => data.measure.format?.(value) ?? number.format(value);
   const amounts = data.categories.map((_, at) =>
     data.series.length === 1 ? (data.values[at]?.[0] ?? null) : (data.totals[at] ?? null),

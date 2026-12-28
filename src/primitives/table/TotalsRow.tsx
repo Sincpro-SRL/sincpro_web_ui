@@ -1,6 +1,7 @@
 "use client";
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
 import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import { bareCell } from "@sincpro/web-ui/primitives/table/bareCell";
 import {
@@ -67,7 +68,7 @@ export function TotalsRow<T extends object>({
                 aggregateLabel(copy, column, total)
               ) : index === 0 ? (
                 <span className="text-muted">
-                  {rows.length.toLocaleString(copy.locale)}{" "}
+                  {numberFormat(copy.locale).format(rows.length)}{" "}
                   {rows.length === 1 ? copy.table.row : copy.table.rows}
                 </span>
               ) : null}

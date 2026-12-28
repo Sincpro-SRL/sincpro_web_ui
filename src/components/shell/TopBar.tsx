@@ -7,19 +7,14 @@ import {
 } from "@sincpro/web-ui/components/shell/SearchEntry";
 import { SidebarToggle } from "@sincpro/web-ui/components/shell/sidebarDrawer";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
 import { SurfaceProvider } from "@sincpro/web-ui/foundations/surface";
 import { Menu, type MenuGroup } from "@sincpro/web-ui/primitives/menu/Menu";
 import { Count } from "@sincpro/web-ui/primitives/tag/Count";
 import { countText } from "@sincpro/web-ui/primitives/tag/countText";
 import { Avatar } from "@sincpro/web-ui/primitives/value/Avatar";
 import { Grid3x3, type LucideIcon } from "lucide-react";
-import {
-  type ButtonHTMLAttributes,
-  type ReactNode,
-  type Ref,
-  useMemo,
-  useState,
-} from "react";
+import { type ButtonHTMLAttributes, type ReactNode, type Ref, useState } from "react";
 
 /* ==================================================================== *
  *  TOP BAR — the application bar. Where I am, what I can open, who I am.
@@ -305,7 +300,7 @@ export function SystrayButton({
   ref?: Ref<HTMLButtonElement>;
 }) {
   const copy = useUiCopy();
-  const number = useMemo(() => new Intl.NumberFormat(copy.locale), [copy.locale]);
+  const number = numberFormat(copy.locale);
   /* The button says the number in its name, so the badge is only seen — and both say the
      same «99+», not a badge that is cut and a name that is not. */
   const said = countText(count, number.format, SYSTRAY_MAX);

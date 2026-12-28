@@ -4,6 +4,7 @@ import { AriaLocale } from "@sincpro/web-ui/foundations/aria";
 import { controlName } from "@sincpro/web-ui/foundations/controlName";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { type FormMode, useFieldIds, useFormMode } from "@sincpro/web-ui/foundations/form";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
 import { recipe } from "@sincpro/web-ui/foundations/variants";
 import { ReadValue } from "@sincpro/web-ui/primitives/field/Field";
 import {
@@ -81,7 +82,7 @@ export function Slider({
     describedBy: ownDescribedBy,
   });
   if (useFormMode(mode) === "read") {
-    return <ReadValue value={new Intl.NumberFormat(copy.locale, format).format(value)} />;
+    return <ReadValue value={numberFormat(copy.locale, format).format(value)} />;
   }
   return (
     <AriaLocale>
@@ -164,7 +165,7 @@ export function RangeSlider({
     describedBy: ownDescribedBy,
   });
   const name = label ?? controlName(labelledBy, ariaLabel);
-  const written = (value: number) => new Intl.NumberFormat(copy.locale, format).format(value);
+  const written = (value: number) => numberFormat(copy.locale, format).format(value);
   if (useFormMode(mode) === "read") {
     return <ReadValue value={`${written(value[0])} – ${written(value[1])}`} />;
   }

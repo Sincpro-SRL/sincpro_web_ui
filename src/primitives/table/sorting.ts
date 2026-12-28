@@ -1,3 +1,4 @@
+import { collator } from "@sincpro/web-ui/foundations/formatters";
 import { currentCopyLocale } from "@sincpro/web-ui/foundations/uiCopy";
 
 /* ==================================================================== *
@@ -107,19 +108,9 @@ export type SortValue = string | number | boolean | null | undefined;
 /** How the rows are read for a field; `undefined` = it does not put anything in order here. */
 export type SortReader<T> = (key: string) => ((row: T) => SortValue) | undefined;
 
-/* Built once per language: making one costs more than a thousand comparisons with it. */
-const collators = new Map<string, Intl.Collator>();
-
 /** How texts go one after another in a language: accents beside their letter («Álvarez» before
  *  «Beto», not after «Zapata»), and a number inside a text as a number («F-2» before «F-10»). */
-function collatorOf(locale: string): Intl.Collator {
-  let collator = collators.get(locale);
-  if (collator === undefined) {
-    collator = new Intl.Collator(locale, { numeric: true });
-    collators.set(locale, collator);
-  }
-  return collator;
-}
+const textOrderOf = (locale: string) => collator(locale, { numeric: true });
 
 /** No answer: nothing, an empty text, or a figure that could not be worked out. */
 function isMissing(value: SortValue): value is null | undefined {
@@ -140,13 +131,13 @@ function compareValues(
   left: SortValue,
   right: SortValue,
   sign: 1 | -1,
-  collator: Intl.Collator,
+  texts: Intl.Collator,
 ): number {
   if (isMissing(left)) return isMissing(right) ? 0 : 1;
   if (isMissing(right)) return -1;
   const order =
     typeof left === "string" || typeof right === "string"
-      ? collator.compare(String(left), String(right))
+      ? texts.compare(String(left), String(right))
       : Number(left) - Number(right);
   return order * sign;
 }
@@ -169,10 +160,10 @@ export function compareBy<T>(
   locale: string = currentCopyLocale(),
 ): (one: T, other: T) => number {
   const criteria = criteriaOf(sort, read);
-  const collator = collatorOf(locale);
+  const texts = textOrderOf(locale);
   return (one, other) => {
     for (const { value, sign } of criteria) {
-      const order = compareValues(value(one), value(other), sign, collator);
+      const order = compareValues(value(one), value(other), sign, texts);
       if (order !== 0) return order;
     }
     return 0;
@@ -195,12 +186,12 @@ export function sortRows<T>(
 ): readonly T[] {
   const criteria = criteriaOf(sort ?? [], read);
   if (criteria.length === 0 || rows.length < 2) return rows;
-  const collator = collatorOf(locale);
+  const texts = textOrderOf(locale);
   return rows
     .map((row) => ({ row, values: criteria.map(({ value }) => value(row)) }))
     .sort((one, other) => {
       for (const [index, { sign }] of criteria.entries()) {
-        const order = compareValues(one.values[index], other.values[index], sign, collator);
+        const order = compareValues(one.values[index], other.values[index], sign, texts);
         if (order !== 0) return order;
       }
       return 0;

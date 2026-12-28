@@ -2,6 +2,7 @@
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
 import { lazyComponent } from "@sincpro/web-ui/foundations/lazyComponent";
 import { Button } from "@sincpro/web-ui/primitives/button/Button";
 import { buttonClasses } from "@sincpro/web-ui/primitives/button/classes";
@@ -270,8 +271,8 @@ export function LeftOutNote({ leftOut }: { leftOut: LeftOut | null }) {
       {leftOut === null
         ? null
         : fillCopy(copy.field.tooManyFiles, {
-            max: leftOut.taken.toLocaleString(copy.locale),
-            count: leftOut.total.toLocaleString(copy.locale),
+            max: numberFormat(copy.locale).format(leftOut.taken),
+            count: numberFormat(copy.locale).format(leftOut.total),
           })}
     </p>
   );

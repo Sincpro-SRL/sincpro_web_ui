@@ -6,6 +6,7 @@ import type {
 } from "@sincpro/web-ui/components/listing/columns";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
 import { useSurface } from "@sincpro/web-ui/foundations/surface";
 import type { Surface } from "@sincpro/web-ui/foundations/types";
 import { Button, IconButton } from "@sincpro/web-ui/primitives/button/Button";
@@ -66,7 +67,7 @@ export function ColumnsPanel({
     setSaid(
       fillCopy(copy.frame.columnWidth, {
         column: label,
-        width: width.toLocaleString(copy.locale),
+        width: numberFormat(copy.locale).format(width),
       }),
     );
   };

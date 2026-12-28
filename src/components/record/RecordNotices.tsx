@@ -2,6 +2,7 @@
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
 import { useSurface } from "@sincpro/web-ui/foundations/surface";
 import { focusRing, recipe } from "@sincpro/web-ui/foundations/variants";
 import { Callout, type CalloutProps } from "@sincpro/web-ui/primitives/notice/Callout";
@@ -170,7 +171,7 @@ export function RecordNoticeIndicator({
   const tone = worst === "bad" ? "warn" : worst;
   const Icon = ICON[tone];
   const count = fillCopy(all.length === 1 ? copy.record.noticeOne : copy.record.noticeMany, {
-    count: all.length.toLocaleString(copy.locale),
+    count: numberFormat(copy.locale).format(all.length),
   });
 
   const face = (

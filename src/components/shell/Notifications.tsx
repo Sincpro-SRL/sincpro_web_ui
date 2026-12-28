@@ -4,6 +4,7 @@ import type { NotificationItem } from "@sincpro/web-ui/components/shell/notifica
 import { NotificationLine } from "@sincpro/web-ui/components/shell/NotificationLine";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
+import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
 import { SurfaceProvider } from "@sincpro/web-ui/foundations/surface";
 import { Button } from "@sincpro/web-ui/primitives/button/Button";
 import { Empty } from "@sincpro/web-ui/primitives/notice/Notice";
@@ -11,7 +12,7 @@ import { Popover } from "@sincpro/web-ui/primitives/overlay/Popover";
 import { Count } from "@sincpro/web-ui/primitives/tag/Count";
 import { countText } from "@sincpro/web-ui/primitives/tag/countText";
 import { Bell, type LucideIcon } from "lucide-react";
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Dialog, DialogTrigger, Heading, Pressable } from "react-aria-components";
 
 /* A badge over an icon is read in a glance: past two digits it says «a lot» (as the systray). */
@@ -49,7 +50,7 @@ export function NotificationBell({
   onOpenChange,
 }: NotificationBellProps) {
   const copy = useUiCopy();
-  const number = useMemo(() => new Intl.NumberFormat(copy.locale), [copy.locale]);
+  const number = numberFormat(copy.locale);
   const [own, setOwn] = useState(false);
   const open = openProp ?? own;
   const setOpen = (next: boolean) => {
