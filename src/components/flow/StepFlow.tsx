@@ -138,6 +138,8 @@ const DISC: Readonly<Record<Position, string>> = {
   pending: "bg-ink/8 text-muted",
 };
 
+/** One operation done in several steps and one sitting: an import, a closing. It says where
+ *  one is and what is left. */
 export function StepFlow({
   current: controlled,
   defaultCurrent,

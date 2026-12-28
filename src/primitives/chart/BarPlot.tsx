@@ -30,16 +30,12 @@ export function BarPlot({
      several series it would be a number on every mark, which is noise. */
   const tips =
     !stacked && series.length === 1 && (horizontal || data.categories.length <= 12);
+  const radius: [number, number, number, number] = horizontal
+    ? [0, RADIUS, RADIUS, 0]
+    : [RADIUS, RADIUS, 0, 0];
   const shape = stacked
     ? { stackId: "stack", stroke: "var(--color-surface)", strokeWidth: 1 }
-    : {
-        radius: (horizontal ? [0, RADIUS, RADIUS, 0] : [RADIUS, RADIUS, 0, 0]) as [
-          number,
-          number,
-          number,
-          number,
-        ],
-      };
+    : { radius };
   return (
     <BarChart
       data={rows}

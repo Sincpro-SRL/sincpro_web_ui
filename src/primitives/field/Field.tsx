@@ -121,6 +121,8 @@ function SettingsLabel({
   );
 }
 
+/** A control with its label, its hint and what is wrong with it, wired so a screen reader says
+ *  the three. */
 export function Field({
   label,
   hint,

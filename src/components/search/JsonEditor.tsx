@@ -44,6 +44,7 @@ const SURFACE_THEME = EditorView.theme({
   ".cm-cursor, .cm-dropCursor": { borderLeftColor: "var(--color-ink)" },
 });
 
+/** A JSON written by hand in a real editor: its colours, and its errors where they are. */
 export function JsonEditor({
   value,
   onChange,

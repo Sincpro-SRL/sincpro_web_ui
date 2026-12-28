@@ -5,21 +5,6 @@ import { DEFAULT_PAGE_SIZE } from "@sincpro/web-ui/components/listing/pageSizes"
 import { useState } from "react";
 
 /**
- * How a SET is looked at: which presentation, how many fit on a page.
- *
- * ListView and every catalog-like screen were inventing these two pieces of
- * state on their own. They belong together because they answer the same
- * question — «how do I look at N?» — whether N is domain records or the
- * page of a frame.
- *
- * `Present` is generic so a list (`ListPresent`) and a frame (`table` |
- * `chart`) share the hook without importing each other's unions.
- *
- * Controlled when the view context keeps them (catalog filters must not
- * reset the page size). Uncontrolled when the screen is the only owner.
- */
-
-/**
  * The ways of looking at a set. **It lives here and not in the archetype** because
  * two of them ask the same thing —a list and a frame— and the definition
  * has to be only one.
@@ -71,6 +56,20 @@ export interface SetControl<Row, Present extends string = ListPresent> extends P
   setPageSize: (next: number) => void;
 }
 
+/**
+ * How a SET is looked at: which presentation, how many fit on a page.
+ *
+ * ListView and every catalog-like screen were inventing these two pieces of
+ * state on their own. They belong together because they answer the same
+ * question — «how do I look at N?» — whether N is domain records or the
+ * page of a frame.
+ *
+ * `Present` is generic so a list (`ListPresent`) and a frame (`table` |
+ * `chart`) share the hook without importing each other's unions.
+ *
+ * Controlled when the view context keeps them (catalog filters must not
+ * reset the page size). Uncontrolled when the screen is the only owner.
+ */
 export function useSetControl<Row, Present extends string = ListPresent>(
   items: readonly Row[],
   options: {

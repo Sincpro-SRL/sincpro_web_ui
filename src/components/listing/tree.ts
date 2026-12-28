@@ -3,6 +3,15 @@
 import { toggleCollapsed } from "@sincpro/web-ui/components/listing/collapsed";
 import { useCallback, useState } from "react";
 
+export type TreeControl = {
+  collapsed: readonly string[];
+  isOpen: (key: string) => boolean;
+  toggle: (key: string) => void;
+};
+
+// One empty array for every render: a fresh `[]` would change `toggle` each time.
+const NONE_COLLAPSED: readonly string[] = [];
+
 /**
  * Which BRANCHES of a set are closed.
  *
@@ -21,16 +30,6 @@ import { useCallback, useState } from "react";
  * fourth archetype for «tree»: collapse is how N is folded, the same way
  * pagination is how N is cut.
  */
-
-export type TreeControl = {
-  collapsed: readonly string[];
-  isOpen: (key: string) => boolean;
-  toggle: (key: string) => void;
-};
-
-// One empty array for every render: a fresh `[]` would change `toggle` each time.
-const NONE_COLLAPSED: readonly string[] = [];
-
 export function useTreeControl(
   options: {
     collapsed?: readonly string[];

@@ -323,7 +323,7 @@ function conditionToTree({ field, operator, value }: BuiltCondition): TreeCondit
   const rule = { kind: "condition", field, operator } as const;
   if (WITHOUT_VALUE.has(operator)) return { ...rule, value: "" };
   if (WITH_RANGE.has(operator) && Array.isArray(value)) {
-    const [from, to] = value;
+    const [from, to] = value as unknown[];
     return { ...rule, value: valueText(from), upper: valueText(to), raw: value };
   }
   if (Array.isArray(value) && !holdsServerValue(value)) {

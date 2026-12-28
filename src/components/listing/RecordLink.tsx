@@ -12,6 +12,7 @@ import type { ReactNode } from "react";
  *  the row are two gestures, and both have to arrive.
  * ==================================================================== */
 
+/** A record's name as what opens it, cut at one place for every list. */
 export function RecordLink({
   children,
   onClick,

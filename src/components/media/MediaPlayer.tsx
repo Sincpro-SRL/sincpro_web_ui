@@ -106,6 +106,8 @@ export type MediaPlayerProps = {
 const SPEEDS = [1, 1.25, 1.5, 2] as const;
 const SKIP_SECONDS = 10;
 
+/** A recording a team works on: its moments, its notes and its text, each one press away from
+ *  the second it was said. */
 export function MediaPlayer({
   src,
   name,

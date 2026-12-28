@@ -40,6 +40,7 @@ import { Input, TextField as AriaTextField } from "react-aria-components";
  */
 const isDigit = (character: string) => /\d/.test(character);
 
+/** The number of a card, typed in its groups, with the brand it turns out to be. */
 export function CardNumberInput({
   value,
   onChange,

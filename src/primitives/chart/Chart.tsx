@@ -25,6 +25,25 @@ const ChartPlot = lazyComponent(
   () => <div aria-busy="true" className="size-full" />,
 );
 
+export type ChartProps = {
+  data: ChartData;
+  kind?: ChartKind;
+  /** Series one on top of the other (bars), or areas stacked (lines). */
+  stacked?: boolean;
+  /** Bars lying down. By default they lie down when the names are long or many — a column
+   *  chart with thirty customers is thirty unreadable tick labels. */
+  horizontal?: boolean;
+  /** A bar, a point or a slice was pressed: open what fell there. `series` is absent when
+   *  the press means every series (a point of a line with several). */
+  onPoint?: (category: PivotKey, series?: PivotKey) => void;
+  /** The accessible name: what this chart shows. */
+  label: string;
+  /** The plot's height. By default the chart decides: lying bars grow with their rows. */
+  height?: number | string;
+};
+
+const NOTHING: ReadonlySet<string> = new Set();
+
 /**
  * A CHART: the numbers of a set, as marks — bars, lines or a pie.
  *
@@ -58,26 +77,6 @@ const ChartPlot = lazyComponent(
  * A primitive: it knows nothing about lists or toolbars. `ChartExplorer` puts the controls
  * around it; anyone can draw it alone with a `ChartData`.
  */
-
-export type ChartProps = {
-  data: ChartData;
-  kind?: ChartKind;
-  /** Series one on top of the other (bars), or areas stacked (lines). */
-  stacked?: boolean;
-  /** Bars lying down. By default they lie down when the names are long or many — a column
-   *  chart with thirty customers is thirty unreadable tick labels. */
-  horizontal?: boolean;
-  /** A bar, a point or a slice was pressed: open what fell there. `series` is absent when
-   *  the press means every series (a point of a line with several). */
-  onPoint?: (category: PivotKey, series?: PivotKey) => void;
-  /** The accessible name: what this chart shows. */
-  label: string;
-  /** The plot's height. By default the chart decides: lying bars grow with their rows. */
-  height?: number | string;
-};
-
-const NOTHING: ReadonlySet<string> = new Set();
-
 export function Chart({
   data,
   kind = "bar",

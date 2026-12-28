@@ -89,6 +89,7 @@ export const OVERLAP: Record<AvatarSize, string> = {
 
 export type AvatarSize = keyof typeof SIZE;
 
+/** A person as a picture or their initials, always in the same colour. */
 export function Avatar({
   name,
   size = "md",

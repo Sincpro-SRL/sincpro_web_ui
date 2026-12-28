@@ -256,6 +256,8 @@ function fieldsOf(
   }));
 }
 
+/** The box a set is searched from: what is typed is offered as questions — in which field,
+ *  compared how — and what was asked stays as chips. */
 export function SearchBar({
   facets,
   model,

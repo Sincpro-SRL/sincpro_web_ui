@@ -61,6 +61,7 @@ export type TooltipProps = Omit<AriaTooltipProps, "children" | "offset"> & {
   arrow?: boolean;
 };
 
+/** What a control says when it is pointed at or focused: what it does, and its shortcut. */
 export function Tooltip({ children, arrow = true, className, ...props }: TooltipProps) {
   return (
     <AriaTooltip

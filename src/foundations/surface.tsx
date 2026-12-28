@@ -18,6 +18,7 @@ import { createContext, type ReactNode, useContext } from "react";
  */
 const SurfaceContext = createContext<Surface>("canvas");
 
+/** Which surface what is inside is drawn on: the canvas, or the dark bars of the application. */
 export function SurfaceProvider({
   value,
   children,

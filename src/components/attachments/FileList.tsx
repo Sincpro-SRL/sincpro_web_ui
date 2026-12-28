@@ -91,6 +91,8 @@ const drop = (marks: Marks, id: string): Marks => {
 const NAME =
   "max-w-full cursor-pointer truncate rounded-control text-left font-medium text-ink outline-primary outline-offset-2 hover:underline hover:underline-offset-4 focus-visible:outline-2 forced-colors:outline-[Highlight]";
 
+/** Several files shown inside something else: the receipt under a message, the assets of a
+ *  release. `Attachments` is the one that manages them. */
 export function FileList({
   files,
   layout = "cards",

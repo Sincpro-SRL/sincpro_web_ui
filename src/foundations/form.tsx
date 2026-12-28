@@ -115,6 +115,8 @@ export type FormMode = "edit" | "read";
 
 const FormModeContext = createContext<FormMode>("edit");
 
+/** Whether the fields inside are read or written (`read`, `edit`), for each one that does not say
+ *  its own. */
 export function FormModeProvider({
   value,
   children,
@@ -222,6 +224,8 @@ export type FormStyle = "dense" | "settings" | "sections";
 
 const FormStyleContext = createContext<FormStyle>("dense");
 
+/** How every form inside is drawn — `dense`, `settings`, `sections` (`FormStyle`) —: set once, around
+ *  a screen or a whole application. */
 export function FormStyleProvider({
   value,
   children,

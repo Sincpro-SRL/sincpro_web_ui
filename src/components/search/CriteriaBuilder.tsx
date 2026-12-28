@@ -25,6 +25,7 @@ import {
 } from "@sincpro/web-ui/components/search/filterTree";
 import { LazyJsonEditor } from "@sincpro/web-ui/components/search/LazyJsonEditor";
 import {
+  type FieldDefinition,
   fieldLabel,
   filterableNames,
   isFilterable,
@@ -152,6 +153,9 @@ const DATE_TYPES = new Set(["date", "datetime"]);
  *  `is null` aside, which means nothing on a number the engine itself computed. */
 const COMPARABLE = ["=", "!=", ">", ">=", "<", "<=", "between"] as const;
 
+/** What every measure of a group is, for the filter over them. */
+const MEASURE = { nullable: false, sortable: false, ops: COMPARABLE };
+
 /** The functions a measure can ask for here, closed on the server side because the
  *  name reaches SQL. */
 const MEASURE_FUNCTIONS = ["sum", "avg", "min", "max", "count"] as const;
@@ -173,15 +177,6 @@ function measuresTreeOf(filter: BuiltFilter | undefined, model: ModelDefinition)
   if (node === null) return blankGroup(model, "count");
   return node.kind === "group" ? node : { kind: "group", join: "all", children: [node] };
 }
-
-/**
- * THE CHIP THAT ADDS: a «+» that opens the list of what can be chosen.
- *
- * It is the same as what the hash sign does in the bar, and for the same reason: choosing
- * among twenty fields is choosing from a LIST, not unfolding a `<select>` that already
- * comes with one set and has to be changed. With the `<select>`, adding a
- * level put the model's first field even though nobody had asked for it.
- */
 
 /** The next cut, and back to the start. */
 function nextGrain(grain: string | null | undefined): string | null {
@@ -265,6 +260,8 @@ export type CriteriaBuilderProps = BuilderSettings & {
   onCancel?: () => void;
 };
 
+/** The builder of a whole reading: which records, in what order, in which groups and how many.
+ *  Only the filter is `FilterBuilder`. */
 export function CriteriaBuilder({
   model,
   initial,
@@ -342,20 +339,13 @@ export function CriteriaBuilder({
      fields are the names it admits: those of `measures`, plus `count`. Reusing
      `SelectionTree` over that model is simpler and more correct than building a separate
      conditions editor. */
-  const measuresModel = useMemo<ModelDefinition>(
-    () => ({
-      aggregate: "where_measures",
-      identity: "count",
-      fields: Object.fromEntries([
-        ["count", { type: "integer", nullable: false, sortable: false, ops: COMPARABLE }],
-        ...Object.keys(measures).map((name) => [
-          name,
-          { type: "number", nullable: false, sortable: false, ops: COMPARABLE },
-        ]),
-      ]),
-    }),
-    [measures],
-  );
+  const measuresModel = useMemo<ModelDefinition>(() => {
+    const fields: Record<string, FieldDefinition> = {
+      count: { ...MEASURE, type: "integer" },
+    };
+    for (const name of Object.keys(measures)) fields[name] = { ...MEASURE, type: "number" };
+    return { aggregate: "where_measures", identity: "count", fields };
+  }, [measures]);
   const [measuresTree, setMeasuresTree] = useState<TreeGroup>(() =>
     measuresTreeOf(initial?.grouping?.where_measures, measuresModel),
   );

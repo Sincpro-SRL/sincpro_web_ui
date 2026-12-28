@@ -107,6 +107,7 @@ export type CriteriaChipsProps = {
   surface?: Surface;
 };
 
+/** What a reading asks, as chips that are changed or taken off one by one. */
 export function CriteriaChips({
   criteria,
   onOpen,

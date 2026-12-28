@@ -46,6 +46,8 @@ const SKIN = {
   },
 } as const;
 
+/** The box in the bar that opens the application's search. It is a button: nothing is typed in
+ *  it. */
 export function SearchEntry({
   onSearch,
   label,

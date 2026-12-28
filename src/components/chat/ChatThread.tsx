@@ -107,6 +107,8 @@ type Row =
   | { kind: "unread"; key: string }
   | { kind: "message"; key: string; message: ChatMessage; first: boolean };
 
+/** A conversation read from its first message to the last, which stays in sight as new ones
+ *  come. */
 export function ChatThread({
   messages,
   onLoadOlder,

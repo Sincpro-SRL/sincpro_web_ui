@@ -77,6 +77,7 @@ export function chosenTone(surface: "canvas" | "chrome"): string {
     : "border border-primary/30 bg-primary/8 text-ink";
 }
 
+/** A state in one word and its tone: «Paid», «Overdue». */
 export function Tag({
   children,
   tone = "neutral",

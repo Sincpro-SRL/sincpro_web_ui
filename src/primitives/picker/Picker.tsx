@@ -287,6 +287,8 @@ type PickerSettings = ControlProps & {
 export type PickerProps<MayBeEmpty extends boolean = false> = PickerSettings &
   Clearable<string, MayBeEmpty>;
 
+/** One record of many, found by typing: a customer, a product. The options may come from a
+ *  server. */
 export function Picker<MayBeEmpty extends boolean = false>({
   mode,
   ...props

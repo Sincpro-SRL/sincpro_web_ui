@@ -382,6 +382,8 @@ function Account({
   );
 }
 
+/** The whole chrome of a back office in one column: the product, who one is, the search, the
+ *  menu. */
 export function Sidebar({
   brand,
   user,

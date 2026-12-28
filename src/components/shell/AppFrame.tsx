@@ -204,6 +204,8 @@ function SidebarDrawerPanel({
   );
 }
 
+/** The three bands of an application — the menu, the view, the status — with no seam between
+ *  them. */
 export function AppFrame({
   /** A notice about the whole application — a `Banner` — above the bar, edge to edge. It
    *  scrolls away with the page: stuck on top it would take a line from every screen. */

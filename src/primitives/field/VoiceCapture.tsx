@@ -45,6 +45,7 @@ export type VoiceCaptureProps = {
 /** Three seconds of the last levels, and what is still a silent room. */
 const QUIET = { levels: 30, under: 0.01 };
 
+/** What somebody says here, which becomes a file. */
 export function VoiceCapture({
   onCapture,
   onClose,

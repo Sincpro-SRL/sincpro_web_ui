@@ -9,16 +9,6 @@ import {
 } from "@sincpro/web-ui/foundations/grouping";
 import { useCallback, useState } from "react";
 
-/**
- * THE LEVELS, as state somebody edits.
- *
- * The vocabulary —what a level is, what a heap is, how it is identified— lives in
- * `foundations/grouping.ts`, because BOTH layers speak it: the list builds the tree and
- * the table draws it, and a primitive cannot import from a context. Here
- * only the CONTROL stays, which belongs to the list as do the columns' and the
- * folding's.
- */
-
 /* ---------------------------------------------------------------- *
  *  The levels, as editable state
  * ---------------------------------------------------------------- */
@@ -48,6 +38,15 @@ export type GroupingControl = {
 // One empty array for every render: a fresh `[]` would change the callbacks below each time.
 const NO_LEVELS: readonly GroupLevel[] = [];
 
+/**
+ * THE LEVELS, as state somebody edits.
+ *
+ * The vocabulary —what a level is, what a heap is, how it is identified— lives in
+ * `foundations/grouping.ts`, because BOTH layers speak it: the list builds the tree and
+ * the table draws it, and a primitive cannot import from a context. Here
+ * only the CONTROL stays, which belongs to the list as do the columns' and the
+ * folding's.
+ */
 export function useGroupingControl(
   options: {
     levels?: readonly GroupLevel[];

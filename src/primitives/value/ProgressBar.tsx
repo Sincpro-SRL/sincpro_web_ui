@@ -74,6 +74,7 @@ export type ProgressBarProps = {
   tone?: Tone | "brand";
 };
 
+/** A task under way: how much is done and, without a total, only that it goes on. */
 export function ProgressBar({
   value,
   label,

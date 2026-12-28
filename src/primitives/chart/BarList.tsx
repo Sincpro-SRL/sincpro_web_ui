@@ -35,6 +35,8 @@ export type BarListProps = {
   onPoint?: (category: PivotKey) => void;
 };
 
+/** A ranking read as a list: each name with a bar against the biggest and its number, in the order
+ *  it comes. A quantity against a known limit is a `Meter`. */
 export function BarList({ data, label, onPoint }: BarListProps) {
   const copy = useUiCopy();
   const number = useMemo(

@@ -106,6 +106,8 @@ export function SmartButton({
   );
 }
 
+/** What hangs from a record, each with its number, as buttons that go there: «3 invoices», «12
+ *  deliveries». */
 export function SmartButtons({ children }: { children: ReactNode }) {
   const surface = useSurface();
   if (surface !== "chrome") {

@@ -134,6 +134,8 @@ function DownloadFile({ file }: { file: PreviewFile }) {
   );
 }
 
+/** A file drawn by what it is: a PDF, a picture, a sheet, a text. What cannot be drawn is
+ *  offered to download. */
 export function FilePreview(props: FilePreviewProps) {
   const { file } = props;
   const kind = useFileKind(file);

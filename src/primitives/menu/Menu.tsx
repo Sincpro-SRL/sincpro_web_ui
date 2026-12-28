@@ -231,6 +231,7 @@ export function indexOptions(
   return into;
 }
 
+/** A button that opens a list: the actions of a record, a filter, what to create. */
 export function Menu({
   label,
   groups,

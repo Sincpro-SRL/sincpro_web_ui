@@ -77,6 +77,23 @@ export default tseslint.config(
     rules: { "no-restricted-syntax": ["error", ...RESTRICTED, ONE_DOOR] },
   },
   {
+    // What only the types know. `any` is a hole nothing else says: it travels through a function's
+    // answer and every reading of it compiles. A promise nobody waits for loses its failure.
+    files: ["src/**/*.{ts,tsx}"],
+    languageOptions: { parserOptions: { projectService: true } },
+    rules: {
+      "@typescript-eslint/no-unsafe-argument": "error",
+      "@typescript-eslint/no-unsafe-assignment": "error",
+      "@typescript-eslint/no-unsafe-call": "error",
+      "@typescript-eslint/no-unsafe-member-access": "error",
+      "@typescript-eslint/no-unsafe-return": "error",
+      "@typescript-eslint/no-unnecessary-type-assertion": "error",
+      "@typescript-eslint/no-floating-promises": "error",
+      "@typescript-eslint/no-misused-promises": "error",
+      "@typescript-eslint/await-thenable": "error",
+    },
+  },
+  {
     // A story's `render()` is a component Storybook mounts — hooks there are its documented
     // pattern, not a call from a plain function.
     files: ["stories/**/*.tsx"],

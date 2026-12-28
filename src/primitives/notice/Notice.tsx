@@ -263,14 +263,6 @@ export function Empty({
 }
 
 /**
- * The sentence the backend wrote, whole and verbatim.
- *
- * Context: a hairline around a quiet red wash — it is not an alarm, it is an
- * explanation. A bar on the left alone reads as a cut. Trimming the message or
- * replacing it with one of our own is what forces you to go to the console to
- * find out what happened.
- */
-/**
  * The text a person pastes into a ticket or a chat when something broke: what
  * the screen said, the technical detail if there is one, when it happened and
  * where. Pure, so the same report reads the same in every error.
@@ -331,6 +323,10 @@ export function ErrorCopy({ report }: { report: () => string }) {
  * Context: it takes the place of what was being waited for, or answers what was pressed, so it is
  * heard when it appears — the focus is still on the button, and nothing else says it failed. What
  * is announced is the failure, not its buttons.
+ *
+ * The sentence is whole and verbatim: trimming it, or replacing it with one of our own, is what
+ * forces you to go to the console to find out what happened. A hairline around a quiet red wash:
+ * it is not an alarm, it is an explanation (a bar on the left alone reads as a cut).
  */
 export function Failed({
   heading,

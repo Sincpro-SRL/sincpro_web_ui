@@ -54,6 +54,7 @@ import { createContext, type MouseEventHandler, type ReactNode, useContext } fro
  *  and nothing to stick to.
  * ==================================================================== */
 
+/** The frame of a table written by hand with `Tr` and `Td`. A set of records is `DataTable`. */
 export function Table({
   children,
   /** With a height, the table scrolls on its own and the header sticks.
@@ -259,6 +260,7 @@ function rowWash({ selected, interactive }: { selected: boolean; interactive: bo
   return selected ? ROW_ON : interactive ? ROW_WASH : "";
 }
 
+/** A row of a `Table`; with `onClick`, one that opens, with the keyboard too. */
 export function Tr({
   children,
   onClick,
@@ -320,6 +322,8 @@ export function useRowWash(): string {
   return rowWash(useContext(RowMark));
 }
 
+/** A cell of a `Table`, by what it holds: a figure to the right, a code in mono, a text that
+ *  cuts. */
 export function Td({
   children,
   numeric = false,

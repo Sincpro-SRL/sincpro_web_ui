@@ -45,6 +45,7 @@ export type SetupCardProps = {
   caption?: string;
 };
 
+/** Turning something on, one step at a time, with the result in sight beside it. */
 export function SetupCard({
   step,
   title,

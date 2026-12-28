@@ -306,6 +306,8 @@ function Credits({ items, label }: { items: readonly TotalsCredit[]; label: stri
   );
 }
 
+/** The money summary of a document, under its lines: subtotal, taxes, the total, and what is
+ *  still owed. */
 export function Totals({
   rows,
   deductions = [],

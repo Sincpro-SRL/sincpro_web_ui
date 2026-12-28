@@ -106,37 +106,6 @@ const stageStyles = recipe({
   ],
 });
 
-/** Which step something is on, **with the steps that come next in sight**.
- *
- *  ── One track, one language ──────────────────────────────────────────
- *
- *  The stages are segments of ONE track, Odoo's statusbar: the order is the
- *  direction. What is behind is ink with a check, what comes next is muted, and the
- *  current stage is the only FILLED segment — `primary` on the canvas, the chrome's
- *  ink inverted on the rail. With `failed` that fill turns `danger` and carries an
- *  alert mark, so the failure is not only a color.
- *
- *  A clipped arrow per step was tried and dropped: the notch between two arrows
- *  reads as a gap — four chips, not a path.
- *
- *  ── Narrow: it STACKS, it does not hide ──────────────────────────────
- *
- *  Four stages side by side do not fit in a 480 px drawer, and the answer is not
- *  tucking them behind a chevron: a state you have to open stops answering «where
- *  is this at?», which is the only question it has. It stacks — one stage per row —
- *  in the same track, with the same three paints and the same marks. What changes
- *  is the DIRECTION, not how much is shown nor how it is painted.
- *
- *  ── And it can be CHOSEN ─────────────────────────────────────────────
- *
- *  With `onSelect` the track is a React Aria `RadioGroup`: one stage at a time,
- *  arrow keys move between them, Tab enters at the chosen one. It is not
- *  «advancing» — a stage does not change by pressing it — it is choosing which
- *  stage we are talking about: in a list grouped by stage, pressing «generando» asks
- *  for those. So the record's CURRENT stage (`current`, the fill, `aria-current`)
- *  and the stage being VIEWED (`selected`, the underline, the checked radio) are two
- *  different things and are painted differently. Without `onSelect` it is a plain
- *  ordered list and the current stage is `aria-current="step"`. */
 /**
  * How the state is drawn — the same stages, four widgets:
  *
@@ -178,6 +147,37 @@ export interface StageState {
   index: number;
 }
 
+/** Which step something is on, **with the steps that come next in sight**.
+ *
+ *  ── One track, one language ──────────────────────────────────────────
+ *
+ *  The stages are segments of ONE track, Odoo's statusbar: the order is the
+ *  direction. What is behind is ink with a check, what comes next is muted, and the
+ *  current stage is the only FILLED segment — `primary` on the canvas, the chrome's
+ *  ink inverted on the rail. With `failed` that fill turns `danger` and carries an
+ *  alert mark, so the failure is not only a color.
+ *
+ *  A clipped arrow per step was tried and dropped: the notch between two arrows
+ *  reads as a gap — four chips, not a path.
+ *
+ *  ── Narrow: it STACKS, it does not hide ──────────────────────────────
+ *
+ *  Four stages side by side do not fit in a 480 px drawer, and the answer is not
+ *  tucking them behind a chevron: a state you have to open stops answering «where
+ *  is this at?», which is the only question it has. It stacks — one stage per row —
+ *  in the same track, with the same three paints and the same marks. What changes
+ *  is the DIRECTION, not how much is shown nor how it is painted.
+ *
+ *  ── And it can be CHOSEN ─────────────────────────────────────────────
+ *
+ *  With `onSelect` the track is a React Aria `RadioGroup`: one stage at a time,
+ *  arrow keys move between them, Tab enters at the chosen one. It is not
+ *  «advancing» — a stage does not change by pressing it — it is choosing which
+ *  stage we are talking about: in a list grouped by stage, pressing «generando» asks
+ *  for those. So the record's CURRENT stage (`current`, the fill, `aria-current`)
+ *  and the stage being VIEWED (`selected`, the underline, the checked radio) are two
+ *  different things and are painted differently. Without `onSelect` it is a plain
+ *  ordered list and the current stage is `aria-current="step"`. */
 export function StatusBar({
   stages,
   current,

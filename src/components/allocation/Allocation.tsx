@@ -61,6 +61,8 @@ export type AllocationProps = {
  *  counted in whole cents (`spread.ts`); whether it can be saved with something left is the
  *  application's rule — `allocationLeft` answers how much, `allocationProblems` what is wrong.
  * ==================================================================== */
+/** One amount over several things: a payment over invoices, a freight over lines. It says how
+ *  much each takes and what is left. */
 export function Allocation({
   amount,
   items,

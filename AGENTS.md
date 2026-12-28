@@ -113,6 +113,9 @@ idea; this file is how to keep it.
 - **The compiler is never turned off.** `value as unknown as X` does not pass lint in `src/`: annotate,
   or assert once. A type is re-exported as one (`export type { … } from`), or its module loads for
   nothing.
+- **No value goes untyped, no promise is forgotten.** An `any` — what `JSON.parse`, `Array.isArray` or
+  a library answers — is given its type where it comes in: read further on, everything compiles. A
+  promise nobody waits for says so (`void`), or its failure is lost. Lint reads the types for it.
 - **A big piece is a frame.** `ListView`, `SearchBar`, `RecordHeader` and `EditableTable` decide once
   what every part needs — a hook with a name (`useListDock`, `useSearchOffer`, `useRowEditing`) or a
   plain function (`readRecord`, `readList`, `lineCells`) — and each part draws in a component of its

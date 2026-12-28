@@ -308,9 +308,9 @@ export type UiCopy = {
     landsHere: string;
     /** Closing the open node: whatever follows lands outside again. */
     closeGroup: string;
-    /** Removing from the draft the field or comparison already chosen. */
     /** The field's notice when what is missing is the value. */
     typeValue: string;
+    /** Removing from the draft the field or comparison already chosen. */
     dropField: string;
     dropOp: string;
     /** Opening the builder with EVERYTHING the bar has set. */
@@ -463,7 +463,6 @@ export type UiCopy = {
     /** Asked again while the rows stay: the name of the discreet bar over them. */
     refreshing: string;
   };
-  /** A record's history: events and messages. */
   /** The panel of everything around a record: its notices, its conversation and its
    *  history (`Activity`). */
   activity: {
@@ -878,7 +877,6 @@ export type UiCopy = {
     pilesNote: string;
     pilePageNote: string;
     limitPiles: string;
-    /** The condition tree. */
     /** The names of a rule's two choices — the field it asks about, and how it compares. */
     ruleField: string;
     ruleOperator: string;
@@ -990,8 +988,8 @@ export type UiCopy = {
   };
   /** What has to be corrected, together. `{count}` is how many. */
   formProblems: { one: string; many: string };
-  /** One amount over several things: a payment over invoices, a freight over lines. */
-  /** What pays and what it pays (`Settlement`). */
+  /** What pays and what it pays (`Settlement`): one amount over several things — a payment over
+   *  invoices, a freight over lines. */
   settlement: {
     /** Under the document the reader is on. */
     here: string;
@@ -1059,7 +1057,6 @@ export type UiCopy = {
     /** The accessible name of the lines table. */
     table: string;
   };
-  /** A field that points to another record: going there, and pointing nowhere. */
   /** The stars of `Priority`. */
   priority: {
     label: string;
@@ -1153,7 +1150,6 @@ export type UiCopy = {
     close: string;
     empty: string;
   };
-  /** The notifications (`Inbox`, `InboxList`). */
   /** Slides that turn (`Carousel`). */
   carousel: {
     roledescription: string;
@@ -1206,6 +1202,7 @@ export type UiCopy = {
     /** The last button of the bar, which opens every place. */
     menu: string;
   };
+  /** The notifications (`Inbox`, `InboxList`). */
   inbox: {
     label: string;
     unread: string;
@@ -1270,6 +1267,7 @@ export type UiCopy = {
     today: string;
     planned: string;
   };
+  /** A field that points to another record: going there, and pointing nowhere. */
   relation: {
     open: string;
     /** No record chosen. It is an answer, not a hole. */

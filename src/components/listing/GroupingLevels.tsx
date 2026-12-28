@@ -15,6 +15,23 @@ import { chosenTone } from "@sincpro/web-ui/primitives/tag/Tag";
 import { ChevronDown, ChevronRight, ChevronUp, Plus, X } from "lucide-react";
 import { useState } from "react";
 
+export type GroupingLevelsProps = {
+  /** Which fields it can be split by. With none nothing is drawn: an empty
+   *  column in the panel is worse than a column that is not there. */
+  fields: readonly GroupableField[];
+  control: GroupingControl;
+  /** What each grain is called, when the product says it in other words.
+   *  Without this, the copy's words in the active language. */
+  grainLabel?: (grain: GroupGrain) => string;
+  /** «Agrupar por otro campo»: a `FieldPath` that walks relations («Cliente > País»).
+   *  It returns the path; which level is set with it is decided by whoever orchestrates the screen. */
+  addPath?: PathPick;
+};
+
+function fieldLabel(fields: readonly GroupableField[], field: string): string {
+  return fields.find((one) => one.field === field)?.label ?? field;
+}
+
 /**
  * «AGRUPAR POR», inside the cuts panel.
  *
@@ -38,24 +55,6 @@ import { useState } from "react";
  * by day leaves a month level that splits nothing. The direction is set by the
  * calendar and that is why the system sets it — see `normalizeLevels`.
  */
-
-export type GroupingLevelsProps = {
-  /** Which fields it can be split by. With none nothing is drawn: an empty
-   *  column in the panel is worse than a column that is not there. */
-  fields: readonly GroupableField[];
-  control: GroupingControl;
-  /** What each grain is called, when the product says it in other words.
-   *  Without this, the copy's words in the active language. */
-  grainLabel?: (grain: GroupGrain) => string;
-  /** «Agrupar por otro campo»: a `FieldPath` that walks relations («Cliente > País»).
-   *  It returns the path; which level is set with it is decided by whoever orchestrates the screen. */
-  addPath?: PathPick;
-};
-
-function fieldLabel(fields: readonly GroupableField[], field: string): string {
-  return fields.find((one) => one.field === field)?.label ?? field;
-}
-
 export function GroupingLevels({
   fields,
   control,

@@ -178,7 +178,8 @@ export function recordsOf(
   const keysOf = (value: unknown, operator: unknown): RecordKey[] | null => {
     if (operator === "=" && (typeof value === "string" || typeof value === "number"))
       return [value];
-    if (operator === "in" && Array.isArray(value) && !holdsServerValue(value)) return value;
+    if (operator === "in" && Array.isArray(value) && !holdsServerValue(value))
+      return value as RecordKey[];
     return null;
   };
   if (!target.many && target.column !== undefined) {

@@ -52,6 +52,8 @@ export type CanvasProps<CanvasNode extends Node = Node, CanvasEdge extends Edge 
   label?: string;
 };
 
+/** Nodes and the connections between them, to move and join: a flow, the steps of a process,
+ *  how records relate. */
 export function Canvas<CanvasNode extends Node = Node, CanvasEdge extends Edge = Edge>({
   nodes,
   edges,

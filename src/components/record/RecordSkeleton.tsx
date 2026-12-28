@@ -18,6 +18,7 @@ import { byDensity } from "@sincpro/web-ui/foundations/pickBy";
 const FACT_WIDTHS = ["w-16", "w-12", "w-20", "w-24"] as const;
 const TAB_WIDTHS = ["w-14", "w-16", "w-20"] as const;
 
+/** The shape of a record while it arrives, so nothing jumps when it does. */
 export function RecordSkeleton({ label }: { label: string }) {
   const density = useDensity();
   const page = density === "comfortable";

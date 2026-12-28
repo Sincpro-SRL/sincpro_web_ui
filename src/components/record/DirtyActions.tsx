@@ -195,10 +195,6 @@ export function DirtyActions({
   );
 }
 
-/** The one action a view leads with: the element written with `role="primary"` — the
- *  same prop that paints it gold and that `make smoke` counts, so there is no second way to
- *  say «this is the main one» that could disagree with the first. */
-
 /** How long «Guardado» stays: long enough to be seen without looking for it, short enough
  *  not to stay as one more thing on the rail. */
 const SAVED_FOR = 2400;

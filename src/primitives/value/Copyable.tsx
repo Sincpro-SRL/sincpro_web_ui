@@ -5,23 +5,6 @@ import { type CopyOutcome, useCopyText } from "@sincpro/web-ui/primitives/value/
 import { Check, Eye, EyeOff } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
-/**
- * A VALUE THAT GETS COPIED.
- *
- * Context: half the values in this product exist to be pasted somewhere
- * else —a tax ID, an invoice CUF, a bank reference, a 26-character
- * authorisation code—. Selecting them by hand fails precisely with the ones
- * where it matters most not to make a mistake: they are long, monospaced and get cut off.
- *
- * ── It confirms, and it can fail (`useCopyText`) ────────────────────
- *
- * Copying has no visible effect: the clipboard is off the screen. A
- * button that does not answer gets pressed three times «just in case». That is why the icon
- * turns into a tick for two seconds — the minimum to believe it without staying
- * to watch. And if it could not copy it says so instead of pretending: a false confirmation
- * is worse than none, because someone pastes what they had before and never finds out.
- */
-
 export type CopyableProps = {
   /** What is copied. Always text: the clipboard has no types. */
   value: string;
@@ -118,6 +101,22 @@ export function CopyButton({
   );
 }
 
+/**
+ * A VALUE THAT GETS COPIED.
+ *
+ * Context: half the values in this product exist to be pasted somewhere
+ * else —a tax ID, an invoice CUF, a bank reference, a 26-character
+ * authorisation code—. Selecting them by hand fails precisely with the ones
+ * where it matters most not to make a mistake: they are long, monospaced and get cut off.
+ *
+ * ── It confirms, and it can fail (`useCopyText`) ────────────────────
+ *
+ * Copying has no visible effect: the clipboard is off the screen. A
+ * button that does not answer gets pressed three times «just in case». That is why the icon
+ * turns into a tick for two seconds — the minimum to believe it without staying
+ * to watch. And if it could not copy it says so instead of pretending: a false confirmation
+ * is worse than none, because someone pastes what they had before and never finds out.
+ */
 export function Copyable({
   value,
   children,

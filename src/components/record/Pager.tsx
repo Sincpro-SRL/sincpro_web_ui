@@ -11,6 +11,9 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
  *  THE PAGER
  * ---------------------------------------------------------------- */
 
+/** The combinations a pager answers by default: Odoo's — Alt+P the previous, Alt+N the next. */
+const PAGER_KEYS = { prev: "Alt+P", next: "Alt+N" } as const;
+
 /** Where I am inside the set I came from, and how I move to the next one.
  *
  *  **It turns a record into a position.** Without this, opening the third of a
@@ -20,9 +23,6 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
  *  It goes far from the actions on purpose: moving between records is not doing
  *  something to this record. Stuck next to «Eliminar», one extra click on the
  *  wrong arrow is a destructive action. */
-/** The combinations a pager answers by default: Odoo's — Alt+P the previous, Alt+N the next. */
-const PAGER_KEYS = { prev: "Alt+P", next: "Alt+N" } as const;
-
 export function Pager({
   index,
   total,

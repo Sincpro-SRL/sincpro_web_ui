@@ -9,21 +9,6 @@ import { labelOf, type SegmentOption } from "@sincpro/web-ui/primitives/choice/o
 import { ReadValue } from "@sincpro/web-ui/primitives/field/Field";
 import { ToggleButton, ToggleButtonGroup } from "react-aria-components";
 
-/**
- * Switching what is looked at: the period of a report ("Día · Semana · Mes"), the grouping of
- * a board. One of a few, always one, and the change is immediate.
- *
- * Context: it draws exactly what the list's view switcher (`ViewSwitcher`) draws — one
- * bordered box split by hairlines, the chosen segment tinted with ink, the others muted — so
- * every "which view" control of a screen reads as the same kind of thing. It adds a label
- * next to the icon, because a period has no icon that says "Semana".
- *
- * It is a VIEW control first, so it ignores the form's read mode — a report in a record that
- * is being looked at still has to switch period. Written inside a `Field` it is a form answer
- * instead (the kind of a contact: Persona · Empresa), and then it follows the form: in read
- * mode it draws the chosen label.
- */
-
 /* On the chrome (the `ThemeSwitcher` at the foot of a sidebar in the brand's colour) the
    control speaks the chrome's palette: a white box on the navy was the mix the surface
    context exists to prevent. The hairline is ink at 25 %, the selection ink at 15 %. */
@@ -97,6 +82,20 @@ export type SegmentedControlProps = {
   surface?: Surface;
 };
 
+/**
+ * Switching what is looked at: the period of a report ("Día · Semana · Mes"), the grouping of
+ * a board. One of a few, always one, and the change is immediate.
+ *
+ * Context: it draws exactly what the list's view switcher (`ViewSwitcher`) draws — one
+ * bordered box split by hairlines, the chosen segment tinted with ink, the others muted — so
+ * every "which view" control of a screen reads as the same kind of thing. It adds a label
+ * next to the icon, because a period has no icon that says "Semana".
+ *
+ * It is a VIEW control first, so it ignores the form's read mode — a report in a record that
+ * is being looked at still has to switch period. Written inside a `Field` it is a form answer
+ * instead (the kind of a contact: Persona · Empresa), and then it follows the form: in read
+ * mode it draws the chosen label.
+ */
 export function SegmentedControl({
   value,
   onChange,

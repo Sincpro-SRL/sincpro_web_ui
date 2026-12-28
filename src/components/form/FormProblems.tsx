@@ -37,6 +37,7 @@ const ORDER = ["bad", "warn", "info"] as const;
  *  It does not replace the sentence under the field (`Field error`): that one is read while
  *  correcting. What is wrong is the application's —the server's answer—, never worked out here.
  * ==================================================================== */
+/** What has to be corrected in a form, together: each problem takes one to its field. */
 export function FormProblems({
   items,
   title,

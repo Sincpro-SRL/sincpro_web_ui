@@ -13,6 +13,20 @@ import {
   useFilter,
 } from "react-aria-components";
 
+export type SuggestProps = ControlProps & {
+  value: string;
+  onChange?: (next: string) => void;
+  /** What already exists. Short: if they are hundreds, what is needed is a `Picker`. */
+  suggestions: readonly string[];
+  placeholder?: string;
+  mono?: boolean;
+  /** How many are shown at once. More than this is a list to be read, and reading a list
+   *  is what this control exists to avoid. */
+  max?: number;
+};
+
+const MAX = 8;
+
 /**
  * A text with suggestions: the open field that proposes.
  *
@@ -41,21 +55,6 @@ import {
  * field that also proposes: the list is short, it is of values and not of records, and what
  * is stored is what was written.
  */
-
-export type SuggestProps = ControlProps & {
-  value: string;
-  onChange?: (next: string) => void;
-  /** What already exists. Short: if they are hundreds, what is needed is a `Picker`. */
-  suggestions: readonly string[];
-  placeholder?: string;
-  mono?: boolean;
-  /** How many are shown at once. More than this is a list to be read, and reading a list
-   *  is what this control exists to avoid. */
-  max?: number;
-};
-
-const MAX = 8;
-
 export function Suggest({ mode, ...props }: SuggestProps) {
   if (useFormMode(mode) === "read")
     return <ReadValue value={props.value} mono={props.mono} />;

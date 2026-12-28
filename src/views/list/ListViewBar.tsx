@@ -4,7 +4,6 @@ import { ColumnsMenu } from "@sincpro/web-ui/components/listing/ColumnsMenu";
 import { ListingBar } from "@sincpro/web-ui/components/listing/ListingBar";
 import type { BuiltInPresent, ListPresent } from "@sincpro/web-ui/components/listing/set";
 import { SortMenu } from "@sincpro/web-ui/components/listing/SortMenu";
-import type { SortField } from "@sincpro/web-ui/components/listing/SortPanel";
 import {
   type ViewOption,
   ViewSwitcher,
@@ -129,7 +128,7 @@ function viewControlsOf<T extends object>({
   const sortMenu =
     sortable === undefined || sortable.length === 0 || !isSortable ? null : (
       <SortMenu
-        fields={sortable as readonly SortField<never>[]}
+        fields={sortable}
         sort={sort ?? []}
         onSortChange={(next) => onSortChange?.(next)}
         surface={surface}

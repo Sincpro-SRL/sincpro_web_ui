@@ -40,12 +40,13 @@ export const formatNumber = (value: number, locale = currentCopyLocale()) =>
 export const formatDistance = (value: number, locale = currentCopyLocale()) =>
   distanceFormat(locale).format(value);
 
-/** A number written with any `Intl.NumberFormatOptions` — a currency, a percentage, fixed
- *  decimals — in the session locale. The same options `NumberInput` takes, so a value reads
- *  the same in its form and in the cell or the figure that shows it elsewhere. */
 /**
- * A number in the locale — or a decimal as its text (`"1299.50"`, what a backend sends for money):
- * `Intl` writes the text as it is, every digit, never through a float.
+ * A number written with any `Intl.NumberFormatOptions` — a currency, a percentage, fixed decimals —
+ * in the session locale. The same options `NumberInput` takes, so a value reads the same in its
+ * form and in the cell or the figure that shows it elsewhere.
+ *
+ * A decimal may come as its text (`"1299.50"`, what a backend sends for money): `Intl` writes it as
+ * it is, every digit, never through a float.
  */
 export const formatWith = (
   value: number | string,

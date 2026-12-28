@@ -166,6 +166,7 @@ function follows(rule: FieldPathProps["followRelations"], canLoad: boolean): Fie
   return (field, name, at) => isRelation(field) && rule(field, name, at);
 }
 
+/** A field chosen by walking into relations: «Customer › Country › Name». */
 export function FieldPath({
   model,
   loadModel,

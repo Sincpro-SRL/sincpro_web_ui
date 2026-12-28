@@ -60,7 +60,6 @@ const DEFAULT_WORKER = new URL(
   import.meta.url,
 ).toString();
 
-/* 100% is the PDF's own point size. Below a quarter (`MIN_SCALE`) the glyphs stop being letters. */
 /** The sheet's border is drawn outside the canvas, so a fit that ignores it overflows by 2px
  *  and grows a scrollbar. */
 const SHEET_EDGE = 2;

@@ -35,6 +35,7 @@ function toDate(when: string | number): Date {
   return new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3]));
 }
 
+/** When something happened, said both ways: how long ago, and the exact moment on hover. */
 export function DateValue({
   when,
   format = "relative",

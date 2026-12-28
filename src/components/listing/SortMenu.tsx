@@ -21,6 +21,8 @@ const SortPanel = lazyComponent(
   () => <Skeleton label={useUiCopy().failed.loading} />,
 );
 
+export type SortMenuProps = SortPanelProps & { surface?: Surface };
+
 /**
  * SORT — by one or several fields, from the bar.
  *
@@ -45,9 +47,6 @@ const SortPanel = lazyComponent(
  * first left equal—, and a menu of ticks cannot express that: it takes a
  * list that reorders. That list is `SortPanel`.
  */
-
-export type SortMenuProps = SortPanelProps & { surface?: Surface };
-
 export function SortMenu({ fields, sort, onSortChange, surface }: SortMenuProps) {
   const copy = useUiCopy();
   const labelOf = (key: string) => fields.find((one) => one.field === key)?.label ?? key;

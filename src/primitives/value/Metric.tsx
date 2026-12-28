@@ -70,6 +70,7 @@ const TONE: Record<Tone, { background: string; text: string; edge: string }> = {
   accent: { background: "bg-accent/20", text: "text-ink", edge: "border-accent/50" },
 };
 
+/** A number that filters: «2 to confirm». Pressed, the set is only those. */
 export function Metric({
   value,
   label,

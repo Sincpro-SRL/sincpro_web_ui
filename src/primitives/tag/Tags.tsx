@@ -97,6 +97,7 @@ export type TagItem = {
  */
 export type TagsSize = "sm" | "md" | "lg";
 
+/** A strip of chips that can be taken off one by one, with the keyboard too. */
 export function Tags({
   items,
   surface,

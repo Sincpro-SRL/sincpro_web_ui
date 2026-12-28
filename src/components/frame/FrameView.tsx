@@ -40,21 +40,6 @@ const ChartExplorer = lazyComponent(
   () => <Skeleton label={useUiCopy().failed.loading} />,
 );
 
-/**
- * ARCHETYPE 3 — a FRAME: the cells of a payload, as a table or as a chart.
- *
- * Context: ListView is N records of a kind. Record is ONE record. Neither
- * is the glance at the raw matrix an imported file carries — that was being drawn as
- * a naked SheetTable, so it could not change presentation, hide a column or
- * chart one, which is exactly what looking at a table is for.
- *
- * Columns use the same `useColumnControl` as ListView. Payload columns default
- * to optional; pin one with `optional: false`.
- *
- * The app maps a preview (or any rectangle) onto a `Frame`. This archetype
- * does not know what an invoice is.
- */
-
 const PRESENT_ICONS = [
   { id: "table" as const, icon: Table2 },
   { id: "chart" as const, icon: BarChart3 },
@@ -89,6 +74,20 @@ export type FrameViewProps = {
   grouping?: Grouping<number>;
 };
 
+/**
+ * ARCHETYPE 3 — a FRAME: the cells of a payload, as a table or as a chart.
+ *
+ * Context: ListView is N records of a kind. Record is ONE record. Neither
+ * is the glance at the raw matrix an imported file carries — that was being drawn as
+ * a naked SheetTable, so it could not change presentation, hide a column or
+ * chart one, which is exactly what looking at a table is for.
+ *
+ * Columns use the same `useColumnControl` as ListView. Payload columns default
+ * to optional; pin one with `optional: false`.
+ *
+ * The app maps a preview (or any rectangle) onto a `Frame`. This archetype
+ * does not know what an invoice is.
+ */
 export function FrameView({
   frame,
   identity,

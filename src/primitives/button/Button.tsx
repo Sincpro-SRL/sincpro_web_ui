@@ -170,6 +170,8 @@ export type ButtonProps = NativeProps<
   destructive?: boolean;
 };
 
+/** A button, by what it is for: the one action of the view (`primary`), the rest, or one that
+ *  destroys (`danger`). */
 export function Button({
   children,
   role = "secondary",

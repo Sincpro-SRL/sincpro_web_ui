@@ -88,6 +88,7 @@ function Header({
   );
 }
 
+/** A section that folds: the advanced options of a form, a question of a list of them. */
 export function Disclosure({
   title,
   children,

@@ -155,6 +155,8 @@ function Facts({
   );
 }
 
+/** The canvas of a form: groups of fields that fall in one or two columns by the room there
+ *  is. Odoo's `<sheet>`. */
 export function Sheet({
   fields,
   columns = 2,

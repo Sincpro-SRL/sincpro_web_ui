@@ -67,6 +67,7 @@ const LOOK_EVERY = 120;
 const GONE_AFTER = 900;
 const GONE_LOOKS = 3;
 
+/** The camera reading codes, one after another: a shelf's count, a truck's reception. */
 export function CodeScanner({
   onScan,
   onClose,

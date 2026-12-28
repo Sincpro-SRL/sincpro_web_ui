@@ -22,6 +22,7 @@ import { Check, X } from "lucide-react";
  */
 export type YesNoLook = "check" | "icon" | "word";
 
+/** A yes or a no to read: as a word, as an icon, or as a check that is there or not. */
 export function YesNo({ value, look = "word" }: { value: boolean; look?: YesNoLook }) {
   const copy = useUiCopy();
   const said = value ? copy.table.yes : copy.table.no;

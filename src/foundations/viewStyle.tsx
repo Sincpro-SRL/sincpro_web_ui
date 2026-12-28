@@ -25,6 +25,7 @@ export type ViewStyle = "traditional" | "modern";
 
 const ViewStyleContext = createContext<ViewStyle>("traditional");
 
+/** How a whole application draws its views, `modern` or `traditional`: set once, at the root. */
 export function ViewStyleProvider({
   value,
   children,

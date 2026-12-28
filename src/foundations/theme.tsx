@@ -104,6 +104,7 @@ export type ThemeProviderProps = {
   children?: ReactNode;
 };
 
+/** Which palette the application is drawn with: light, dark, or the one of the device. */
 export function ThemeProvider({
   value,
   defaultValue = "system",

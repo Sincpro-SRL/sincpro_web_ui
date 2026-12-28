@@ -62,6 +62,7 @@ async function waveformOf(blob: Blob): Promise<number[]> {
   }
 }
 
+/** The microphone of a composer: press, speak, stop, and the note joins the draft. */
 export function VoiceRecorder({
   onRecorded,
   disabled = false,

@@ -127,6 +127,8 @@ function ownsPress(target: EventTarget) {
   );
 }
 
+/** The raw data as a spreadsheet: many columns, walked cell by cell with the arrows, and nothing to
+ *  do to a row. */
 export function SheetTable({
   columns,
   rows,

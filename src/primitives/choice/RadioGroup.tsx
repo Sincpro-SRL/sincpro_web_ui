@@ -11,19 +11,6 @@ import {
   Text,
 } from "react-aria-components";
 
-/**
- * One of few, all in sight: the payment method of a sale, the kind of a contact.
- *
- * Context: the rule against a `Select` — when there are few and there is room, they are
- * shown, because knowing what can be chosen is half the decision. `SegmentedControl` draws
- * them as buttons in a row, for two or three short words; this is the list form, for when an
- * option needs a second line that explains it, or when there are five.
- *
- * The mark is the system's `Checkbox` mark made round — same size, same border, same
- * primary when on — so a form that mixes both reads as one set of controls. A dot inside,
- * not a check: a round mark with a check is a checkbox that lost its corners.
- */
-
 const mark = recipe({
   base: "mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-pill border transition-colors duration-(--duration-instant) forced-color-adjust-none",
   variants: {
@@ -181,6 +168,18 @@ function Swatches({
   );
 }
 
+/**
+ * One of few, all in sight: the payment method of a sale, the kind of a contact.
+ *
+ * Context: the rule against a `Select` — when there are few and there is room, they are
+ * shown, because knowing what can be chosen is half the decision. `SegmentedControl` draws
+ * them as buttons in a row, for two or three short words; this is the list form, for when an
+ * option needs a second line that explains it, or when there are five.
+ *
+ * The mark is the system's `Checkbox` mark made round — same size, same border, same
+ * primary when on — so a form that mixes both reads as one set of controls. A dot inside,
+ * not a check: a round mark with a check is a checkbox that lost its corners.
+ */
 export function RadioGroup({
   value,
   onChange,

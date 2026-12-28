@@ -389,7 +389,7 @@ function ComposerRoot({
   async function run(action: ComposerActionSpec) {
     const result = await action.run();
     if (result === undefined) return;
-    setBlocks((current) => [...current, ...(Array.isArray(result) ? result : [result])]);
+    setBlocks((current) => current.concat(result));
   }
 
   const value: ComposerContextValue = {
@@ -418,8 +418,7 @@ function ComposerRoot({
         setFiles((current) => current.filter((_, at) => at !== index));
         setError(undefined);
       },
-      addBlocks: (more) =>
-        setBlocks((current) => [...current, ...(Array.isArray(more) ? more : [more])]),
+      addBlocks: (more) => setBlocks((current) => current.concat(more)),
       removeBlock: (index) => setBlocks((current) => current.filter((_, at) => at !== index)),
       setVoice: (next) => {
         if (voiceDraft !== undefined && next?.url !== voiceDraft.url)

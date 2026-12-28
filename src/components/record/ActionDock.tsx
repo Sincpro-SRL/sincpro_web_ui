@@ -359,6 +359,7 @@ function Pill({
   );
 }
 
+/** A record's actions as one pill floating at the bottom, the way of the modern style. */
 export function ActionDock({
   actions,
   visible = 2,

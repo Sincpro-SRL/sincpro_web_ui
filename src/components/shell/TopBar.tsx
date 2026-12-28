@@ -75,6 +75,7 @@ export interface TopMenu {
   layout?: "list" | "columns";
 }
 
+/** The bar of an application: where I am, what I can open, who I am. */
 export function TopBar({
   app,
   apps,

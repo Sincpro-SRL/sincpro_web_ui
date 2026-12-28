@@ -198,6 +198,8 @@ export function ExpressionView({
  *  A GROUP, DRAWN — the piece that calls itself to nest.
  * ---------------------------------------------------------------------- */
 
+/** The rules of a filter as a tree of groups — all of these, any of these, none — with no
+ *  dialog around it. */
 export function SelectionTree({
   model,
   group,
@@ -451,7 +453,7 @@ function ConditionRow({
     const nextHops = found.slice(0, -1).map((step, at) => ({
       field: step.name,
       /* Changing the final field does not reset the chip of a relation that remains in the path. */
-      match: hops[at]?.field === step.name ? hops[at]!.match : "any",
+      match: hops[at]?.field === step.name ? hops[at].match : "any",
     }));
     const name = next[next.length - 1] ?? "";
     /* The relation ITSELF was chosen —«Cliente», not «Cliente > Nombre»—: the rule asks
@@ -636,6 +638,7 @@ export type FilterBuilderProps = BuilderSettings & {
   onCancel?: () => void;
 };
 
+/** A filter somebody builds from what the model says it accepts, walking its relations. */
 export function FilterBuilder({
   model,
   initial,
@@ -728,7 +731,7 @@ export function FilterBuilder({
           disabled={rawError !== null}
           onClick={() => {
             const selection: BuiltFilter | undefined =
-              rawText.trim() === "" ? undefined : JSON.parse(rawText);
+              rawText.trim() === "" ? undefined : (JSON.parse(rawText) as BuiltFilter);
             onApply(
               selection,
               selection === undefined

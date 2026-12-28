@@ -47,12 +47,10 @@ export function ChartReadout({
       )}
       <ul className="flex flex-col gap-1">
         {payload.map((entry) => {
+          // A slice brings its own: the pie is ONE series of several colours.
+          const own = (entry.payload as { fill?: unknown } | undefined)?.fill;
           const color =
-            typeof entry.color === "string"
-              ? entry.color
-              : typeof entry.payload?.fill === "string"
-                ? (entry.payload.fill as string)
-                : "var(--color-data)";
+            [entry.color, own].find((one) => typeof one === "string") ?? "var(--color-data)";
           return (
             <li key={String(entry.dataKey ?? entry.name)} className="flex items-center gap-2">
               <ChartSwatch color={color} />

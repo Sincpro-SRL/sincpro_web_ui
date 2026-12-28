@@ -77,6 +77,8 @@ export interface SearchSettings {
 
 const SearchContext = createContext<SearchSettings>({});
 
+/** What an application gives its searches once — how to find records, how to load a model —
+ *  for every bar and builder inside. */
 export function SearchProvider({
   searchRecords,
   browseRecords,

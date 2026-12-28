@@ -35,6 +35,7 @@ const HEIGHT = 40;
 /* Room for the stroke and the end dot at the top and the bottom. */
 const PAD = 4;
 
+/** A series as one small line beside its number: whether it goes up or down, never how much. */
 export function Sparkline({ values, label, area = true }: SparklineProps) {
   const known = values.filter((value): value is number => value !== null);
   const extremes = extremesOf(known);

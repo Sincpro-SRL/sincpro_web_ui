@@ -128,7 +128,7 @@ function embedNode(providers: readonly EmbedProvider[], title: (provider: string
         [
           "iframe",
           {
-            src: node.attrs["src"],
+            src: node.attrs["src"] as string | null,
             title: title(PROVIDER_NAME[provider] ?? provider),
             ...EMBED_IFRAME_ATTRIBUTES,
           },

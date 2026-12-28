@@ -22,7 +22,6 @@ import { Columns3, Plus } from "lucide-react";
  * column can be a field of a related record («Cliente > País»). web-ui hands the chosen path
  * back; turning it into a column — and asking the server for it — is the framework's.
  */
-
 export function ColumnsMenu({
   control,
   surface,

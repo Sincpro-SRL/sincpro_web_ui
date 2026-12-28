@@ -1,16 +1,5 @@
 import type { Surface } from "@sincpro/web-ui/foundations/types";
 
-/**
- * THE LOOK OF A BUTTON, as classes — the four roles, the three sizes, the two surfaces. See
- * the long note at the top of `Button.tsx` for why there are four roles and not one more.
- *
- * Context: it lives apart from `Button` because `Button.tsx` carries `"use client"` (a button
- * reads its surface from context), and a React Server Components bundler turns every export
- * of a client module into a client reference: `buttonClasses("primary", "md")` called from a
- * server component returned a reference instead of a class string. Here, without the
- * directive, it is a function anywhere.
- */
-
 export type ButtonRole = "primary" | "secondary" | "ghost" | "danger";
 export type ButtonSize = "sm" | "md" | "lg";
 
@@ -90,6 +79,16 @@ const LOSES: Record<Surface, string> = {
   chrome: "border border-transparent bg-chrome-bad/12 text-chrome-bad hover:bg-chrome-bad/20",
 };
 
+/**
+ * THE LOOK OF A BUTTON, as classes — the four roles, the three sizes, the two surfaces. See
+ * the long note at the top of `Button.tsx` for why there are four roles and not one more.
+ *
+ * Context: it lives apart from `Button` because `Button.tsx` carries `"use client"` (a button
+ * reads its surface from context), and a React Server Components bundler turns every export
+ * of a client module into a client reference: `buttonClasses("primary", "md")` called from a
+ * server component returned a reference instead of a class string. Here, without the
+ * directive, it is a function anywhere.
+ */
 export function buttonClasses(
   role: ButtonRole = "secondary",
   size: ButtonSize = "md",

@@ -94,6 +94,8 @@ function skinOf(
   return SOFT[tone][surface];
 }
 
+/** How many things are behind something — soft, over an icon, or only a dot that says there is
+ *  something. */
 export function Count({
   value,
   tone = "neutral",

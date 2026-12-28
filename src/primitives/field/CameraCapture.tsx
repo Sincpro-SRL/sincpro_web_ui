@@ -62,6 +62,7 @@ type State = { is: "looking" } | { is: "recording" } | { is: "taken"; shot: Shot
 
 const JPEG_QUALITY = 0.92;
 
+/** The photo or the video taken here, which becomes a file. */
 export function CameraCapture({
   mode = "photo",
   onCapture,

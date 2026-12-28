@@ -229,6 +229,7 @@ function useLayout(
 type Request = { index: number; direction: 1 | -1 };
 type Shown = { index: number; element: Element | null };
 
+/** A tour that says, on the screen itself, what each thing is — one stop at a time. */
 export function Guide({
   steps,
   open: asks,

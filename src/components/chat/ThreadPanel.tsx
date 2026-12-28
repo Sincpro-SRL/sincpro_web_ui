@@ -102,6 +102,8 @@ function asChat(message: AnyMessage): ChatMessage {
     : { ...message, at: new Date(instant(message.at)) };
 }
 
+/** The answers to one message, apart from the conversation it belongs to, with the box to
+ *  answer in. */
 export function ThreadPanel({
   root,
   replies,

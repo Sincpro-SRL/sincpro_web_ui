@@ -4,7 +4,7 @@ import { dayLabel } from "@sincpro/web-ui/components/chat/model";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { Empty } from "@sincpro/web-ui/primitives/notice/Notice";
-import { type Key, ListBox, ListBoxItem } from "react-aria-components";
+import { ListBox, ListBoxItem } from "react-aria-components";
 
 /* ==================================================================== *
  *  THE CONVERSATIONS — the list of chats, one row each, with the one open.
@@ -46,6 +46,7 @@ export type ConversationListProps = {
   now?: Date;
 };
 
+/** The chats, one row each: who it is with, what was said last, how many are unread. */
 export function ConversationList({
   conversations,
   selectedId,
@@ -68,7 +69,7 @@ export function ConversationList({
       onSelectionChange={(keys) => {
         if (keys === "all") return;
         const [first] = keys;
-        if (first !== undefined) onSelect(String(first as Key));
+        if (first !== undefined) onSelect(String(first));
       }}
       className="flex min-h-0 flex-col gap-1.5 overflow-y-auto p-2.5 outline-none"
     >

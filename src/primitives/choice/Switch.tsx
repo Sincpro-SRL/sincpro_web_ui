@@ -6,20 +6,6 @@ import { Check, Minus } from "lucide-react";
 import { type ReactNode, useId } from "react";
 import { Switch as AriaSwitch } from "react-aria-components";
 
-/**
- * On or off, and it takes effect NOW: "send the invoice by email", "show archived".
- *
- * Context: it is React Aria's — a real input underneath, with the press, hover and keyboard
- * focus of the rest of this family. Its inline label is optional and can be any node: inside
- * a `Field` the field's label already names it, and the children add the sentence that says
- * what "on" means (both are read aloud). It replaced the hand-written `Toggle`: one switch,
- * one component.
- *
- * It is not a checkbox. A check is an answer that waits for the form to be submitted; a
- * switch promises the change already happened. The track is `primary` when on — the
- * system's color for a chosen state — never the gold of the one main action.
- */
-
 const track = recipe({
   base: "relative inline-flex h-5 w-9 shrink-0 items-center rounded-pill transition-colors duration-(--duration-quick) forced-color-adjust-none",
   variants: {
@@ -61,6 +47,19 @@ export type SwitchProps = {
   label?: string;
 };
 
+/**
+ * On or off, and it takes effect NOW: "send the invoice by email", "show archived".
+ *
+ * Context: it is React Aria's — a real input underneath, with the press, hover and keyboard
+ * focus of the rest of this family. Its inline label is optional and can be any node: inside
+ * a `Field` the field's label already names it, and the children add the sentence that says
+ * what "on" means (both are read aloud). It replaced the hand-written `Toggle`: one switch,
+ * one component.
+ *
+ * It is not a checkbox. A check is an answer that waits for the form to be submitted; a
+ * switch promises the change already happened. The track is `primary` when on — the
+ * system's color for a chosen state — never the gold of the one main action.
+ */
 export function Switch({
   checked,
   onChange,

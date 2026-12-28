@@ -101,6 +101,7 @@ export type AttachmentsProps = {
   now?: Date;
 };
 
+/** A record's files, with what to do with each: open it, download it, take it off, add more. */
 export function Attachments({
   files,
   onAdd,

@@ -101,6 +101,7 @@ function lifeOf(toast: ToastSpec): number {
 const LINK =
   "self-start rounded-control text-micro font-medium text-primary transition-colors duration-(--duration-instant) hover:underline hover:underline-offset-4 cursor-pointer outline-offset-1";
 
+/** Where the notices of an application appear, one for all of it. `useToast` shows one. */
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<readonly Toast[]>([]);
   const next = useRef(1);

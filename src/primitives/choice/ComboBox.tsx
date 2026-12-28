@@ -19,6 +19,17 @@ import {
   useFilter,
 } from "react-aria-components";
 
+/* The row every list dropped from a field shares — Select, Suggest and this one. */
+const option = listOptionStyles;
+
+export type ComboBoxProps = ControlProps & {
+  /** The chosen option's `value`, or `null` when nothing is chosen. */
+  value: string | null;
+  onChange?: (next: string | null) => void;
+  options: readonly ChoiceOption[];
+  placeholder?: string;
+};
+
 /**
  * One of a closed list, found by typing: a country, a currency, a tax regime, a unit.
  *
@@ -41,18 +52,6 @@ import {
  * When nothing matches, the list simply closes: an empty floating box tells nothing the
  * unchanged field does not, and the system has no "no results" sentence of its own here.
  */
-
-/* The row every list dropped from a field shares — Select, Suggest and this one. */
-const option = listOptionStyles;
-
-export type ComboBoxProps = ControlProps & {
-  /** The chosen option's `value`, or `null` when nothing is chosen. */
-  value: string | null;
-  onChange?: (next: string | null) => void;
-  options: readonly ChoiceOption[];
-  placeholder?: string;
-};
-
 export function ComboBox({ mode, ...props }: ComboBoxProps) {
   /* Read mode draws the LABEL: the value is the backend's key, the label is what the form
      promised to show. */

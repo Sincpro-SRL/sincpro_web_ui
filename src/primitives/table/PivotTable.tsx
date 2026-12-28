@@ -167,6 +167,7 @@ export type PivotTableProps = {
   caption?: string;
 };
 
+/** A set crossed by two axes, each folding into its levels, with its totals. */
 export function PivotTable({ pivot, onCell, height, caption }: PivotTableProps) {
   const copy = useUiCopy();
   const density = useDensity();

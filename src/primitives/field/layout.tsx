@@ -28,6 +28,7 @@ export function useSheetLayout(): FieldLayout {
   return useContext(FieldLayoutContext);
 }
 
+/** Whether every field inside has its label above or beside it. */
 export function FieldLayoutProvider({
   value,
   children,

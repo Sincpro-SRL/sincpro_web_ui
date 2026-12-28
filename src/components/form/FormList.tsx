@@ -57,6 +57,8 @@ export type FormListProps<T> = {
  *  `ToastProvider` above; without one it is removed all the same. The list is written WHOLE and
  *  in order: which of them changed is the application's to tell by `keyOf`.
  * ==================================================================== */
+/** A form inside a form, as many times as needed: the contacts of a customer, the addresses of
+ *  a delivery. The lines of a document are `LineItems`. */
 export function FormList<T>({
   label,
   items,

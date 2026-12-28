@@ -39,6 +39,8 @@ export type TemplateFormProps = {
   submitLabel?: string;
 };
 
+/** A message template being filled: its blanks on one side, the message as it will be read on
+ *  the other. */
 export function TemplateForm({
   template,
   labels,

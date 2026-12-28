@@ -308,6 +308,8 @@ function ReportLine({
   );
 }
 
+/** A table that adds up — a balance, sales per customer — whose lines unfold and whose figures
+ *  lead to what they sum. */
 export function ReportTable({
   columns,
   rows,

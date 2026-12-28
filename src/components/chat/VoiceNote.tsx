@@ -48,6 +48,7 @@ export type VoiceNoteProps = {
   name?: string;
 };
 
+/** An audio played where it is, with its wave and how much is left. */
 export function VoiceNote({
   src,
   duration,

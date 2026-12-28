@@ -31,6 +31,7 @@ const popover = recipe({
 
 export type PopoverProps = Omit<AriaPopoverProps, "children"> & { children: ReactNode };
 
+/** A small box anchored to what opened it, closed by a press outside or by Escape. */
 export function Popover({ children, className, offset = 6, ...props }: PopoverProps) {
   return (
     <AriaPopover

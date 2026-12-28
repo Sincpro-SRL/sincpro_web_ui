@@ -32,6 +32,7 @@ const toolbar = recipe({
   },
 });
 
+/** A row of controls that is one stop for the keyboard: the arrows move inside it. */
 export function Toolbar({
   label,
   children,

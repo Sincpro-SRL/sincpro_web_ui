@@ -65,6 +65,8 @@ import { createPortal } from "react-dom";
  *  about a dozen pixels, «ve…».
  * ==================================================================== */
 
+/** The shape of a screen of many records: the bar, the search, the counters, the set and the
+ *  way through it. `List` writes it as a tree. */
 export function Listing({
   bar,
   metrics,

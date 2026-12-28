@@ -1,20 +1,3 @@
-/**
- * Where a tour's card goes, beside what it points at.
- *
- * Context: pure on purpose. The tour measures — the target's box, the card's size, the
- * window — and this decides, so the one part of a tour that is easy to get subtly wrong (a
- * card under the fold, a card covering what it explains, a card off the left edge on a
- * phone) is held by tests that need no browser.
- *
- *  1. No target: the card is centred — a welcome, a goodbye.
- *  2. The preferred side, then its opposite, then the other two: the first one where the
- *     whole card fits between the target and the window's margin wins.
- *  3. Along that side the card is centred on the target, and clamped inside the margins:
- *     a target at the window's edge keeps its card in view.
- *  Final: no side fits (the target is most of the window — a whole list): the card goes to
- *     the bottom of the window, over the target, where it covers the least of its top.
- */
-
 export type GuideSide = "top" | "bottom" | "left" | "right";
 
 export type Box = { top: number; left: number; width: number; height: number };
@@ -62,6 +45,22 @@ function fits(
   }
 }
 
+/**
+ * Where a tour's card goes, beside what it points at.
+ *
+ * Context: pure on purpose. The tour measures — the target's box, the card's size, the
+ * window — and this decides, so the one part of a tour that is easy to get subtly wrong (a
+ * card under the fold, a card covering what it explains, a card off the left edge on a
+ * phone) is held by tests that need no browser.
+ *
+ *  1. No target: the card is centred — a welcome, a goodbye.
+ *  2. The preferred side, then its opposite, then the other two: the first one where the
+ *     whole card fits between the target and the window's margin wins.
+ *  3. Along that side the card is centred on the target, and clamped inside the margins:
+ *     a target at the window's edge keeps its card in view.
+ *  Final: no side fits (the target is most of the window — a whole list): the card goes to
+ *     the bottom of the window, over the target, where it covers the least of its top.
+ */
 export function placeCard({
   target,
   card,

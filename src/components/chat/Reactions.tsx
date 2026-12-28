@@ -7,6 +7,13 @@ import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import type { ReactNode } from "react";
 
+/** A child that draws nothing — `null`, `false`, an empty list — is not an action. */
+function drawn(children: ReactNode): boolean {
+  if (children == null || children === false || children === true) return false;
+  if (Array.isArray(children)) return children.some(drawn);
+  return true;
+}
+
 /**
  * The reactions under a message: how many, and whether the viewer already added one.
  *
@@ -15,13 +22,6 @@ import type { ReactNode } from "react";
  * shows what people felt and does not ask again. The add button stays visible: hiding
  * it until hover drops it for a keyboard and for a finger.
  */
-/** A child that draws nothing — `null`, `false`, an empty list — is not an action. */
-function drawn(children: ReactNode): boolean {
-  if (children == null || children === false || children === true) return false;
-  if (Array.isArray(children)) return children.some(drawn);
-  return true;
-}
-
 export function MessageReactions({
   reactions,
   onReact,

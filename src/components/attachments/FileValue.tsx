@@ -66,6 +66,8 @@ const stay = (event: MouseEvent) => event.stopPropagation();
 const NAME =
   "min-w-0 cursor-pointer truncate rounded-control text-left font-medium text-ink outline-primary outline-offset-2 hover:underline hover:underline-offset-4 focus-visible:outline-2 forced-colors:outline-[Highlight] aria-busy:cursor-progress aria-busy:opacity-70";
 
+/** One file as the value of something: the «Photo» column of a table, the «Receipt» of a
+ *  record. */
 export function FileValue({ file, size = "sm", onOpen, onDownload }: FileValueProps) {
   const nameId = useId();
   const copy = useUiCopy();

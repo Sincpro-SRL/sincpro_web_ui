@@ -18,20 +18,6 @@ import {
 } from "@sincpro/web-ui/primitives/table/columnLayout";
 import { useState } from "react";
 
-/**
- * Which FIELDS of a set are on screen.
- *
- * Odoo lists split columns in two: fields without `optional` cannot leave the
- * view; fields with `optional="show"|"hide"` appear in the columns submenu
- * and can be added or removed. ListView and FrameView were inventing that
- * menu each on their own — FrameView let every column hide, ListView had no
- * menu at all — so the same question («may I hide this?») had two answers.
- *
- * This hook is the third knob of a SET, next to `useSetControl` (how I look)
- * and `useSelection` (which rows). Presentation can change; the visible
- * field set stays.
- */
-
 /** The columns arranged by the person: what the columns panel moves, fixes and widens. */
 export type ColumnArrange = {
   /** What it is now, for the table (`DataTable layout`) and for whoever keeps it. */
@@ -72,6 +58,19 @@ function sameSet(one: readonly string[], other: readonly string[]): boolean {
   return one.length === other.length && one.every((id) => other.includes(id));
 }
 
+/**
+ * Which FIELDS of a set are on screen.
+ *
+ * Odoo lists split columns in two: fields without `optional` cannot leave the
+ * view; fields with `optional="show"|"hide"` appear in the columns submenu
+ * and can be added or removed. ListView and FrameView were inventing that
+ * menu each on their own — FrameView let every column hide, ListView had no
+ * menu at all — so the same question («may I hide this?») had two answers.
+ *
+ * This hook is the third knob of a SET, next to `useSetControl` (how I look)
+ * and `useSelection` (which rows). Presentation can change; the visible
+ * field set stays.
+ */
 export function useColumnControl(
   columns: readonly ColumnSpec[],
   options: {

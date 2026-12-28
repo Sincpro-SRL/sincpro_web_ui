@@ -25,6 +25,7 @@ export interface ViewOption {
 
 export type ViewIcon = ComponentType<{ className?: string; strokeWidth?: number }>;
 
+/** How the same set is shown — table, board, timeline —, one of a few. */
 export function ViewSwitcher({
   options,
   current,

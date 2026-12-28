@@ -57,6 +57,8 @@ export type MeterProps = {
   width?: string;
 };
 
+/** Where a quantity stands in a range it does not leave: the credit used, the stock of a
+ *  warehouse. Full is often the alarm. */
 export function Meter({
   label,
   value,

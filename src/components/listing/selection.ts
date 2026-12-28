@@ -2,16 +2,6 @@
 
 import { useCallback, useMemo, useState } from "react";
 
-/**
- * Choosing rows of a SET. Lives next to pagination because both are how N
- * records are controlled, not how they are drawn.
- *
- * «All» means the ones ON SCREEN: with a filter on, select-all cannot take
- * what the filter hid. Chosen ids survive filtering — the Set stores ids,
- * not positions — so you can choose, filter again, choose more, and act on
- * both batches.
- */
-
 export interface Selection {
   chosen: ReadonlySet<string>;
   count: number;
@@ -24,6 +14,15 @@ export interface Selection {
   clear: () => void;
 }
 
+/**
+ * Choosing rows of a SET. Lives next to pagination because both are how N
+ * records are controlled, not how they are drawn.
+ *
+ * «All» means the ones ON SCREEN: with a filter on, select-all cannot take
+ * what the filter hid. Chosen ids survive filtering — the Set stores ids,
+ * not positions — so you can choose, filter again, choose more, and act on
+ * both batches.
+ */
 export function useSelection(visible: readonly string[]): Selection {
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
 

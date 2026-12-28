@@ -15,7 +15,6 @@ import { Plus } from "lucide-react";
  * Context: the pivot had it written inline, and the chart asks the same question twice
  * (its axis and its series). Two copies would drift; this is the one both draw.
  */
-
 export function AxisLevels({
   name,
   levels,

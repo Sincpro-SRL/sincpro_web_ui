@@ -780,6 +780,8 @@ function StreamFilters({
   );
 }
 
+/** Everything around a record, in one column: what people write about it, what the system
+ *  logged, its notices and what is planned. Odoo's chatter. */
 export function Activity({
   messages,
   events,
