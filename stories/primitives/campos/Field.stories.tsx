@@ -485,6 +485,126 @@ export const HacerLaCuenta: Story = {
   },
 };
 
+/**
+ * **El punto del teclado.** El teclado numérico tiene un solo signo, y el teléfono de quien lo usa
+ * en inglés también: un punto. En español el punto va entre los miles, y «5.02» se guardaba como
+ * quinientos dos. Se escribe como lo que es, la coma de los decimales, y vuelve a ser de los miles
+ * cuando lo siguen tres cifras: «1.200» es mil doscientos, como se lee lo que se pega de una
+ * planilla. La caja muestra siempre lo que se va a guardar.
+ */
+export const ElPuntoDelTeclado: Story = {
+  render: function Render() {
+    const [importe, setImporte] = useState<number | null>(null);
+    const [peso, setPeso] = useState<number | null>(1200);
+    const [cajas, setCajas] = useState<number | null>(null);
+    return (
+      <Card>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Field label="Importe">
+            <NumberInput
+              value={importe}
+              onChange={setImporte}
+              format={{ style: "currency", currency: "BOB" }}
+            />
+          </Field>
+          <Field label="Peso">
+            <NumberInput value={peso} onChange={setPeso} unit="kg" />
+          </Field>
+          <Field label="Cajas">
+            <NumberInput
+              value={cajas}
+              onChange={setCajas}
+              format={{ maximumFractionDigits: 0 }}
+            />
+          </Field>
+        </div>
+        <p className="mt-4 text-micro text-muted">
+          <code data-testid="valores" className="font-mono text-ink">
+            {JSON.stringify({ importe, peso, cajas })}
+          </code>
+        </p>
+      </Card>
+    );
+  },
+  play: async ({ canvasElement, step }) => {
+    const canvas = within(canvasElement);
+    const campo = (name: string) => canvas.getByRole<HTMLInputElement>("textbox", { name });
+    const valores = () => JSON.parse(canvas.getByTestId("valores").textContent);
+    /* El teclado numérico, que no está en el mapa de fábrica. */
+    const persona = userEvent.setup({
+      keyboardMap: [
+        ..."0123456789.,*".split("").map((key) => ({ key, code: key })),
+        ...["Tab", "Enter", "Backspace", "End"].map((key) => ({ key, code: key })),
+        { key: ".", code: "NumpadDecimal" },
+      ],
+    });
+    const escribir = async (name: string, teclas: string) => {
+      await persona.click(campo(name));
+      campo(name).select();
+      await persona.keyboard(teclas);
+    };
+    await step(
+      "un punto con dos cifras es de los decimales, y se ve al escribirlo",
+      async () => {
+        await escribir("Importe", "5.02");
+        await expect(campo("Importe")).toHaveValue("5,02");
+        await persona.tab();
+        await expect(valores().importe).toBe(5.02);
+        await expect(campo("Importe")).toHaveValue("Bs\u00a05,02");
+      },
+    );
+    await step("con tres cifras es de los miles, como se escriben a mano", async () => {
+      for (const [teclas, valor] of [
+        ["1.200", 1200],
+        ["12.500,75", 12500.75],
+        ["1.200.300", 1200300],
+        ["1.200.5", 1200.5],
+      ] as const) {
+        await escribir("Importe", teclas);
+        await persona.tab();
+        await expect(valores().importe).toBe(valor);
+      }
+    });
+    await step("medio kilo empieza por el punto", async () => {
+      await escribir("Peso", ".5{Enter}");
+      await expect(valores().peso).toBe(0.5);
+      await escribir("Peso", "0.125{Enter}");
+      await expect(valores().peso).toBe(0.125);
+    });
+    await step("el del teclado numérico es siempre de los decimales", async () => {
+      await escribir("Peso", "1[NumpadDecimal]250{Enter}");
+      await expect(valores().peso).toBe(1.25);
+    });
+    await step(
+      "los puntos que puso el campo son de los miles, se borre lo que se borre",
+      async () => {
+        await escribir("Peso", "1200{Enter}");
+        await expect(campo("Peso")).toHaveValue("1.200");
+        await persona.keyboard("[End][Backspace][Tab]");
+        await expect(valores().peso).toBe(120);
+      },
+    );
+    await step("lo que se pega se lee igual", async () => {
+      await persona.click(campo("Importe"));
+      campo("Importe").select();
+      await persona.paste("5.02");
+      await expect(campo("Importe")).toHaveValue("Bs\u00a05,02");
+      campo("Importe").select();
+      await persona.paste("Bs. 1.450,50");
+      await persona.tab();
+      await expect(valores().importe).toBe(1450.5);
+    });
+    await step("una cuenta sigue desde lo que se ve", async () => {
+      await escribir("Importe", "5.02*2{Enter}");
+      await expect(valores().importe).toBe(10.04);
+    });
+    await step("donde no hay decimales el punto sólo puede ser de los miles", async () => {
+      await escribir("Cajas", "1.200{Enter}");
+      await expect(valores().cajas).toBe(1200);
+    });
+  },
+};
+
 /** El mismo formulario en las dos densidades. En compacta la ayuda pasa al `title` del
  *  rótulo — pero el error se sigue dibujando siempre. */
 export const LasDosDensidades: Story = {

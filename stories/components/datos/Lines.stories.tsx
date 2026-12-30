@@ -149,6 +149,101 @@ export const EnLinea: Story = {
 };
 
 /**
+ * **Un pedido en papel, sin tocar el mouse.** Cada línea termina en su precio y `Tab` empieza la
+ * siguiente. El número recién escrito queda, como con `Enter` o al tocar afuera: se perdía, porque
+ * la fila se cerraba antes de que su campo lo guardara, y la línea quedaba en cero.
+ */
+export const CargarConElTeclado: Story = {
+  render: function Render() {
+    const state = useLines([]);
+    return (
+      <Sheet>
+        <LineItems
+          {...state}
+          columns={[
+            {
+              id: "product",
+              header: "producto",
+              value: (line) => line.product,
+              edit: (line, set) => (
+                <TextInput
+                  aria-label="Producto"
+                  value={line.product}
+                  onChange={(product) => set({ ...line, product })}
+                />
+              ),
+            },
+            {
+              id: "quantity",
+              header: "cantidad",
+              numeric: true,
+              value: (line) => line.quantity,
+              edit: (line, set) => (
+                <NumberInput
+                  aria-label="Cantidad"
+                  value={line.quantity}
+                  onChange={(quantity) => set({ ...line, quantity: quantity ?? 0 })}
+                />
+              ),
+            },
+            {
+              id: "unitPrice",
+              header: "precio",
+              numeric: true,
+              value: (line) => line.unitPrice,
+              cell: (line) => money(line.unitPrice),
+              edit: (line, set) => (
+                <NumberInput
+                  aria-label="Precio"
+                  value={line.unitPrice}
+                  onChange={(unitPrice) => set({ ...line, unitPrice: unitPrice ?? 0 })}
+                />
+              ),
+            },
+          ]}
+          getLineId={(line) => line.id}
+          lineLabel={(line) => line.product || "línea nueva"}
+          newLine={blankLine}
+          adding="inline"
+        />
+      </Sheet>
+    );
+  },
+  play: async ({ canvasElement, step }) => {
+    const canvas = within(canvasElement);
+    const filas = () => [
+      ...canvasElement.querySelectorAll<HTMLElement>("tbody tr[data-row-id]"),
+    ];
+    await step("Tab en el último campo guarda su número y empieza la que sigue", async () => {
+      await userEvent.click(canvas.getByRole("button", { name: /Agregar una línea/ }));
+      await waitFor(() => expect(canvas.getByLabelText("Producto")).toHaveFocus());
+      await userEvent.keyboard(
+        "Pan{Tab}{Control>}a{/Control}3{Tab}{Control>}a{/Control}7,5{Tab}",
+      );
+      await waitFor(() => expect(filas()).toHaveLength(2));
+      await expect(filas()[0]).toHaveTextContent(money(7.5));
+    });
+    await step("la siguiente se escribe sin buscarla, y Enter la termina", async () => {
+      await waitFor(() => expect(canvas.getByLabelText("Producto")).toHaveFocus());
+      await userEvent.keyboard(
+        "Leche{Tab}{Control>}a{/Control}4{Tab}{Control>}a{/Control}9,8{Enter}",
+      );
+      await expect(filas()[1]).toHaveTextContent(money(9.8));
+      await expect(filas()[0]).toHaveTextContent(money(7.5));
+    });
+    await step("Shift+Tab vuelve a la anterior con lo escrito", async () => {
+      await userEvent.click(within(filas()[1]!).getAllByText("Leche")[0]!);
+      const cantidad = await within(filas()[1]!).findByRole("textbox", { name: "Cantidad" });
+      await userEvent.clear(cantidad);
+      await userEvent.type(cantidad, "6");
+      await userEvent.keyboard("{Shift>}{Tab}{Tab}{/Shift}");
+      await waitFor(() => expect(filas()[0]!.contains(document.activeElement)).toBe(true));
+      await expect(filas()[1]).toHaveTextContent("6");
+    });
+  },
+};
+
+/**
  * **Pegar un pedido que llegó en Excel.** Se copia el rango en la planilla y se pega sobre las
  * líneas: `onPasteLines` recibe cada fila con la línea donde cae —desde la que está en mano
  * hacia abajo, y después líneas nuevas— y lo que dice cada celda, por columna. Leer el texto es

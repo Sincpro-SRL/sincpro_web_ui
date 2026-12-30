@@ -1,9 +1,10 @@
 "use client";
 
+import { useLatest } from "@sincpro/web-ui/foundations/latest";
 import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import { bareCell } from "@sincpro/web-ui/primitives/table/bareCell";
 import type { DataColumn } from "@sincpro/web-ui/primitives/table/dataColumn";
-import { EditRow, firstControl } from "@sincpro/web-ui/primitives/table/EditRow";
+import { EditRow, firstControl, settle } from "@sincpro/web-ui/primitives/table/EditRow";
 import type { ColumnPlaces } from "@sincpro/web-ui/primitives/table/useColumnLayout";
 import { Plus } from "lucide-react";
 import { type RefObject, useEffect, useRef, useState } from "react";
@@ -58,6 +59,9 @@ export type DraftSession<T> = {
 
 export function useDraftSession<T>(create: DataTableCreate<T> | undefined): DraftSession<T> {
   const draft = create?.draft ?? null;
+  /* A row is left with what its last control writes as it is left: the draft of this render is the
+     one before it. */
+  const latest = useLatest(create);
   const row = useRef<HTMLElement | null>(null);
   const addButton = useRef<HTMLButtonElement>(null);
   /* Whether anything was written in the draft: leaving a blank one drops it. */
@@ -96,18 +100,22 @@ export function useDraftSession<T>(create: DataTableCreate<T> | undefined): Draf
       create?.onChange(next);
     },
     leave: (refocus) => {
-      if (create === undefined || draft === null) return;
+      if (refocus) settle(row.current);
+      const now = latest.current;
+      if (now === undefined || now.draft === null) return;
       backToAdd.current = refocus;
-      if (touched.current) create.onCommit(draft);
-      else create.onCancel();
+      if (touched.current) now.onCommit(now.draft);
+      else now.onCancel();
     },
     cancel: () => {
       backToAdd.current = true;
       create?.onCancel();
     },
     saveAndStart: () => {
-      if (create === undefined || draft === null || !touched.current) return false;
-      create.onCommit(draft);
+      if (draft === null || !touched.current) return false;
+      settle(row.current);
+      const now = latest.current;
+      if (now !== undefined && now.draft !== null) now.onCommit(now.draft);
       start();
       return true;
     },

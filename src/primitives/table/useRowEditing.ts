@@ -6,6 +6,7 @@ import {
   firstControl,
   lastControl,
   type RowKey,
+  settle,
 } from "@sincpro/web-ui/primitives/table/EditRow";
 import { tabTarget } from "@sincpro/web-ui/primitives/table/editRules";
 import type { EditableTableProps, EditAdd } from "@sincpro/web-ui/primitives/table/editTypes";
@@ -120,11 +121,12 @@ export function useRowEditing<T>(
     };
 
     const commit = (id: string, refocus: boolean) => {
+      /* FIRST: with its only number not written yet, a new row would look untouched. */
+      if (refocus) settle(nodes.current.get(id));
       if (discard(id, true)) {
         if (refocus) addButton.current?.focus();
         return;
       }
-      if (refocus) nodes.current.get(id)?.focus();
       if (opened.current?.id === id) opened.current = null;
       close(id);
     };
@@ -169,12 +171,15 @@ export function useRowEditing<T>(
         blank: was?.id === from && was.isNew && !was.isTouched,
       });
       if (target.kind === "leave") return false;
+      settle(nodes.current.get(from));
       commit(from, false);
+      /* The rows as what was just written left them. */
+      const { rows, getRowId, onAdd } = latest.current;
       if (target.kind === "add") {
-        add(table.onAdd);
+        add(onAdd);
         return true;
       }
-      const row = byId.get(target.id);
+      const row = rows.find((one) => getRowId(one) === target.id);
       if (row === undefined) return false;
       open(target.id, row, { focus: direction === "next" ? "first" : "last" });
       return true;

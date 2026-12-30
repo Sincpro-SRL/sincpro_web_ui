@@ -15,6 +15,7 @@ import {
   type SortState,
   StatusDot,
   Tag,
+  TextInput,
   useGroupingControl,
 } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -711,5 +712,88 @@ export const HaceCuantoSeActualizaSola: Story = {
     );
     (minute?.[0] as (() => void) | undefined)?.();
     await waitFor(() => expect(said).toHaveTextContent("hace 1 minuto"));
+  },
+};
+
+type Gasto = { id: string; concepto: string; importe: number | null };
+
+/**
+ * **Un gasto tras otro, sin tocar el mouse.** La fila nueva termina en el importe: `Tab` guarda el
+ * gasto y empieza otro, `Enter` lo guarda y tocar afuera también. En los tres se guarda con el
+ * número recién escrito.
+ */
+export const GastosUnoTrasOtro: Story = {
+  render: function Render() {
+    const [gastos, setGastos] = useState<Gasto[]>([]);
+    const [draft, setDraft] = useState<Gasto | null>(null);
+    return (
+      <div className="bg-ground p-8">
+        <div className="overflow-clip rounded-box border border-line bg-surface">
+          <DataTable<Gasto>
+            data={gastos}
+            getRowId={(gasto) => gasto.id}
+            create={{
+              draft,
+              label: "Agregar un gasto",
+              onStart: () =>
+                setDraft({ id: crypto.randomUUID(), concepto: "", importe: null }),
+              onChange: setDraft,
+              onCommit: (gasto) => {
+                setGastos((all) => [...all, gasto]);
+                setDraft(null);
+              },
+              onCancel: () => setDraft(null),
+            }}
+            columns={[
+              {
+                id: "concepto",
+                header: "concepto",
+                value: (gasto) => gasto.concepto,
+                input: (gasto, set) => (
+                  <TextInput
+                    aria-label="Concepto"
+                    value={gasto.concepto}
+                    onChange={(concepto) => set({ ...gasto, concepto })}
+                  />
+                ),
+              },
+              {
+                id: "importe",
+                header: "importe",
+                numeric: true,
+                value: (gasto) => gasto.importe,
+                input: (gasto, set) => (
+                  <NumberInput
+                    aria-label="Importe"
+                    value={gasto.importe}
+                    onChange={(importe) => set({ ...gasto, importe })}
+                  />
+                ),
+              },
+            ]}
+          />
+        </div>
+      </div>
+    );
+  },
+  play: async ({ canvasElement, step }) => {
+    const canvas = within(canvasElement);
+    const fila = (concepto: string) => canvas.getByText(concepto).closest("tr");
+    await step("Tab guarda el gasto y empieza el que sigue", async () => {
+      await userEvent.click(canvas.getByRole("button", { name: "Agregar un gasto" }));
+      await userEvent.keyboard("Taxi{Tab}25{Tab}");
+      await waitFor(() => expect(fila("Taxi")).toHaveTextContent("25"));
+      await expect(canvas.getByRole("textbox", { name: "Concepto" })).toHaveFocus();
+    });
+    await step("Enter lo guarda", async () => {
+      await userEvent.keyboard("Almuerzo{Tab}40{Enter}");
+      await waitFor(() => expect(fila("Almuerzo")).toHaveTextContent("40"));
+    });
+    await step("tocar afuera también", async () => {
+      await userEvent.click(canvas.getByRole("button", { name: "Agregar un gasto" }));
+      await userEvent.keyboard("Papel{Tab}12");
+      await userEvent.click(document.body);
+      await waitFor(() => expect(fila("Papel")).toHaveTextContent("12"));
+    });
   },
 };
