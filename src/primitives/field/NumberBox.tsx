@@ -4,6 +4,7 @@ import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
 import { useShortcutGroup } from "@sincpro/web-ui/foundations/shortcut";
 import { readSum, sumOpenedBy } from "@sincpro/web-ui/foundations/sum";
+import { useTypedMark } from "@sincpro/web-ui/primitives/field/useTypedMark";
 import {
   type ChangeEvent,
   type KeyboardEvent,
@@ -64,6 +65,7 @@ export function NumberBox({
     begun !== null && Object.is(begun.over, field?.numberValue) ? begun.text : undefined;
   const isOpen = sum !== undefined;
   const total = sum === undefined ? null : readSum(sum, copy.locale);
+  const mark = useTypedMark(frame, field, { locale: copy.locale, isOff: isOpen });
 
   useEffect(() => {
     const node = frame.current;
@@ -103,6 +105,7 @@ export function NumberBox({
     go(text);
   };
   const onKeyDownCapture = (event: KeyboardEvent<HTMLSpanElement>) => {
+    mark.onKey(event);
     const isTyped = !event.ctrlKey || event.getModifierState("AltGraph");
     if (event.nativeEvent.isComposing || event.metaKey || !isTyped) return;
     if (!isOpen) return open(event);
@@ -115,6 +118,7 @@ export function NumberBox({
     else write();
   };
   const onChangeCapture = (event: ChangeEvent<HTMLInputElement>) => {
+    if (!isOpen) return mark.onType(event.target);
     event.stopPropagation();
     if (event.target.value !== "") return go(event.target.value);
     // Everything erased is a field left empty, not a sum of nothing.
@@ -126,7 +130,9 @@ export function NumberBox({
     <span
       ref={frame}
       onKeyDownCapture={onKeyDownCapture}
-      onChangeCapture={isOpen ? onChangeCapture : undefined}
+      onChangeCapture={onChangeCapture}
+      onPasteCapture={mark.onPaste}
+      onBlurCapture={mark.onLeave}
       className="@container flex h-full min-w-0 flex-1 items-center"
     >
       <Input

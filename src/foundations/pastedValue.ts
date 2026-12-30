@@ -27,7 +27,7 @@ const SPACED = /^[1-9]\d{0,2}(['’\s])\d{3}(?:\1\d{3})*(?:[.,]\d*)?$/;
 
 /** Whether the parts between marks are thousands: three figures each, and never a zero first —
  *  «0.125» is a weight, not one hundred and twenty-five. */
-const areGroups = (parts: readonly string[]) =>
+export const areGroups = (parts: readonly string[]): boolean =>
   parts.every((part, at) => (at === 0 ? /^[1-9]\d{0,2}$/ : /^\d{3}$/).test(part));
 
 /**

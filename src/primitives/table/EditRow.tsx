@@ -3,6 +3,7 @@
 import type { WindowedRow } from "@sincpro/web-ui/primitives/table/rowWindow";
 import { type HTMLAttributes, type ReactNode, useEffect, useRef } from "react";
 import { useKeyboard } from "react-aria";
+import { flushSync } from "react-dom";
 
 /** What can take the focus in a row. Filtered again in `stopsIn`: React Aria's hidden form
  *  mirrors (a `<select>` behind a `Select`, an `<input hidden>` in a date picker) match this
@@ -40,6 +41,19 @@ export function lastControl(row: HTMLElement): HTMLElement | null {
   return editStops(row).at(-1) ?? stopsIn(row, FOCUSABLE).at(-1) ?? null;
 }
 
+/** Whether a `Tab` leaves its row: pressed in the last control of its cells, or in the first one
+ *  backwards. One pressed in a list open over the page is that list's. */
+function leavesBy(event: {
+  shiftKey: boolean;
+  target: EventTarget;
+  currentTarget: EventTarget;
+}): boolean {
+  const { target, currentTarget } = event;
+  if (!(target instanceof Node) || !(currentTarget instanceof HTMLElement)) return false;
+  const stops = editStops(currentTarget);
+  return (event.shiftKey ? stops[0] : stops.at(-1))?.contains(target) === true;
+}
+
 /** Keys a control inside the row already answers with `Enter`: a button presses, a
  *  link follows, a text area breaks the line, an open list picks its option. */
 function ownsEnter(target: EventTarget): boolean {
@@ -49,6 +63,16 @@ function ownsEnter(target: EventTarget): boolean {
       'button, a[href], textarea, [role="button"], [role="combobox"][aria-expanded="true"]',
     ) !== null
   );
+}
+
+/**
+ * Whatever the control in hand has still to say is written, and the focus goes back to its row: what
+ * its key made it choose —a picker, with `Tab`—, and what it writes only when it is left, as a
+ * number does. A row that is closed before that loses it, and nothing says so.
+ */
+export function settle(row: HTMLElement | null | undefined): void {
+  flushSync(() => {});
+  row?.focus();
 }
 
 export type RowKey = "ArrowDown" | "ArrowUp" | "Home" | "End";
@@ -138,6 +162,15 @@ export function EditRow({
         handlers.onCancel(id);
         return;
       }
+      /* On its way UP, once the control has heard it: closed on the way down, the row took its
+         picker away with the option it had marked. What the table takes goes no further — a modal
+         would move the focus once more. */
+      if (event.key === "Tab" && leavesBy(event)) {
+        if (handlers.onTabOut(id, event.shiftKey ? "prev" : "next")) {
+          event.preventDefault();
+          return;
+        }
+      }
       event.continuePropagation();
     },
   });
@@ -154,16 +187,6 @@ export function EditRow({
           if (event.nativeEvent.isComposing) return;
           if (!(event.target instanceof Node) || !event.currentTarget.contains(event.target))
             return;
-          if (event.key === "Tab") {
-            /* Only the default is prevented, never the propagation: a combobox still
-               hears its `Tab` and takes the option it has marked before the row moves. */
-            const stops = editStops(event.currentTarget);
-            const edge = event.shiftKey ? stops[0] : stops.at(-1);
-            if (edge === undefined || !edge.contains(event.target)) return;
-            if (handlers.onTabOut(id, event.shiftKey ? "prev" : "next"))
-              event.preventDefault();
-            return;
-          }
           if (event.key !== "Enter") return;
           if (ownsEnter(event.target)) return;
           event.preventDefault();

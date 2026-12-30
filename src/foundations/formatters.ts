@@ -86,3 +86,9 @@ export function decimalMark(locale: string): string {
   const parts = numberFormat(locale).formatToParts(1.5);
   return parts.find((part) => part.type === "decimal")?.value ?? ".";
 }
+
+/** The mark `locale` writes between thousands: «.» in Spanish, «,» in English. */
+export function groupMark(locale: string): string {
+  const parts = numberFormat(locale).formatToParts(1_234_567);
+  return parts.find((part) => part.type === "group")?.value ?? "";
+}
