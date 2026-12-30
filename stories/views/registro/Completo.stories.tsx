@@ -382,7 +382,7 @@ export const ConMetricas: Story = {
   ),
   play: async ({ args, canvasElement }) => {
     const account = within(canvasElement).getByRole("group", { name: "Estado de cuenta" });
-    const counter = within(canvasElement).getByRole("button", { name: /48/ });
+    const counter = within(canvasElement).getByRole("button", { name: /^48/ });
     await expect(account.getBoundingClientRect().top).toBeGreaterThan(
       counter.getBoundingClientRect().bottom,
     );
