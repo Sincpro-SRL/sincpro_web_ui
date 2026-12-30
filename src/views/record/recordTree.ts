@@ -13,6 +13,7 @@ import {
   slotOf,
 } from "@sincpro/web-ui/foundations/slots";
 import type { Surface } from "@sincpro/web-ui/foundations/types";
+import type { MetricsProps } from "@sincpro/web-ui/primitives/value/Metric";
 import * as slots from "@sincpro/web-ui/views/record/slots";
 import type { ReactNode } from "react";
 
@@ -23,6 +24,7 @@ export type RecordRailParts = {
   pager: slots.RecordPager | undefined;
   reload: ReloadControlProps | undefined;
   smart: readonly slots.SmartLink[];
+  metrics: MetricsProps | undefined;
   actions: ReactNode;
   dock: RecordDockProps | undefined;
   status: slots.StatusProps | undefined;
@@ -80,6 +82,7 @@ export function readRecord(children: ReactNode): RecordTree {
       pager: readSlot(onRail, slots.Pager),
       reload: readSlot(onRail, slots.Reload),
       smart: readSlot(onRail, slots.Smart)?.links ?? [],
+      metrics: readSlot(onRail, slots.Metrics),
       actions: readSlot(onRail, slots.Actions)?.children,
       dock: readSlot(onRail, slots.Dock),
       status: readSlot(onRail, slots.Status),

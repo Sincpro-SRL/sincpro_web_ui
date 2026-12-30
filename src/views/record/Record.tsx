@@ -20,6 +20,7 @@ import {
   NoteRegistryContext,
 } from "@sincpro/web-ui/primitives/field/note";
 import { Tabs, TabsScope } from "@sincpro/web-ui/primitives/tabs/Tabs";
+import { Metrics } from "@sincpro/web-ui/primitives/value/Metric";
 import { RecordNotebook } from "@sincpro/web-ui/views/record/RecordNotebook";
 import {
   RecordCounters,
@@ -46,6 +47,7 @@ import { type ReactNode, useState, useSyncExternalStore } from "react";
  *         <Record.Crumbs crumbs={…} />
  *         <Record.Pager index={12} total={80} onNext={…} />
  *         <Record.Smart links={…} />
+ *         <Record.Metrics><Metric label="Debe" value="Bs 75,00" />…</Record.Metrics>
  *         <Record.Actions>…</Record.Actions>
  *         <Record.Status stages={…} current="posted" />
  *       </Record.Rail>
@@ -118,7 +120,7 @@ export function Record({
   const isSectioned = useFormStyle() === "sections";
 
   const { rail, paper, activity } = readRecord(children);
-  const { crumbs, pager, reload, actions, dock, status } = rail;
+  const { crumbs, pager, reload, actions, dock, status, metrics } = rail;
   const { blocking, rest } = splitNotices(paper.notices);
   const panel = useActivityPanel(activity);
   /* The notes of the record's fields and rows, which their cards register as they mount. */
@@ -139,6 +141,7 @@ export function Record({
       reload !== undefined ||
       actions !== undefined ||
       status !== undefined ||
+      metrics !== undefined ||
       dirty !== undefined ||
       (dock !== undefined && !isDockFloating(dock, style, isCompact)));
   const surface = hasRail ? rail.surface : "canvas";
@@ -203,6 +206,7 @@ export function Record({
                 <RecordCounters links={rail.smart} isInRail={hasRail} />
               )
             }
+            metrics={metrics === undefined ? undefined : <Metrics {...metrics} />}
             aspects={isUnderFacts ? undefined : tabs}
             activity={
               activity === undefined ? undefined : (
@@ -264,6 +268,7 @@ Record.Crumbs = slots.Crumbs;
 Record.Pager = slots.Pager;
 Record.Reload = slots.Reload;
 Record.Smart = slots.Smart;
+Record.Metrics = slots.Metrics;
 Record.Actions = slots.Actions;
 Record.Dock = slots.Dock;
 Record.Status = slots.Status;

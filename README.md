@@ -728,6 +728,31 @@ A piece of yours that answers its own keys says so with `useShortcutGroup({ titl
 a menu it is opened with `open` / `onClose`, and `keys={false}` leaves it to that. Its list is
 `keyboard-shortcuts`.
 
+#### How a record stands, in figures (`Record.Metrics`)
+
+What a customer owes, what is about to be due, what they paid this year: a row of `Metric`s of its
+own in the rail, under the counters and the state.
+
+```tsx
+<Record.Rail>
+  <Record.Smart links={[{ icon: Receipt, count: 48, label: "facturas", onClick: openAll }]} />
+  <Record.Metrics label="Estado de cuenta">
+    <Metric
+      label="Vencido"
+      value="Bs 12.480,00"
+      detail="2 facturas"
+      tone="bad"
+      onClick={openOverdue}
+    />
+    <Metric label="Pagado en 2026" value="Bs 214.300,00" tone="good" onClick={openPaid} />
+  </Record.Metrics>
+</Record.Rail>
+```
+
+A counter (`Record.Smart`) says how many there ever were and leads to all of them; a metric says how
+much, now, and leads to the ones it counts. On the paper these figures read as one more section to
+fill. Without a rail — a dialog, the peek — they go with the record's name; on a phone, two by two.
+
 #### The record's actions floating (`Record.Dock`)
 
 The «settings» style floats Save and Discard in a dark pill; `Record.Dock` tries that pill for

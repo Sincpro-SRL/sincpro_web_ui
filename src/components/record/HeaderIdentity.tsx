@@ -30,6 +30,7 @@ export function HeaderIdentity({
   aspects,
   counters,
   status,
+  metrics,
 }: {
   nameRef: Ref<HTMLHeadingElement>;
   kicker?: string;
@@ -39,10 +40,11 @@ export function HeaderIdentity({
   tag?: { label: string; tone?: Tone };
   figure?: { label: string; value: ReactNode };
   aspects?: ReactNode;
-  /** The counters and the state live in the RAIL. They come here only when the rail
-   *  is not there —in a drawer, in a dialog—. */
+  /** The counters, the state and the metrics live in the RAIL. They come here only when the
+   *  rail is not there —in a drawer, in a dialog—. */
   counters: ReactNode;
   status: ReactNode;
+  metrics: ReactNode;
 }) {
   const density = useDensity();
   const isNamed = density === "comfortable";
@@ -106,6 +108,8 @@ export function HeaderIdentity({
       {status === undefined ? null : (
         <div className="flex min-w-0 flex-wrap items-center gap-1.5">{status}</div>
       )}
+
+      {metrics}
 
       {aspects === undefined ? null : (
         /* The line is the sheet's mouth. In comfortable it walks to the

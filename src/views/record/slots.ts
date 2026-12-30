@@ -12,6 +12,7 @@ import { slot } from "@sincpro/web-ui/foundations/slots";
 import type { Surface, Tone } from "@sincpro/web-ui/foundations/types";
 import type { SheetLayout } from "@sincpro/web-ui/primitives/field/layout";
 import type { TabNotice } from "@sincpro/web-ui/primitives/tabs/Tabs";
+import type { MetricsProps } from "@sincpro/web-ui/primitives/value/Metric";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -93,6 +94,22 @@ export const Pager = slot("pager", (_props: RecordPager): ReactNode => null);
 /** Reading the record again, by hand or every so often: beside the position. */
 export const Reload = slot("reload", (_props: ReloadControlProps): ReactNode => null);
 export const Smart = slot("smart", (_props: SmartProps): ReactNode => null);
+
+/**
+ * How the record STANDS today, in figures: what a customer owes, what waits for a review, what was
+ * paid this year. A row of `Metric`s of its own, under the counters and the state; pressed, a figure
+ * opens the records it counts.
+ *
+ *     <Record.Metrics label="Estado de cuenta">
+ *       <Metric label="Debe" value="Bs 75,00" detail="3 cuotas" tone="warn" />
+ *       <Metric label="Pagado en 2026" value="Bs 0,00" />
+ *     </Record.Metrics>
+ *
+ * Context: a counter (`Smart`) says how many there ever were and leads to all of them; a metric says
+ * how much, now. On the paper these figures read as one more section to fill. Without a rail — a
+ * dialog, the peek — they go with the record's name.
+ */
+export const Metrics = slot("metrics", (_props: MetricsProps): ReactNode => null);
 
 /** The action buttons. At most three visible + a `Menu` with `iconOnly`, and
  *  the rule for which three: the ones that PRODUCE something new, never the ones that navigate.

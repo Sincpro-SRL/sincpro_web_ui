@@ -5,6 +5,7 @@ import {
   Copyable,
   DataField,
   MessageComposer,
+  Metric,
   Record,
   Table,
   Td,
@@ -16,12 +17,13 @@ import {
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Receipt, RotateCcw, ShoppingCart, Truck } from "lucide-react";
 import { useState } from "react";
+import { expect, fn, userEvent, within } from "storybook/test";
 
 import { lineTotal, money } from "../../support/erp";
 import { ORDER_STAGES as STAGES } from "../../support/erp-lists";
 import { CLIENTE, EVENTOS, LINEAS, MENSAJES } from "./shared";
 
-const meta: Meta = {
+const meta: Meta<{ onOpen: (figure: string) => void }> = {
   /* Screens a person works on: one primary action, and a second pass in dark (vitest). */
   tags: ["screen"],
   title: "4 · Vistas/Registro/Completo",
@@ -37,7 +39,7 @@ const meta: Meta = {
 };
 
 export default meta;
-type Story = StoryObj;
+type Story = StoryObj<{ onOpen: (figure: string) => void }>;
 
 /**
  * **El registro completo: un pedido de venta.** Riel oscuro arriba con dónde
@@ -311,5 +313,80 @@ export const Archivado: Story = {
         </Record>
       </div>
     );
+  },
+};
+
+/**
+ * **Cómo está, en cifras.** Un cliente con lo que debe, lo que está por vencer y lo que pagó este
+ * año, en una fila propia **debajo de los contadores** (`Record.Metrics`).
+ *
+ * Son dos preguntas y por eso dos piezas: el **contador** dice cuántas hubo y lleva a todas; la
+ * **métrica** dice cuánto, hoy, y lleva a las que está contando. En la hoja estas cifras se leían
+ * como una sección más del formulario, algo para llenar.
+ */
+export const ConMetricas: Story = {
+  args: { onOpen: fn() },
+  render: ({ onOpen }) => (
+    <div className="min-h-dvh bg-ground">
+      <Record identity={{ title: CLIENTE, tag: { label: "Cliente", tone: "info" } }}>
+        <Record.Rail>
+          <Record.Crumbs
+            crumbs={[{ label: "Clientes", onClick: () => {} }, { label: CLIENTE }]}
+          />
+          <Record.Pager index={3} total={64} onPrev={() => {}} onNext={() => {}} />
+          <Record.Smart
+            links={[
+              { icon: Receipt, count: 48, label: "facturas", onClick: () => {} },
+              { icon: ShoppingCart, count: 51, label: "pedidos", onClick: () => {} },
+            ]}
+          />
+          <Record.Actions>
+            <Button role="primary" size="sm">
+              Crear factura
+            </Button>
+          </Record.Actions>
+          <Record.Metrics label="Estado de cuenta">
+            <Metric
+              label="Vencido"
+              value={money(12480)}
+              detail="2 facturas"
+              tone="bad"
+              onClick={() => onOpen("vencido")}
+            />
+            <Metric
+              label="Por vencer"
+              value={money(9000)}
+              detail="1 factura"
+              tone="warn"
+              onClick={() => onOpen("por vencer")}
+            />
+            <Metric
+              label="Pagado en 2026"
+              value={money(214300)}
+              detail="45 facturas"
+              tone="good"
+              onClick={() => onOpen("pagado")}
+            />
+          </Record.Metrics>
+        </Record.Rail>
+        <Record.Paper layout="horizontal">
+          <Record.Facts
+            fields={[
+              { label: "NIT", value: "3214569870" },
+              { label: "Ciudad", value: "Oruro" },
+            ]}
+          />
+        </Record.Paper>
+      </Record>
+    </div>
+  ),
+  play: async ({ args, canvasElement }) => {
+    const account = within(canvasElement).getByRole("group", { name: "Estado de cuenta" });
+    const counter = within(canvasElement).getByRole("button", { name: /48/ });
+    await expect(account.getBoundingClientRect().top).toBeGreaterThan(
+      counter.getBoundingClientRect().bottom,
+    );
+    await userEvent.click(within(account).getByRole("button", { name: /Vencido/ }));
+    await expect(args.onOpen).toHaveBeenCalledWith("vencido");
   },
 };
