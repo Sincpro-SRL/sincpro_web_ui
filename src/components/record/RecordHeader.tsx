@@ -47,6 +47,7 @@ import { type ReactNode, type RefObject, useEffect, useRef } from "react";
  *      ┌─ rail (canvas) ───────────────────────────────────────────┐
  *      │ Facturas › FAC/2026/0118 › …               12 / 80  ‹  ›  │
  *      │ [Registrar pago][Enviar][⋯]   borrador▸publicada▸pagada   │
+ *      │ [Bs 9.000 por cobrar] [Bs 3.480 cobrados]                 │
  *      ├─ sheet (white) ───────────────────────────────────────────┤
  *      │ FACTURA DE CLIENTE             [1 pago] [2 entregas]      │
  *      │ FAC/2026/0118                 [vencida]                   │
@@ -112,6 +113,9 @@ export type RecordHeaderProps = {
    *  to the title — they belong to the record, not to my position in front of
    *  it. */
   smart?: ReactNode;
+  /** How the record stands, in figures (`Metrics`): a row of its own at the foot of the rail;
+   *  without a rail, under the name. */
+  metrics?: ReactNode;
   aspects?: ReactNode;
   /** There are unsaved changes. Its presence REPLACES the action buttons with
    *  save/discard, and it is not an aesthetic decision: running «Registrar pago» on
@@ -192,6 +196,7 @@ export function RecordHeader(props: RecordHeaderProps) {
     status,
     railSurface = "canvas",
     smart,
+    metrics,
     indicator,
     dirty,
     activity,
@@ -243,6 +248,7 @@ export function RecordHeader(props: RecordHeaderProps) {
       pager !== undefined ||
       actions !== undefined ||
       status !== undefined ||
+      metrics !== undefined ||
       railDirty !== undefined);
   const hasPaper = !isCompact && (props.paper ?? (hasRail && looksLikeAPage(props)));
 
@@ -272,6 +278,7 @@ export function RecordHeader(props: RecordHeaderProps) {
         aspects={props.aspects}
         counters={hasRail ? null : counters}
         status={hasRail ? undefined : status}
+        metrics={hasRail ? undefined : metrics}
       />
       {children}
     </>
@@ -288,6 +295,7 @@ export function RecordHeader(props: RecordHeaderProps) {
           pager={pager}
           counters={counters}
           status={status}
+          metrics={metrics}
           actions={actions}
           thumb={thumb}
           dirty={railDirty}

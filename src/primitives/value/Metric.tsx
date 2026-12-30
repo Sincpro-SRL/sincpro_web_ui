@@ -237,7 +237,8 @@ export type MetricsProps = {
 };
 
 /** The row of metrics. It wraps if they don't fit; it doesn't scroll: a hidden
- *  metric is a filter nobody finds. */
+ *  metric is a filter nobody finds. With none — each may draw nothing for whoever may not see it — it
+ *  takes no room. */
 export function Metrics({ children, label, ordered = false }: MetricsProps) {
   const group = label === undefined ? {} : { role: "group", "aria-label": label };
   if (!ordered)
@@ -246,7 +247,7 @@ export function Metrics({ children, label, ordered = false }: MetricsProps) {
          left alone takes the row. */
       <div
         {...group}
-        className="flex min-w-0 flex-wrap items-stretch gap-2 max-sm:grid max-sm:grid-cols-2 max-sm:*:min-w-0 max-sm:*:last:odd:col-span-2"
+        className="flex min-w-0 flex-wrap items-stretch gap-2 empty:hidden max-sm:grid max-sm:grid-cols-2 max-sm:*:min-w-0 max-sm:*:last:odd:col-span-2"
       >
         {children}
       </div>

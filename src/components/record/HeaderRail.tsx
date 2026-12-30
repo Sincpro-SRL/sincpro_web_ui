@@ -27,6 +27,8 @@ type RailProps = {
   /** What hangs off the record, with its notices' indicator; `null` when there is none. */
   counters: ReactNode;
   status?: ReactNode;
+  /** How the record stands, in figures: the last row, the whole width of the rail. */
+  metrics?: ReactNode;
   /** Absent when the actions float (`Record.Dock`). */
   actions?: ReactNode;
   /** Save / Discard, when the rail is what says them. */
@@ -218,6 +220,7 @@ export function HeaderRail({
   column,
   thumb,
   isSaidHere,
+  metrics,
   ...rail
 }: RailProps & {
   look: ViewStyle;
@@ -249,6 +252,7 @@ export function HeaderRail({
             ) : (
               <TraditionalRail {...rail} thumb={thumb} isSaidHere={isSaidHere} />
             )}
+            {metrics}
           </div>
         </div>
       </div>
