@@ -383,7 +383,7 @@ export const EnUnCajon: Story = {
                   facets={FACETAS}
                   criteria={l.criteria}
                   onCriteriaChange={l.setCriteria}
-                  placeholder="buscar…"
+                  placeholder="Buscar…"
                 />
               </List.Search>
               <List.Pagination>

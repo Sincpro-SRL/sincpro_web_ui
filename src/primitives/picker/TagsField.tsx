@@ -15,6 +15,7 @@ import {
 } from "@sincpro/web-ui/primitives/field/aria";
 import { ReadValue } from "@sincpro/web-ui/primitives/field/Field";
 import { Popover } from "@sincpro/web-ui/primitives/overlay/Popover";
+import { ArrivalInput } from "@sincpro/web-ui/primitives/picker/ArrivalInput";
 import { MatchedText } from "@sincpro/web-ui/primitives/picker/MatchedText";
 import {
   tagChoices,
@@ -42,7 +43,6 @@ import {
   ComboBoxStateContext,
   Group,
   Header,
-  Input,
   type Key,
   ListBox,
   ListBoxItem,
@@ -366,7 +366,7 @@ function EditableTagsField({
       >
         <TagInput
           inputRef={inputRef}
-          onArrive={arrival.arrived}
+          arrival={arrival}
           placeholder={
             value.length === 0 ? (placeholder ?? copy.inlineEdit.addTag) : undefined
           }
@@ -420,7 +420,7 @@ function EditableTagsField({
  *  marked an option — Enter with nothing marked takes the first match. */
 function TagInput({
   inputRef,
-  onArrive,
+  arrival,
   placeholder,
   firstKey,
   onTake,
@@ -429,7 +429,7 @@ function TagInput({
   empty,
 }: {
   inputRef: RefObject<HTMLInputElement | null>;
-  onArrive: () => void;
+  arrival: ReturnType<typeof useOpensOnArrival>;
   placeholder: string | undefined;
   firstKey: string | null;
   onTake: (key: Key) => void;
@@ -462,10 +462,10 @@ function TagInput({
     onTake(firstKey);
   };
   return (
-    <Input
+    <ArrivalInput
       ref={inputRef}
+      arrival={arrival}
       placeholder={placeholder}
-      onFocus={onArrive}
       onKeyDown={(event) => {
         if (event.key === "Escape") onEscape();
       }}

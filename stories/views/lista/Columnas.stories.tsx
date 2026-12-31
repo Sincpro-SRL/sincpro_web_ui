@@ -128,8 +128,8 @@ export const ArmarLasColumnas: Story = {
     await waitFor(() => casi(anchoDe(borde(canvasElement, segunda!.id)), antes));
 
     /* El orden, desde el teclado: la tercera sube a primera. */
-    await userEvent.click(canvas.getByRole("button", { name: "columnas" }));
-    const panel = within(await body.findByRole("dialog", { name: "columnas" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Columnas" }));
+    const panel = within(await body.findByRole("dialog", { name: "Columnas" }));
     const asa = panel.getByRole("button", { name: `Mover ${tercera!.header}` });
     asa.focus();
     await userEvent.keyboard("{Alt>}{ArrowUp}{/Alt}");
@@ -204,7 +204,7 @@ export const SoloCualesSeVen: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const body = within(document.body);
-    await userEvent.click(canvas.getByRole("button", { name: "columnas" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Columnas" }));
     await userEvent.click(await body.findByRole("menuitem", { name: "fecha" }));
     await waitFor(() => expect(encabezados(canvasElement)).not.toContain("fecha"));
     await expect(canvas.getByLabelText("Lo que se guarda")).toHaveTextContent(
@@ -317,8 +317,8 @@ export const OtraVistaGuardada: Story = {
     const body = within(document.body);
     const primeras = () => encabezados(canvasElement).slice(0, 2);
     await waitFor(() => expect(primeras()).toEqual(["cliente", "pedido"]));
-    await userEvent.click(canvas.getByRole("button", { name: /columnas/ }));
-    const panel = within(await body.findByRole("dialog", { name: "columnas" }));
+    await userEvent.click(canvas.getByRole("button", { name: /Columnas/ }));
+    const panel = within(await body.findByRole("dialog", { name: "Columnas" }));
     panel.getByRole("button", { name: "Mover pedido" }).focus();
     await userEvent.keyboard("{Alt>}{ArrowUp}{/Alt}");
     await waitFor(() => expect(primeras()).toEqual(["pedido", "cliente"]));

@@ -36,6 +36,13 @@ const NOISE = [
    * there every time («CRM · Oportunidad», run 41908089097) and failed `main`.
    */
   /The current testing environment is not configured to support act/,
+  /*
+   * The harness again. An option marked while typing takes the focus from the box by React Aria's
+   * hand, a `blur` it makes itself, and user-event answers it with the `change` of a box that is left:
+   * an `act` inside the one that is still drawing. No browser sends that `change`.
+   */
+  /inside a test was not wrapped in act/,
+  /suspended inside an `act` scope/,
   /* What pdf.js writes besides answering that a file is no PDF: the story is about that answer. */
   /InvalidPDFException/,
   /*

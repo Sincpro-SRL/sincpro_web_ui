@@ -160,7 +160,7 @@ export function RecordChooser({
             criteria={criteria}
             onCriteriaChange={setCriteria}
             literal={(typed) => ({ field: "name", operator: "like", value: `%${typed}%` })}
-            placeholder="buscar…"
+            placeholder="Buscar…"
           />
         </List.Search>
       </List.Bar>

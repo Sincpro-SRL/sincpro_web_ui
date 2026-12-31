@@ -127,6 +127,6 @@ export const UnDesplegableVacio: Story = {
     </Field>
   ),
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByText("elegí uno…")).toBeVisible();
+    await expect(within(canvasElement).getByText("Elegí uno…")).toBeVisible();
   },
 };

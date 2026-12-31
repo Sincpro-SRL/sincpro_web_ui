@@ -10,9 +10,12 @@ import {
 } from "@sincpro/web-ui/primitives/field/aria";
 import { ReadValue } from "@sincpro/web-ui/primitives/field/Field";
 import { Popover } from "@sincpro/web-ui/primitives/overlay/Popover";
+import { useFirstMarked } from "@sincpro/web-ui/primitives/picker/useFirstMarked";
 import { Check, ChevronDown } from "lucide-react";
+import { useContext } from "react";
 import {
   ComboBox as AriaComboBox,
+  ComboBoxStateContext,
   Input,
   ListBox,
   ListBoxItem,
@@ -39,7 +42,8 @@ export type ComboBoxProps = ControlProps & {
  * It finds an option by what it SHOWS and by what it IS: its label, its muted line, and its
  * value — a state found as «Pagada» or as `paid`, a currency as «Boliviano» or as `BOB`.
  * The value is the option's `value` string — what the backend stores — never React Aria's
- * `Key`.
+ * `Key`. The first option found is marked while typing, and `Enter` and `Tab` take it: «bol» and
+ * `Tab` is the whole gesture.
  *
  * The four ways to choose, and which is which:
  *   - `Select`    a short closed list (a handful): open it and read it.
@@ -65,6 +69,26 @@ export function ComboBox({ mode, ...props }: ComboBoxProps) {
       <EditableComboBox {...props} />
     </AriaLocale>
   );
+}
+
+/** Marks the first option that says what is typed. Drawn inside the combobox, which knows it: its
+ *  button lists them all, also over a text that none of them says. */
+function FirstFound({
+  options,
+  chosen,
+  found,
+}: {
+  options: readonly ChoiceOption[];
+  chosen: string;
+  found: (shown: string, typed: string) => boolean;
+}) {
+  const typed = useContext(ComboBoxStateContext)?.inputValue.trim() ?? "";
+  const first =
+    typed === "" || typed === chosen
+      ? undefined
+      : options.find((one) => one.disabled !== true && found(one.label, typed));
+  useFirstMarked(first?.value ?? null);
+  return null;
 }
 
 function EditableComboBox({
@@ -101,6 +125,7 @@ function EditableComboBox({
       defaultFilter={found}
       className="w-full"
     >
+      <FirstFound options={options} chosen={labelOf(options, value) ?? ""} found={found} />
       <FieldGroup>
         <Input
           placeholder={placeholder}

@@ -1,4 +1,15 @@
-import { Field, MatchedText, Picker, type PickerItem, Tag } from "@sincpro/web-ui";
+import {
+  Button,
+  Field,
+  goToField,
+  MatchedText,
+  Picker,
+  type PickerItem,
+  Suggest,
+  Tag,
+  TagsField,
+  TextInput,
+} from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Building2, Package, PackageX, Truck, Warehouse, Wrench } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -407,6 +418,190 @@ export const Pocas: Story = {
   },
 };
 
+/**
+ * **Con el teclado, un `Tab` por campo.** Elegido el almacén, `Tab` va a la nota: los botones que
+ * lleva al lado —abrirlo, «Abrir en…», quitarlo— no son paradas del camino. `Alt+Enter` abre el
+ * elegido sin soltar el teclado, y borrar su nombre lo quita.
+ */
+export const UnTabPorCampo: Story = {
+  args: { items: ALMACENES },
+  render: function Render() {
+    const [almacen, setAlmacen] = useState<string | null>(ALMACENES[0]!.id);
+    const [nota, setNota] = useState("");
+    const [abierto, setAbierto] = useState("nada");
+    return (
+      <div className="flex max-w-md flex-col gap-3 rounded-box border border-line bg-surface p-4">
+        <Field label="Almacén de origen">
+          <Picker
+            items={ALMACENES}
+            value={almacen}
+            onChange={setAlmacen}
+            clearable
+            onOpen={(id, donde) => setAbierto(`${id} en ${donde}`)}
+          />
+        </Field>
+        <Field label="Nota">
+          <TextInput value={nota} onChange={setNota} />
+        </Field>
+        <p className="text-meta text-muted">Abierto: {abierto}</p>
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const page = within(canvasElement.ownerDocument.body);
+    const almacen = canvas.getByRole("combobox", { name: "Almacén de origen" });
+    await userEvent.tab();
+    await expect(almacen).toHaveFocus();
+    await waitFor(() => expect(page.getByRole("listbox")).toBeVisible());
+    await userEvent.tab();
+    await expect(canvas.getByLabelText("Nota")).toHaveFocus();
+    await userEvent.tab({ shift: true });
+    await expect(almacen).toHaveFocus();
+    await userEvent.keyboard("{Alt>}{Enter}{/Alt}");
+    await expect(canvas.getByText(`Abierto: ${ALMACENES[0]!.id} en modal`)).toBeVisible();
+    await waitFor(() => expect(page.queryByRole("listbox")).toBeNull());
+    await expect(almacen).toHaveValue(ALMACENES[0]!.name);
+  },
+};
+
+/**
+ * **El cursor lo puso la pantalla, no la persona.** Una ficha que se abre, o «ir al campo que falta»,
+ * deja el cursor en el campo y su lista cerrada: abierta tapaba lo de abajo antes de que nadie lo
+ * mirara. Se abre al escribir, con un clic, y al llegar con `Tab`, como siempre.
+ */
+export const ElCursorLoPoneLaPantalla: Story = {
+  args: { items: ALMACENES },
+  render: function Render() {
+    const [almacen, setAlmacen] = useState("");
+    const [avisar, setAvisar] = useState<string[]>([]);
+    const [ciudad, setCiudad] = useState("");
+    const formulario = useRef<HTMLDivElement>(null);
+    return (
+      <div
+        ref={formulario}
+        className="flex max-w-md flex-col gap-3 rounded-box border border-line bg-surface p-4"
+      >
+        <div className="flex gap-2">
+          {["almacén", "avisar", "ciudad"].map((campo) => (
+            <Button
+              key={campo}
+              size="sm"
+              onClick={() => goToField(formulario.current, campo)}
+            >
+              Ir a {campo}
+            </Button>
+          ))}
+        </div>
+        <Field name="almacén" label="Almacén de origen">
+          <Picker items={ALMACENES} value={almacen} onChange={setAlmacen} />
+        </Field>
+        <Field name="avisar" label="Avisar a">
+          <TagsField
+            value={avisar}
+            onChange={setAvisar}
+            options={[
+              { value: "rosa", label: "Rosa Quispe" },
+              { value: "ivan", label: "Iván Rojas" },
+            ]}
+          />
+        </Field>
+        <Field name="ciudad" label="Ciudad">
+          <Suggest
+            value={ciudad}
+            onChange={setCiudad}
+            suggestions={["La Paz", "Santa Cruz", "Sucre"]}
+          />
+        </Field>
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const page = within(canvasElement.ownerDocument.body);
+    for (const [campo, nombre] of [
+      ["almacén", "Almacén de origen"],
+      ["avisar", "Avisar a"],
+      ["ciudad", "Ciudad"],
+    ] as const) {
+      await userEvent.click(canvas.getByRole("button", { name: `Ir a ${campo}` }));
+      const control = canvas.getByRole("combobox", { name: nombre });
+      await waitFor(() => expect(control).toHaveFocus());
+      await expect(page.queryByRole("listbox")).toBeNull();
+      // A click on it opens it, though it has the cursor already; and so does a letter.
+      for (const abrir of [() => userEvent.click(control), () => userEvent.keyboard("s")]) {
+        await abrir();
+        await waitFor(() => expect(page.getByRole("listbox")).toBeVisible());
+        await userEvent.keyboard("{Escape}{Escape}");
+        await waitFor(() => expect(page.queryByRole("listbox")).toBeNull());
+      }
+    }
+    // Arriving by themselves, it opens.
+    await userEvent.tab({ shift: true });
+    await expect(canvas.getByRole("combobox", { name: "Avisar a" })).toHaveFocus();
+    await waitFor(() => expect(page.getByRole("listbox")).toBeVisible());
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(page.queryByRole("listbox")).toBeNull());
+  },
+};
+
+/** Una ventana del espacio de trabajo: toma el foco al abrirse, y al cerrarse lo devuelve. */
+function Ventana({ onClose }: { onClose: () => void }) {
+  const caja = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const antes = document.activeElement;
+    caja.current?.focus();
+    return () => {
+      if (antes instanceof HTMLElement) antes.focus();
+    };
+  }, []);
+  return (
+    <div ref={caja} role="dialog" aria-label="Nuevo almacén" tabIndex={-1} className="mt-3">
+      <Button size="sm" onClick={onClose}>
+        Cerrar
+      </Button>
+    </div>
+  );
+}
+
+/**
+ * **Al volver de la ventana que abrió el campo.** «Crear y editar…» y «Buscar más…» llevan a otra
+ * parte. Cerrada la ventana, el cursor vuelve al campo y la lista sigue cerrada: nadie la pidió.
+ */
+export const AlVolverDeLaVentana: Story = {
+  args: { items: ALMACENES },
+  render: function Render() {
+    const [almacen, setAlmacen] = useState("");
+    const [abierta, setAbierta] = useState(false);
+    return (
+      <div className="max-w-md rounded-box border border-line bg-surface p-4">
+        <Field label="Almacén de origen">
+          <Picker
+            items={ALMACENES}
+            value={almacen}
+            onChange={setAlmacen}
+            onCreateAndEdit={() => setAbierta(true)}
+          />
+        </Field>
+        {abierta ? <Ventana onClose={() => setAbierta(false)} /> : null}
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const page = within(canvasElement.ownerDocument.body);
+    const field = canvas.getByRole("combobox", { name: "Almacén de origen" });
+    await userEvent.type(field, "santa");
+    const encontrado = await page.findByRole("option", { name: /Santa Cruz/ });
+    await waitFor(() => expect(encontrado).toHaveAttribute("data-focused", "true"));
+    await userEvent.keyboard("{ArrowDown}{Enter}");
+    await userEvent.click(await canvas.findByRole("button", { name: "Cerrar" }));
+    await waitFor(() => expect(field).toHaveFocus());
+    await new Promise((listo) => setTimeout(listo, 200));
+    await expect(page.queryByRole("listbox")).toBeNull();
+  },
+};
+
 /** Mientras las opciones llegan, lo dice — un picker vacío mientras carga se lee como «no
  *  hay nada», que es otra respuesta. Y en modo lectura es el nombre, sin caja. */
 export const CargandoYLectura: Story = {
@@ -686,6 +881,9 @@ export const SePuedeDejarVacio: Story = {
         <p className="text-meta">
           {almacen === null ? "Ninguno elegido" : `Elegido: ${almacen}`}
         </p>
+        <Button size="sm" onClick={() => setAlmacen("A-99")}>
+          Poner uno que ya no está
+        </Button>
       </div>
     );
   },
@@ -705,5 +903,13 @@ export const SePuedeDejarVacio: Story = {
     await userEvent.clear(field);
     await userEvent.tab();
     await waitFor(() => expect(canvas.getByText("Ninguno elegido")).toBeVisible());
+    // One nobody knows any more shows no name to erase: the key itself takes it away.
+    await userEvent.click(canvas.getByRole("button", { name: "Poner uno que ya no está" }));
+    await expect(canvas.getByText("Elegido: A-99")).toBeVisible();
+    await userEvent.click(field);
+    await userEvent.keyboard("{Escape}");
+    await expect(canvas.getByText("Elegido: A-99")).toBeVisible();
+    await userEvent.keyboard("{Backspace}");
+    await expect(canvas.getByText("Ninguno elegido")).toBeVisible();
   },
 };

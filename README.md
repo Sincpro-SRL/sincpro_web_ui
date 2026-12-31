@@ -685,6 +685,8 @@ stack: the record in a peek over the page answers, not the page under it.
   is there when the record says how: `dirty={{ …, onSaveAndNew }}` saves this one and leaves the
   next in its place — a pile of expenses, of products. Only a record that does not exist yet has a
   next one.
+- `Picker onOpen` — Alt+Enter opens the chosen record from its field. The buttons beside its name
+  are not stops of `Tab`, which goes on to the next field.
 - Your own: `useShortcuts([{ keys: "Alt+K", run, enabled }])`, and `useKeysHint(keys)` to draw
   it.
 

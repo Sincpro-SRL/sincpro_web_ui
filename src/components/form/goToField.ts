@@ -1,6 +1,7 @@
 /* Takes the person to a field: the one drawn with that `name` (`Field name`), its section
    unfolded, in the middle of the screen, with the cursor in it. Plain DOM, for a press. */
 
+import { placeCursor } from "@sincpro/web-ui/foundations/cursor";
 import { SHOW_ROW } from "@sincpro/web-ui/primitives/table/showRow";
 
 const FOCUSABLE =
@@ -50,7 +51,7 @@ export function revealField(field: HTMLElement): void {
       : firstWritable(field);
     /* The control and not the field: a mark around a block of the application has no box. */
     (control ?? field).scrollIntoView({ block: "center" });
-    control?.focus({ preventScroll: true });
+    if (control !== null) placeCursor(control);
   });
 }
 
