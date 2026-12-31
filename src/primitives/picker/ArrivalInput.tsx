@@ -22,7 +22,8 @@ export function ArrivalInput({
       {...input}
       onFocusCapture={arrival.comes}
       onFocus={(event) => {
-        arrival.arrived();
+        // A marked row that loses its mark is a focus React Aria makes itself: nobody has arrived.
+        if (state?.isFocused !== true) arrival.arrived();
         onFocus?.(event);
       }}
       onClick={() => {

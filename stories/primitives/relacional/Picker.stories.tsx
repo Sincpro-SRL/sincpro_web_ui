@@ -545,6 +545,63 @@ export const ElCursorLoPoneLaPantalla: Story = {
   },
 };
 
+/** Una ventana del espacio de trabajo: toma el foco al abrirse, y al cerrarse lo devuelve. */
+function Ventana({ onClose }: { onClose: () => void }) {
+  const caja = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const antes = document.activeElement;
+    caja.current?.focus();
+    return () => {
+      if (antes instanceof HTMLElement) antes.focus();
+    };
+  }, []);
+  return (
+    <div ref={caja} role="dialog" aria-label="Nuevo almacén" tabIndex={-1} className="mt-3">
+      <Button size="sm" onClick={onClose}>
+        Cerrar
+      </Button>
+    </div>
+  );
+}
+
+/**
+ * **Al volver de la ventana que abrió el campo.** «Crear y editar…» y «Buscar más…» llevan a otra
+ * parte. Cerrada la ventana, el cursor vuelve al campo y la lista sigue cerrada: nadie la pidió.
+ */
+export const AlVolverDeLaVentana: Story = {
+  args: { items: ALMACENES },
+  render: function Render() {
+    const [almacen, setAlmacen] = useState("");
+    const [abierta, setAbierta] = useState(false);
+    return (
+      <div className="max-w-md rounded-box border border-line bg-surface p-4">
+        <Field label="Almacén de origen">
+          <Picker
+            items={ALMACENES}
+            value={almacen}
+            onChange={setAlmacen}
+            onCreateAndEdit={() => setAbierta(true)}
+          />
+        </Field>
+        {abierta ? <Ventana onClose={() => setAbierta(false)} /> : null}
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const page = within(canvasElement.ownerDocument.body);
+    const field = canvas.getByRole("combobox", { name: "Almacén de origen" });
+    await userEvent.type(field, "santa");
+    const encontrado = await page.findByRole("option", { name: /Santa Cruz/ });
+    await waitFor(() => expect(encontrado).toHaveAttribute("data-focused", "true"));
+    await userEvent.keyboard("{ArrowDown}{Enter}");
+    await userEvent.click(await canvas.findByRole("button", { name: "Cerrar" }));
+    await waitFor(() => expect(field).toHaveFocus());
+    await new Promise((listo) => setTimeout(listo, 200));
+    await expect(page.queryByRole("listbox")).toBeNull();
+  },
+};
+
 /** Mientras las opciones llegan, lo dice — un picker vacío mientras carga se lee como «no
  *  hay nada», que es otra respuesta. Y en modo lectura es el nombre, sin caja. */
 export const CargandoYLectura: Story = {
