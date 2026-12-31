@@ -249,6 +249,64 @@ export const CargarConElTeclado: Story = {
 };
 
 /**
+ * **Un aviso que se va mientras se escribe.** La línea se abre con el cursor en el campo, y no en la
+ * marca que lleva al lado. La celda dice qué falta, y que es obligatorio, y deja de decirlo con la
+ * primera letra: el campo es el mismo, con el cursor y con lo escrito. Se creaba otro, y las letras
+ * que seguían no iban a ningún lado.
+ */
+export const AvisoMientrasSeEscribe: Story = {
+  render: function Render() {
+    const state = useLines([]);
+    return (
+      <Sheet>
+        <LineItems
+          {...state}
+          columns={[
+            {
+              id: "product",
+              header: "producto",
+              value: (line) => line.product,
+              edit: (line, set) => (
+                <TextInput
+                  aria-label="Producto"
+                  value={line.product}
+                  onChange={(product) => set({ ...line, product })}
+                />
+              ),
+            },
+          ]}
+          getLineId={(line) => line.id}
+          lineLabel={(line) => line.product || "línea nueva"}
+          newLine={blankLine}
+          adding="inline"
+          cellState={(line, column) =>
+            column === "product" && line.product === ""
+              ? { required: true, flag: { tone: "bad", label: "Escribí qué se vende" } }
+              : null
+          }
+        />
+      </Sheet>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: /Agregar una línea/ }));
+    await waitFor(() => expect(canvas.getByLabelText("Producto")).toHaveFocus());
+    const producto = canvas.getByLabelText("Producto");
+    const aviso = () => canvas.queryByRole("button", { name: "Escribí qué se vende" });
+    await expect(aviso()).toBeVisible();
+    await userEvent.keyboard("Café");
+    await expect(aviso()).toBeNull();
+    await expect(canvas.getByLabelText("Producto")).toBe(producto);
+    await expect(producto).toHaveFocus();
+    await expect(producto).toHaveValue("Café");
+    await userEvent.clear(producto);
+    await expect(aviso()).toBeVisible();
+    await expect(producto).toHaveFocus();
+  },
+};
+
+/**
  * **Pegar un pedido que llegó en Excel.** Se copia el rango en la planilla y se pega sobre las
  * líneas: `onPasteLines` recibe cada fila con la línea donde cae —desde la que está en mano
  * hacia abajo, y después líneas nuevas— y lo que dice cada celda, por columna. Leer el texto es

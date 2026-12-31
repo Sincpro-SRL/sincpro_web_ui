@@ -110,17 +110,18 @@ function DrawnLine({
           <td
             key={cell.column}
             data-column-id={cell.column}
-            data-edit={cell.isWritten ? "" : undefined}
             className={`text-meta text-ink ${mark} ${landing} ${padding} ${
               cell.isNumeric ? "text-right tabular-nums" : ""
             }`}
           >
-            {lineFlag === null && cell.flag === null ? (
-              said
-            ) : (
+            {/* One being written is always inside: a warning that comes or goes with a letter
+                would make another control of it, without the cursor nor the letters that follow. */}
+            {cell.isWritten || lineFlag !== null || cell.flag !== null ? (
               <Flagged id={id} cell={cell} flag={lineFlag}>
                 {said}
               </Flagged>
+            ) : (
+              said
             )}
             {cell.error === null ? null : <CellError cell={cell} line={line} />}
           </td>
@@ -289,7 +290,10 @@ function Flagged({
       {cell.flag === null ? null : (
         <LineFlag flag={cell.flag} noteId={cellNoteId(id, cell.column)} />
       )}
-      <span className="min-w-0 flex-1">{children}</span>
+      {/* Where its line writes: the cursor goes here, not to the mark before it. */}
+      <span className="min-w-0 flex-1" data-edit={cell.isWritten ? "" : undefined}>
+        {children}
+      </span>
     </span>
   );
 }
