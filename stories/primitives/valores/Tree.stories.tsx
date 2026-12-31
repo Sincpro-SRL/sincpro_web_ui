@@ -401,7 +401,7 @@ export const UnaQueYaNoEsta: StoryObj = {
     );
     await userEvent.click(await body.findByRole("button", { name: "Quitar" }));
     await cerrado();
-    await expect(canvas.getByRole("button", { name: "Cuenta elegí uno…" })).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Cuenta Elegí uno…" })).toBeVisible();
 
     await userEvent.click(canvas.getByRole("button", { name: "Lugar Estante B" }));
     await waitFor(() => expect(body.getByRole("row", { name: "Estante B" })).toHaveFocus());
