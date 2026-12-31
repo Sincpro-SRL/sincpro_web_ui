@@ -222,6 +222,60 @@ export const PersonasConWidgets: Story = {
   },
 };
 
+/** **Nadie se llama así.** Lo dice arriba de lo que se puede hacer: «Crear «…»», «Crear y
+ *  editar…» y «Buscar más…» solas no dicen que no se encontró nada. Y una lista sin nadie
+ *  todavía no es una búsqueda que falló: sin escribir, dice que no hay nada. */
+export const NadieSeLlamaAsi: Story = {
+  args: { items: CLIENTES },
+  render: function Render() {
+    const [cliente, setCliente] = useState<string>();
+    return (
+      <div className="grid max-w-4xl gap-5 rounded-box border border-line bg-surface p-4 sm:grid-cols-2">
+        <Field label="Cliente">
+          <Picker
+            items={CLIENTES}
+            value={cliente}
+            onChange={setCliente}
+            onCreate={(name) => name}
+            onCreateAndEdit={() => {}}
+            onBrowseAll={() => {}}
+          />
+        </Field>
+        <Field label="Proveedor">
+          <Picker items={[]} onCreateAndEdit={() => {}} onBrowseAll={() => {}} />
+        </Field>
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const page = within(document.body);
+    const customer = canvas.getByRole("combobox", { name: "Cliente" });
+    await userEvent.click(customer);
+    const record = await page.findByRole("option", { name: new RegExp(CLIENTES[0]!.name) });
+    const read = getComputedStyle(within(record).getByText(CLIENTES[0]!.name)).fontSize;
+
+    await userEvent.type(customer, "Sincronía");
+    const nobody = within(await page.findByRole("group", { name: "Nada coincide." }));
+    const actions = nobody.getAllByRole("option");
+    await expect(actions.map((one) => one.textContent)).toEqual([
+      "Crear «Sincronía»",
+      "Crear y editar…",
+      "Buscar más…",
+    ]);
+    /* What can be done is read at the size of what can be chosen. */
+    await expect(getComputedStyle(nobody.getByText("Buscar más…")).fontSize).toBe(read);
+
+    /* Escape: while one list is open, the rest of the page is hidden from who listens to it. */
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(await canvas.findByRole("combobox", { name: "Proveedor" }));
+    const nothing = await page.findByRole("group", { name: "Todavía no hay nada acá." });
+    await expect(within(nothing).getAllByRole("option")).toHaveLength(2);
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(nothing).not.toBeInTheDocument());
+  },
+};
+
 /** Abierto, con el tope de 8 y el pie que dice cuántos quedan. El campo es el buscador: no
  *  hay una fila extra de «filtrar…». Escribí «7771» y aparece por el código de barras, que
  *  no se dibuja; escribí «ip40» o «cemento» y filtra por nombre. */
@@ -303,6 +357,21 @@ export const Pocas: Story = {
         </Field>
       </div>
     );
+  },
+  play: async ({ canvasElement }) => {
+    const field = within(canvasElement).getByRole("combobox");
+    /* Written and left: the first that says it is taken, without looking for it with an arrow. */
+    await userEvent.type(field, "santa");
+    const [santaCruz] = await within(document.body).findAllByRole("option");
+    await waitFor(() => expect(santaCruz).toHaveAttribute("data-focused", "true"));
+    await userEvent.tab();
+    await waitFor(() => expect(field).toHaveValue("Almacén Santa Cruz — Parque Industrial"));
+    /* What nobody is called stays written after Enter, and leaving the field forgets it. */
+    await userEvent.clear(field);
+    await userEvent.type(field, "ninguno así{Enter}");
+    await expect(field).toHaveValue("ninguno así");
+    await userEvent.tab();
+    await expect(field).toHaveValue("Almacén Santa Cruz — Parque Industrial");
   },
 };
 
@@ -465,6 +534,16 @@ export const LoBuscaElServidor: Story = {
     await userEvent.click(await page.findByRole("option", { name: new RegExp(lejos.name) }));
     await expect(await canvas.findByText("elegido: C-1500")).toBeVisible();
     // The list went back to the first ten; the field still says who was chosen.
+    await expect(campo).toHaveValue(lejos.name);
+    // Escape closes the list, though the chosen one is none of the ten it shows.
+    await userEvent.type(campo, "Sajama");
+    const lista = await page.findByRole("listbox");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(lista).not.toBeInTheDocument());
+    await expect(campo).toHaveValue(lejos.name);
+    // And passing through the field leaves it as it was.
+    await userEvent.tab();
+    await expect(campo).not.toHaveFocus();
     await expect(campo).toHaveValue(lejos.name);
   },
 };

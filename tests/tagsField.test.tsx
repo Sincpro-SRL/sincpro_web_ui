@@ -51,6 +51,13 @@ test("typing filters, ignoring case and accents", () => {
   );
 });
 
+test("what Enter takes says what was typed: a server's options are those of a moment ago", () => {
+  const first = (text: string) => tagChoices(CATEGORIES, [], text, match, true, true).first;
+  assert.equal(first("crédito"), "c30");
+  assert.equal(first("distribuidor"), null, "the first of the list is not the one typed");
+  assert.equal(first(""), null, "nothing was typed");
+});
+
 test("«create» is offered for a text that names no tag, and only when creating is allowed", () => {
   assert.equal(
     tagChoices(CATEGORIES, [], "  distribuidor ", match, true).create,

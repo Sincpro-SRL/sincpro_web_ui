@@ -115,3 +115,8 @@ export const listOptionStyles = recipe({
     },
   },
 });
+
+/** The header of a run of rows in a floating list: «Recientes», or that nothing matches. It
+ *  stands on the text column of the rows. */
+export const listHeaderClasses =
+  "flex items-center gap-2 px-2 pt-1 pb-0.5 text-micro font-medium text-muted";

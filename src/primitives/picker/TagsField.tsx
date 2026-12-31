@@ -8,7 +8,11 @@ import { collator } from "@sincpro/web-ui/foundations/formatters";
 import { useLatest } from "@sincpro/web-ui/foundations/latest";
 import type { OpenTarget } from "@sincpro/web-ui/foundations/types";
 import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
-import { fieldGroupStyles, listOptionStyles } from "@sincpro/web-ui/primitives/field/aria";
+import {
+  fieldGroupStyles,
+  listHeaderClasses,
+  listOptionStyles,
+} from "@sincpro/web-ui/primitives/field/aria";
 import { ReadValue } from "@sincpro/web-ui/primitives/field/Field";
 import { Popover } from "@sincpro/web-ui/primitives/overlay/Popover";
 import { MatchedText } from "@sincpro/web-ui/primitives/picker/MatchedText";
@@ -18,6 +22,7 @@ import {
   withoutTag,
   withTag,
 } from "@sincpro/web-ui/primitives/picker/tagChoices";
+import { useFirstMarked } from "@sincpro/web-ui/primitives/picker/useFirstMarked";
 import { useOpensOnArrival } from "@sincpro/web-ui/primitives/picker/useOpensOnArrival";
 import { type TagItem, Tags } from "@sincpro/web-ui/primitives/tag/Tags";
 import { Avatar } from "@sincpro/web-ui/primitives/value/Avatar";
@@ -28,18 +33,20 @@ import {
   type ReactNode,
   type RefObject,
   useContext,
-  useEffect,
   useRef,
   useState,
 } from "react";
 import {
+  Collection,
   ComboBox as AriaComboBox,
   ComboBoxStateContext,
   Group,
+  Header,
   Input,
   type Key,
   ListBox,
   ListBoxItem,
+  ListBoxSection,
   useFilter,
   useLocale,
 } from "react-aria-components";
@@ -206,7 +213,7 @@ function EditableTagsField({
      creating: a tag removed meanwhile must not come back. */
   const latest = useLatest(value);
 
-  const { available, create } = tagChoices(
+  const { available, first, create } = tagChoices(
     options,
     value,
     text,
@@ -256,6 +263,62 @@ function EditableTagsField({
     ? chosen
     : chosen.map((chip) => ({ ...chip, onRemove: () => remove(chip.id) }));
 
+  const renderItem = (item: TagOption) => (
+    <ListBoxItem
+      id={item.value}
+      textValue={item.label}
+      className={(state) =>
+        mergeClasses(
+          listOptionStyles(state),
+          item.value === CREATE || item.value === BROWSE ? "text-primary" : "",
+        )
+      }
+    >
+      {item.value === CREATE ? (
+        <>
+          <Plus aria-hidden className="size-(--size-icon-sm) shrink-0" strokeWidth={2} />
+          <span className="truncate font-medium">{item.label}</span>
+        </>
+      ) : item.value === BROWSE ? (
+        <>
+          <Search aria-hidden className="size-(--size-icon-sm) shrink-0" strokeWidth={2} />
+          <span className="truncate font-medium">{item.label}</span>
+        </>
+      ) : renderOption !== undefined ? (
+        <span className="min-w-0 flex-1">{renderOption(item, { query: text })}</span>
+      ) : (
+        <>
+          {item.avatar === undefined ? null : (
+            <Avatar
+              name={item.label}
+              size="sm"
+              src={typeof item.avatar === "string" ? item.avatar : undefined}
+            />
+          )}
+          <span className="flex min-w-0 flex-col gap-0.5">
+            <span className="truncate">
+              <MatchedText text={item.label} query={text} locale={copy.locale} />
+            </span>
+            {item.meta === undefined ? null : (
+              <span className="truncate text-micro tabular-nums text-muted">
+                <MatchedText text={item.meta} query={text} locale={copy.locale} />
+              </span>
+            )}
+          </span>
+        </>
+      )}
+    </ListBoxItem>
+  );
+
+  /* Nothing is called what was typed. With nothing typed, an empty list is one with every tag
+     chosen: there is nothing to say of it, and it stays closed. */
+  const unknown = available.length === 0 && text.trim() !== "";
+  const rows = (
+    <Collection items={listed} dependencies={[text, renderOption]}>
+      {renderItem}
+    </Collection>
+  );
+
   return (
     /* The chips sit beside the combobox, not inside it: React Aria builds the combobox's
        list from what it holds, and a tag group in there is read as part of that list. The
@@ -290,8 +353,13 @@ function EditableTagsField({
            list on focus. With every tag chosen and no text there is nothing to show, and the
            list stays closed. */
         menuTrigger={arrival.menuTrigger}
+        /* A closed catalog with nobody called so stays open to say it, instead of vanishing. */
+        allowsEmptyCollection={unknown}
         onOpenChange={(isOpen) => {
           if (isOpen) setWidth(boxRef.current?.getBoundingClientRect().width ?? null);
+          /* What was typed goes with the list: left in the input, Escape could not close it —
+             a text the list has not answered opens it again. */
+          else setText("");
         }}
         className="flex min-w-24 flex-1"
       >
@@ -301,7 +369,8 @@ function EditableTagsField({
           placeholder={
             value.length === 0 ? (placeholder ?? copy.inlineEdit.addTag) : undefined
           }
-          firstKey={listed[0]?.value ?? null}
+          /* With no tag left to add, what can still be done: create it, or search more. */
+          firstKey={unknown ? (listed[0]?.value ?? null) : first}
           onTake={commit}
           onBackspace={() => {
             const last = value.at(-1);
@@ -322,65 +391,21 @@ function EditableTagsField({
           className="w-(--trigger-width)"
         >
           <ListBox
-            items={listed}
-            dependencies={[text, renderOption]}
+            renderEmptyState={() => (
+              <p className="px-3 py-3 text-center text-meta text-muted">
+                {copy.picker.empty}
+              </p>
+            )}
             className="max-h-[inherit] overflow-auto p-1 outline-0"
           >
-            {(item) => (
-              <ListBoxItem
-                id={item.value}
-                textValue={item.label}
-                className={(state) =>
-                  mergeClasses(
-                    listOptionStyles(state),
-                    item.value === CREATE || item.value === BROWSE ? "text-primary" : "",
-                  )
-                }
-              >
-                {item.value === CREATE ? (
-                  <>
-                    <Plus
-                      aria-hidden
-                      className="size-(--size-icon-sm) shrink-0"
-                      strokeWidth={2}
-                    />
-                    <span className="truncate font-medium">{item.label}</span>
-                  </>
-                ) : item.value === BROWSE ? (
-                  <>
-                    <Search
-                      aria-hidden
-                      className="size-(--size-icon-sm) shrink-0"
-                      strokeWidth={2}
-                    />
-                    <span className="truncate font-medium">{item.label}</span>
-                  </>
-                ) : renderOption !== undefined ? (
-                  <span className="min-w-0 flex-1">
-                    {renderOption(item, { query: text })}
-                  </span>
-                ) : (
-                  <>
-                    {item.avatar === undefined ? null : (
-                      <Avatar
-                        name={item.label}
-                        size="sm"
-                        src={typeof item.avatar === "string" ? item.avatar : undefined}
-                      />
-                    )}
-                    <span className="flex min-w-0 flex-col gap-0.5">
-                      <span className="truncate">
-                        <MatchedText text={item.label} query={text} locale={copy.locale} />
-                      </span>
-                      {item.meta === undefined ? null : (
-                        <span className="truncate text-micro tabular-nums text-muted">
-                          <MatchedText text={item.meta} query={text} locale={copy.locale} />
-                        </span>
-                      )}
-                    </span>
-                  </>
-                )}
-              </ListBoxItem>
+            {/* Said above what can still be done, as `Picker` says it. */}
+            {unknown && listed.length > 0 ? (
+              <ListBoxSection>
+                <Header className={listHeaderClasses}>{copy.picker.empty}</Header>
+                {rows}
+              </ListBoxSection>
+            ) : (
+              rows
             )}
           </ListBox>
         </Popover>
@@ -409,27 +434,26 @@ function TagInput({
   empty: boolean;
 }) {
   const state = useContext(ComboBoxStateContext);
-  /* While typing, the first match is MARKED — so the row Enter is going to take is the row
-     the eye sees tinted, not a guess. Only when the keyboard has not marked another one. */
-  const open = state?.isOpen === true;
-  useEffect(() => {
-    if (state === null || !open || empty || firstKey === null) return;
-    const focused = state.selectionManager.focusedKey;
-    if (focused === null || state.collection.getItem(focused) === null) {
-      state.selectionManager.setFocusedKey(firstKey);
-    }
-  }, [state, open, empty, firstKey]);
+  useFirstMarked(firstKey);
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Backspace" && empty) {
       onBackspace();
       return;
     }
-    if (event.key !== "Enter" || empty || firstKey === null) return;
+    /* Tab adds the marked row on its way out. «Buscar más…» is the one marked when nothing
+       else is listed, and leaving the field does not ask for a window. */
+    if (event.key === "Tab" && state?.selectionManager.focusedKey === BROWSE) {
+      state.close();
+      return;
+    }
+    if (event.key !== "Enter" || empty) return;
     if (state?.selectionManager.focusedKey != null) return;
     /* Stopped in the capture phase, so React Aria's own Enter — «commit nothing, reset the
-       text» — does not run after ours. */
+       text» — does not run after ours. With nothing that says what was typed, it stays written:
+       a server may not have answered yet. */
     event.preventDefault();
     event.stopPropagation();
+    if (firstKey === null) return;
     state?.close();
     onTake(firstKey);
   };
