@@ -3,6 +3,14 @@ import { cdp } from "vitest/browser";
 
 import { paper } from "../stories/support/paper";
 
+/*
+ * What the file before left in Chrome is let go before this one is opened. Each leaves hundreds of
+ * handles open until Chrome collects them on its own, which it did late: at some 16 000 it closed, a
+ * different story each time and every test green — «Browser connection was closed», 5 runs of 25 on
+ * the CI runner. Asked for here they stay under 700, and none of 25 closed.
+ */
+(globalThis as { gc?: () => void }).gc?.();
+
 /* A stylesheet for paper is only true on paper, and only the runner can put the page there. */
 paper.emulate = async (media) => {
   const session = cdp() as { send: (method: string, options: object) => Promise<unknown> };

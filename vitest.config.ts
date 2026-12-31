@@ -29,11 +29,16 @@ const browser = (name: string) => ({
      stories, pinned with the `telefono` viewport. */
   viewport: { width: 1280, height: 900 },
   /* A story's click is a script's, and Chrome lets only a person's start a sound: without the flag
-     no play could prove that a recording plays from the minute that was pressed. */
+     no play could prove that a recording plays from the minute that was pressed. And `gc` is asked
+     for between two files (`.storybook/vitest.setup.ts`). */
   provider: playwright({
     launchOptions: {
       channel: "chrome",
-      args: ["--autoplay-policy=no-user-gesture-required", "--mute-audio"],
+      args: [
+        "--autoplay-policy=no-user-gesture-required",
+        "--mute-audio",
+        "--js-flags=--expose-gc",
+      ],
     },
   }),
   instances: [{ browser: "chromium" as const, name }],
@@ -42,9 +47,7 @@ const browser = (name: string) => ({
 /* What a person works on, and the theme page: the stories seen again in dark. */
 const SEEN_IN_DARK = ["screen", "theme"];
 /* The files with none of them, which are not opened: the addon opens every file in Chrome and then
-   skips its stories, 111 of 157 for nothing. Each one leaves hundreds of handles open until Chrome
-   collects them, and at some 16 000 it closed — «Browser connection was closed», a different story
-   each time —, one dark run of three on the CI runner and none of thirty with these left out. */
+   skips its stories, 111 of 157 for nothing. */
 const NEVER_IN_DARK = globSync("stories/**/*.stories.tsx", {
   cwd: import.meta.dirname,
 }).filter((file) => {
