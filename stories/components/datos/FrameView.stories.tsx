@@ -106,7 +106,7 @@ export const ColumnasDeLaAplicacion: Story = {
     const canvas = within(canvasElement);
     await expect(await canvas.findByText("producto")).toBeVisible();
     await expect(canvas.queryByText("almacén")).toBeNull();
-    await userEvent.click(canvas.getByRole("button", { name: /columnas/ }));
+    await userEvent.click(canvas.getByRole("button", { name: /Columnas/ }));
     await userEvent.click(
       await within(document.body).findByRole("menuitem", { name: /almacén/ }),
     );

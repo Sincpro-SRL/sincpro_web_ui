@@ -141,7 +141,7 @@ export function NumberBox({
         {...(isOpen
           ? { value: sum, onBlur: write, "aria-invalid": isRefused || undefined }
           : {})}
-        className={`h-full min-w-0 flex-1 bg-transparent px-2.5 text-meta tabular-nums outline-0 placeholder:text-muted disabled:cursor-not-allowed ${isRefused ? "text-bad" : "text-ink"}`}
+        className={`h-full min-w-0 flex-1 bg-transparent px-2.5 [text-align:inherit] text-meta tabular-nums outline-0 placeholder:text-muted disabled:cursor-not-allowed ${isRefused ? "text-bad" : "text-ink"}`}
       />
       {total === null ? null : (
         <output className="hidden shrink-0 pr-2.5 text-meta text-muted tabular-nums @3xs:block">

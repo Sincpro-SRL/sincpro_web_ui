@@ -18,6 +18,7 @@ export function OpenElsewhere({
   onOpen,
   inWords = false,
   align,
+  tabIndex,
 }: {
   /** Every place, the first included. */
   targets: readonly OpenTarget[];
@@ -25,6 +26,7 @@ export function OpenElsewhere({
   /** Written — on a card, beside a button that says «Abrir» — instead of a «⋯». */
   inWords?: boolean;
   align?: "end";
+  tabIndex?: -1;
 }) {
   const copy = useUiCopy();
   if (onOpen === undefined || targets.length < 2) return null;
@@ -36,6 +38,7 @@ export function OpenElsewhere({
       chevron={false}
       variant="text"
       align={align}
+      tabIndex={tabIndex}
       groups={[
         {
           options: targets.slice(1).map((to) => ({

@@ -126,10 +126,10 @@ test("without sections the list is flat, as before", () => {
 test("loading more says so in a row at the end, and the list scrolls inside its height", () => {
   const loading = list(ITEMS, { onLoadMore: () => {}, loadingMore: true });
   assert.match(loading, /max-h-\(--size-dropdown\)/);
-  assert.match(loading, /data-key="P-11".*loading more…/);
+  assert.match(loading, /data-key="P-11".*Loading more…/);
 
   const idle = list(ITEMS, { onLoadMore: () => {}, loadingMore: false });
-  assert.doesNotMatch(idle, /loading more…/);
+  assert.doesNotMatch(idle, /Loading more…/);
 
   const capped = list(ITEMS);
   assert.doesNotMatch(capped, /size-dropdown/);
@@ -137,7 +137,7 @@ test("loading more says so in a row at the end, and the list scrolls inside its 
 
 test("an empty list waiting for its next page says only that it is loading", () => {
   const html = list([], { onLoadMore: () => {}, loadingMore: true });
-  assert.equal([...html.matchAll(/loading more…/g)].length, 1);
+  assert.equal([...html.matchAll(/Loading more…/g)].length, 1);
   assert.doesNotMatch(html, /Nada coincide/);
 });
 

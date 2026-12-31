@@ -253,7 +253,7 @@ export const AnularFactura: Story = {
                 value={motivo}
                 onChange={setMotivo}
                 options={VOID_REASONS}
-                placeholder="elegí uno…"
+                placeholder="Elegí uno…"
               />
             </Field>
             <Field label="Nota interna" hint="Queda en el historial de la factura.">
@@ -385,7 +385,7 @@ export const NuevaOrdenDeCompra: Story = {
                       value={plazo}
                       onChange={setPlazo}
                       options={PAYMENT_TERMS}
-                      placeholder="elegí uno…"
+                      placeholder="Elegí uno…"
                     />
                   </Field>
                 )}

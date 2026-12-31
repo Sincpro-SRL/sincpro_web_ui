@@ -90,6 +90,9 @@ export type UiCopy = {
     /** In a field of a number: a sum typed there, «1250 * 1,13». */
     number: string;
     sum: string;
+    /** In the field of a record already chosen: the key that opens it. */
+    chosen: string;
+    openChosen: string;
     /** In a field of a date (`calendar.keys` are the letters). */
     date: string;
     nextDay: string;
@@ -1841,8 +1844,8 @@ export const ENGLISH_COPY: UiCopy = {
     group: "How to view",
   },
   frame: {
-    columns: "columns",
-    show: "show",
+    columns: "Columns",
+    show: "Show",
     series: "series",
     column: "column",
     empty: "No cells to show.",
@@ -1872,6 +1875,8 @@ export const ENGLISH_COPY: UiCopy = {
     photo: "On a photo",
     number: "In a number",
     sum: "Work out a sum: 1250 * 1.13",
+    chosen: "In a record already chosen",
+    openChosen: "Open it",
     date: "In a date",
     nextDay: "The next day",
     previousDay: "The day before",
@@ -2052,7 +2057,7 @@ export const ENGLISH_COPY: UiCopy = {
     editValue: "Change the value of {label}",
     changeOp: "Compare {field} another way",
     findIn: "Search in {column}",
-    placeholder: "search…",
+    placeholder: "Search…",
     filters: "Filters",
     groupBy: "Group by",
     favorites: "Favorites",
@@ -2300,10 +2305,10 @@ export const ENGLISH_COPY: UiCopy = {
     paused: "Paused: {reason}",
   },
   picker: {
-    placeholder: "pick one…",
+    placeholder: "Pick one…",
     empty: "Nothing matches.",
-    search: "filter…",
-    loading: "loading…",
+    search: "Filter…",
+    loading: "Loading…",
     more: "{count} more",
     refine: "— narrow the filter",
     open: "Open",
@@ -2311,7 +2316,7 @@ export const ENGLISH_COPY: UiCopy = {
     create: "Create «{name}»",
     createAndEdit: "Create and edit…",
     matched: "matches",
-    loadingMore: "loading more…",
+    loadingMore: "Loading more…",
     openIn: {
       modal: "Open in a modal",
       peek: "Quick look",

@@ -10,9 +10,12 @@ import {
 } from "@sincpro/web-ui/primitives/field/aria";
 import { ReadValue } from "@sincpro/web-ui/primitives/field/Field";
 import { Popover } from "@sincpro/web-ui/primitives/overlay/Popover";
+import { useFirstMarked } from "@sincpro/web-ui/primitives/picker/useFirstMarked";
 import { Check, ChevronDown } from "lucide-react";
+import { useContext } from "react";
 import {
   ComboBox as AriaComboBox,
+  ComboBoxStateContext,
   Input,
   ListBox,
   ListBoxItem,
@@ -39,7 +42,8 @@ export type ComboBoxProps = ControlProps & {
  * It finds an option by what it SHOWS and by what it IS: its label, its muted line, and its
  * value — a state found as «Pagada» or as `paid`, a currency as «Boliviano» or as `BOB`.
  * The value is the option's `value` string — what the backend stores — never React Aria's
- * `Key`.
+ * `Key`. The first option found is marked while typing, and `Enter` and `Tab` take it: «bol» and
+ * `Tab` is the whole gesture.
  *
  * The four ways to choose, and which is which:
  *   - `Select`    a short closed list (a handful): open it and read it.
@@ -65,6 +69,18 @@ export function ComboBox({ mode, ...props }: ComboBoxProps) {
       <EditableComboBox {...props} />
     </AriaLocale>
   );
+}
+
+/** Marks the first option found. Drawn inside the combobox, whose state knows what is typed and
+ *  what it found. */
+function FirstFound({ chosen }: { chosen: string }) {
+  const state = useContext(ComboBoxStateContext);
+  const isTyped = state !== null && !["", chosen].includes(state.inputValue.trim());
+  const first = isTyped
+    ? [...state.collection].find((one) => !state.selectionManager.isDisabled(one.key))
+    : undefined;
+  useFirstMarked(first === undefined ? null : String(first.key));
+  return null;
 }
 
 function EditableComboBox({
@@ -101,6 +117,7 @@ function EditableComboBox({
       defaultFilter={found}
       className="w-full"
     >
+      <FirstFound chosen={labelOf(options, value) ?? ""} />
       <FieldGroup>
         <Input
           placeholder={placeholder}

@@ -366,7 +366,7 @@ function EditableTagsField({
       >
         <TagInput
           inputRef={inputRef}
-          onArrive={arrival.arrived}
+          arrival={arrival}
           placeholder={
             value.length === 0 ? (placeholder ?? copy.inlineEdit.addTag) : undefined
           }
@@ -420,7 +420,7 @@ function EditableTagsField({
  *  marked an option — Enter with nothing marked takes the first match. */
 function TagInput({
   inputRef,
-  onArrive,
+  arrival,
   placeholder,
   firstKey,
   onTake,
@@ -429,7 +429,7 @@ function TagInput({
   empty,
 }: {
   inputRef: RefObject<HTMLInputElement | null>;
-  onArrive: () => void;
+  arrival: ReturnType<typeof useOpensOnArrival>;
   placeholder: string | undefined;
   firstKey: string | null;
   onTake: (key: Key) => void;
@@ -465,7 +465,8 @@ function TagInput({
     <Input
       ref={inputRef}
       placeholder={placeholder}
-      onFocus={onArrive}
+      onFocusCapture={arrival.comes}
+      onFocus={arrival.arrived}
       onKeyDown={(event) => {
         if (event.key === "Escape") onEscape();
       }}

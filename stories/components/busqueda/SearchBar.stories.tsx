@@ -283,7 +283,7 @@ export const Angosta: Story = {
             facets={FACETAS}
             criteria={criteria}
             onCriteriaChange={setCriteria}
-            placeholder="buscar…"
+            placeholder="Buscar…"
             filters={FILTROS}
             grouping={<GroupingLevels fields={AGRUPABLES} control={angosto} />}
             favorites={FAVORITOS}
@@ -310,7 +310,7 @@ export const AngostaEnPantallaAncha: Story = {
             facets={FACETAS}
             criteria={criteria}
             onCriteriaChange={setCriteria}
-            placeholder="buscar…"
+            placeholder="Buscar…"
             filters={FILTROS}
             grouping={<GroupingLevels fields={AGRUPABLES} control={grouping} />}
             favorites={FAVORITOS}

@@ -5,6 +5,7 @@ import { type ControlProps, useControl, useFormMode } from "@sincpro/web-ui/foun
 import { FieldGroup, listOptionStyles } from "@sincpro/web-ui/primitives/field/aria";
 import { ReadValue } from "@sincpro/web-ui/primitives/field/Field";
 import { Popover } from "@sincpro/web-ui/primitives/overlay/Popover";
+import { useOpensOnArrival } from "@sincpro/web-ui/primitives/picker/useOpensOnArrival";
 import {
   ComboBox as AriaComboBox,
   Input,
@@ -78,6 +79,7 @@ function EditableSuggest({
 }: Omit<SuggestProps, "mode">) {
   const { controlProps, describedBy } = useControl(control, placeholder);
   const { contains } = useFilter({ sensitivity: "base" });
+  const arrival = useOpensOnArrival();
 
   /* Filtered by what is typed, hiding the one that ALREADY is exactly the value: offering
      what someone just finished typing is a suggestion that suggests nothing. The list is
@@ -102,13 +104,15 @@ function EditableSuggest({
       items={shown}
       /* It proposes as soon as the field is entered, like the hand-written one did: the
          suggestions are most useful BEFORE anything is typed. */
-      menuTrigger="focus"
+      menuTrigger={arrival.menuTrigger}
       className="w-full min-w-0"
     >
       <FieldGroup>
         <Input
           aria-describedby={describedBy}
           placeholder={placeholder}
+          onFocusCapture={arrival.comes}
+          onFocus={arrival.arrived}
           className={`h-full min-w-0 flex-1 bg-transparent px-2.5 text-meta text-ink outline-0 placeholder:text-muted disabled:cursor-not-allowed ${
             mono ? "font-mono" : ""
           }`}

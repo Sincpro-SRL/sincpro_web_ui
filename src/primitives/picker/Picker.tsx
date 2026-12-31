@@ -7,6 +7,7 @@ import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { type ControlProps, useControl, useFormMode } from "@sincpro/web-ui/foundations/form";
 import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
 import { matchedWord, matches } from "@sincpro/web-ui/foundations/match";
+import { useShortcutGroup } from "@sincpro/web-ui/foundations/shortcut";
 import type { OpenTarget } from "@sincpro/web-ui/foundations/types";
 import { mergeClasses, recipe } from "@sincpro/web-ui/foundations/variants";
 import { IconButton } from "@sincpro/web-ui/primitives/button/Button";
@@ -75,6 +76,10 @@ import {
  *  of the copy table), the cap and its footer — and which one is MARKED while
  *  typing: the first record that says what was typed, so «santa» and Tab is
  *  the whole gesture.
+ *
+ *  The buttons beside the name are not stops of Tab: with a customer chosen, the
+ *  next field was three presses away. Alt+Enter opens the chosen one, and
+ *  erasing its name empties the field.
  *
  *  ── It floats, like Menu, and is not an inline expansion ────────────
  *
@@ -160,6 +165,10 @@ interface PickerSection {
   section: string;
   items: PickerItem[];
 }
+
+/** Opens the chosen record from its field. In the workspace's palette, too, it opens one to look
+ *  at. */
+const OPEN_KEYS = "Alt+Enter";
 
 /** The id of the «Buscar más…» row. Not a record id: it cannot collide with one. */
 const BROWSE_ALL = "\u0000browse-all";
@@ -421,6 +430,21 @@ function EditablePicker({
       ];
   const listed: readonly PickerItem[] = [...visible, ...actions];
 
+  /** Where the chosen one opens. `undefined` with none chosen, or with no way to open it. */
+  const opensIn =
+    value === undefined || value === "" || onOpen === undefined ? undefined : openTargets[0];
+  const openChosen = (to: OpenTarget) => {
+    if (value !== undefined) onOpen?.(value, to);
+  };
+  useShortcutGroup(
+    onOpen === undefined
+      ? undefined
+      : {
+          title: copy.shortcuts.chosen,
+          shortcuts: [{ label: copy.shortcuts.openChosen, keys: OPEN_KEYS }],
+        },
+  );
+
   const list = useRef<ListHandle | null>(null);
   /** The person erased the chosen name (and did not take it back with Escape). */
   const erased = useRef(false);
@@ -528,9 +552,11 @@ function EditablePicker({
         <Input
           placeholder={loading ? shownLoading : open ? shownSearch : shownPlaceholder}
           title={shownSearch}
+          aria-keyshortcuts={opensIn === undefined ? undefined : OPEN_KEYS}
           /* Arriving selects the name, so the first letter typed replaces it. Only when
              ARRIVING: React Aria hands the focus back to the input while the list is open,
              and selecting again then would swallow every second letter. */
+          onFocusCapture={arrival.comes}
           onFocus={(event) => {
             arrival.arrived();
             if (!open) event.currentTarget.select();
@@ -543,40 +569,49 @@ function EditablePicker({
              leaves it written, instead of putting the old name back over it. Captured, so React
              Aria's own Enter does not run. */
           onKeyDownCapture={(event) => {
-            if (event.key !== "Enter" || !open || typed === "") return;
+            if (event.key !== "Enter") return;
+            if (event.altKey && opensIn !== undefined && typed === "") {
+              event.preventDefault();
+              event.stopPropagation();
+              list.current?.close();
+              arrival.left();
+              openChosen(opensIn);
+              return;
+            }
+            if (!open || typed === "") return;
             if (list.current?.marks() === true) return;
             event.preventDefault();
             event.stopPropagation();
           }}
           className="h-full min-w-0 flex-1 bg-transparent px-2.5 text-meta text-ink outline-0 placeholder:text-muted disabled:cursor-not-allowed"
         />
-        {value !== undefined &&
-        value !== "" &&
-        onOpen !== undefined &&
-        openTargets[0] !== undefined ? (
+        {opensIn === undefined ? null : (
           <>
             {/* The way most used, one press away; the others named in a menu. */}
             <IconButton
-              icon={OPEN_ICON[openTargets[0]]}
-              label={copy.picker.openIn[openTargets[0]]}
+              icon={OPEN_ICON[opensIn]}
+              label={copy.picker.openIn[opensIn]}
               size="sm"
+              tabIndex={-1}
               disabled={disabled}
-              onClick={() => onOpen(value, openTargets[0]!)}
+              onClick={() => openChosen(opensIn)}
             />
             {disabled ? null : (
               <OpenElsewhere
                 targets={openTargets}
-                onOpen={(to) => onOpen(value, to)}
+                onOpen={openChosen}
                 align="end"
+                tabIndex={-1}
               />
             )}
           </>
-        ) : null}
+        )}
         {clear === undefined || value === undefined || value === "" || disabled ? null : (
           <IconButton
             icon={X}
             label={copy.picker.clear}
             size="sm"
+            tabIndex={-1}
             onClick={() => {
               setText("");
               setQuery("");

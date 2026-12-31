@@ -224,6 +224,8 @@ export const CargarConElTeclado: Story = {
       await userEvent.keyboard("{Control>}a{/Control}45500,75");
       await expect(precio).toHaveValue("45500,75");
       await expect(precio.scrollWidth).toBeLessThanOrEqual(precio.clientWidth);
+      /* Bajo su título, donde va a quedar: escrito a la izquierda, saltaba al terminar. */
+      await expect(getComputedStyle(precio).textAlign).toBe("right");
       await userEvent.keyboard("{Control>}a{/Control}7,5{Tab}");
       await waitFor(() => expect(filas()).toHaveLength(2));
       await expect(filas()[0]).toHaveTextContent(money(7.5));

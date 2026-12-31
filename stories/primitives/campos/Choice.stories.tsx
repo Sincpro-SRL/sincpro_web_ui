@@ -12,7 +12,7 @@ import {
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { CalendarDays, CalendarRange, Clock } from "lucide-react";
 import { useState } from "react";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 
 /**
  * Context: **elegir, en un ERP.** Uno entre muchos escribiendo (`ComboBox`: el cliente, el
@@ -311,7 +311,59 @@ export const BuscarPorElValor: Story = {
     const canvas = within(canvasElement);
     const page = within(document.body);
     await userEvent.type(canvas.getByRole("combobox", { name: "Moneda" }), "usd");
-    await userEvent.click(await page.findByRole("option", { name: /Dólar estadounidense/ }));
+    const dolar = await page.findByRole("option", { name: /Dólar estadounidense/ });
+    await waitFor(() => expect(dolar).toHaveAttribute("data-focused", "true"));
+    await userEvent.click(dolar);
     await expect(canvas.getByText("Elegida: USD")).toBeInTheDocument();
+  },
+};
+
+/**
+ * **Tres letras y `Tab`.** La primera que se encuentra queda marcada mientras se escribe, y `Tab` o
+ * `Enter` la toman: antes había que bajar con una flecha, y salir del campo perdía lo escrito. Una
+ * que no se puede elegir no se toma, y lo que nadie se llama deja la que estaba.
+ */
+export const EscribirYSeguir: Story = {
+  render: function Render() {
+    const [cliente, setCliente] = useState<string | null>("c-101");
+    const [moneda, setMoneda] = useState<string | null>(null);
+    return (
+      <Box>
+        <Field label="Cliente">
+          <ComboBox value={cliente} onChange={setCliente} options={CLIENTES} />
+        </Field>
+        <Field label="Moneda">
+          <ComboBox value={moneda} onChange={setMoneda} options={MONEDAS} />
+        </Field>
+        <p className="text-meta text-muted">
+          Elegidos: {cliente ?? "—"} y {moneda ?? "—"}
+        </p>
+      </Box>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const page = within(document.body);
+    const cliente = canvas.getByRole("combobox", { name: "Cliente" });
+    const moneda = canvas.getByRole("combobox", { name: "Moneda" });
+    const escribir = async (texto: string, encontrada: RegExp, tecla: string) => {
+      await userEvent.tripleClick(moneda);
+      await userEvent.keyboard(texto);
+      const primera = await page.findByRole("option", { name: encontrada });
+      await waitFor(() => expect(primera).toHaveAttribute("data-focused", "true"));
+      await userEvent.keyboard(tecla);
+    };
+    await escribir("eur", /Euro/, "{Tab}");
+    await expect(canvas.getByText("Elegidos: c-101 y EUR")).toBeVisible();
+    await expect(moneda).toHaveValue("Euro (€)");
+    await escribir("boliv", /Boliviano/, "{Enter}");
+    await expect(canvas.getByText("Elegidos: c-101 y BOB")).toBeVisible();
+    // Blocked: it is found, and not taken.
+    await userEvent.tripleClick(cliente);
+    await userEvent.keyboard("illimani");
+    await expect(await page.findByRole("option", { name: /Illimani/ })).toBeVisible();
+    await userEvent.keyboard("{Tab}");
+    await expect(canvas.getByText("Elegidos: c-101 y BOB")).toBeVisible();
+    await expect(cliente).toHaveValue("Distribuidora Andina S.R.L.");
   },
 };

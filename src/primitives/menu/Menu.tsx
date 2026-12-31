@@ -259,6 +259,7 @@ export function Menu({
   trigger,
   placement,
   offset,
+  tabIndex,
 }: {
   label: string;
   groups: readonly MenuGroup[];
@@ -322,6 +323,8 @@ export function Menu({
   placement?: "bottom start" | "bottom end" | "top start" | "top end";
   /** The gap to the trigger, in pixels: a trigger inside a band clears the band's edge. */
   offset?: number;
+  /** `-1`: `Tab` passes over the trigger. For one inside a field that has a key of its own. */
+  tabIndex?: -1;
 }) {
   const copy = useUiCopy();
   const { contains } = useFilter({ sensitivity: "base" });
@@ -349,6 +352,7 @@ export function Menu({
     <MenuTrigger>
       <AriaButton
         data-ui="menu.trigger"
+        excludeFromTabOrder={tabIndex === -1}
         /* A drawn trigger is named by what it shows (WCAG 2.5.3); the panel keeps `label`. */
         aria-label={iconOnly && trigger === undefined ? label : undefined}
         data-emphasis={role}
