@@ -15,6 +15,7 @@ import {
 } from "@sincpro/web-ui/primitives/field/aria";
 import { ReadValue } from "@sincpro/web-ui/primitives/field/Field";
 import { Popover } from "@sincpro/web-ui/primitives/overlay/Popover";
+import { ArrivalInput } from "@sincpro/web-ui/primitives/picker/ArrivalInput";
 import { MatchedText } from "@sincpro/web-ui/primitives/picker/MatchedText";
 import {
   tagChoices,
@@ -42,7 +43,6 @@ import {
   ComboBoxStateContext,
   Group,
   Header,
-  Input,
   type Key,
   ListBox,
   ListBoxItem,
@@ -462,11 +462,10 @@ function TagInput({
     onTake(firstKey);
   };
   return (
-    <Input
+    <ArrivalInput
       ref={inputRef}
+      arrival={arrival}
       placeholder={placeholder}
-      onFocusCapture={arrival.comes}
-      onFocus={arrival.arrived}
       onKeyDown={(event) => {
         if (event.key === "Escape") onEscape();
       }}

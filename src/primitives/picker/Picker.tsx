@@ -20,6 +20,7 @@ import { ReadValue } from "@sincpro/web-ui/primitives/field/Field";
 import { OpenElsewhere } from "@sincpro/web-ui/primitives/menu/OpenElsewhere";
 import { OPEN_ICON } from "@sincpro/web-ui/primitives/menu/openTargets";
 import { Popover } from "@sincpro/web-ui/primitives/overlay/Popover";
+import { ArrivalInput } from "@sincpro/web-ui/primitives/picker/ArrivalInput";
 import { MatchedText } from "@sincpro/web-ui/primitives/picker/MatchedText";
 import { useFirstMarked } from "@sincpro/web-ui/primitives/picker/useFirstMarked";
 import { useOpensOnArrival } from "@sincpro/web-ui/primitives/picker/useOpensOnArrival";
@@ -40,7 +41,6 @@ import {
   ComboBox as AriaComboBox,
   ComboBoxStateContext,
   Header,
-  Input,
   type Key,
   ListBox,
   ListBoxItem,
@@ -549,16 +549,15 @@ function EditablePicker({
             />
           </span>
         )}
-        <Input
+        <ArrivalInput
+          arrival={arrival}
           placeholder={loading ? shownLoading : open ? shownSearch : shownPlaceholder}
           title={shownSearch}
           aria-keyshortcuts={opensIn === undefined ? undefined : OPEN_KEYS}
           /* Arriving selects the name, so the first letter typed replaces it. Only when
              ARRIVING: React Aria hands the focus back to the input while the list is open,
              and selecting again then would swallow every second letter. */
-          onFocusCapture={arrival.comes}
           onFocus={(event) => {
-            arrival.arrived();
             if (!open) event.currentTarget.select();
           }}
           onKeyDown={(event) => {

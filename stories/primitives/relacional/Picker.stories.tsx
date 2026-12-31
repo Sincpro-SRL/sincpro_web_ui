@@ -468,7 +468,7 @@ export const UnTabPorCampo: Story = {
 /**
  * **El cursor lo puso la pantalla, no la persona.** Una ficha que se abre, o «ir al campo que falta»,
  * deja el cursor en el campo y su lista cerrada: abierta tapaba lo de abajo antes de que nadie lo
- * mirara. Se abre al escribir, y al llegar con `Tab` o con el mouse, como siempre.
+ * mirara. Se abre al escribir, con un clic, y al llegar con `Tab`, como siempre.
  */
 export const ElCursorLoPoneLaPantalla: Story = {
   args: { items: ALMACENES },
@@ -528,10 +528,13 @@ export const ElCursorLoPoneLaPantalla: Story = {
       const control = canvas.getByRole("combobox", { name: nombre });
       await waitFor(() => expect(control).toHaveFocus());
       await expect(page.queryByRole("listbox")).toBeNull();
-      await userEvent.keyboard("s");
-      await waitFor(() => expect(page.getByRole("listbox")).toBeVisible());
-      await userEvent.keyboard("{Escape}{Escape}");
-      await waitFor(() => expect(page.queryByRole("listbox")).toBeNull());
+      // A click on it opens it, though it has the cursor already; and so does a letter.
+      for (const abrir of [() => userEvent.click(control), () => userEvent.keyboard("s")]) {
+        await abrir();
+        await waitFor(() => expect(page.getByRole("listbox")).toBeVisible());
+        await userEvent.keyboard("{Escape}{Escape}");
+        await waitFor(() => expect(page.queryByRole("listbox")).toBeNull());
+      }
     }
     // Arriving by themselves, it opens.
     await userEvent.tab({ shift: true });

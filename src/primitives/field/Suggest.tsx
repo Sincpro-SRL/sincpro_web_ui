@@ -5,10 +5,10 @@ import { type ControlProps, useControl, useFormMode } from "@sincpro/web-ui/foun
 import { FieldGroup, listOptionStyles } from "@sincpro/web-ui/primitives/field/aria";
 import { ReadValue } from "@sincpro/web-ui/primitives/field/Field";
 import { Popover } from "@sincpro/web-ui/primitives/overlay/Popover";
+import { ArrivalInput } from "@sincpro/web-ui/primitives/picker/ArrivalInput";
 import { useOpensOnArrival } from "@sincpro/web-ui/primitives/picker/useOpensOnArrival";
 import {
   ComboBox as AriaComboBox,
-  Input,
   ListBox,
   ListBoxItem,
   useFilter,
@@ -108,11 +108,10 @@ function EditableSuggest({
       className="w-full min-w-0"
     >
       <FieldGroup>
-        <Input
+        <ArrivalInput
+          arrival={arrival}
           aria-describedby={describedBy}
           placeholder={placeholder}
-          onFocusCapture={arrival.comes}
-          onFocus={arrival.arrived}
           className={`h-full min-w-0 flex-1 bg-transparent px-2.5 text-meta text-ink outline-0 placeholder:text-muted disabled:cursor-not-allowed ${
             mono ? "font-mono" : ""
           }`}

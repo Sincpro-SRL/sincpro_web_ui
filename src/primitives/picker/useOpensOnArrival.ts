@@ -9,7 +9,7 @@ import { flushSync } from "react-dom";
  *
  *     const arrival = useOpensOnArrival();
  *     <ComboBox menuTrigger={arrival.menuTrigger}>
- *       <Input onFocusCapture={arrival.comes} onFocus={arrival.arrived} />
+ *       <ArrivalInput arrival={arrival} />
  *     onBrowseAll: () => { arrival.left(); … }
  *
  * Context: three things that are not the person looked like them to React Aria, and the list opened
