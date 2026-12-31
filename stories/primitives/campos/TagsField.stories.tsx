@@ -266,19 +266,23 @@ export const LoQueContestaTarde: Story = {
     const [puestas, setPuestas] = useState<string[]>([]);
     const [opciones, setOpciones] = useState<TagOption[]>([]);
     const [creadas, setCreadas] = useState(0);
+    const [contestado, setContestado] = useState("nada");
+    const contestar = (texto: string) => {
+      setOpciones(texto === "" ? [] : [CLIENTES_QUE_HAY]);
+      setContestado(`«${texto}»`);
+    };
+    // The chosen one goes along for its label: the search of nothing answers without it.
+    const conElegida = puestas.includes(CLIENTES_QUE_HAY.value)
+      ? [CLIENTES_QUE_HAY]
+      : opciones;
     return (
       <Box>
         <Field label="Clientes">
           <TagsField
             value={puestas}
             onChange={setPuestas}
-            options={opciones}
-            onSearch={(texto) =>
-              void window.setTimeout(
-                () => setOpciones(texto === "" ? [] : [CLIENTES_QUE_HAY]),
-                250,
-              )
-            }
+            options={conElegida}
+            onSearch={(texto) => void window.setTimeout(() => contestar(texto), 250)}
             onCreate={(label) => {
               setCreadas((n) => n + 1);
               return label;
@@ -286,6 +290,7 @@ export const LoQueContestaTarde: Story = {
           />
         </Field>
         <p className="text-meta text-muted">creadas: {creadas}</p>
+        <p className="text-meta text-muted">contestado: {contestado}</p>
       </Box>
     );
   },
@@ -302,10 +307,11 @@ export const LoQueContestaTarde: Story = {
       ),
     );
     await userEvent.keyboard("{Enter}");
-    await expect(
-      await canvas.findByRole("row", { name: "Clínica San Gabriel" }),
-    ).toBeInTheDocument();
+    await canvas.findByRole("row", { name: "Clínica San Gabriel" });
     await expect(canvas.getByText("creadas: 0")).toBeInTheDocument();
+    // The search of nothing has answered too, and the one chosen keeps its name.
+    await canvas.findByText("contestado: «»");
+    await expect(canvas.getByRole("row", { name: "Clínica San Gabriel" })).toBeVisible();
   },
 };
 const CLIENTES_QUE_HAY: TagOption = { value: "c-1", label: "Clínica San Gabriel" };
