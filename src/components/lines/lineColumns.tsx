@@ -33,11 +33,12 @@ export function gridColumn<T>(column: LineItemColumn<T>, canChange: boolean): Ed
     },
     /* The control takes the column's width and does not impose its own: an input's natural
        width is twenty characters, and in an auto-sized table that pushes the amounts off the
-       card the moment a row goes into editing. */
+       card the moment a row goes into editing. And it knows how wide the cell is, to leave out
+       what would not let its figure be seen. */
     edit:
       edit === undefined || !canChange
         ? undefined
-        : (line, set) => <div className="contain-inline-size">{edit(line, set)}</div>,
+        : (line, set) => <div className="@container/cell">{edit(line, set)}</div>,
   };
 }
 

@@ -2,6 +2,7 @@
 
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { stickyTop } from "@sincpro/web-ui/foundations/stickyStyle";
+import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import {
   type DrawnLines,
   entryKey,
@@ -173,18 +174,24 @@ function GridHead<T>({
     <thead className="sticky z-10 bg-ui-table-head" style={stickyTop} data-ui="table.head">
       <tr aria-rowindex={rowIndex}>
         {hasGrip ? bare : null}
-        {columns.map(({ id, header, width, numeric }, at) => {
+        {columns.map(({ id, header, width, numeric, edit }, at) => {
           /* A column of buttons has no header: its top is a cell, not an empty one. */
           if (header === "")
             return <td key={id} className="w-0 border-b border-line-strong" />;
           /* A column of figures takes its figures' width (`w-0` in an auto table is «as narrow
              as its content») and the text takes the rest: the product name was cut while
              «Cantidad» had room for ten digits. The title column — the card's title on a phone —
-             keeps its least: a name cut with «…» asks for no width of its own. */
+             keeps its least: a name cut with «…» asks for no width of its own. So does one whose
+             figures are written: with no line yet, its content is the header alone. */
+          const written = numeric === true && edit !== undefined;
           const fit =
             width !== undefined
               ? ""
-              : `${numeric === true ? "w-0" : ""} ${places[at] === "title" ? "min-w-(--size-cell-title)" : ""}`;
+              : mergeClasses(
+                  numeric === true ? "w-0" : "",
+                  written ? "min-w-(--size-cell-figure)" : "",
+                  places[at] === "title" ? "min-w-(--size-cell-title)" : "",
+                );
           return (
             <th
               key={id}

@@ -573,6 +573,16 @@
      reads «Impresora térmica de tickets» whole; past it the table scrolls or stacks. */
   --size-cell-title: 14rem;
 
+  /* The least a column of figures keeps when they are WRITTEN in it (`EditableTable`,
+     `LineItems`). Its width is its content's, and an invoice with no line yet has none but the
+     header's: the price of the first one was typed into a box of 16 px, unseen. 8 rem hold
+     «Bs 45.500,00» with the padding of the cell and of the box. */
+  --size-cell-figure: 8rem;
+
+  /* A box this narrow keeps its room for the figure: the arrows of a number go, and its keys
+     (↑ ↓) stay. It is a cell's width that asks (`@max-figure/cell`). */
+  --container-figure: 9rem;
+
   /* The tag column of a list row. It is what the column ASKS FOR, and it
      belongs to the system: with a width of its own every tag starts where its
      own ends and twelve rows give twelve indents. Asking for the same 8 rem,

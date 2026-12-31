@@ -217,9 +217,14 @@ export const CargarConElTeclado: Story = {
     await step("Tab en el último campo guarda su número y empieza la que sigue", async () => {
       await userEvent.click(canvas.getByRole("button", { name: /Agregar una línea/ }));
       await waitFor(() => expect(canvas.getByLabelText("Producto")).toHaveFocus());
-      await userEvent.keyboard(
-        "Pan{Tab}{Control>}a{/Control}3{Tab}{Control>}a{/Control}7,5{Tab}",
-      );
+      await userEvent.keyboard("Pan{Tab}{Control>}a{/Control}3{Tab}");
+      /* Con la lista todavía vacía la columna sólo tenía el ancho de su título, y el precio se
+         escribía sin verse. */
+      const precio = canvas.getByLabelText<HTMLInputElement>("Precio");
+      await userEvent.keyboard("{Control>}a{/Control}45500,75");
+      await expect(precio).toHaveValue("45500,75");
+      await expect(precio.scrollWidth).toBeLessThanOrEqual(precio.clientWidth);
+      await userEvent.keyboard("{Control>}a{/Control}7,5{Tab}");
       await waitFor(() => expect(filas()).toHaveLength(2));
       await expect(filas()[0]).toHaveTextContent(money(7.5));
     });
