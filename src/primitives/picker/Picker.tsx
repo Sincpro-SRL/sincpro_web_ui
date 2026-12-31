@@ -255,7 +255,8 @@ type PickerSettings = ControlProps & {
   onBrowseAll?: (query: string) => void;
   /** «Crear «…»»: a record made from the typed text alone (Odoo's `name_create`); it returns
    *  the new id — or a promise of it — and the field chooses it. Offered while something is
-   *  typed that no option is called exactly. The consumer appends the new item to `items`. */
+   *  typed that no option is called exactly. The consumer appends the new item to `items`, and
+   *  says why when it could not be created: the promise is then left unanswered. */
   onCreate?: (name: string) => string | Promise<string>;
   /** «Crear y editar…»: the new record needs more than a name — open its form (in a workspace,
    *  a modal) with the typed text as the name. Choosing it there is the consumer's. */
@@ -528,6 +529,11 @@ function EditablePicker({
           onFocus={(event) => {
             arrival.arrived();
             if (!open) event.currentTarget.select();
+          }}
+          /* Left, the field says what is chosen. One that was not created — refused, or still
+             on its way — is not, and its name stayed written as if it were. */
+          onBlur={() => {
+            if (!open) setText(chosenName);
           }}
           onKeyDown={(event) => {
             // Escape puts the name back: never an emptied choice.

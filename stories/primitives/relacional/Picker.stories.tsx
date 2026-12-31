@@ -276,6 +276,38 @@ export const NadieSeLlamaAsi: Story = {
   },
 };
 
+/** **Lo que no se pudo crear no queda escrito.** Mientras el servidor contesta, el campo dice el
+ *  nombre que se pidió; si nadie lo creó, al salir vuelve a decir lo que está elegido. */
+export const NoSePudoCrear: Story = {
+  args: { items: CLIENTES },
+  render: function Render() {
+    const [cliente, setCliente] = useState<string | undefined>(CLIENTES[0]!.id);
+    return (
+      <div className="max-w-xl rounded-box border border-line bg-surface p-4">
+        <Field label="Cliente">
+          <Picker
+            items={CLIENTES}
+            value={cliente}
+            onChange={setCliente}
+            onCreate={() => new Promise<string>(() => {})}
+          />
+        </Field>
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const field = within(canvasElement).getByRole("combobox");
+    await userEvent.clear(field);
+    await userEvent.type(field, "Sincronía");
+    await userEvent.click(
+      await within(document.body).findByRole("option", { name: "Crear «Sincronía»" }),
+    );
+    await expect(field).toHaveValue("Sincronía");
+    await userEvent.tab();
+    await waitFor(() => expect(field).toHaveValue(CLIENTES[0]!.name));
+  },
+};
+
 /** Abierto, con el tope de 8 y el pie que dice cuántos quedan. El campo es el buscador: no
  *  hay una fila extra de «filtrar…». Escribí «7771» y aparece por el código de barras, que
  *  no se dibuja; escribí «ip40» o «cemento» y filtra por nombre. */
