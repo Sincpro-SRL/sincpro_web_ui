@@ -1,3 +1,6 @@
+import { globSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
 import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
 import { playwright } from "@vitest/browser-playwright";
 import { defineConfig, mergeConfig } from "vitest/config";
@@ -36,6 +39,19 @@ const browser = (name: string) => ({
   instances: [{ browser: "chromium" as const, name }],
 });
 
+/* What a person works on, and the theme page: the stories seen again in dark. */
+const SEEN_IN_DARK = ["screen", "theme"];
+/* The files with none of them, which are not opened: the addon opens every file in Chrome and then
+   skips its stories, 111 of 157 for nothing. Each one leaves hundreds of handles open until Chrome
+   collects them, and at some 16 000 it closed — «Browser connection was closed», a different story
+   each time —, one dark run of three on the CI runner and none of thirty with these left out. */
+const NEVER_IN_DARK = globSync("stories/**/*.stories.tsx", {
+  cwd: import.meta.dirname,
+}).filter((file) => {
+  const text = readFileSync(resolve(import.meta.dirname, file), "utf8");
+  return !SEEN_IN_DARK.some((tag) => new RegExp(`tags: \\[[^\\]]*"${tag}"`).test(text));
+});
+
 export default mergeConfig(
   viteConfig,
   defineConfig({
@@ -67,12 +83,13 @@ export default mergeConfig(
           plugins: [
             storybookTest({
               configDir: ".storybook",
-              tags: { include: ["screen", "theme"] },
+              tags: { include: SEEN_IN_DARK },
             }),
           ],
           define: { "import.meta.env.STORYBOOK_THEME": JSON.stringify("dark") },
           test: {
             name: "storybook-dark",
+            exclude: NEVER_IN_DARK,
             browser: browser("storybook-dark"),
             setupFiles: [".storybook/vitest.setup.ts"],
           },

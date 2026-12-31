@@ -77,8 +77,9 @@ doctor:
 # runs these same ones. The same scheme as web-composer and web-framework.
 #
 # ONE PROJECT AT A TIME, so one Chrome at a time. Run together, the two story projects open two
-# Chromes beside the Node one, and on the CI runner (4 cores) one Chrome was killed mid-run —
-# «Browser connection was closed», a different story each time, with every test green (#57).
+# Chromes beside the Node one, and on the CI runner (4 cores) one Chrome closed mid-run —
+# «Browser connection was closed», a different story each time, with every test green (#57). It is
+# also why the dark one opens only the files it looks at (`NEVER_IN_DARK`, vitest.config.ts).
 VITEST := VITE_CONFIG_NATIVE_IGNORE_WARNING=true npx vitest run
 
 test:
