@@ -355,11 +355,12 @@ function EditableTagsField({
         menuTrigger={arrival.menuTrigger}
         /* A closed catalog with nobody called so stays open to say it, instead of vanishing. */
         allowsEmptyCollection={unknown}
+        /* What was typed and not added goes with Escape — left written, it opened the list again —
+           and when the field is left, where it read as one more tag. Never when the list closes
+           by itself: it does for a moment after a tag is added, while the next one is typed. */
+        onBlur={() => setText("")}
         onOpenChange={(isOpen) => {
           if (isOpen) setWidth(boxRef.current?.getBoundingClientRect().width ?? null);
-          /* What was typed goes with the list: left in the input, Escape could not close it —
-             a text the list has not answered opens it again. */
-          else setText("");
         }}
         className="flex min-w-24 flex-1"
       >
@@ -372,6 +373,7 @@ function EditableTagsField({
           /* With no tag left to add, what can still be done: create it, or search more. */
           firstKey={unknown ? (listed[0]?.value ?? null) : first}
           onTake={commit}
+          onEscape={() => setText("")}
           onBackspace={() => {
             const last = value.at(-1);
             if (last !== undefined) onChange?.(withoutTag(value, last));
@@ -422,6 +424,7 @@ function TagInput({
   placeholder,
   firstKey,
   onTake,
+  onEscape,
   onBackspace,
   empty,
 }: {
@@ -430,6 +433,7 @@ function TagInput({
   placeholder: string | undefined;
   firstKey: string | null;
   onTake: (key: Key) => void;
+  onEscape: () => void;
   onBackspace: () => void;
   empty: boolean;
 }) {
@@ -462,6 +466,9 @@ function TagInput({
       ref={inputRef}
       placeholder={placeholder}
       onFocus={onArrive}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") onEscape();
+      }}
       onKeyDownCapture={onKeyDown}
       className="h-(--size-control-sm) min-w-0 flex-1 bg-transparent px-1 text-meta text-ink outline-0 placeholder:text-muted disabled:cursor-not-allowed"
     />

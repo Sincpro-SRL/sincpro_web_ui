@@ -21,6 +21,9 @@ export interface TagOption {
    * table. Same role as `PickerItem.meta`.
    */
   meta?: string;
+  /** Extra text WHERE TO SEARCH that is not drawn: the code of a product. An option found by it is
+   *  one `Enter` takes. Same role as `PickerItem.haystack`. */
+  haystack?: string;
 }
 
 /** How the typed text is compared — the locale's, handed in by the component. */
@@ -58,8 +61,9 @@ export function tagChoices(
   const chosen = new Set(value);
   const query = text.trim();
   const says = (option: TagOption) =>
-    match.contains(option.label, query) ||
-    (option.meta !== undefined && match.contains(option.meta, query));
+    [option.label, option.meta, option.haystack].some(
+      (text) => text !== undefined && match.contains(text, query),
+    );
   const available = options.filter(
     (option) => !chosen.has(option.value) && (searched || query === "" || says(option)),
   );

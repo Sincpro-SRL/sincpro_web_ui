@@ -498,6 +498,11 @@ function EditablePicker({
       menuTrigger={arrival.menuTrigger}
       /* An empty list stays open to SAY it is empty (or loading) instead of vanishing. */
       allowsEmptyCollection
+      /* Left, the field says what is chosen. One that was not created — refused, or still on its
+         way — is not, and its name stayed written as if it were. */
+      onBlur={() => {
+        if (!open) setText(chosenName);
+      }}
       className="w-full min-w-0"
     >
       <ListBridge
@@ -529,11 +534,6 @@ function EditablePicker({
           onFocus={(event) => {
             arrival.arrived();
             if (!open) event.currentTarget.select();
-          }}
-          /* Left, the field says what is chosen. One that was not created — refused, or still
-             on its way — is not, and its name stayed written as if it were. */
-          onBlur={() => {
-            if (!open) setText(chosenName);
           }}
           onKeyDown={(event) => {
             // Escape puts the name back: never an emptied choice.
