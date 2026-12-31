@@ -52,20 +52,22 @@ export function CellControl({
         invalid: error !== null,
       }}
     >
-      {isRequired ? (
-        <span className="flex min-w-0 items-start gap-1">
-          <span className="min-w-0 flex-1">{control}</span>
-          {/* Ink, not danger — as a field's: «still to fill» is not «wrong». */}
-          <span aria-hidden className="pt-1 text-meta text-ink">
-            *
-          </span>
-          <span id={idOf(line, column, "required")} className="sr-only">
-            {words.field.required}
-          </span>
-        </span>
-      ) : (
-        control
-      )}
+      {/* The control's place is the same with the asterisk and without it: another one would lose
+          the cursor when what is typed makes it required, or no longer. */}
+      <span className="flex min-w-0 items-start gap-1">
+        <span className="min-w-0 flex-1">{control}</span>
+        {isRequired ? (
+          <>
+            {/* Ink, not danger — as a field's: «still to fill» is not «wrong». */}
+            <span aria-hidden className="pt-1 text-meta text-ink">
+              *
+            </span>
+            <span id={idOf(line, column, "required")} className="sr-only">
+              {words.field.required}
+            </span>
+          </>
+        ) : null}
+      </span>
     </ControlStateContext>
   );
 }

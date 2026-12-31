@@ -715,7 +715,7 @@ export function NumberInput({
       >
         <FieldGroup>
           <NumberBox describedBy={describedBy} placeholder={placeholder} />
-          <span className="flex h-full shrink-0 flex-col border-l border-line">
+          <span className="flex h-full shrink-0 flex-col border-l border-line @max-figure/cell:hidden">
             <AriaButton slot="increment" className={stepper}>
               <ChevronUp aria-hidden className="size-(--size-icon-sm)" strokeWidth={2} />
             </AriaButton>

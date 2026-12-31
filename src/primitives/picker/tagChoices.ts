@@ -21,6 +21,9 @@ export interface TagOption {
    * table. Same role as `PickerItem.meta`.
    */
   meta?: string;
+  /** Extra text WHERE TO SEARCH that is not drawn: the code of a product. An option found by it is
+   *  one `Enter` takes. Same role as `PickerItem.haystack`. */
+  haystack?: string;
 }
 
 /** How the typed text is compared — the locale's, handed in by the component. */
@@ -49,17 +52,22 @@ export function tagChoices(
   /** The options are already the answer to `text` (searched by the consumer, on a server):
    *  they are not filtered again — the server may have matched a field no label shows. */
   searched = false,
-): { available: TagOption[]; create: string | null } {
+): {
+  available: TagOption[];
+  /** The one `Enter` takes without pointing at it: the first that says what was typed. */
+  first: string | null;
+  create: string | null;
+} {
   const chosen = new Set(value);
   const query = text.trim();
+  const says = (option: TagOption) =>
+    [option.label, option.meta, option.haystack].some(
+      (text) => text !== undefined && match.contains(text, query),
+    );
   const available = options.filter(
-    (option) =>
-      !chosen.has(option.value) &&
-      (searched ||
-        query === "" ||
-        match.contains(option.label, query) ||
-        (option.meta !== undefined && match.contains(option.meta, query))),
+    (option) => !chosen.has(option.value) && (searched || query === "" || says(option)),
   );
+  const first = query === "" ? undefined : available.find(says);
   /* Typing a NIT that one option carries names that option: creating a tag called «1023…»
      next to it is the duplicate this rule exists to prevent. */
   const named = options.some(
@@ -68,7 +76,7 @@ export function tagChoices(
       (option.meta !== undefined && match.same(option.meta, query)),
   );
   const create = creatable && query !== "" && !named ? query : null;
-  return { available, create };
+  return { available, first: first?.value ?? null, create };
 }
 
 /** The value with one more id at the end; the same value when it is already there. */

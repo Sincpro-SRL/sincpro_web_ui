@@ -1,3 +1,6 @@
+import { globSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
 import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
 import { playwright } from "@vitest/browser-playwright";
 import { defineConfig, mergeConfig } from "vitest/config";
@@ -26,14 +29,30 @@ const browser = (name: string) => ({
      stories, pinned with the `telefono` viewport. */
   viewport: { width: 1280, height: 900 },
   /* A story's click is a script's, and Chrome lets only a person's start a sound: without the flag
-     no play could prove that a recording plays from the minute that was pressed. */
+     no play could prove that a recording plays from the minute that was pressed. And `gc` is asked
+     for between two files (`.storybook/vitest.setup.ts`). */
   provider: playwright({
     launchOptions: {
       channel: "chrome",
-      args: ["--autoplay-policy=no-user-gesture-required", "--mute-audio"],
+      args: [
+        "--autoplay-policy=no-user-gesture-required",
+        "--mute-audio",
+        "--js-flags=--expose-gc",
+      ],
     },
   }),
   instances: [{ browser: "chromium" as const, name }],
+});
+
+/* What a person works on, and the theme page: the stories seen again in dark. */
+const SEEN_IN_DARK = ["screen", "theme"];
+/* The files with none of them, which are not opened: the addon opens every file in Chrome and then
+   skips its stories, 111 of 157 for nothing. */
+const NEVER_IN_DARK = globSync("stories/**/*.stories.tsx", {
+  cwd: import.meta.dirname,
+}).filter((file) => {
+  const text = readFileSync(resolve(import.meta.dirname, file), "utf8");
+  return !SEEN_IN_DARK.some((tag) => new RegExp(`tags: \\[[^\\]]*"${tag}"`).test(text));
 });
 
 export default mergeConfig(
@@ -67,12 +86,13 @@ export default mergeConfig(
           plugins: [
             storybookTest({
               configDir: ".storybook",
-              tags: { include: ["screen", "theme"] },
+              tags: { include: SEEN_IN_DARK },
             }),
           ],
           define: { "import.meta.env.STORYBOOK_THEME": JSON.stringify("dark") },
           test: {
             name: "storybook-dark",
+            exclude: NEVER_IN_DARK,
             browser: browser("storybook-dark"),
             setupFiles: [".storybook/vitest.setup.ts"],
           },

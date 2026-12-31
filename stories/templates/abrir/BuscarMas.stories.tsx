@@ -548,6 +548,13 @@ export const VariosParaAgregar: Story = {
     const canvas = within(canvasElement);
     const page = within(document.body);
     const input = await canvas.findByRole("combobox", { name: "Productos" });
+    /* Nothing is called that, and the person goes on: the field is left and no window opens. */
+    await userEvent.type(input, "ninguno así");
+    await expect(await page.findByRole("option", { name: /Buscar más/ })).toBeInTheDocument();
+    await userEvent.tab();
+    await expect(input).not.toHaveFocus();
+    await expect(input).toHaveValue("");
+    await expect(page.queryByRole("dialog")).toBeNull();
     await userEvent.click(input);
     await userEvent.click(await page.findByRole("option", { name: /Buscar más/ }));
     const dialog = within(await page.findByRole("dialog"));

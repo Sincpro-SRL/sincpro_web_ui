@@ -86,6 +86,20 @@ export const FichaDeCliente: Story = {
       </Box>
     );
   },
+  play: async ({ canvasElement }) => {
+    const page = within(document.body);
+    const field = within(canvasElement).getByRole("combobox", { name: "Categorías" });
+    await userEvent.click(field);
+    await userEvent.type(field, "Ferretero");
+    /* No category is called that: it is said above the one thing left to do, create it. */
+    const nobody = await page.findByRole("group", { name: "Nada coincide." });
+    await userEvent.click(within(nobody).getByRole("option", { name: /«Ferretero»/ }));
+    await expect(
+      await within(canvasElement).findByText(/"cat-ferretero"/),
+    ).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(page.queryByRole("listbox")).toBeNull());
+  },
 };
 
 /** **Catálogo cerrado y con error.** Sin `onCreate` no hay «Crear»: las etiquetas de una
@@ -103,6 +117,17 @@ export const CatalogoCerrado: Story = {
         </Field>
       </Box>
     );
+  },
+  play: async ({ canvasElement }) => {
+    const page = within(document.body);
+    const field = within(canvasElement).getByRole("combobox");
+    await userEvent.click(field);
+    await userEvent.type(field, "ninguna así");
+    /* No label is called that, and none can be created: the list says so and does not vanish. */
+    const list = await page.findByRole("listbox");
+    await expect(within(list).getByText("Nada coincide.")).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(list).not.toBeInTheDocument());
   },
 };
 
@@ -166,7 +191,7 @@ export const LoBuscaElServidor: Story = {
           (p) => q === "" || `${p.label} ${p.code}`.toLowerCase().includes(q),
         )
           .slice(0, 10)
-          .map(({ value, label }) => ({ value, label }));
+          .map(({ value, label, code }) => ({ value, label, haystack: code }));
         for (const o of hallados) nombres.current.set(o.value, o);
         setOpciones(hallados);
       }, 120);
@@ -199,9 +224,23 @@ export const LoBuscaElServidor: Story = {
     const campo = await canvas.findByRole("combobox", { name: "Productos" });
     await userEvent.click(campo);
     await waitFor(() => expect(page.getAllByRole("option").length).toBeGreaterThan(0));
-    // A code no label shows: only the server can match it.
-    await userEvent.type(campo, "SKU-02500");
-    await userEvent.click(await page.findByRole("option", { name: "Producto 2501" }));
+    // Enter before the server answers: the list is still the one of before, and its first
+    // product is not the one that was typed. Nothing is added until there is one that says it.
+    await userEvent.type(campo, "Producto 777{Enter}");
+    await expect(canvas.queryByRole("row")).toBeNull();
+    const found = await page.findByRole("option", { name: "Producto 777" });
+    await waitFor(() => expect(found).toHaveAttribute("data-focused", "true"));
+    // Added, and the next one typed at once: what is typed is not lost while the list answers.
+    // A code no label shows, but the option carries it (`haystack`): Enter takes it too.
+    await userEvent.keyboard("{Enter}SKU-02500");
+    await expect(await canvas.findByRole("row", { name: "Producto 777" })).toBeVisible();
+    await waitFor(() =>
+      expect(page.getByRole("option", { name: "Producto 2501" })).toHaveAttribute(
+        "data-focused",
+        "true",
+      ),
+    );
+    await userEvent.keyboard("{Enter}");
     await expect(await canvas.findByText("Producto 2501")).toBeVisible();
     // Chosen, it is not offered again.
     await userEvent.type(campo, "SKU-02500");
@@ -218,6 +257,64 @@ export const LoBuscaElServidor: Story = {
     );
   },
 };
+
+/** **Lo que contesta tarde le gana a «Crear».** Con la lista todavía vacía, lo único que hay es
+ *  crear lo escrito, y queda marcado. Cuando el servidor contesta que sí existe, la marca pasa a
+ *  él: `Enter` agrega el que hay, y no un gemelo. */
+export const LoQueContestaTarde: Story = {
+  render: function Render() {
+    const [puestas, setPuestas] = useState<string[]>([]);
+    const [opciones, setOpciones] = useState<TagOption[]>([]);
+    const [creadas, setCreadas] = useState(0);
+    const [contestado, setContestado] = useState("nada");
+    const contestar = (texto: string) => {
+      setOpciones(texto === "" ? [] : [CLIENTES_QUE_HAY]);
+      setContestado(`«${texto}»`);
+    };
+    // The chosen one goes along for its label: the search of nothing answers without it.
+    const conElegida = puestas.includes(CLIENTES_QUE_HAY.value)
+      ? [CLIENTES_QUE_HAY]
+      : opciones;
+    return (
+      <Box>
+        <Field label="Clientes">
+          <TagsField
+            value={puestas}
+            onChange={setPuestas}
+            options={conElegida}
+            onSearch={(texto) => void window.setTimeout(() => contestar(texto), 250)}
+            onCreate={(label) => {
+              setCreadas((n) => n + 1);
+              return label;
+            }}
+          />
+        </Field>
+        <p className="text-meta text-muted">creadas: {creadas}</p>
+        <p className="text-meta text-muted">contestado: {contestado}</p>
+      </Box>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const page = within(document.body);
+    await userEvent.type(canvas.getByRole("combobox", { name: "Clientes" }), "San");
+    const crear = await page.findByRole("option", { name: "Crear «San»" });
+    await waitFor(() => expect(crear).toHaveAttribute("data-focused", "true"));
+    await waitFor(() =>
+      expect(page.getByRole("option", { name: "Clínica San Gabriel" })).toHaveAttribute(
+        "data-focused",
+        "true",
+      ),
+    );
+    await userEvent.keyboard("{Enter}");
+    await canvas.findByRole("row", { name: "Clínica San Gabriel" });
+    await expect(canvas.getByText("creadas: 0")).toBeInTheDocument();
+    // The search of nothing has answered too, and the one chosen keeps its name.
+    await canvas.findByText("contestado: «»");
+    await expect(canvas.getByRole("row", { name: "Clínica San Gabriel" })).toBeVisible();
+  },
+};
+const CLIENTES_QUE_HAY: TagOption = { value: "c-1", label: "Clínica San Gabriel" };
 
 /** The customers of a campaign: a face, a name and the NIT that tells two of them apart. */
 const CLIENTES: TagOption[] = CUSTOMER_CARDS.map((c) => ({

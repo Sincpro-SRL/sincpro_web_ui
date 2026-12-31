@@ -10,18 +10,24 @@ import { matchedWord, matches } from "@sincpro/web-ui/foundations/match";
 import type { OpenTarget } from "@sincpro/web-ui/foundations/types";
 import { mergeClasses, recipe } from "@sincpro/web-ui/foundations/variants";
 import { IconButton } from "@sincpro/web-ui/primitives/button/Button";
-import { FieldButton, FieldGroup } from "@sincpro/web-ui/primitives/field/aria";
+import {
+  FieldButton,
+  FieldGroup,
+  listHeaderClasses,
+} from "@sincpro/web-ui/primitives/field/aria";
 import { ReadValue } from "@sincpro/web-ui/primitives/field/Field";
 import { OpenElsewhere } from "@sincpro/web-ui/primitives/menu/OpenElsewhere";
 import { OPEN_ICON } from "@sincpro/web-ui/primitives/menu/openTargets";
 import { Popover } from "@sincpro/web-ui/primitives/overlay/Popover";
 import { MatchedText } from "@sincpro/web-ui/primitives/picker/MatchedText";
+import { useFirstMarked } from "@sincpro/web-ui/primitives/picker/useFirstMarked";
 import { useOpensOnArrival } from "@sincpro/web-ui/primitives/picker/useOpensOnArrival";
 import { Avatar } from "@sincpro/web-ui/primitives/value/Avatar";
 import { Check, ChevronDown, type LucideIcon, X } from "lucide-react";
 import {
   type ReactNode,
   type RefObject,
+  useCallback,
   useContext,
   useImperativeHandle,
   useMemo,
@@ -62,11 +68,13 @@ import {
  *
  *  The field is React Aria's `ComboBox`: the input is the search, the list is
  *  its `ListBox`, and the keyboard is theirs — arrows walk the options, Enter
- *  takes the marked one, Escape closes and puts the chosen name back, Home/End
- *  and Page keys move through the list, and a screen reader hears the option it
- *  lands on. What stays ours is what to SHOW: the filter over the name, the
- *  specs and the hidden `haystack` (accent-insensitive, in the locale of the
- *  copy table), the cap and its footer.
+ *  and Tab take the marked one, Escape closes and puts the chosen name back,
+ *  Home/End and Page keys move through the list, and a screen reader hears the
+ *  option it lands on. What stays ours is what to SHOW — the filter over the
+ *  name, the specs and the hidden `haystack` (accent-insensitive, in the locale
+ *  of the copy table), the cap and its footer — and which one is MARKED while
+ *  typing: the first record that says what was typed, so «santa» and Tab is
+ *  the whole gesture.
  *
  *  ── It floats, like Menu, and is not an inline expansion ────────────
  *
@@ -247,7 +255,8 @@ type PickerSettings = ControlProps & {
   onBrowseAll?: (query: string) => void;
   /** «Crear «…»»: a record made from the typed text alone (Odoo's `name_create`); it returns
    *  the new id — or a promise of it — and the field chooses it. Offered while something is
-   *  typed that no option is called exactly. The consumer appends the new item to `items`. */
+   *  typed that no option is called exactly. The consumer appends the new item to `items`, and
+   *  says why when it could not be created: the promise is then left unanswered. */
   onCreate?: (name: string) => string | Promise<string>;
   /** «Crear y editar…»: the new record needs more than a name — open its form (in a workspace,
    *  a modal) with the typed text as the name. Choosing it there is the consumer's. */
@@ -335,7 +344,6 @@ function EditablePicker({
   const copy = useUiCopy();
   const { contains } = useFilter({ sensitivity: "base" });
   const shownPlaceholder = placeholder ?? copy.picker.placeholder;
-  const shownEmpty = emptyText ?? copy.picker.empty;
   const shownSearch = searchPlaceholder ?? copy.picker.search;
   const shownLoading = loadingText ?? copy.picker.loading;
 
@@ -368,13 +376,17 @@ function EditablePicker({
   }
 
   const searched = onSearch !== undefined;
-  const filtered = useMemo(() => {
-    const sought = query.trim();
-    if (sought === "" || searched) return items;
-    return items.filter((item) =>
-      contains(`${item.name} ${item.meta ?? ""} ${item.haystack ?? ""}`, sought),
-    );
-  }, [items, query, contains, searched]);
+  const typed = query.trim();
+  /** Whether an option says what was typed: in its name, its detail or its hidden code. */
+  const says = useCallback(
+    (item: PickerItem) =>
+      contains(`${item.name} ${item.meta ?? ""} ${item.haystack ?? ""}`, typed),
+    [contains, typed],
+  );
+  const filtered = useMemo(
+    () => (typed === "" || searched ? items : items.filter(says)),
+    [items, typed, says, searched],
+  );
 
   /* Searched by the consumer, the items ARE the page it chose to show: all of them. */
   const { visible, remaining } = shownRows(filtered, {
@@ -388,7 +400,8 @@ function EditablePicker({
      arrows reach it like any other row. As a footer button it was out of the keyboard's
      path — Tab leaves the field and closes the list before getting there. */
   const browsable = onBrowseAll !== undefined;
-  const typed = query.trim();
+  /* Nothing there is one answer; nothing found by what was typed is another. */
+  const shownEmpty = emptyText ?? (typed === "" ? copy.list.empty : copy.picker.empty);
   /* Exactly the name of an option already: creating it again would make a twin. */
   const named =
     typed !== "" &&
@@ -408,7 +421,7 @@ function EditablePicker({
       ];
   const listed: readonly PickerItem[] = [...visible, ...actions];
 
-  const closeList = useRef<(() => void) | null>(null);
+  const list = useRef<ListHandle | null>(null);
   /** The person erased the chosen name (and did not take it back with Escape). */
   const erased = useRef(false);
 
@@ -420,7 +433,7 @@ function EditablePicker({
          this one closes and the field keeps the chosen name. A quick create chooses the new
          record once it exists. */
       const asked = query;
-      closeList.current?.();
+      list.current?.close();
       setText(chosenName);
       setQuery("");
       if (next !== CREATE) arrival.left();
@@ -434,7 +447,11 @@ function EditablePicker({
       }
       return;
     }
-    setText(items.find((item) => item.id === next)?.name ?? "");
+    /* Leaving the field says the chosen one again, and it may be none of the options: its name
+       is the one the field had. */
+    setText(
+      next === value ? chosenName : (items.find((item) => item.id === next)?.name ?? ""),
+    );
     setQuery("");
     if (next !== value) choose?.(next);
   };
@@ -471,6 +488,9 @@ function EditablePicker({
           else setText(chosenName);
           erased.current = false;
           setQuery("");
+          /* The name comes back by the field's hand, and is not a text to look for: a chosen
+             one that is not among the options found opened the list again after Escape. */
+          arrival.named();
         }
       }}
       /* Opening on focus is what a many2one does: you arrive at the field to choose, and
@@ -478,9 +498,22 @@ function EditablePicker({
       menuTrigger={arrival.menuTrigger}
       /* An empty list stays open to SAY it is empty (or loading) instead of vanishing. */
       allowsEmptyCollection
+      /* Left, the field says what is chosen. One that was not created — refused, or still on its
+         way — is not, and its name stayed written as if it were. */
+      onBlur={() => {
+        if (!open) setText(chosenName);
+      }}
       className="w-full min-w-0"
     >
-      <CloseBridge into={closeList} />
+      <ListBridge
+        into={list}
+        /* A record, and never a row that acts: a new one is created by asking for it. */
+        first={
+          typed === ""
+            ? null
+            : (visible.find((item) => item.disabled !== true && says(item))?.id ?? null)
+        }
+      />
       <FieldGroup>
         {/* The chosen one's face, while the field shows its name (not while typing a search). */}
         {chosen?.avatar === undefined || open ? null : (
@@ -505,6 +538,15 @@ function EditablePicker({
           onKeyDown={(event) => {
             // Escape puts the name back: never an emptied choice.
             if (event.key === "Escape") erased.current = false;
+          }}
+          /* Nothing listed says what was typed — or the server has not answered yet —: Enter
+             leaves it written, instead of putting the old name back over it. Captured, so React
+             Aria's own Enter does not run. */
+          onKeyDownCapture={(event) => {
+            if (event.key !== "Enter" || !open || typed === "") return;
+            if (list.current?.marks() === true) return;
+            event.preventDefault();
+            event.stopPropagation();
           }}
           className="h-full min-w-0 flex-1 bg-transparent px-2.5 text-meta text-ink outline-0 placeholder:text-muted disabled:cursor-not-allowed"
         />
@@ -612,9 +654,21 @@ export function PickerOptions({
   "aria-label"?: string;
 }) {
   const copy = useUiCopy();
-  const entries = useMemo(() => sectioned(items), [items]);
   /* The actions are one block under the records: one hairline above the first of them. */
   const firstAction = items.find((item) => ACTIONS.has(item.id))?.id;
+  /* With no record to choose, the actions go under the sentence that says so: «Buscar más…»
+     alone does not tell that nothing was found. Not while the next page is coming: the row at
+     the end says that. */
+  const onlyActions = firstAction !== undefined && items[0]?.id === firstAction;
+  const entries = useMemo(
+    () =>
+      sectioned(
+        onlyActions && !loadingMore
+          ? items.map((item) => ({ ...item, section: emptyText }))
+          : items,
+      ),
+    [items, onlyActions, loadingMore, emptyText],
+  );
 
   const renderItem = (item: PickerItem) =>
     ACTIONS.has(item.id) ? (
@@ -625,14 +679,15 @@ export function PickerOptions({
           mergeClasses(
             option({ ...state, hints: false }),
             "text-primary",
-            item.id === firstAction && items[0]?.id !== item.id
-              ? "mt-1 border-t border-line"
+            /* Square above: a line over rounded corners bends down at both ends. */
+            item.id === firstAction && !onlyActions
+              ? "mt-1 rounded-t-none border-t border-line"
               : "",
           )
         }
       >
         <span className="flex w-full items-center justify-between gap-2">
-          <span className="min-w-0 truncate font-medium">{item.name}</span>
+          <span className="min-w-0 truncate text-meta font-medium">{item.name}</span>
           {/* «0 más» says nothing: the row is there to see the columns, not the rest. */}
           {item.id !== BROWSE_ALL || remaining === 0 ? null : (
             <span className="text-micro tabular-nums text-muted">
@@ -707,9 +762,9 @@ export function PickerOptions({
               id={entry.id}
               className="not-first:mt-1 not-first:border-t not-first:border-line not-first:pt-1"
             >
-              {/* Same skeleton as the row: the header sits on the text column. */}
-              <Header className="flex items-center gap-2 px-2 pt-1 pb-0.5 text-micro font-medium text-muted">
-                {marks ? (
+              {/* Same skeleton as the row: with marks, the header clears their column. */}
+              <Header className={listHeaderClasses}>
+                {marks && !onlyActions ? (
                   <span className="size-(--size-icon-sm) shrink-0" aria-hidden />
                 ) : null}
                 {entry.section}
@@ -844,10 +899,28 @@ function Row({
   );
 }
 
-/** Hands the combobox's `close` to the code outside it: React Aria owns the open state and
- *  offers no controlled `isOpen`, and the «Buscar más…» row has to close the list it lives in. */
-function CloseBridge({ into }: { into: RefObject<(() => void) | null> }) {
+/** What the field asks of the list React Aria holds. */
+type ListHandle = {
+  /** There is no controlled `isOpen`, and «Buscar más…» has to close the list it lives in. */
+  close: () => void;
+  /** Whether a row is marked: the one `Enter` takes. */
+  marks: () => boolean;
+};
+
+/** The list's state is read only from inside the combobox: this marks the first match, and hands
+ *  the rest to the field around it. */
+function ListBridge({
+  into,
+  first,
+}: {
+  into: RefObject<ListHandle | null>;
+  first: string | null;
+}) {
   const state = useContext(ComboBoxStateContext);
-  useImperativeHandle(into, () => () => state?.close());
+  useImperativeHandle(into, () => ({
+    close: () => state?.close(),
+    marks: () => (state?.selectionManager.focusedKey ?? null) !== null,
+  }));
+  useFirstMarked(first);
   return null;
 }
