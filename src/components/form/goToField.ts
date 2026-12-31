@@ -44,8 +44,14 @@ export function revealField(field: HTMLElement): void {
       )
       ?.click();
   }
+  const { ownerDocument } = field;
+  const asked = ownerDocument.activeElement;
   /* A section that unfolds is drawn first. */
   requestAnimationFrame(() => {
+    /* Who started writing meanwhile keeps the cursor: a screen that opens on a slow machine
+       arrives after the first keys, and selecting what they wrote let the next one replace it. */
+    const now = ownerDocument.activeElement;
+    if (now !== asked && now?.matches(TYPED)) return;
     const control = field.hasAttribute("tabindex")
       ? (field.querySelector<HTMLElement>(TYPED) ?? field)
       : firstWritable(field);
