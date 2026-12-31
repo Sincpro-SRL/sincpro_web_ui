@@ -21,7 +21,11 @@ export function useFirstMarked(first: string | null) {
   /** The row marked here: one marked with an arrow is the person's, and stays. */
   const own = useRef<string | null>(null);
   useEffect(() => {
-    if (state === null || !open) return;
+    if (state === null || !open) {
+      // Opened again, the row an arrow marks may be the one marked here the last time: it is theirs.
+      own.current = null;
+      return;
+    }
     const { collection, selectionManager } = state;
     const marked = selectionManager.focusedKey;
     const isListed = (key: Key) => collection.getItem(key) !== null;

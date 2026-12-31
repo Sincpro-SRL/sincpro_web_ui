@@ -430,14 +430,14 @@ function EditablePicker({
       ];
   const listed: readonly PickerItem[] = [...visible, ...actions];
 
+  const isChosen = value !== undefined && value !== "";
   /** Where the chosen one opens. `undefined` with none chosen, or with no way to open it. */
-  const opensIn =
-    value === undefined || value === "" || onOpen === undefined ? undefined : openTargets[0];
+  const opensIn = isChosen && onOpen !== undefined ? openTargets[0] : undefined;
   const openChosen = (to: OpenTarget) => {
     if (value !== undefined) onOpen?.(value, to);
   };
   useShortcutGroup(
-    onOpen === undefined
+    opensIn === undefined || disabled
       ? undefined
       : {
           title: copy.shortcuts.chosen,
@@ -501,13 +501,7 @@ function EditablePicker({
           // The name erased BY THE PERSON and the field left: «none», when the field may be
           // empty. Only then: a field passed through whose name is not known yet shows no text
           // too, and Escape means «leave it as it was».
-          if (
-            clear !== undefined &&
-            erased.current &&
-            value !== undefined &&
-            value !== "" &&
-            text.trim() === ""
-          )
+          if (clear !== undefined && erased.current && isChosen && text.trim() === "")
             clear();
           else setText(chosenName);
           erased.current = false;
@@ -563,6 +557,9 @@ function EditablePicker({
           onKeyDown={(event) => {
             // Escape puts the name back: never an emptied choice.
             if (event.key === "Escape") erased.current = false;
+            // One whose name is not known shows none to erase: the key itself empties the field.
+            if (event.key === "Backspace" && isChosen && chosenName === "" && text === "")
+              clear?.();
           }}
           /* Nothing listed says what was typed — or the server has not answered yet —: Enter
              leaves it written, instead of putting the old name back over it. Captured, so React
@@ -605,7 +602,7 @@ function EditablePicker({
             )}
           </>
         )}
-        {clear === undefined || value === undefined || value === "" || disabled ? null : (
+        {clear === undefined || !isChosen || disabled ? null : (
           <IconButton
             icon={X}
             label={copy.picker.clear}

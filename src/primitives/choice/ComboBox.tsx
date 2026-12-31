@@ -71,15 +71,23 @@ export function ComboBox({ mode, ...props }: ComboBoxProps) {
   );
 }
 
-/** Marks the first option found. Drawn inside the combobox, whose state knows what is typed and
- *  what it found. */
-function FirstFound({ chosen }: { chosen: string }) {
-  const state = useContext(ComboBoxStateContext);
-  const isTyped = state !== null && !["", chosen].includes(state.inputValue.trim());
-  const first = isTyped
-    ? [...state.collection].find((one) => !state.selectionManager.isDisabled(one.key))
-    : undefined;
-  useFirstMarked(first === undefined ? null : String(first.key));
+/** Marks the first option that says what is typed. Drawn inside the combobox, which knows it: its
+ *  button lists them all, also over a text that none of them says. */
+function FirstFound({
+  options,
+  chosen,
+  found,
+}: {
+  options: readonly ChoiceOption[];
+  chosen: string;
+  found: (shown: string, typed: string) => boolean;
+}) {
+  const typed = useContext(ComboBoxStateContext)?.inputValue.trim() ?? "";
+  const first =
+    typed === "" || typed === chosen
+      ? undefined
+      : options.find((one) => one.disabled !== true && found(one.label, typed));
+  useFirstMarked(first?.value ?? null);
   return null;
 }
 
@@ -117,7 +125,7 @@ function EditableComboBox({
       defaultFilter={found}
       className="w-full"
     >
-      <FirstFound chosen={labelOf(options, value) ?? ""} />
+      <FirstFound options={options} chosen={labelOf(options, value) ?? ""} found={found} />
       <FieldGroup>
         <Input
           placeholder={placeholder}

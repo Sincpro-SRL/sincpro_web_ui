@@ -824,6 +824,9 @@ export const SePuedeDejarVacio: Story = {
         <p className="text-meta">
           {almacen === null ? "Ninguno elegido" : `Elegido: ${almacen}`}
         </p>
+        <Button size="sm" onClick={() => setAlmacen("A-99")}>
+          Poner uno que ya no está
+        </Button>
       </div>
     );
   },
@@ -843,5 +846,13 @@ export const SePuedeDejarVacio: Story = {
     await userEvent.clear(field);
     await userEvent.tab();
     await waitFor(() => expect(canvas.getByText("Ninguno elegido")).toBeVisible());
+    // One nobody knows any more shows no name to erase: the key itself takes it away.
+    await userEvent.click(canvas.getByRole("button", { name: "Poner uno que ya no está" }));
+    await expect(canvas.getByText("Elegido: A-99")).toBeVisible();
+    await userEvent.click(field);
+    await userEvent.keyboard("{Escape}");
+    await expect(canvas.getByText("Elegido: A-99")).toBeVisible();
+    await userEvent.keyboard("{Backspace}");
+    await expect(canvas.getByText("Ninguno elegido")).toBeVisible();
   },
 };

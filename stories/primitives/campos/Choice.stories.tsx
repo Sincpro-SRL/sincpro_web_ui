@@ -356,8 +356,23 @@ export const EscribirYSeguir: Story = {
     await escribir("eur", /Euro/, "{Tab}");
     await expect(canvas.getByText("Elegidos: c-101 y EUR")).toBeVisible();
     await expect(moneda).toHaveValue("Euro (€)");
+    // Nobody is called so, and its button lists them all: none of them is taken.
+    await userEvent.tripleClick(moneda);
+    await userEvent.keyboard("zzz");
+    await userEvent.click(canvas.getByRole("button", { name: /sugerencias Moneda/ }));
+    await expect(await page.findByRole("option", { name: /Boliviano/ })).toBeInTheDocument();
+    await userEvent.keyboard("{Tab}");
+    await expect(canvas.getByText("Elegidos: c-101 y EUR")).toBeVisible();
     await escribir("boliv", /Boliviano/, "{Enter}");
     await expect(canvas.getByText("Elegidos: c-101 y BOB")).toBeVisible();
+    // Opened again with an arrow, the row it marks stays marked, though it is the one taken before.
+    const boliviano = { name: /Boliviano/ };
+    await waitFor(() => expect(page.queryByRole("option", boliviano)).toBeNull());
+    await userEvent.keyboard("{ArrowDown}");
+    await waitFor(() =>
+      expect(page.getByRole("option", boliviano)).toHaveAttribute("data-focused", "true"),
+    );
+    await userEvent.keyboard("{Escape}");
     // Blocked: it is found, and not taken.
     await userEvent.tripleClick(cliente);
     await userEvent.keyboard("illimani");
