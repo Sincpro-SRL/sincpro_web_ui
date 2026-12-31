@@ -12,7 +12,7 @@ import {
 } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useRef, useState } from "react";
-import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import { expect, fn, spyOn, userEvent, waitFor, within } from "storybook/test";
 
 /**
  * **Un formulario que se repite dentro de otro**: los contactos de un cliente, las direcciones
@@ -388,5 +388,61 @@ export const ElCuartoNoPliegaALosOtros: Story = {
     const llegado = await canvas.findByRole("button", { name: /^Pedro Luna/ });
     await expect(llegado).toHaveAttribute("aria-expanded", "false");
     await expect(canvas.getAllByRole("textbox", { name: "Nombre" })).toHaveLength(4);
+  },
+};
+
+/** **Quien ya escribe conserva el cursor**: una pantalla que se abre lo pone en su primer campo, y
+ *  si llega tarde —un equipo lento— no toca lo que la persona ya escribió ahí ni la saca de otro. */
+export const QuienYaEscribeConservaElCursor: Story = {
+  render: function Render() {
+    const [nombre, setNombre] = useState("");
+    const [nit, setNit] = useState("");
+    return (
+      <div className="max-w-2xl rounded-box border border-line bg-surface p-4">
+        <FormSection title="Cliente nuevo" columns={2}>
+          <Field label="Nombre" name="nombre">
+            <TextInput value={nombre} onChange={setNombre} />
+          </Field>
+          <Field label="NIT" name="nit">
+            <TextInput value={nit} onChange={setNit} />
+          </Field>
+        </FormSection>
+      </div>
+    );
+  },
+  play: async ({ canvas, canvasElement }) => {
+    /** The screen asks for the cursor; it arrives when the story says so. */
+    const pedirElCursor = () => {
+      const frames: FrameRequestCallback[] = [];
+      const frame = spyOn(window, "requestAnimationFrame").mockImplementation((arrive) =>
+        frames.push(arrive),
+      );
+      goToField(canvasElement, "nombre");
+      frame.mockRestore();
+      return () => frames.forEach((arrive) => arrive(performance.now()));
+    };
+    const nombre = canvas.getByRole("textbox", { name: "Nombre" });
+    const nit = canvas.getByRole("textbox", { name: "NIT" });
+
+    // Nobody is writing: it arrives, as always.
+    pedirElCursor()();
+    await expect(nombre).toHaveFocus();
+    nombre.blur();
+
+    // In the very field: what was written stays, and the next key goes after it.
+    const llegaTarde = pedirElCursor();
+    await userEvent.type(nombre, "Ro");
+    llegaTarde();
+    await userEvent.keyboard("sa");
+    await expect(nombre).toHaveValue("Rosa");
+    nombre.blur();
+
+    // In another one: it is not taken away.
+    const llegaMasTarde = pedirElCursor();
+    await userEvent.type(nit, "10");
+    llegaMasTarde();
+    await userEvent.keyboard("23");
+    await expect(nit).toHaveValue("1023");
+    await expect(nombre).toHaveValue("Rosa");
   },
 };
