@@ -76,3 +76,31 @@ export const Llegando: Story = {
     streaming: true,
   },
 };
+
+const CIERRE = `El saldo por cuenta, y cómo se calculó:
+
+| Cuenta | Saldo |
+| --- | ---: |
+| Caja | 1.200,00 |
+| Banco | 18.340,50 |
+
+\`\`\`sql
+SELECT cuenta, SUM(importe) AS saldo
+FROM apuntes
+GROUP BY cuenta
+\`\`\`
+
+> Las cuentas sin movimiento no aparecen.`;
+
+/** Una tabla y un bloque de código, con las líneas y los fondos del resto del producto. */
+export const TablaYCodigo: Story = {
+  name: "Tabla y código",
+  args: { children: CIERRE },
+};
+
+/** **Lo mismo en oscuro.** El encabezado de la tabla se lee. */
+export const TablaYCodigoEnOscuro: Story = {
+  name: "Tabla y código, en oscuro",
+  args: { children: CIERRE },
+  globals: { theme: "dark" },
+};
