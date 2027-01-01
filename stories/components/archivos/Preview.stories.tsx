@@ -5,6 +5,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { voiceSample } from "../../support/audio";
 import { onSlowPage } from "../../support/hydrate";
+import { neverWith, without } from "../../support/oldBrowser";
 
 /**
  * Context: **la vista previa del archivo**, el paso que sigue a `Attachments`: la lista dice
@@ -380,5 +381,52 @@ export const PDFQueNoCarga: Story = {
     ).toBeVisible();
     await expect(canvas.getByText("Factura 0419")).toBeVisible();
     await expect(canvas.getAllByRole("link", { name: "Descargar" })[0]).toBeVisible();
+    await expect(canvas.getByRole("link", { name: "Abrir" })).toBeVisible();
+  },
+};
+
+/** **Un PDF en un navegador del año pasado** —un iPhone que no se actualizó—: a la página le faltan
+ *  tres funciones que pdf.js usa. Se completan, y el PDF se ve igual. */
+export const PDFEnUnNavegadorDelAnioPasado: Story = {
+  name: "Un PDF en un navegador del año pasado",
+  tags: ["!screen"],
+  args: PDFPaginado.args,
+  beforeEach: () => without(Map.prototype, "getOrInsertComputed"),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    /* The words of the page: they come once it is drawn. */
+    await waitFor(
+      () => expect(canvasElement.querySelector(".textLayer span")).not.toBeNull(),
+      { timeout: 10000 },
+    );
+    await expect(canvas.getByText(/Página 1 de 2/)).toBeVisible();
+    await expect(canvasElement.querySelector("canvas")).not.toBeNull();
+  },
+};
+
+/** **Un PDF en un navegador viejo.** Al que le falta más, pdf.js no le arranca: se dice en el lugar
+ *  del archivo y «Abrir» lo deja en el visor del propio navegador. Lo que lo rodea —el registro,
+ *  sus botones— sigue en la pantalla. */
+export const PDFEnUnNavegadorViejo: Story = {
+  name: "Un PDF en un navegador viejo",
+  tags: ["!screen"],
+  args: PDFPaginado.args,
+  beforeEach: () => neverWith(Map.prototype, "getOrInsertComputed"),
+  render: (args) => (
+    <>
+      <p>Factura 0418</p>
+      <FilePreview {...args} />
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      await canvas.findByText("No se pudo mostrar el archivo.", undefined, {
+        timeout: 15000,
+      }),
+    ).toBeVisible();
+    await expect(canvas.getByText("Factura 0418")).toBeVisible();
+    await expect(canvas.getByRole("link", { name: "Abrir" })).toHaveAttribute("href", PDF);
+    await expect(canvas.getByRole("link", { name: "Descargar" })).toBeVisible();
   },
 };

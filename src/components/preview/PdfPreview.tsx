@@ -3,6 +3,8 @@
 import "react-pdf/src/Page/AnnotationLayer.css";
 import "react-pdf/src/Page/TextLayer.css";
 
+import { OpenFile } from "@sincpro/web-ui/components/preview/OpenFile";
+import { completeBuiltIns } from "@sincpro/web-ui/components/preview/pdfBuiltIns";
 import {
   clampScale,
   MAX_SCALE,
@@ -43,8 +45,10 @@ import { Document, Page, pdfjs } from "react-pdf";
  *
  *  Parsing a PDF is heavy, so pdf.js does it in a Web Worker. The default
  *  worker is resolved from this package's own dependency, which a modern
- *  bundler (Vite, webpack 5) copies with the chunk. An application that
- *  serves the worker from its own origin or a CDN passes `workerUrl`.
+ *  bundler (Vite, webpack 5) copies with the chunk: the `legacy` edition, the
+ *  one that runs in browsers that are not of this year (`pdfBuiltIns`). An
+ *  application that serves the worker from its own origin or a CDN passes
+ *  `workerUrl`.
  *
  *  ── Reading, not only flipping ──────────────────────────────────────
  *
@@ -56,7 +60,7 @@ import { Document, Page, pdfjs } from "react-pdf";
  * ==================================================================== */
 
 const DEFAULT_WORKER = new URL(
-  "pdfjs-dist/build/pdf.worker.min.mjs",
+  "pdfjs-dist/legacy/build/pdf.worker.min.mjs",
   import.meta.url,
 ).toString();
 
@@ -93,7 +97,8 @@ const oriented = (box: PageBox, extra: number) => {
 
 export default function PdfPreview({ url, workerUrl }: PdfPreviewProps) {
   const copy = useUiCopy();
-  /* The worker is a global of pdf.js: setting it again to the same value is a no-op. */
+  /* What the page lacks, and the worker: globals, and setting them again is a no-op. */
+  completeBuiltIns();
   pdfjs.GlobalWorkerOptions.workerSrc = workerUrl ?? DEFAULT_WORKER;
 
   const frame = useRef<HTMLDivElement>(null);
@@ -174,6 +179,7 @@ export default function PdfPreview({ url, workerUrl }: PdfPreviewProps) {
         heading={copy.preview.failed}
         sentence={copy.preview.unsupported}
         detail={failure}
+        action={<OpenFile url={url} />}
       />
     );
   }
