@@ -664,6 +664,8 @@ export const LaFraseCortada: Story = {
         throw new Error("la frase aún no se cortó");
       return nodo;
     });
+    // As wide as the text it was: in Safari up to 18 a button lets its lines out, and then nothing is cut.
+    await expect(getComputedStyle(frase).alignItems).toBe("stretch");
     // A press pins it — what a phone does, where nothing hovers.
     await userEvent.click(frase);
     const tooltip = await waitFor(() => within(document.body).getByRole("tooltip"));
