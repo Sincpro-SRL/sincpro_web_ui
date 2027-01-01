@@ -53,7 +53,7 @@ export function FieldGroup({ ref, ...props }: GroupProps & { ref?: Ref<HTMLDivEl
 
 const fieldButton = recipe({
   extend: focusRing,
-  base: "inline-flex shrink-0 items-center justify-center rounded-mark p-1 text-muted transition-colors duration-(--duration-instant) hover:bg-ink/6 hover:text-ink pressed:bg-ink/10",
+  base: "hit-target inline-flex shrink-0 items-center justify-center rounded-mark p-1 text-muted transition-colors duration-(--duration-instant) hover:bg-ink/6 hover:text-ink pressed:bg-ink/10",
   variants: {
     isDisabled: {
       true: "text-line-strong hover:bg-transparent forced-colors:text-[GrayText]",
