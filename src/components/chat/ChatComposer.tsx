@@ -23,6 +23,7 @@ import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { mergeClasses } from "@sincpro/web-ui/foundations/variants";
 import { Button, IconButton } from "@sincpro/web-ui/primitives/button/Button";
 import { TextArea } from "@sincpro/web-ui/primitives/field/Field";
+import { hasWords } from "@sincpro/web-ui/primitives/field/pastedRichText";
 import type { MentionItem } from "@sincpro/web-ui/primitives/field/RichTextEditor";
 import { RichTextInput } from "@sincpro/web-ui/primitives/field/RichTextInput";
 import { Menu } from "@sincpro/web-ui/primitives/menu/Menu";
@@ -467,7 +468,7 @@ function ComposerRoot({
   function onPaste(event: ClipboardEvent<HTMLDivElement>) {
     if (attach === undefined || disabled) return;
     const pasted = Array.from(event.clipboardData.files);
-    if (pasted.length === 0) return;
+    if (pasted.length === 0 || hasWords(event.clipboardData.getData("text/html"))) return;
     event.preventDefault();
     addFiles(pasted);
   }

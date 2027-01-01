@@ -645,9 +645,10 @@ function Compositor() {
 /**
  * **El compositor, en partes.** «+» y «/» ofrecen lo que la aplicación declaró
  * (`composerActions`): lo elegido entra al borrador como un bloque, se ve antes de enviarlo y
- * se quita con ×. Archivos con el clip, soltándolos o pegándolos; la nota de voz con el
- * micrófono. Las partes van en el orden que se escriben, y `useComposer()` le da a un botón
- * propio el borrador y `submit`.
+ * se quita con ×. Archivos con el clip, soltándolos o pegándolos —unas celdas de Excel, que
+ * vienen con una foto de ellas, se escriben—; la nota de voz con el micrófono. Las partes van
+ * en el orden que se escriben, y `useComposer()` le da a un botón propio el borrador y
+ * `submit`.
  */
 export const CompositorEnPartes: Story = {
   name: "Compositor en partes",
@@ -667,6 +668,19 @@ export const CompositorEnPartes: Story = {
     await expect(await canvas.findByText("Revisión de la propuesta")).toBeVisible();
     await expect(canvas.getByText("Te propongo esta hora")).toBeVisible();
     await expect(caja).toHaveValue("");
+
+    /* Lo que nadie atiende lo escribe el navegador: `true`. */
+    const pegar = (html: string) => {
+      const clipboardData = new DataTransfer();
+      if (html !== "") clipboardData.setData("text/html", html);
+      clipboardData.items.add(new File(["png"], "image.png", { type: "image/png" }));
+      const pegado = { clipboardData, bubbles: true, cancelable: true };
+      return caja.dispatchEvent(new ClipboardEvent("paste", pegado));
+    };
+    await expect(pegar("<table><tr><td>NIA</td><td>150,00</td></tr></table>")).toBe(true);
+    await expect(canvas.queryByRole("button", { name: /Quitar/ })).toBeNull();
+    await expect(pegar("")).toBe(false);
+    await expect(await canvas.findByRole("button", { name: /Quitar/ })).toBeVisible();
   },
 };
 
