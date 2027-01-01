@@ -5,7 +5,9 @@ import { controlName } from "@sincpro/web-ui/foundations/controlName";
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { useFieldIds } from "@sincpro/web-ui/foundations/form";
 import { FieldButton, FieldGroup } from "@sincpro/web-ui/primitives/field/aria";
+import { useWrittenEarly } from "@sincpro/web-ui/primitives/field/useWrittenEarly";
 import { Search, X } from "lucide-react";
+import { useRef } from "react";
 import { Input, SearchField as AriaSearchField } from "react-aria-components";
 
 export type SearchFieldProps = {
@@ -64,6 +66,8 @@ export function SearchField({
   autoFocus,
 }: SearchFieldProps) {
   const copy = useUiCopy();
+  const box = useRef<HTMLInputElement>(null);
+  useWrittenEarly(box, onChange);
   const { id, labelledBy, describedBy } = useFieldIds({
     id: ownId,
     describedBy: ownDescribedBy,
@@ -95,6 +99,7 @@ export function SearchField({
             strokeWidth={2}
           />
           <Input
+            ref={box}
             placeholder={placeholder}
             className="h-full min-w-0 flex-1 bg-transparent px-2 text-meta text-ink outline-0 placeholder:text-muted disabled:cursor-not-allowed [&::-webkit-search-cancel-button]:hidden"
           />

@@ -11,8 +11,9 @@ import {
   whatsappHref,
 } from "@sincpro/web-ui/primitives/field/contact";
 import { ReadValue } from "@sincpro/web-ui/primitives/field/Field";
+import { useWrittenEarly } from "@sincpro/web-ui/primitives/field/useWrittenEarly";
 import { Globe, type LucideIcon, Mail, MessageCircle, Phone } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
 import { Input, TextField as AriaTextField } from "react-aria-components";
 
 /* ==================================================================== *
@@ -59,6 +60,8 @@ function AddressInput({
   autoComplete: string;
 }) {
   const { controlProps, describedBy, invalid, disabled } = useControl(control, placeholder);
+  const box = useRef<HTMLInputElement>(null);
+  useWrittenEarly(box, onChange);
   return (
     <AriaTextField
       {...controlProps}
@@ -76,6 +79,7 @@ function AddressInput({
           strokeWidth={2}
         />
         <Input
+          ref={box}
           aria-describedby={describedBy}
           placeholder={placeholder}
           spellCheck={false}

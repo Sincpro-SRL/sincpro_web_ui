@@ -5,6 +5,7 @@ import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
 import { useShortcutGroup } from "@sincpro/web-ui/foundations/shortcut";
 import { readSum, sumOpenedBy } from "@sincpro/web-ui/foundations/sum";
 import { useTypedMark } from "@sincpro/web-ui/primitives/field/useTypedMark";
+import { useWrittenEarly } from "@sincpro/web-ui/primitives/field/useWrittenEarly";
 import {
   type ChangeEvent,
   type KeyboardEvent,
@@ -52,6 +53,7 @@ export function NumberBox({
   const [begun, setBegun] = useState<{ text: string; over: number } | null>(null);
   const [isRefused, setRefused] = useState(false);
   const frame = useRef<HTMLSpanElement>(null);
+  const box = useRef<HTMLInputElement>(null);
   const figures = numberFormat(copy.locale, {
     useGrouping: false,
     maximumFractionDigits: 10,
@@ -66,6 +68,10 @@ export function NumberBox({
   const isOpen = sum !== undefined;
   const total = sum === undefined ? null : readSum(sum, copy.locale);
   const mark = useTypedMark(frame, field, { locale: copy.locale, isOff: isOpen });
+  /* A number is written on leaving the box: whoever is still in it goes on typing. */
+  useWrittenEarly(box, (written) =>
+    box.current?.matches(":focus") ? field?.setInputValue(written) : field?.commit(written),
+  );
 
   useEffect(() => {
     const node = frame.current;
@@ -136,6 +142,7 @@ export function NumberBox({
       className="@container flex h-full min-w-0 flex-1 items-center"
     >
       <Input
+        ref={box}
         aria-describedby={describedBy}
         placeholder={placeholder}
         {...(isOpen

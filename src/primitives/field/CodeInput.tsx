@@ -2,7 +2,8 @@
 
 import { type ControlProps, useControl } from "@sincpro/web-ui/foundations/form";
 import { ReadValue } from "@sincpro/web-ui/primitives/field/Field";
-import { useState } from "react";
+import { useWrittenEarly } from "@sincpro/web-ui/primitives/field/useWrittenEarly";
+import { useRef, useState } from "react";
 import { Input, TextField as AriaTextField } from "react-aria-components";
 
 /**
@@ -36,6 +37,9 @@ export function CodeInput({
       : text.replace(/\D/g, "")
     ).slice(0, length);
   const code = clean(value);
+  const box = useRef<HTMLInputElement>(null);
+  const change = (next: string) => onChange?.(clean(next));
+  useWrittenEarly(box, change);
 
   if (isRead) {
     return <ReadValue mono value={code === "" ? null : code} />;
@@ -48,7 +52,7 @@ export function CodeInput({
     <AriaTextField
       {...controlProps}
       value={code}
-      onChange={(next) => onChange?.(clean(next))}
+      onChange={change}
       inputMode={alphanumeric ? "text" : "numeric"}
       autoComplete="one-time-code"
       className="relative inline-flex"
@@ -70,6 +74,7 @@ export function CodeInput({
         ))}
       </span>
       <Input
+        ref={box}
         aria-describedby={describedBy}
         spellCheck={false}
         onFocus={() => setFocused(true)}
