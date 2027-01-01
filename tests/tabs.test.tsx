@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { type TabItem, Tabs } from "@sincpro/web-ui";
+import { type TabItem, Tabs, TabsPanel, TabsScope } from "@sincpro/web-ui";
 import { FileText } from "lucide-react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { test } from "vitest";
@@ -53,4 +53,21 @@ test("con número, la notificación se cuenta y se pinta por su clase", () => {
 test("una pestaña puede llevar su ícono", () => {
   const out = draw([{ id: "datos", label: "datos", icon: FileText }]);
   assert.ok(out.includes("<svg"));
+});
+
+/* La ficha es un cuaderno, y una de sus páginas puede llevar otra tira —las clases de
+   definiciones de un proyecto—. Esa tira no abre las páginas de la ficha: si dice que las
+   controla, un lector de pantalla va a buscar un panel que no está. */
+test("una tira dentro de una página no promete un panel del cuaderno de afuera", () => {
+  const out = renderToStaticMarkup(
+    <TabsScope>
+      <Tabs tabs={[{ id: "datos", label: "datos" }]} current="datos" />
+      <TabsPanel id="datos">
+        <Tabs tabs={[{ id: "guias", label: "guías" }]} current="guias" />
+      </TabsPanel>
+    </TabsScope>,
+  );
+  const promised = [...out.matchAll(/aria-controls="([^"]+)"/g)].map((found) => found[1]);
+  assert.equal(promised.length, 1, "la tira del cuaderno sí dice cuál es su página");
+  for (const id of promised) assert.ok(out.includes(` id="${id}"`), `no está ${id}`);
 });
