@@ -41,6 +41,13 @@ test("a line moves in front of another, or to the end", () => {
   assert.equal(ids(), "bca");
 });
 
+test("«Undo» pressed after everything was discarded does not put the line twice", () => {
+  const { edits, ids } = owner("a", "b");
+  // The record took its lines back: the one that left is there again.
+  edits.onRestore(line("a"), 0);
+  assert.equal(ids(), "ab");
+});
+
 test("«Undo» pressed late keeps what was typed since the line left", () => {
   const { edits, lines } = owner("a", "b");
   /* The handlers of the render that drew the notice are the ones it calls, seconds after. */

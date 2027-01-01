@@ -172,7 +172,8 @@ const CUATRO: Contacto[] = ["Ana Rojas", "Luis Vaca", "Marta Soto", "Pedro Luna"
 /**
  * **Dentro de un registro que cambia.** «Deshacer» devuelve el contacto y no lo demás: la nota
  * que se escribió mientras tanto queda. Y al pasar a otro registro, sus contactos empiezan como
- * dice `defaultOpen` —plegados si son más de tres—, no como quedaron los del anterior.
+ * dice `defaultOpen` —plegados si son más de tres—, no como quedaron los del anterior. El aviso de
+ * uno que se quitó sobrevive a las dos cosas: con todo descartado ya volvió, y de otro cliente no es.
  */
 export const DentroDeUnRegistro: Story = {
   render: function Render() {
@@ -199,6 +200,9 @@ export const DentroDeUnRegistro: Story = {
             {(contacto, set) => <Campos contacto={contacto} set={set} />}
           </FormList>
           <div>
+            <Button onClick={() => setCliente({ nota: "", contactos: CONTACTOS })}>
+              Descartar
+            </Button>
             <Button onClick={() => setCliente({ nota: "", contactos: CUATRO })}>
               Cliente siguiente
             </Button>
@@ -218,7 +222,20 @@ export const DentroDeUnRegistro: Story = {
     await expect(await canvas.findByRole("button", { name: "Rosa Quispe" })).toBeVisible();
     await expect(nota).toHaveValue("Paga a 30 días");
 
-    await userEvent.click(canvas.getByRole("button", { name: "Cliente siguiente" }));
+    /* Lo que pasó mientras el aviso seguía ahí: se descartó todo, o se pasó a otro cliente. */
+    const quitarA = async (nombre: string, despues: string) => {
+      await userEvent.click(canvas.getByRole("button", { name: `Quitar ${nombre}` }));
+      const deshacer = await within(document.body).findByRole("button", { name: "Deshacer" });
+      await userEvent.click(canvas.getByRole("button", { name: despues }));
+      await userEvent.click(deshacer);
+      await waitFor(() => expect(deshacer).not.toBeInTheDocument());
+    };
+    await quitarA("Rosa Quispe", "Descartar");
+    await expect(canvas.getAllByRole("listitem")).toHaveLength(2);
+    await quitarA("Rosa Quispe", "Cliente siguiente");
+    await expect(canvas.getAllByRole("listitem")).toHaveLength(4);
+    await expect(canvas.queryByRole("button", { name: "Rosa Quispe" })).toBeNull();
+
     const ana = await canvas.findByRole("button", { name: "Ana Rojas" });
     await expect(ana).toHaveAttribute("aria-expanded", "false");
     await expect(canvas.queryByRole("textbox", { name: "Nombre" })).toBeNull();

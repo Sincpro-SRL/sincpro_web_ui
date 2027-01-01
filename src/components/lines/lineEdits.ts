@@ -19,7 +19,8 @@ export type LineEdits<T> = {
  * worth five of them (docs/API.md). But every application whose lines are only a list wrote the
  * same five by hand, and «Deshacer», pressed seconds after, put the line back on the list of the
  * render that drew it: what was typed in between was lost. So `write` takes the list as it is
- * when the gesture lands, never one closed over.
+ * when the gesture lands, never one closed over. And with everything discarded in between the line
+ * is back already: it is not put twice.
  */
 export function lineEdits<T>(
   write: WriteLines<T>,
@@ -31,7 +32,11 @@ export function lineEdits<T>(
     onAdd: (line) => write((lines) => [...lines, line]),
     onRemove: (id) => write((lines) => lines.filter((line) => getLineId(line) !== id)),
     onRestore: (line, index) =>
-      write((lines) => [...lines.slice(0, index), line, ...lines.slice(index)]),
+      write((lines) =>
+        lines.some((one) => getLineId(one) === getLineId(line))
+          ? [...lines]
+          : [...lines.slice(0, index), line, ...lines.slice(index)],
+      ),
     onReorder: (id, before) =>
       write((lines) => {
         const moving = lines.find((line) => getLineId(line) === id);

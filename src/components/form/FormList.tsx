@@ -101,8 +101,15 @@ export function FormList<T>({
   useEffect(() => {
     latest.current = { items, onChange };
   });
-  const write = (change: (now: readonly T[]) => T[]) =>
-    latest.current.onChange?.(change(latest.current.items));
+  /* The list as this form left it, by its keys: one the screen put in its place since — another
+     record's, or this one with everything discarded — is not the one a line was taken out of. */
+  const left = useRef("");
+  const keysOf = (list: readonly T[]) => JSON.stringify(list.map(keyOf));
+  const put = (list: T[]) => {
+    left.current = keysOf(list);
+    latest.current.onChange?.(list);
+  };
+  const write = (change: (now: readonly T[]) => T[]) => put(change(latest.current.items));
   useEffect(() => {
     const to = next.current;
     if (to === null) return;
@@ -139,16 +146,19 @@ export function FormList<T>({
     if (item === undefined) return;
     moved.splice(index + by, 0, item);
     next.current = { key: keyOf(item), part: by === -1 ? "up" : "down" };
-    onChange?.(moved);
+    put(moved);
   };
   const remove = (item: T, index: number) => {
     next.current = "add";
-    onChange?.(items.filter((one) => one !== item));
+    put(items.filter((one) => one !== item));
     toast?.show({
       message: fillCopy(copy.lineItems.removed, { name: nameOf(item, index) }),
       action: {
         label: copy.lineItems.undo,
-        onSelect: () => write((now) => now.toSpliced(index, 0, item)),
+        onSelect: () => {
+          if (keysOf(latest.current.items) === left.current)
+            write((now) => now.toSpliced(index, 0, item));
+        },
       },
     });
   };
@@ -157,7 +167,7 @@ export function FormList<T>({
     if (item === undefined) return;
     next.current = { key: keyOf(item), part: "first" };
     fold(keyOf(item), true);
-    onChange?.([...items, item]);
+    put([...items, item]);
   };
 
   return (
