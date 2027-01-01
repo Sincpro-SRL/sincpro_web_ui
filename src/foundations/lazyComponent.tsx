@@ -16,6 +16,27 @@ type AnyComponent = (props: object) => ReactNode;
 /** One request for a component's chunk: what draws it once it comes, and the module it waits for. */
 type Request = { View: ComponentType<object>; module: Promise<unknown> };
 
+/** Milliseconds before a chunk that did not come is asked for again, each time. */
+const ASKED_AGAIN_AFTER = [1_000, 3_000, 6_000];
+
+/** What a browser —Chrome, Firefox, Safari— and a bundler say of a file that did not COME. One that
+ *  came and does not start here says something else, and asking again does not mend it. */
+const DID_NOT_COME = /dynamically imported module|module script failed|load(?:ing)? chunk/i;
+
+/** The module, asked for again while the signal is gone: a blink of three seconds took the whole
+ *  screen down, with what was written in it. */
+async function brought(load: () => Promise<AnyComponent>): Promise<AnyComponent> {
+  for (const wait of ASKED_AGAIN_AFTER) {
+    try {
+      return await load();
+    } catch (error) {
+      if (!DID_NOT_COME.test(String(error))) throw error;
+      await new Promise((done) => setTimeout(done, wait));
+    }
+  }
+  return load();
+}
+
 /**
  * A component of its own chunk: fetched the first time it is DRAWN, its `Fallback` until it comes,
  * and typed as the component it is.
@@ -37,7 +58,8 @@ type Request = { View: ComponentType<object>; module: Promise<unknown> };
  *                      state after another: a calendar whose code came in 40 ms was drawn at 300.
  *                      The arrival is told by a store, which is not the retry React holds.
  *   it never recovers  a chunk that failed once — the network blinked — was a failure until the
- *                      page was loaded again. Drawn again, the piece asks for it again.
+ *                      page was loaded again. It is asked for again while its place is held, for
+ *                      some ten seconds; and, drawn again after that, the piece asks again.
  */
 export function lazyComponent<Component extends (props: never) => ReactNode>(
   load: () => Promise<Component>,
@@ -51,7 +73,7 @@ export function lazyComponent(
 
   function request(): Request {
     if (last !== null) return last;
-    const module = load().then((component) => ({ default: component }));
+    const module = brought(load).then((component) => ({ default: component }));
     const asked = { View: lazy(() => module), module };
     last = asked;
     module.catch(() => {

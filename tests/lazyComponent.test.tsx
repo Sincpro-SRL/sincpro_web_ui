@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 
 import { lazyComponent } from "@sincpro/web-ui/foundations/lazyComponent";
 import { renderToStaticMarkup } from "react-dom/server";
-import { test } from "vitest";
+import { test, vi } from "vitest";
 
 /**
  * Context: what a person sees of it — nothing held back, a failed download asked again — is
@@ -51,4 +51,49 @@ test("una descarga que falló se vuelve a pedir la próxima vez que se dibuja", 
   await arrived();
   assert.equal(draw(Piece), "<p>Plano de Senkata</p>");
   assert.equal(downloads, 2);
+});
+
+/** What each browser and each bundler says of a file that did not come. */
+const DID_NOT_COME = [
+  "Failed to fetch dynamically imported module: https://app.bo/assets/Plan.js",
+  "error loading dynamically imported module: https://app.bo/assets/Plan.js",
+  "Importing a module script failed.",
+  "Loading chunk 418 failed. (error: https://app.bo/418.js)",
+  "Failed to load chunk /_next/static/chunks/0p2hz.js from module 623210",
+];
+
+test("la que no llegó porque se cortó la señal se pide de nuevo sola, mientras se espera", async () => {
+  vi.useFakeTimers();
+  try {
+    for (const said of DID_NOT_COME) {
+      let downloads = 0;
+      const Piece = lazyComponent(async () => {
+        downloads += 1;
+        if (downloads < 3) throw new TypeError(said);
+        return Plan;
+      });
+      draw(Piece);
+      await vi.advanceTimersByTimeAsync(5_000);
+      assert.equal(draw(Piece), "<p>Plano de Senkata</p>", said);
+      assert.equal(downloads, 3, said);
+    }
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test("la que llegó y no arranca no se pide más: pedirla de nuevo no la arregla", async () => {
+  vi.useFakeTimers();
+  try {
+    let downloads = 0;
+    const Piece = lazyComponent(async (): Promise<typeof Plan> => {
+      downloads += 1;
+      throw new ReferenceError("Iterator is not defined");
+    });
+    draw(Piece);
+    await vi.advanceTimersByTimeAsync(60_000);
+    assert.equal(downloads, 1);
+  } finally {
+    vi.useRealTimers();
+  }
 });
