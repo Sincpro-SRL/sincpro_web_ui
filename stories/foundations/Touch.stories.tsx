@@ -1,6 +1,17 @@
-import { Button, pointerAttributes, SearchField, Tags, TextInput } from "@sincpro/web-ui";
+import {
+  Button,
+  Copyable,
+  LineItems,
+  pointerAttributes,
+  SearchField,
+  Tags,
+  TextInput,
+  ToastProvider,
+} from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, within } from "storybook/test";
+
+import { blankLine, DRAFT_LINES, lineColumns, lineEditor } from "../support/erp-lines";
 
 /**
  * Context: **táctil** — los mismos controles, al tamaño de un dedo. El navegador contesta por
@@ -63,4 +74,51 @@ export const MouseYDedo: Story = {
     const target = getComputedStyle(remove, "::after");
     await expect(Number.parseFloat(target.height)).toBeGreaterThanOrEqual(44);
   },
+};
+
+const sinCambios = () => {};
+
+/** An invoice under a finger: its number to copy, and its lines — opened whole in an editor, or
+ *  written in the row. */
+function FacturaConElDedo({ enLaFila = false }: { enLaFila?: boolean }) {
+  return (
+    <ToastProvider>
+      <div {...pointerAttributes("touch")} className="flex flex-col gap-4">
+        <Copyable value="FAC-2026-0148" />
+        <LineItems
+          lines={DRAFT_LINES.slice(0, 2)}
+          getLineId={(line) => line.id}
+          lineLabel={(line) => line.product}
+          newLine={blankLine}
+          onAdd={sinCambios}
+          onChange={sinCambios}
+          onRemove={sinCambios}
+          columns={lineColumns({ productInCell: enLaFila })}
+          {...(enLaFila ? { adding: "inline" } : { editor: lineEditor })}
+        />
+      </div>
+    </ToastProvider>
+  );
+}
+
+async function todoALaVista(canvasElement: HTMLElement, nombres: RegExp, cuantos: number) {
+  const botones = within(canvasElement).getAllByRole("button", { name: nombres });
+  await expect(botones).toHaveLength(cuantos);
+  for (const boton of botones) await expect(boton).toBeVisible();
+}
+
+/** **Con el dedo no hay por dónde pasar por encima.** Copiar un código, abrir un renglón o
+ *  quitarlo se ven sin tocar nada: invisibles, contestaban igual a quien apoyaba el dedo ahí. */
+export const LoQueElMouseDescubre: Story = {
+  name: "Lo que el mouse descubre",
+  render: () => <FacturaConElDedo />,
+  play: ({ canvasElement }) =>
+    todoALaVista(canvasElement, /Copiar|Editar la línea|Quitar la línea/, 5),
+};
+
+/** Los renglones que se escriben en la fila, igual: cada uno con su papelera a la vista. */
+export const LosRenglonesEnLaFila: Story = {
+  name: "Los renglones en la fila",
+  render: () => <FacturaConElDedo enLaFila />,
+  play: ({ canvasElement }) => todoALaVista(canvasElement, /Copiar|Quitar la línea/, 3),
 };
