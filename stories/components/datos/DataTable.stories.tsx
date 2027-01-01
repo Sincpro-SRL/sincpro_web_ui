@@ -9,6 +9,7 @@ import {
   IconButton,
   levelKey,
   NumberInput,
+  type Pile,
   ProgressBar,
   SearchBar,
   type SearchCriteria,
@@ -369,6 +370,62 @@ export const MilesDeFilas: Story = {
     await expect(dibujadas(canvasElement)).toBeLessThan(120);
     await expect(first?.isConnected).toBe(true);
     await expect(first).toHaveFocus();
+    window.scrollTo(0, 0);
+  },
+};
+
+/** **Crece sin moverse.** Pasadas las doscientas la tabla deja de dibujar las que no se ven, y el
+ *  cambio no se nota: quien pidió cincuenta más se queda en la fila que miraba, con el foco en el
+ *  botón que tocó, que baja con las que llegan. */
+export const CreceSinMoverse: Story = {
+  render: function Render() {
+    const [held, setHeld] = useState(150);
+    const pile: Pile<Item> = {
+      path: ["2026"],
+      depth: 0,
+      field: "year",
+      key: "2026",
+      label: "2026",
+      count: MILES.length,
+      items: MILES.slice(0, held),
+      piles: [],
+      more: 50,
+    };
+    return (
+      <div className="bg-ground px-8 py-8">
+        <div className="overflow-clip rounded-box border border-line bg-surface">
+          <DataTable
+            data={pile.items}
+            columns={COLUMNS}
+            getRowId={(d) => d.id}
+            levels={[
+              { id: "year", label: "año", keyOf: () => "2026", labelOf: (key) => key },
+            ]}
+            piles={[pile]}
+            onMore={() => setHeld((now) => now + 50)}
+          />
+        </div>
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const more = () => canvas.getByRole("button", { name: /^Ver 50 más de/ });
+    for (const [last, rows] of [
+      ["FAC/2026/00150", "203"],
+      ["FAC/2026/00200", "253"],
+    ] as const) {
+      window.scrollTo(0, document.documentElement.scrollHeight);
+      const before = (await canvas.findByText(last)).getBoundingClientRect().top;
+      await userEvent.click(more());
+      await waitFor(() =>
+        expect(canvas.getByRole("table")).toHaveAttribute("aria-rowcount", rows),
+      );
+      const after = canvas.getByText(last).getBoundingClientRect().top;
+      await expect(Math.abs(after - before)).toBeLessThan(100);
+      await expect(more()).toHaveFocus();
+    }
+    await expect(dibujadas(canvasElement)).toBeLessThan(120);
     window.scrollTo(0, 0);
   },
 };

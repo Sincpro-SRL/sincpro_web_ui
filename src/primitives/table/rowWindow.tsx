@@ -55,7 +55,17 @@ import {
  *  got unmounted, the focus would fall to `<body>` and the popover with it. The
  *  last row that took focus is always kept in the window, wherever it is.
  *  Tabbing forward works without help: the next row is in the overscan, the
- *  browser scrolls it into view, and the window follows.
+ *  browser scrolls it into view, and the window follows. It is kept by its key:
+ *  the «load more» that is pressed from the keyboard goes down as its rows
+ *  arrive, and it is the one pressed again.
+ *
+ *  ── It takes over without moving the page ───────────────────────────
+ *
+ *  A table that grows past the size was drawn whole. Cut at once, the page was
+ *  shorter for an instant, the browser brought the scroll up to where it ended,
+ *  and whoever asked for fifty rows more was left a hundred rows up. So every
+ *  row stays until the window knows where it is, and the ones that leave give it
+ *  their real height first.
  * ==================================================================== */
 
 /** From how many rows the table draws only the ones in view. */
@@ -67,6 +77,8 @@ const ESTIMATE = 36;
 const OVERSCAN = 10;
 /** Rows drawn before the scroller is known — the first frame only. */
 const FIRST_FRAME = 40;
+/** Up to how many rows a table that outgrew `WINDOW_FROM` is drawn whole once more. */
+const TAKEN_OVER_TO = 2 * WINDOW_FROM;
 
 /** What a drawn row has to carry: spread on its `<tr>`. Its functions are the same on every
  *  render: a row that says the same is not drawn again because the window moved. */
@@ -95,11 +107,14 @@ function scrollerOf(node: HTMLElement): Scroller {
   return "page";
 }
 
+const scrolledTo = (scroller: Scroller): number =>
+  scroller === "page" ? window.scrollY : scroller.scrollTop;
+
 /** Where the body starts inside the scroller's content — what the window counts from. */
 function offsetIn(body: HTMLElement, scroller: Scroller): number {
   const top = body.getBoundingClientRect().top;
-  if (scroller === "page") return top + window.scrollY;
-  return top - scroller.getBoundingClientRect().top + scroller.scrollTop;
+  if (scroller === "page") return top + scrolledTo(scroller);
+  return top - scroller.getBoundingClientRect().top + scrolledTo(scroller);
 }
 
 /**
@@ -138,29 +153,32 @@ export function useRowWindow({
   const body = useRef<HTMLTableSectionElement>(null);
   const [scroller, setScroller] = useState<Scroller | null>(null);
   const [margin, setMargin] = useState(0);
-  const pinned = useRef<number | null>(null);
+  /* Every row is drawn: there was no window until now. */
+  const [isWhole, setWhole] = useState(!on);
+  const heights = useRef(new Map<string, number>());
+  const place = useRef<number | null>(null);
+  const pinned = useRef<{ key: string; index: number } | null>(null);
+  const keyOf = useRef(getKey);
   const keepDrawn = useCallback((event: FocusEvent<HTMLElement>) => {
-    pinned.current = Number(event.currentTarget.dataset["index"]);
+    const index = Number(event.currentTarget.dataset["index"]);
+    pinned.current = { key: keyOf.current(index), index };
   }, []);
-
-  /* Every render, before paint: which box scrolls and where the body starts in it. The
-     window re-renders on scroll, so what moves above the table — metrics that loaded,
-     chips that wrapped — is caught on the next one. Set only on a real change: each set
-     is one more render. No dependency list on purpose: what it measures is the layout,
-     which no prop of this hook describes; it settles because it sets only on a change. */
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useLayoutEffect(() => {
-    const node = body.current;
-    if (!on || node === null) return;
-    const found = scrollerOf(node);
-    if (found !== scroller) setScroller(found);
-    const at = offsetIn(node, found);
-    if (Math.abs(at - margin) > 1) setMargin(at);
-  });
+  /** Where the row that has the focus is now: the ones that arrived above it moved it. */
+  const pinnedAt = (): number | null => {
+    const row = pinned.current;
+    if (row === null) return null;
+    if (row.index < count && getKey(row.index) === row.key) return row.index;
+    for (let index = 0; index < count; index += 1) {
+      if (getKey(index) !== row.key) continue;
+      row.index = index;
+      return index;
+    }
+    return null;
+  };
 
   const options = {
     count,
-    estimateSize: () => ESTIMATE,
+    estimateSize: (index: number) => heights.current.get(getKey(index)) ?? ESTIMATE,
     overscan: OVERSCAN,
     scrollMargin: margin,
     getItemKey: getKey,
@@ -169,8 +187,8 @@ export function useRowWindow({
       const last = Math.min(count - 1, range.endIndex + OVERSCAN);
       const out: number[] = [];
       for (let index = first; index <= last; index += 1) out.push(index);
-      const keep = pinned.current;
-      if (keep !== null && keep < count && (keep < first || keep > last)) {
+      const keep = pinnedAt();
+      if (keep !== null && (keep < first || keep > last)) {
         out.push(keep);
         out.sort((one, other) => one - other);
       }
@@ -187,6 +205,44 @@ export function useRowWindow({
     enabled: on && scroller === "page",
   });
   const virtualizer = scroller === "page" ? inPage : inBox;
+  const inView = on && scroller !== null ? virtualizer.getVirtualItems() : [];
+  const isTakingOver = isWhole && on && inView.length === 0 && count <= TAKEN_OVER_TO;
+
+  /* Every render, before paint: which box scrolls and where the body starts in it. The
+     window re-renders on scroll, so what moves above the table — metrics that loaded,
+     chips that wrapped — is caught on the next one. Set only on a real change: each set
+     is one more render. No dependency list on purpose: what it measures is the layout,
+     which no prop of this hook describes; it settles because it sets only on a change. */
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => {
+    keyOf.current = getKey;
+    const node = body.current;
+    if (!on && !isWhole) setWhole(true);
+    if (!on || node === null) return;
+    const found = scrollerOf(node);
+    if (found !== scroller) setScroller(found);
+    const at = offsetIn(node, found);
+    if (Math.abs(at - margin) > 1) setMargin(at);
+
+    if (isTakingOver) {
+      place.current = scrolledTo(found);
+      for (const row of node.querySelectorAll<HTMLElement>(":scope > tr[data-index]")) {
+        const index = Number(row.dataset["index"]);
+        const key = getKey(index);
+        heights.current.set(key, row.getBoundingClientRect().height);
+        if (row.contains(document.activeElement)) pinned.current = { key, index };
+      }
+      return;
+    }
+    /* The rows that were cut are gone: the browser may have moved the page while they left. */
+    if (place.current !== null && scrolledTo(found) !== place.current)
+      (found === "page" ? window : found).scrollTo({
+        top: place.current,
+        behavior: "instant",
+      });
+    place.current = null;
+    if (isWhole && inView.length > 0) setWhole(false);
+  });
 
   /* «Take me to line 1 500» (`goToRow`), from a list of what is wrong that is not this table's:
      asked of the body itself, because only the window knows where a row it does not draw is. */
@@ -215,16 +271,18 @@ export function useRowWindow({
 
   /* The positions come back in the scroller's coordinates; the spacers live inside the
      body, so they are counted from where it starts. */
-  const rows = !on
-    ? all()
-    : scroller === null
-      ? all().slice(0, FIRST_FRAME)
-      : virtualizer.getVirtualItems().map((item) => ({
-          index: item.index,
-          start: item.start - margin,
-          end: item.end - margin,
-        }));
-  const measure = scroller === null ? notMeasured : virtualizer.measureElement;
+  const rows =
+    !on || isTakingOver
+      ? all()
+      : scroller === null
+        ? all().slice(0, FIRST_FRAME)
+        : inView.map((item) => ({
+            index: item.index,
+            start: item.start - margin,
+            end: item.end - margin,
+          }));
+  const measure =
+    scroller === null || isTakingOver ? notMeasured : virtualizer.measureElement;
   const total = !on ? 0 : scroller === null ? count * ESTIMATE : virtualizer.getTotalSize();
 
   const spacer = (height: number, columns: number, key: string) =>
@@ -249,7 +307,7 @@ export function useRowWindow({
           },
     pad: (from, to, columns, key) => (on ? spacer(to - from, columns, key) : null),
     tail: (columns) => {
-      if (!on) return null;
+      if (!on || isTakingOver) return null;
       const end = rows.length === 0 ? 0 : rows[rows.length - 1]!.end;
       return spacer(total - end, columns, "\u0000tail");
     },
