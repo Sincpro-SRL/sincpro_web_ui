@@ -529,3 +529,80 @@ export const RechazoALaVista: Story = {
     await expect(isInSight(notice)).toBe(false);
   },
 };
+
+/**
+ * **El foco no se cae cuando su botón se va.** «Aprobar» deja de estar apenas aprueba, y
+ * «Descartar» apenas descarta: con el teclado, el foco caía al principio de la página. Queda en
+ * el nombre del registro, donde se empieza a leer lo que pasó. Quien no tenía el foco en ningún
+ * botón sigue sin tenerlo: nadie se lo lleva.
+ */
+export const ElFocoCuandoSuBotonSeVa: Story = {
+  render: function Render() {
+    const [state, setState] = useState<"borrador" | "aprobada" | "pagada">("borrador");
+    const [note, setNote] = useState("");
+    return (
+      <Record
+        identity={{ title: "Factura 128", tag: { label: state } }}
+        placement="page"
+        dirty={
+          note === ""
+            ? undefined
+            : { onSave: () => undefined, onDiscard: () => setNote(""), changes: 1 }
+        }
+      >
+        <Record.Rail>
+          <Record.Dock
+            label="Acciones de la factura"
+            actions={
+              state === "borrador"
+                ? [
+                    {
+                      id: "approve",
+                      label: "Aprobar",
+                      primary: true,
+                      onSelect: () => setState("aprobada"),
+                    },
+                  ]
+                : state === "aprobada"
+                  ? [{ id: "print", label: "Imprimir", onSelect: () => undefined }]
+                  : []
+            }
+          />
+        </Record.Rail>
+        <Record.Paper>
+          <Field label="Nota">
+            <TextInput value={note} onChange={setNote} />
+          </Field>
+          <Button
+            role="secondary"
+            onClick={() => void setTimeout(() => setState("pagada"), 120)}
+          >
+            Esperar el pago
+          </Button>
+        </Record.Paper>
+      </Record>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const name = canvas.getByRole("heading", { name: "Factura 128" });
+
+    await userEvent.type(canvas.getByRole("textbox", { name: "Nota" }), "Pagan el lunes");
+    const discard = canvas
+      .getAllByRole("button", { name: "Descartar" })
+      .find((button) => button.offsetParent !== null)!;
+    discard.focus();
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(name).toHaveFocus());
+
+    canvas.getByRole("button", { name: "Aprobar" }).focus();
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(name).toHaveFocus());
+
+    /* «Imprimir» leaves too, and nobody was on it: what changes on its own takes no focus. */
+    await userEvent.click(canvas.getByRole("button", { name: "Esperar el pago" }));
+    (document.activeElement as HTMLElement).blur();
+    await waitFor(() => expect(canvas.getByText("pagada")).toBeVisible());
+    await expect(document.body).toHaveFocus();
+  },
+};

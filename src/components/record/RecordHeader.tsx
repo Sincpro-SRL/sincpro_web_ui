@@ -168,15 +168,40 @@ export type RecordHeaderProps = {
 const looksLikeAPage = ({ crumbs, pager, actions, dock }: RecordHeaderProps): boolean =>
   crumbs !== undefined || pager !== undefined || actions !== undefined || dock !== undefined;
 
-/** Save is gone the moment it has saved, and the focus that was on it fell to the page —
- *  a keyboard was left at the top of the document. It comes back to the record's name:
- *  where reading the record starts, and announced together with «Guardado». */
-function useFocusAfterSaving(saved: boolean, name: RefObject<HTMLElement | null>): void {
+/** A button of the record is gone the moment it did its work —Save once it has saved, «Aprobar»
+ *  once it is approved—, and the focus that was on it fell to the page: a keyboard was left at
+ *  the top of the document. It comes back to the record's name: where reading the record starts,
+ *  and announced together with what happened. Who had the focus nowhere is left where they are. */
+function useFocusWhenItsButtonGoes(name: RefObject<HTMLElement | null>): void {
+  const held = useRef<Element | null>(null);
   useEffect(() => {
-    if (!saved) return;
-    const lost = document.activeElement === null || document.activeElement === document.body;
-    if (lost) name.current?.focus({ preventScroll: true });
-  }, [saved, name]);
+    const record = name.current?.closest("article");
+    if (record === null || record === undefined) return;
+    const hold = ({ target }: FocusEvent) => {
+      held.current = target instanceof Element ? target : null;
+    };
+    /* One that is being taken away says it too on Chrome, while it is still there: a moment
+       later it is known which of the two it was. */
+    const release = ({ target }: FocusEvent) =>
+      queueMicrotask(() => {
+        if (held.current === target && held.current?.isConnected === true)
+          held.current = null;
+      });
+    record.addEventListener("focusin", hold);
+    record.addEventListener("focusout", release);
+    return () => {
+      record.removeEventListener("focusin", hold);
+      record.removeEventListener("focusout", release);
+    };
+  }, [name]);
+  /* After every drawing: which one takes the button away is nobody's to say here. */
+  useEffect(() => {
+    if (held.current === null || held.current.isConnected) return;
+    held.current = null;
+    const isLost =
+      document.activeElement === null || document.activeElement === document.body;
+    if (isLost) name.current?.focus({ preventScroll: true });
+  });
 }
 
 /** ONE column for the rail and the page: the rail used to span the screen while the sheet
@@ -217,7 +242,7 @@ export function RecordHeader(props: RecordHeaderProps) {
      keeps it for that moment, or the answer would leave with the question. */
   const saved = useJustSaved(dirty);
   const name = useRef<HTMLHeadingElement>(null);
-  useFocusAfterSaving(saved, name);
+  useFocusWhenItsButtonGoes(name);
 
   /* Floating, the pill holds the actions AND Save / Discard: the rail keeps the rest. */
   const isDocked = dock !== undefined && isDockFloating(dock, look, isCompact);
