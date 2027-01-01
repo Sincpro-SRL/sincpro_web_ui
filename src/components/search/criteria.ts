@@ -1,4 +1,4 @@
-import type { GroupLevel } from "@sincpro/web-ui/foundations/grouping";
+import { type GroupLevel, levelKey } from "@sincpro/web-ui/foundations/grouping";
 
 /* ==================================================================== *
  *  WHAT THE BAR HAS SET: criteria instances.
@@ -272,11 +272,26 @@ export type Removal = {
   after: readonly SearchCriteria[];
 };
 
+/** Whether two pieces ask for the same: one level of the grouping, one filter. A piece asked for
+ *  again is another instance, with an id of its own. */
+function askTheSame(one: SearchCriteria, other: SearchCriteria): boolean {
+  if (one.id === other.id) return true;
+  if (one.kind === "group" && other.kind === "group")
+    return levelKey(one.level) === levelKey(other.level);
+  return (
+    one.kind === "filter" &&
+    other.kind === "filter" &&
+    one.selection !== undefined &&
+    JSON.stringify(one.selection) === JSON.stringify(other.selection)
+  );
+}
+
 /**
  * What was removed, back in the list as it is NOW.
  *
  * A removed piece on top goes back to its place even if something was set after it — undoing
- * one chip must not take away the next one. A piece removed from inside a group can only go
+ * one chip must not take away the next one —, and one asked for again meanwhile stays where it
+ * was put: a list grouped twice by one field is not one. A piece removed from inside a group can only go
  * back while nothing changed since: its group may be gone (`removeAt` dismantles a group left
  * with one), and guessing where it lands is worse than not offering it.
  */
@@ -290,7 +305,7 @@ export function restoreRemoval(
       (one, other) => (one.path[0] ?? 0) - (other.path[0] ?? 0),
     );
     for (const one of ordered) {
-      if (next.some((each) => each.id === one.node.id)) continue;
+      if (next.some((each) => askTheSame(each, one.node))) continue;
       next.splice(Math.min(one.path[0] ?? next.length, next.length), 0, one.node);
     }
     return next;
