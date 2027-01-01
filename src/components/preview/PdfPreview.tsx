@@ -268,6 +268,7 @@ export default function PdfPreview({ url, workerUrl }: PdfPreviewProps) {
       <div
         ref={frame}
         tabIndex={0}
+        role="group"
         aria-label={copy.preview.label}
         className="min-h-0 flex-1 overflow-auto bg-ground p-4 focus-visible:outline-2 focus-visible:outline-primary"
       >
