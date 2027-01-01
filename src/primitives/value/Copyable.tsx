@@ -166,12 +166,13 @@ export function Copyable({
   return (
     /* The button appears with the pointer and ALWAYS takes up space: if it appeared out of
        nowhere, the value would shift on hover, and text that moves
-       when you go to select it is worse than having no button. */
+       when you go to select it is worse than having no button. A finger has nothing to hover
+       with: there it is always lit. */
     <span className="group/copy inline-flex min-w-0 items-center gap-1">
       <span className={`min-w-0 truncate ${mono ? "font-mono" : ""}`}>
         {children ?? value}
       </span>
-      <span className="opacity-0 transition-opacity duration-(--duration-instant) group-hover/copy:opacity-100 focus-within:opacity-100">
+      <span className="opacity-0 transition-opacity duration-(--duration-instant) group-hover/copy:opacity-100 focus-within:opacity-100 touch:opacity-100">
         {button}
       </span>
     </span>

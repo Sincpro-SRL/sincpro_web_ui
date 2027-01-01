@@ -603,7 +603,7 @@ export function Galeria({ set }: { set: ListSet<Item> }) {
       <button
         type="button"
         onClick={() => set.press?.(d)}
-        className="flex min-w-0 flex-col gap-1 text-left"
+        className="flex min-w-0 flex-col items-stretch gap-1 text-left"
       >
         <span className="truncate text-meta font-medium text-primary">{orderName(d)}</span>
         <span className="text-micro text-muted tabular-nums">{money(d.total)}</span>

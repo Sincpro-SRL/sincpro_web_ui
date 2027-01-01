@@ -9,6 +9,7 @@ import {
   patternLength,
   patternValue,
 } from "@sincpro/web-ui/primitives/field/pattern";
+import { useWrittenEarly } from "@sincpro/web-ui/primitives/field/useWrittenEarly";
 import { Input, TextField as AriaTextField } from "react-aria-components";
 
 const isSlotCharacter = (character: string) => /[a-z\d]/i.test(character);
@@ -47,10 +48,6 @@ export function PatternInput({
   const drawn = formatPattern(clean, pattern);
   const { input, keep } = useMaskCaret(drawn, isSlotCharacter);
 
-  if (isRead) {
-    return <ReadValue mono value={clean === "" ? null : drawn} />;
-  }
-
   const change = (raw: string) => {
     const { next, caret } = maskedChange({
       raw,
@@ -63,6 +60,11 @@ export function PatternInput({
     keep(caret);
     onChange?.(next);
   };
+  useWrittenEarly(input, change);
+
+  if (isRead) {
+    return <ReadValue mono value={clean === "" ? null : drawn} />;
+  }
 
   return (
     <AriaTextField

@@ -30,6 +30,7 @@ import {
   PatternInput,
   PhoneInput,
   Picker,
+  SearchField,
   SegmentedControl,
   Select,
   Sheet,
@@ -60,6 +61,7 @@ import {
   UNITS,
   WAREHOUSES,
 } from "../../support/erp-forms";
+import { onSlowPage } from "../../support/hydrate";
 
 /**
  * Context: **los controles con los que se escribe un formulario**, todos sobre React Aria.
@@ -1650,5 +1652,130 @@ export const NombreLargo: Story = {
     await expect(names).toHaveLength(2);
     for (const name of names)
       await expect(name.scrollWidth).toBeLessThanOrEqual(name.clientWidth + 1);
+  },
+};
+
+const NADA_ESCRITO = {
+  nombre: "",
+  notas: "",
+  telefono: "",
+  clave: "",
+  nit: "",
+  tarjeta: "",
+  codigo: "",
+  busqueda: "",
+  cuotas: null as number | null,
+  dias: null as number | null,
+};
+
+/** Un formulario en una página que escribe el servidor: una inscripción, un ingreso. */
+function FormularioDeUnPortal() {
+  const [datos, setDatos] = useState(NADA_ESCRITO);
+  const escribir =
+    <Campo extends keyof typeof NADA_ESCRITO>(campo: Campo) =>
+    (valor: (typeof NADA_ESCRITO)[Campo]) =>
+      setDatos((antes) => ({ ...antes, [campo]: valor }));
+  return (
+    <Card>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Nombre completo">
+          <TextInput value={datos.nombre} onChange={escribir("nombre")} />
+        </Field>
+        <Field label="Teléfono">
+          <PhoneInput value={datos.telefono} onChange={escribir("telefono")} />
+        </Field>
+        <Field label="Contraseña">
+          <PasswordInput value={datos.clave} onChange={escribir("clave")} />
+        </Field>
+        <Field label="NIT">
+          <PatternInput value={datos.nit} onChange={escribir("nit")} pattern="###-#######" />
+        </Field>
+        <Field label="Tarjeta">
+          <CardNumberInput value={datos.tarjeta} onChange={escribir("tarjeta")} />
+        </Field>
+        <Field label="Código">
+          <CodeInput value={datos.codigo} onChange={escribir("codigo")} />
+        </Field>
+        <Field label="Cuotas">
+          <NumberInput value={datos.cuotas} onChange={escribir("cuotas")} />
+        </Field>
+        <Field label="Días">
+          <NumberInput value={datos.dias} onChange={escribir("dias")} />
+        </Field>
+        <Field label="Notas">
+          <TextArea value={datos.notas} onChange={escribir("notas")} />
+        </Field>
+        <SearchField
+          value={datos.busqueda}
+          onChange={escribir("busqueda")}
+          placeholder="Buscar un curso…"
+        />
+      </div>
+      <p className="mt-4 text-micro text-muted">
+        lo que sabe la aplicación:{" "}
+        <code data-testid="datos" className="font-mono break-all text-ink">
+          {JSON.stringify(datos)}
+        </code>
+      </p>
+    </Card>
+  );
+}
+
+/**
+ * **Escribir antes de que la página despierte.** Lo que dibuja un servidor —un portal, un
+ * ingreso— se ve antes de que responda: en un teléfono con mala señal pasan varios segundos, y
+ * quien llegó ya está escribiendo su nombre, o el navegador ya puso el usuario guardado. Al
+ * despertar, cada caja cuenta lo que tiene escrito: nada se borra, el formulario lo sabe, y
+ * quien sigue escribiendo —los días— sigue donde estaba.
+ */
+export const AntesDeQueDespierte: Story = {
+  name: "Escribir antes de que la página despierte",
+  render: () => <div data-testid="portal" />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const portal = canvas.getByTestId("portal");
+    const ESCRITO = {
+      "Nombre completo": "Ana Rojas",
+      Teléfono: "70011122",
+      Contraseña: "una clave",
+      NIT: "1020304050",
+      Tarjeta: "4242424242424242",
+      Código: "482913",
+      Cuotas: "35",
+      Días: "12",
+      Notas: "Llega\ntarde",
+      "Buscar un curso": "auditoría",
+    };
+    const escribir = () => {
+      for (const [nombre, texto] of Object.entries(ESCRITO))
+        canvas.getByLabelText<HTMLInputElement>(nombre).value = texto;
+      canvas.getByLabelText("Días").focus();
+      return true;
+    };
+    await onSlowPage(portal, <FormularioDeUnPortal />, escribir, async () => {
+      await waitFor(() =>
+        expect(JSON.parse(canvas.getByTestId("datos").textContent ?? "")).toEqual({
+          nombre: "Ana Rojas",
+          telefono: "70011122",
+          clave: "una clave",
+          nit: "1020304050",
+          tarjeta: "4242424242424242",
+          codigo: "482913",
+          cuotas: 35,
+          dias: null,
+          notas: "Llega\ntarde",
+          busqueda: "auditoría",
+        }),
+      );
+      await expect(canvas.getByLabelText("Nombre completo")).toHaveValue("Ana Rojas");
+      await expect(canvas.getByLabelText("NIT")).toHaveValue("102-0304050");
+      await expect(canvas.getByLabelText("Notas")).toHaveValue("Llega\ntarde");
+
+      await userEvent.keyboard("0");
+      await expect(canvas.getByLabelText("Días")).toHaveValue("120");
+      await userEvent.tab();
+      await expect(canvas.getByTestId("datos")).toHaveTextContent('"dias":120');
+    });
+    portal.textContent = "Todo lo escrito sigue ahí.";
   },
 };

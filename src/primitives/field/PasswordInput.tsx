@@ -4,8 +4,9 @@ import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { type ControlProps, useControl } from "@sincpro/web-ui/foundations/form";
 import { FieldButton, FieldGroup } from "@sincpro/web-ui/primitives/field/aria";
 import { ReadValue } from "@sincpro/web-ui/primitives/field/Field";
+import { useWrittenEarly } from "@sincpro/web-ui/primitives/field/useWrittenEarly";
 import { Eye, EyeOff, TriangleAlert } from "lucide-react";
-import { type KeyboardEvent, useId, useState } from "react";
+import { type KeyboardEvent, useId, useRef, useState } from "react";
 import { Input, TextField as AriaTextField } from "react-aria-components";
 
 /**
@@ -48,6 +49,8 @@ export function PasswordInput({
     control,
     placeholder,
   );
+  const box = useRef<HTMLInputElement>(null);
+  useWrittenEarly(box, onChange);
   const [shown, setShown] = useState(false);
   const [capsLock, setCapsLock] = useState(false);
   const capsId = `${useId()}-caps`;
@@ -84,6 +87,7 @@ export function PasswordInput({
       >
         <FieldGroup isInvalid={invalid} isDisabled={disabled}>
           <Input
+            ref={box}
             aria-describedby={
               [describedBy, capsLock ? capsId : null].filter(Boolean).join(" ") || undefined
             }

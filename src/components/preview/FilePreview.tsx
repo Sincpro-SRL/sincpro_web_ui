@@ -7,6 +7,7 @@ import {
 import type { MediaPlayerProps } from "@sincpro/web-ui/components/media/MediaPlayer";
 import { usePlaysAlone } from "@sincpro/web-ui/components/media/onePlaying";
 import { ImageView } from "@sincpro/web-ui/components/preview/ImageView";
+import { OpenFile } from "@sincpro/web-ui/components/preview/OpenFile";
 import {
   type OfficeKind,
   officeKind,
@@ -22,13 +23,12 @@ import { Dialog } from "@sincpro/web-ui/primitives/dialog/Dialog";
 import { Empty, Failed, Skeleton } from "@sincpro/web-ui/primitives/notice/Notice";
 import {
   Download,
-  ExternalLink,
   FileSpreadsheet,
   FileText,
   type LucideIcon,
   Presentation,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Component, type ReactNode, useEffect, useState } from "react";
 
 /* ==================================================================== *
  *  FILE PREVIEW — the file itself, drawn by what it is.
@@ -52,6 +52,15 @@ import { useEffect, useState } from "react";
  *      office    a card with the icon of its family and «Abrir» — Word,
  *                Excel and PowerPoint are drawn honestly only by their program
  *      other     the icon's name and the download — no preview pretended
+ *
+ *  ── What cannot be drawn stays in its place ─────────────────────────
+ *
+ *  What draws a file comes apart, so it may not come; and pdf.js is written for
+ *  the browsers of the last year, so in an older one it does not start. Either
+ *  error went up to the page and took the record with it: a payment could not be
+ *  approved because its receipt could not be drawn. `Drawable` holds it: the
+ *  failure is said where the file was, with the link that opens it in the
+ *  browser's own viewer.
  *
  *  ── The download is always there ────────────────────────────────────
  *
@@ -319,23 +328,25 @@ function DrawnFile({
           : "flex min-h-0 flex-1 justify-center overflow-auto rounded-control bg-ground p-5"
       }
     >
-      {(kind === "video" || kind === "audio") &&
-      (onAddMoment !== undefined || worked(file)) ? (
-        <MediaPlayer
-          src={file.url}
-          name={file.name}
-          kind={kind}
-          poster={file.thumbnail}
-          moments={file.moments}
-          transcript={file.transcript}
-          transcriptBy={file.transcriptBy}
-          captions={file.captions}
-          onAddMoment={onAddMoment}
-          onRemoveMoment={onRemoveMoment}
-        />
-      ) : (
-        <Body kind={kind} file={file} pdfWorkerUrl={pdfWorkerUrl} />
-      )}
+      <Drawable file={file}>
+        {(kind === "video" || kind === "audio") &&
+        (onAddMoment !== undefined || worked(file)) ? (
+          <MediaPlayer
+            src={file.url}
+            name={file.name}
+            kind={kind}
+            poster={file.thumbnail}
+            moments={file.moments}
+            transcript={file.transcript}
+            transcriptBy={file.transcriptBy}
+            captions={file.captions}
+            onAddMoment={onAddMoment}
+            onRemoveMoment={onRemoveMoment}
+          />
+        ) : (
+          <Body kind={kind} file={file} pdfWorkerUrl={pdfWorkerUrl} />
+        )}
+      </Drawable>
     </div>
   );
 }
@@ -345,6 +356,36 @@ const worked = (file: PreviewFile) =>
   (file.moments?.length ?? 0) > 0 ||
   (file.transcript?.length ?? 0) > 0 ||
   (file.captions?.length ?? 0) > 0;
+
+/** What draws a file, or that it could not. */
+class Drawable extends Component<
+  { file: DrawableFile; children: ReactNode },
+  { failure: string | null }
+> {
+  override state: { failure: string | null } = { failure: null };
+
+  static getDerivedStateFromError(error: unknown) {
+    return { failure: error instanceof Error ? error.message : String(error) };
+  }
+
+  override render() {
+    const { file, children } = this.props;
+    const { failure } = this.state;
+    return failure === null ? children : <NotDrawn file={file} failure={failure} />;
+  }
+}
+
+function NotDrawn({ file, failure }: { file: DrawableFile; failure: string }) {
+  const copy = useUiCopy();
+  return (
+    <Failed
+      heading={copy.preview.failed}
+      sentence={copy.preview.officeSentence}
+      detail={failure}
+      action={<OpenFile url={file.url} />}
+    />
+  );
+}
 
 function Body({
   kind,
@@ -432,16 +473,7 @@ function OfficeCard({ file }: { file: DrawableFile }) {
       </span>
       <p className="text-body font-medium text-ink">{copy.preview.office[family]}</p>
       <p className="text-meta text-muted">{copy.preview.officeSentence}</p>
-      <ButtonLink
-        href={file.url}
-        target="_blank"
-        rel="noopener noreferrer"
-        role="secondary"
-        size="sm"
-        icon={ExternalLink}
-      >
-        {copy.preview.open}
-      </ButtonLink>
+      <OpenFile url={file.url} />
     </div>
   );
 }

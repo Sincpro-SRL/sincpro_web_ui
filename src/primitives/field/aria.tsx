@@ -53,7 +53,7 @@ export function FieldGroup({ ref, ...props }: GroupProps & { ref?: Ref<HTMLDivEl
 
 const fieldButton = recipe({
   extend: focusRing,
-  base: "inline-flex shrink-0 items-center justify-center rounded-mark p-1 text-muted transition-colors duration-(--duration-instant) hover:bg-ink/6 hover:text-ink pressed:bg-ink/10",
+  base: "hit-target inline-flex shrink-0 items-center justify-center rounded-mark p-1 text-muted transition-colors duration-(--duration-instant) hover:bg-ink/6 hover:text-ink pressed:bg-ink/10",
   variants: {
     isDisabled: {
       true: "text-line-strong hover:bg-transparent forced-colors:text-[GrayText]",
@@ -102,10 +102,10 @@ export const controlTriggerStyles = recipe({
  * control opened it.
  */
 export const listOptionStyles = recipe({
-  base: "group flex min-h-(--size-control-md) cursor-default items-center gap-2 rounded-ui-option px-2 py-1 text-meta text-ink outline-0 select-none forced-color-adjust-none",
+  base: "group flex min-h-(--size-control-md) cursor-default items-center gap-2 rounded-ui-option px-2 py-1 text-meta text-ink outline-0 select-none",
   variants: {
     isFocused: {
-      true: "bg-ui-option-active forced-colors:bg-[Highlight] forced-colors:text-[HighlightText]",
+      true: "bg-ui-option-active forced-chosen",
     },
     isPressed: {
       true: "bg-primary/12",

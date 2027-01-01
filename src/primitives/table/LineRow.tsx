@@ -299,7 +299,8 @@ function Flagged({
 }
 
 /** The trash, hidden until the row is hovered: a trash can lit up on each of twenty lines is
- *  twenty times the invitation to delete something by accident. */
+ *  twenty times the invitation to delete something by accident. Under a finger it is lit: unseen,
+ *  it would still answer. */
 function RemoveCell({
   words,
   isRemovable,
@@ -319,7 +320,7 @@ function RemoveCell({
   return (
     <td className={`w-0 py-1 pr-2 pl-1 align-middle ${mark}`}>
       <span
-        className="flex opacity-0 transition-opacity duration-(--duration-instant) group-hover/row:opacity-100 group-focus-visible/row:opacity-100 focus-within:opacity-100"
+        className="flex opacity-0 transition-opacity duration-(--duration-instant) group-hover/row:opacity-100 group-focus-visible/row:opacity-100 focus-within:opacity-100 touch:opacity-100"
         onClick={(event) => event.stopPropagation()}
       >
         <RemoveLine words={words} tabIndex={isReached ? undefined : -1} onRemove={onRemove} />

@@ -56,6 +56,9 @@ function colorOf(point: ChartPoint, index: number, isAlone: boolean): string {
 
 const seriesKey = (index: number) => `s${String(index)}`;
 
+/** The place of a series in its chart, by the key the plot knows it by (`s2` -> 2). */
+export const seriesPlaceOf = (key: unknown): number => Number(String(key).slice(1));
+
 /** The series of `data`, with the ones named in `hidden` turned off. */
 export function seriesMarksOf(data: ChartData, hidden: ReadonlySet<string>): SeriesMark[] {
   const isAlone = data.series.length <= 1;

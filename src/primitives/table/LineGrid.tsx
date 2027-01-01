@@ -126,7 +126,7 @@ export function LineGrid<T>({
         hasTrash={onRemove !== undefined}
         rowIndex={view.on ? 1 : undefined}
       />
-      <tbody ref={view.body.ref} {...reorder.body}>
+      <tbody {...view.body} {...reorder.body}>
         {rows.length === 0 ? (
           <tr>
             <td colSpan={width} className={`text-meta text-muted italic ${padding}`}>

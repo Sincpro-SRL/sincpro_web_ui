@@ -30,6 +30,7 @@ import {
   NoteFlag,
 } from "@sincpro/web-ui/primitives/field/note";
 import { NumberBox } from "@sincpro/web-ui/primitives/field/NumberBox";
+import { useWrittenEarly } from "@sincpro/web-ui/primitives/field/useWrittenEarly";
 import { Hint } from "@sincpro/web-ui/primitives/hint/Hint";
 import { Popover } from "@sincpro/web-ui/primitives/overlay/Popover";
 import { CopyButton } from "@sincpro/web-ui/primitives/value/Copyable";
@@ -586,6 +587,8 @@ export function TextInput({
   spellCheck?: boolean;
 }) {
   const { isRead, controlProps, describedBy, invalid } = useControl(control, placeholder);
+  const box = useRef<HTMLInputElement>(null);
+  useWrittenEarly(box, onChange);
   if (isRead) return <ReadValue value={value} mono={mono} />;
 
   return (
@@ -596,6 +599,7 @@ export function TextInput({
       className="w-full min-w-0"
     >
       <Input
+        ref={box}
         aria-describedby={describedBy}
         placeholder={placeholder}
         spellCheck={spellCheck}
@@ -784,6 +788,8 @@ export function TextArea({
   "aria-activedescendant"?: string;
 }) {
   const { isRead, controlProps, describedBy, invalid } = useControl(control, placeholder);
+  const box = useRef<HTMLTextAreaElement>(null);
+  useWrittenEarly(box, onChange);
   /* The paragraph in read mode keeps its line breaks: a long text without them
      is a block, and whoever wrote it put them there for a reason. */
   if (isRead) {
@@ -802,6 +808,7 @@ export function TextArea({
       className="w-full min-w-0"
     >
       <AriaTextArea
+        ref={box}
         aria-describedby={describedBy}
         aria-controls={controls}
         aria-activedescendant={activeDescendant}
@@ -903,7 +910,7 @@ export function Select({
                       {isSelected ? (
                         <Check
                           aria-hidden
-                          className="size-(--size-icon-md) text-primary forced-colors:text-[HighlightText]"
+                          className="size-(--size-icon-md) text-primary forced-colors:text-[CanvasText]"
                           strokeWidth={2}
                         />
                       ) : null}

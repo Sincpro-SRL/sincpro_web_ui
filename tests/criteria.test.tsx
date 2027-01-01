@@ -8,6 +8,7 @@ import {
   levelsOf,
   removeAt,
   replaceAt,
+  restoreRemoval,
   type SearchCriteria,
   selectionOf,
   toggleNamed,
@@ -327,4 +328,36 @@ test("un nivel de agrupación se nombra por la cabecera de su columna", () => {
   assert.equal(levelNameOf("amount_total", columnas), "Total");
   assert.equal(levelNameOf("stage", columnas), "stage");
   assert.equal(levelNameOf("stage", undefined), "stage");
+});
+
+/* ---------------------------------------------------------------- *
+ *  Deshacer lo que se quitó
+ * ---------------------------------------------------------------- */
+
+test("deshacer repone lo quitado, y no repite lo que se volvió a poner mientras tanto", () => {
+  // Cada vez que se pone es otra instancia, con su propio id.
+  const porCliente = () => groupCriteria({ field: "customer.name" }, "cliente");
+  const soloDerivados = () =>
+    filterCriteria({ field: "origin", operator: "=", value: "derivado" }, "sólo derivados");
+  const before = [porCliente(), MES, soloDerivados(), GRANDES];
+  const removal = {
+    label: "todo",
+    removed: before.map((node, index) => ({ path: [index], node })),
+    before,
+    after: [],
+  };
+
+  assert.deepEqual(restoreRemoval([], removal), before);
+  const ahora = [porCliente(), soloDerivados()];
+  assert.deepEqual(
+    restoreRemoval(ahora, removal)?.map((one) =>
+      one.kind === "join" ? one.join : one.label,
+    ),
+    ["cliente", "registrado · mes", "sólo derivados", "más de 100.000 filas"],
+  );
+  // El mismo campo cortado de otro modo es otro nivel: año › mes.
+  assert.equal(
+    restoreRemoval([AÑO], { ...removal, removed: [{ path: [0], node: MES }] })?.length,
+    2,
+  );
 });

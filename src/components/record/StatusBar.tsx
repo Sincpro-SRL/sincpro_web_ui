@@ -322,10 +322,11 @@ export function StatusBar({
     return stacked ? <span className={icon} aria-hidden /> : null;
   }
 
-  /** How many are on the stage, after its name — quieter than the name. */
+  /** How many are on the stage, after its name — quieter than the name by its weight: faded, it is
+      under the contrast a figure needs to be read. */
   function countOf(stage: Stage) {
     return stage.count === undefined ? null : (
-      <span className="shrink-0 tabular-nums opacity-70">
+      <span className="shrink-0 font-normal tabular-nums">
         {numberFormat(copy.locale).format(stage.count)}
       </span>
     );
@@ -735,7 +736,7 @@ export function StatusBar({
             >
               {content(stage, index, step, false)}
               {folds && step === "current" ? (
-                <span aria-hidden className="shrink-0 tabular-nums opacity-70 sm:hidden">
+                <span aria-hidden className="shrink-0 font-normal tabular-nums sm:hidden">
                   {`${numberFormat(copy.locale).format(at + 1)}/${numberFormat(copy.locale).format(stages.length)}`}
                 </span>
               ) : null}

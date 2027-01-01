@@ -94,7 +94,7 @@ export function GroupingLevels({
                   data-ui="search.chip"
                   className={`inline-flex items-center gap-1 rounded-ui-tag py-0.5 pr-0.5 pl-1.5 text-micro ${chosenTone("canvas")}`}
                 >
-                  <span className="tabular-nums opacity-70">{index + 1}</span>
+                  <span className="tabular-nums">{index + 1}</span>
                   <span className="max-w-32 truncate">
                     {fieldLabel(fields, level.field)}
                     {level.grain === undefined ? "" : ` · ${grain(level.grain)}`}

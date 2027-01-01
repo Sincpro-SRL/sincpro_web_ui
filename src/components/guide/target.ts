@@ -8,6 +8,14 @@ function wraps(element: Element): boolean {
   return getComputedStyle(element).display === "contents";
 }
 
+/** Whether it is meant to be seen. A phone that takes no more updates has no `checkVisibility`
+ *  (Safari 17.4, 2024), and the tour stopped at its first step there, over a veiled page. */
+function isSeen(element: Element): boolean {
+  return typeof element.checkVisibility === "function"
+    ? element.checkVisibility({ visibilityProperty: true })
+    : getComputedStyle(element).visibility === "visible";
+}
+
 /** The element's box on screen, `null` when it has none — hidden, or not laid out. A
  *  `GuideSpot` measures as the union of what it wraps. */
 export function boxOf(element: Element): Box | null {
@@ -20,7 +28,7 @@ export function boxOf(element: Element): Box | null {
     const right = Math.max(...boxes.map((box) => box.left + box.width));
     return { top, left, width: right - left, height: bottom - top };
   }
-  if (!element.checkVisibility({ visibilityProperty: true })) return null;
+  if (!isSeen(element)) return null;
   const rect = element.getBoundingClientRect();
   if (rect.width === 0 && rect.height === 0) return null;
   return { top: rect.top, left: rect.left, width: rect.width, height: rect.height };

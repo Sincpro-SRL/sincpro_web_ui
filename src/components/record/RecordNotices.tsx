@@ -3,6 +3,7 @@
 import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { numberFormat } from "@sincpro/web-ui/foundations/formatters";
+import { STICKY_TOP } from "@sincpro/web-ui/foundations/stickyStyle";
 import { useSurface } from "@sincpro/web-ui/foundations/surface";
 import { focusRing, recipe } from "@sincpro/web-ui/foundations/variants";
 import { Callout, type CalloutProps } from "@sincpro/web-ui/primitives/notice/Callout";
@@ -116,6 +117,8 @@ export function RecordBlocking({
       role="group"
       aria-label={copy.record.blocking}
       data-record-blocking=""
+      /* Brought into view, it stops under what is stuck at the top. */
+      style={{ scrollMarginTop: `calc(var(${STICKY_TOP}, 0px) + 0.75rem)` }}
       className="flex min-w-0 flex-col gap-1.5"
     >
       {hasError ? (

@@ -16,8 +16,9 @@ import {
 import { controlClasses } from "@sincpro/web-ui/primitives/field/classes";
 import { ReadValue } from "@sincpro/web-ui/primitives/field/Field";
 import { maskedChange, useMaskCaret } from "@sincpro/web-ui/primitives/field/mask";
+import { useWrittenEarly } from "@sincpro/web-ui/primitives/field/useWrittenEarly";
 import { CreditCard } from "lucide-react";
-import type { Ref } from "react";
+import { type RefObject, useRef } from "react";
 import { Input, TextField as AriaTextField } from "react-aria-components";
 
 /**
@@ -67,18 +68,6 @@ export function CardNumberInput({
   const formatted = formatCardNumber(digits, brand);
   const { input, keep } = useMaskCaret(formatted, isDigit);
 
-  if (isRead) {
-    const shown = masked ? maskCardNumber(digits) : formatted;
-    return (
-      <ReadValue
-        mono
-        value={
-          digits === "" ? null : brand === null ? shown : `${cardBrandName(brand)} ${shown}`
-        }
-      />
-    );
-  }
-
   const change = (raw: string) => {
     const { next, caret } = maskedChange({
       raw,
@@ -91,6 +80,19 @@ export function CardNumberInput({
     keep(caret);
     onChange?.(next);
   };
+  useWrittenEarly(input, change);
+
+  if (isRead) {
+    const shown = masked ? maskCardNumber(digits) : formatted;
+    return (
+      <ReadValue
+        mono
+        value={
+          digits === "" ? null : brand === null ? shown : `${cardBrandName(brand)} ${shown}`
+        }
+      />
+    );
+  }
 
   return (
     <AriaTextField
@@ -139,9 +141,12 @@ function CardDatumBox({
   onChange: (raw: string) => void;
   placeholder?: string;
   autoComplete: string;
-  inputRef?: Ref<HTMLInputElement>;
+  inputRef?: RefObject<HTMLInputElement | null>;
 }) {
   const { controlProps, describedBy, invalid } = useControl(control, placeholder);
+  const own = useRef<HTMLInputElement>(null);
+  const box = inputRef ?? own;
+  useWrittenEarly(box, onChange);
   return (
     <AriaTextField
       {...controlProps}
@@ -152,7 +157,7 @@ function CardDatumBox({
       className="w-full min-w-0"
     >
       <Input
-        ref={inputRef ?? undefined}
+        ref={box}
         aria-describedby={describedBy}
         placeholder={placeholder}
         spellCheck={false}

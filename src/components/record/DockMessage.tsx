@@ -105,6 +105,10 @@ export function DockMessage({
  * Context: cut, the block is a button — a tooltip's trigger must take focus and have a role —
  * that shows it on hover and on keyboard focus, and pins it on a press: the pill is cut mostly
  * on a phone, where nothing hovers. Not cut, it is plain text: no extra Tab stop.
+ *
+ * The button stretches its lines as the text does (`items-stretch`). Safari up to 18 lays them out
+ * at their whole length inside a button: it was cut as a text and whole as a button, turned from
+ * one into the other without end, and the record it was in was gone.
  */
 function WholeOnDemand({
   text,
@@ -143,7 +147,7 @@ function WholeOnDemand({
         type="button"
         data-ui="dock.sentence"
         onClick={() => setIsOpen((wasOpen) => !wasOpen)}
-        className={`${className} cursor-default rounded-control text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary`}
+        className={`${className} cursor-default items-stretch rounded-control text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary`}
       >
         {children}
       </button>

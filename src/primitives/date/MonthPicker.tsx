@@ -63,13 +63,12 @@ type Shared = PopoverControl & {
 
 const monthCell = recipe({
   extend: focusRing,
-  base: "flex h-(--size-control-md) cursor-default items-center justify-center rounded-control border text-meta text-ink transition-colors duration-(--duration-instant) outline-0 select-none first-letter:uppercase forced-color-adjust-none",
+  base: "flex h-(--size-control-md) cursor-default items-center justify-center rounded-control border text-meta text-ink transition-colors duration-(--duration-instant) outline-0 select-none first-letter:uppercase",
   variants: {
     look: {
       out: "border-transparent hover:bg-ink/6",
       within: "border-transparent bg-primary/12",
-      chosen:
-        "border-transparent bg-primary font-medium text-surface forced-colors:bg-[Highlight] forced-colors:text-[HighlightText]",
+      chosen: "border-transparent bg-primary font-medium text-surface forced-chosen",
       now: "border-line-strong hover:bg-ink/6",
     },
     isDisabled: { true: "text-line-strong hover:bg-transparent" },

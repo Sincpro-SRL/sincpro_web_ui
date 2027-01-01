@@ -135,7 +135,12 @@ export function TabsScope({ children }: { children: ReactNode }) {
   return <Scope value={useId()}>{children}</Scope>;
 }
 
-/** The page of the open tab, inside a `TabsScope`. `id` is the tab's. */
+/**
+ * The page of the open tab, inside a `TabsScope`. `id` is the tab's.
+ *
+ * Its content is outside the scope: a strip written in a page opens something else, and would
+ * point at a panel of this notebook that nobody draws.
+ */
 export function TabsPanel({
   id,
   className,
@@ -155,7 +160,7 @@ export function TabsPanel({
       tabIndex={0}
       className={`focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${className ?? ""}`}
     >
-      {children}
+      <Scope value={null}>{children}</Scope>
     </div>
   );
 }

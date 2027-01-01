@@ -362,7 +362,10 @@ export function SearchSuggestions({
                       onToggle(item.id);
                     } else onChoose(item);
                   }}
-                  onMouseEnter={isSelectable(item) ? () => mark(item.id) : undefined}
+                  /* A pointer that MOVES over it, never one that was there: the list opens under a
+                     mouse left near the bar, the browser says it entered, and Enter took that row
+                     instead of the first. */
+                  onMouseMove={isSelectable(item) ? () => mark(item.id) : undefined}
                   className={`flex w-full items-center gap-2 rounded-ui-option px-2 py-1.5 text-left text-meta transition-colors duration-(--duration-instant) ${
                     item.kind === "status" ? "cursor-default" : "cursor-pointer"
                   } ${

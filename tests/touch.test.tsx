@@ -5,6 +5,7 @@ import { join } from "node:path";
 import {
   isPointer,
   List,
+  PasswordInput,
   POINTER_ATTRIBUTE,
   pointerAttributes,
   SPANISH_COPY,
@@ -68,7 +69,7 @@ test("no component asks the browser alone — `touch:` replaced `pointer-coarse:
   assert.deepEqual(offenders, []);
 });
 
-test("a chip's remove and a row's box answer to the target size, not to their drawing", () => {
+test("a chip's remove, a row's box and a field's button answer to the target size, not to their drawing", () => {
   const chips = renderToStaticMarkup(
     <Tags items={[{ id: "a", label: "Andina", onRemove: () => {} }]} label="Filtros" />,
   );
@@ -83,6 +84,10 @@ test("a chip's remove and a row's box answer to the target size, not to their dr
     </List>,
   );
   assert.match(list, /<label class="hit-target[^"]*"><input type="checkbox"/);
+  const password = renderToStaticMarkup(
+    <PasswordInput aria-label="Contraseña" value="" onChange={() => {}} />,
+  );
+  assert.match(password, /<button[^>]*class="[^"]*hit-target/);
 });
 
 test("chips come in three sizes, and a count is drawn as a figure", () => {

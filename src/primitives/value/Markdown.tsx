@@ -38,6 +38,15 @@ export type MarkdownProps = {
   label?: string;
 };
 
+/* A table and a block of code, in the product's lines and grounds: streamdown names its colours as
+   another system does (`border-border`, `bg-muted`), where `muted` is a ground — here it is the ink
+   of a secondary text, and a header painted with it is not read in dark. The frame it draws around
+   a table holds its buttons, which are off. */
+const FRAMED =
+  "[&_[data-streamdown^=table]]:border-line [&_[data-streamdown=table-wrapper]>div]:border-line " +
+  "[&_[data-streamdown=table-wrapper]]:border-0 [&_[data-streamdown=table-wrapper]]:p-0 " +
+  "[&_thead]:bg-ink/6 [&_[data-streamdown^=code-block]]:border-line";
+
 /* The document's own rhythm, in tokens. The arbitrary variants only select the
    descendants; every value is a token. A heading is the same size as the rest
    of the product's headings, not a browser default. */
@@ -49,8 +58,10 @@ const BODY =
   "[&_h3]:mt-3 [&_h3]:text-body [&_h3]:font-semibold " +
   "[&_ul]:mt-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:mt-2 [&_ol]:list-decimal [&_ol]:pl-5 " +
   "[&_a]:text-primary [&_a]:underline [&_a]:underline-offset-4 " +
-  "[&_code]:rounded-control [&_code]:bg-ink/6 [&_code]:px-1 [&_code]:font-mono [&_code]:text-micro " +
-  "[&_blockquote]:mt-2 [&_blockquote]:border-l-2 [&_blockquote]:border-line-strong [&_blockquote]:pl-3 [&_blockquote]:text-muted";
+  "[&_code]:font-mono [&_code]:text-micro " +
+  "[&_[data-streamdown=inline-code]]:rounded-control [&_[data-streamdown=inline-code]]:bg-ink/6 [&_[data-streamdown=inline-code]]:px-1 " +
+  "[&_blockquote]:mt-2 [&_blockquote]:border-l-2 [&_blockquote]:border-line-strong [&_blockquote]:pl-3 [&_blockquote]:text-muted " +
+  FRAMED;
 
 /** A document written in markdown, drawn as text. */
 export function Markdown({ children, streaming = false, label }: MarkdownProps) {

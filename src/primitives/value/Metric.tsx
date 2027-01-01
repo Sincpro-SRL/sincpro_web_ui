@@ -142,14 +142,14 @@ export function Metric({
       <span className={`text-micro ${bySurface(drawnOn, "text-muted", "text-chrome-muted")}`}>
         {label}
       </span>
-      {/* Hidden while the figure loads, like the change: an amount beside a skeleton reads
-          as the figure. */}
-      {detail === undefined || loading ? null : (
+      {/* Unsaid while the figure loads, like the change: an amount beside a skeleton reads as the
+          figure. Its line is kept: the box grew when it landed, and moved what is under it. */}
+      {detail === undefined ? null : (
         <span
           data-ui="metric.detail"
           className={`text-micro tabular-nums ${bySurface(drawnOn, "text-muted", "text-chrome-muted")}`}
         >
-          {detail}
+          {loading ? "\u00a0" : detail}
         </span>
       )}
       {change === undefined || loading ? null : (

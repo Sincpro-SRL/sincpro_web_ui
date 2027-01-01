@@ -75,9 +75,10 @@ export function NowServing({
         <div data-ui="now-serving.recent" className="flex flex-col gap-2">
           <p className="text-micro text-muted">{copy.queue.recent}</p>
           <ol className="flex flex-wrap justify-center gap-2">
-            {recent.map((token) => (
+            {/* A number nobody came for is called again: the same one may be there twice. */}
+            {recent.map((token, at) => (
               <li
-                key={token}
+                key={`${String(recent.length - at)} ${token}`}
                 className="rounded-ui-tag border border-line bg-ground px-2.5 py-0.5 text-meta text-ink"
               >
                 {token}

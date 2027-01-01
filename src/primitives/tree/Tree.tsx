@@ -114,10 +114,10 @@ export type TreeProps = TreeName & {
 
 const row = recipe({
   extend: focusRing,
-  base: "group relative flex min-w-0 cursor-default items-center rounded-control text-meta text-ink -outline-offset-2 select-none forced-color-adjust-none",
+  base: "group relative flex min-w-0 cursor-default items-center rounded-control text-meta text-ink -outline-offset-2 select-none",
   variants: {
     isSelected: {
-      true: "bg-primary/10 forced-colors:bg-[Highlight] forced-colors:text-[HighlightText]",
+      true: "bg-primary/10 forced-chosen",
     },
     isHovered: { true: "" },
   },
@@ -240,7 +240,7 @@ export function Tree({
                     alone — the same check the picker draws. */}
                 {selectionMode === "single" && isSelected ? (
                   <Check
-                    className="size-(--size-icon-sm) shrink-0 text-primary forced-colors:text-[HighlightText]"
+                    className="size-(--size-icon-sm) shrink-0 text-primary"
                     strokeWidth={2.5}
                     aria-hidden
                   />

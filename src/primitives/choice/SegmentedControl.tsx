@@ -27,7 +27,7 @@ const group = recipe({
 });
 
 const segment = recipe({
-  base: "inline-flex min-w-0 cursor-pointer items-center justify-center gap-1.5 border-l text-meta whitespace-nowrap transition-colors duration-(--duration-instant) outline-0 first:border-l-0 forced-color-adjust-none forced-colors:border-[ButtonBorder]",
+  base: "inline-flex min-w-0 cursor-pointer items-center justify-center gap-1.5 border-l text-meta whitespace-nowrap transition-colors duration-(--duration-instant) outline-0 first:border-l-0 forced-colors:border-[ButtonBorder]",
   variants: {
     size: {
       sm: "px-2.5",
@@ -39,7 +39,7 @@ const segment = recipe({
     },
     isSelected: {
       false: "",
-      true: "forced-colors:bg-[Highlight] forced-colors:text-[HighlightText]",
+      true: "forced-chosen",
     },
     isFocusVisible: {
       true: "outline-2 -outline-offset-2 outline-primary forced-colors:outline-[Highlight]",

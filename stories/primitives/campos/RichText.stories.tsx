@@ -329,6 +329,77 @@ export const NoticiaConImagenesYVideo: Story = {
   },
 };
 
+/** Un renglón de una lista, como lo copia Word: un párrafo con su marca escrita adelante, y en el
+ *  estilo de qué lista es y a qué profundidad. */
+const deWord = (marca: string, nivel: number, texto: string) =>
+  `<p class=MsoListParagraph style='margin-left:${nivel * 36}.0pt;text-indent:-18.0pt;mso-list:l0 level${nivel} lfo1'><![if !supportLists]><span style='font-family:Symbol'><span style='mso-list:Ignore'>${marca}<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; </span></span></span><![endif]>${texto}<o:p></o:p></p>`;
+
+const COPIADO_DE_WORD = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta name=ProgId content=Word.Document><style><!-- p.MsoNormal {margin:0cm} --></style></head><body lang=ES-BO><!--StartFragment--><p class=MsoNormal><b><span style='font-size:14.0pt'>Programa<o:p></o:p></span></b></p>${deWord("·", 1, "Acto central")}${deWord("o", 2, "Himno")}${deWord("·", 1, "Almuerzo")}<p class=MsoNormal>Requisitos:<o:p></o:p></p>${deWord("1.", 1, "Estar al día")}${deWord("2.", 1, "Inscribirse")}<p class=MsoNormal><img width=400 height=300 src="file:///C:/Users/ana/AppData/Local/Temp/msohtmlclip1/01/clip_image002.jpg"><o:p></o:p></p><p class=MsoNormal>Los esperamos.<o:p></o:p></p><!--EndFragment--></body></html>`;
+
+const COPIADO_DE_EXCEL = `<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta name=ProgId content=Excel.Sheet></head><body><table border=0 cellpadding=0 cellspacing=0 style='border-collapse:collapse'><!--StartFragment--><tr height=21><td height=21>Curso</td><td>Fecha</td></tr><tr height=21><td height=21>NIA</td><td align=right>11/01/2027</td></tr><!--EndFragment--></table></body></html>`;
+
+/** **Pegar desde Word y Excel.** Lo que copian trae sus mañas: Excel manda las celdas **y una foto
+ *  de ellas** — entra la tabla, no la foto —; Word escribe una lista como párrafos con la viñeta
+ *  tipeada — entra la lista — y nombra sus fotos por el disco de quien copió, donde nadie más las
+ *  ve: no entran, y el campo lo dice para agregarlas con el botón. */
+export const PegarDesdeWordYExcel: Story = {
+  name: "Pegar desde Word y Excel",
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const editor = await canvas.findByRole("textbox", {}, { timeout: 8000 });
+    const html = () => canvas.getByTestId("html").textContent ?? "";
+    const pegar = (copiado: string, foto?: File) => {
+      editor.focus();
+      window.getSelection()?.selectAllChildren(editor);
+      const portapapeles = new DataTransfer();
+      portapapeles.setData("text/html", copiado);
+      if (foto !== undefined) portapapeles.items.add(foto);
+      const clipboardData = { clipboardData: portapapeles, bubbles: true, cancelable: true };
+      editor.dispatchEvent(new ClipboardEvent("paste", clipboardData));
+    };
+
+    pegar(COPIADO_DE_WORD);
+    await waitFor(() => expect(html()).toContain("Los esperamos."));
+    await expect(html()).toContain(
+      "<ul><li><p>Acto central</p><ul><li><p>Himno</p></li></ul></li><li><p>Almuerzo</p></li></ul>",
+    );
+    await expect(html()).toContain(
+      "<ol><li><p>Estar al día</p></li><li><p>Inscribirse</p></li></ol>",
+    );
+    await expect(html()).not.toContain("<img");
+    await expect(canvas.getByRole("alert")).toHaveTextContent("No se pudo subir la imagen.");
+
+    pegar(COPIADO_DE_EXCEL, await foto("image.png", 90));
+    await waitFor(() => expect(html()).toContain("11/01/2027"));
+    await expect(html()).toMatch(/<td[^>]*><p>NIA<\/p><\/td>/);
+    await expect(html()).not.toContain("<img");
+
+    /* Una foto copiada de una página trae su dirección y el archivo: se guarda el archivo. */
+    pegar('<img src="https://ejemplo.bo/plaza.png" alt="">', await foto("plaza.png", 200));
+    await waitFor(() => expect(html()).toContain('<img src="data:image/png'), {
+      timeout: 4000,
+    });
+  },
+  render: function Render() {
+    const [programa, setPrograma] = useState("");
+    return (
+      <div className="flex max-w-xl flex-col gap-3">
+        <Field label="Programa">
+          <RichTextInput
+            value={programa}
+            onChange={setPrograma}
+            toolbar="full"
+            images={{ upload: subir }}
+          />
+        </Field>
+        <code data-testid="html" className="block font-mono text-micro break-all text-ink">
+          {programa}
+        </code>
+      </div>
+    );
+  },
+};
+
 /** **Abrirlo no lo cambia.** Un texto guardado como lo escribió otro editor (`<b>`, sin `<p>`)
  *  se abre y no se toca: el campo no avisa ningún cambio — una ficha que lo tiene no pide
  *  «Guardar» por haberla abierto. Tiptap lo reescribe a su forma (`<strong>`), pero eso no es

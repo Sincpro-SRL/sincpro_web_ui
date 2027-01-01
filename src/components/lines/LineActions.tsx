@@ -10,7 +10,8 @@ import { useId } from "react";
  *
  * Context: hidden until the row is hovered or holds focus, like `RowActions`: a pencil and a
  * trash can lit on each of twenty lines are forty invitations. They fade instead of
- * unmounting, so Tab still reaches them. Pressing them does not put the row into in-place
+ * unmounting, so Tab still reaches them — and so would a finger, which has nothing to hover
+ * with: there they are lit. Pressing them does not put the row into in-place
  * editing. They answer with the line's id, so the same two functions serve every line and a
  * letter written in one does not draw the rest again.
  */
@@ -31,7 +32,7 @@ export function LineActions({
   return (
     <span
       data-line={id}
-      className="flex items-center justify-end gap-0.5 whitespace-nowrap opacity-0 transition-opacity duration-(--duration-instant) group-hover/row:opacity-100 focus-within:opacity-100 in-data-stacked:opacity-100"
+      className="flex items-center justify-end gap-0.5 whitespace-nowrap opacity-0 transition-opacity duration-(--duration-instant) group-hover/row:opacity-100 focus-within:opacity-100 in-data-stacked:opacity-100 touch:opacity-100"
       onClick={(event) => event.stopPropagation()}
     >
       <span id={labelId} className="sr-only">

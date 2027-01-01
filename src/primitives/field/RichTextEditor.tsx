@@ -4,6 +4,7 @@ import { useUiCopy } from "@sincpro/web-ui/foundations/copy";
 import { fillCopy } from "@sincpro/web-ui/foundations/copyStore";
 import { useLatest } from "@sincpro/web-ui/foundations/latest";
 import { IconButton } from "@sincpro/web-ui/primitives/button/Button";
+import { hasWords, pastedRichText } from "@sincpro/web-ui/primitives/field/pastedRichText";
 import {
   LinkForm,
   PROVIDER_NAME,
@@ -474,9 +475,15 @@ export function RichTextEditor({
         send();
         return true;
       },
+      transformPastedHTML: (html) => {
+        const pasted = pastedRichText(html);
+        setFailure(pasted.losesPictures && images !== undefined ? copy.imageFailed : null);
+        return pasted.html;
+      },
       handlePaste: (_view, event) => {
         const files = imagesIn(event.clipboardData?.files);
         if (files.length === 0 || uploadRef.current === null) return false;
+        if (hasWords(event.clipboardData?.getData("text/html") ?? "")) return false;
         event.preventDefault();
         uploadRef.current(files, null);
         return true;

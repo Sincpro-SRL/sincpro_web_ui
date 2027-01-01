@@ -69,7 +69,7 @@ const row = recipe({
       chrome: "text-chrome-ink outline-chrome-link",
     },
     isCurrent: {
-      true: "font-medium forced-colors:bg-[Highlight] forced-colors:text-[HighlightText]",
+      true: "font-medium forced-chosen",
       false: "",
     },
   },

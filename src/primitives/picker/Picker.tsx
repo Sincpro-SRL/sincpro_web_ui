@@ -217,14 +217,14 @@ function sectioned(items: readonly PickerItem[]): (PickerItem | PickerSection)[]
    and the marked row is said by its tint — a ring inside the list as well as around the
    field is two marks for one place. */
 const option = recipe({
-  base: "flex w-full min-w-0 cursor-default gap-2 rounded-ui-option px-2 text-left outline-0 select-none forced-color-adjust-none",
+  base: "flex w-full min-w-0 cursor-default gap-2 rounded-ui-option px-2 text-left outline-0 select-none",
   variants: {
     hints: {
       true: "items-start py-1.5",
       false: "items-center py-1",
     },
     isFocused: {
-      true: "bg-ui-option-active forced-colors:bg-[Highlight] forced-colors:text-[HighlightText]",
+      true: "bg-ui-option-active forced-chosen",
     },
     isHovered: {
       true: "bg-ink/4",
@@ -755,7 +755,7 @@ export function PickerOptions({
               {isSelected ? (
                 <Check
                   aria-hidden
-                  className="size-(--size-icon-sm) shrink-0 self-center text-primary forced-colors:text-[HighlightText]"
+                  className="size-(--size-icon-sm) shrink-0 self-center text-primary forced-colors:text-[CanvasText]"
                   strokeWidth={2.5}
                 />
               ) : null}
@@ -860,7 +860,7 @@ function Row({
           {selected ? (
             <Check
               aria-hidden
-              className="size-(--size-icon-sm) text-primary forced-colors:text-[HighlightText]"
+              className="size-(--size-icon-sm) text-primary forced-colors:text-[CanvasText]"
               strokeWidth={2.5}
             />
           ) : Icon !== undefined ? (
@@ -922,7 +922,7 @@ function Row({
       {!marks && selected ? (
         <Check
           aria-hidden
-          className="size-(--size-icon-sm) shrink-0 text-primary forced-colors:text-[HighlightText]"
+          className="size-(--size-icon-sm) shrink-0 text-primary forced-colors:text-[CanvasText]"
           strokeWidth={2.5}
         />
       ) : null}

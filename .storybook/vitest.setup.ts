@@ -45,6 +45,8 @@ const NOISE = [
   /suspended inside an `act` scope/,
   /* What pdf.js writes besides answering that a file is no PDF: the story is about that answer. */
   /InvalidPDFException/,
+  /* What React says of an error that was held: the story of a browser too old for pdf.js. */
+  /getOrInsertComputed is not a function/,
   /*
    * Not an error: something that measures itself grew in the frame it was measured in — the
    * calendar does, so that it is never painted at the wrong height —, and whatever measures the

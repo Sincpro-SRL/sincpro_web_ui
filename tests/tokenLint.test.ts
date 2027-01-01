@@ -130,6 +130,23 @@ function sinComentarios(linea: string): string {
 
 const archivos = archivosDe(SRC);
 
+/** Lo que no lleva texto: la casilla, la perilla y la pista de un interruptor. */
+const FIGURA = /\b(?:size-4|h-5 w-9)\b/;
+
+/* Quien se sale de los colores forzados del alto contraste conserva la tinta del diseño sobre el
+   fondo que puso el sistema: las fechas, las opciones de un selector y el árbol quedaron en negro
+   sobre negro. Lo elegido lleva `forced-chosen`, que trae las dos tintas del sistema. */
+test("solo una figura sin texto se sale de los colores forzados", () => {
+  const ilegibles = archivos.flatMap((ruta) =>
+    readFileSync(ruta, "utf8")
+      .split("\n")
+      .map(sinComentarios)
+      .filter((linea) => linea.includes("forced-color-adjust-none") && !FIGURA.test(linea))
+      .map((linea) => `${ruta.slice(SRC.length + 1)}: ${linea.trim().slice(0, 80)}`),
+  );
+  assert.deepEqual(ilegibles, []);
+});
+
 /* El guardia del guardia: si el recorrido deja de encontrar archivos, falla acá y no en
    silencio. El número es un piso holgado, no un inventario — no hay que actualizarlo al
    agregar o quitar un componente. */
