@@ -244,6 +244,24 @@ export const Recorrido: Story = {
   },
 };
 
+/** **En un navegador viejo**, que no sabe decir si algo se ve (`checkVisibility`): el recorrido
+ *  apunta igual. */
+export const EnUnNavegadorViejo: Story = {
+  render: () => <Portal />,
+  play: async ({ canvasElement }) => {
+    const body = page(canvasElement);
+    for (const parada of document.querySelectorAll('[data-ui="sidebar.search"]'))
+      Object.assign(parada, { checkVisibility: undefined });
+    await userEvent.click(
+      within(canvasElement).getByRole("button", { name: "Ver el recorrido" }),
+    );
+    await body.findByText("1 de 5");
+    await userEvent.click(body.getByRole("button", { name: "Siguiente" }));
+    await body.findByText("2 de 5");
+    await expectSpotAround('[data-ui="sidebar.search"]');
+  },
+};
+
 /** **En el teléfono.** La barra lateral es un cajón: un paso que apunta adentro lo abre, y el
  *  siguiente, que apunta a la vista, lo cierra. La tarjeta nunca toca un borde. */
 export const EnElTelefono: Story = {
