@@ -1828,6 +1828,29 @@
   }
 }
 
+/* What a person writes in has a letter of 16px at least under a finger. Safari on an iPhone enlarges
+   the page by itself to reach a field whose letter is smaller, and leaves it enlarged: a form went
+   sideways at every field. Only inside the field — a list that opens from a button is one, and reads
+   as the ones beside it —: what is only read keeps its size. The steps of the scale are the field's
+   own here, whatever class it carries, and one with none takes its parent's letter. */
+@layer base {
+  :is(
+    input,
+    select,
+    textarea,
+    [contenteditable]:not([contenteditable="false"]),
+    button[data-ui="control"]
+  ) {
+    @variant touch {
+      --text-micro: max(16px, 0.75rem);
+      --text-meta: max(16px, 0.8125rem);
+      --text-body: max(16px, 0.875rem);
+      --text-lead: max(17px, 0.9375rem);
+      font-size: max(16px, 1em);
+    }
+  }
+}
+
 /* What is chosen — where a menu stands, the option the keyboard is on, a day — in the forced
    colours of high contrast: the system's own pair, for it and for every ink inside. Only what is
    chosen leaves the forced colours: whoever leaves them always keeps the design's dark ink over

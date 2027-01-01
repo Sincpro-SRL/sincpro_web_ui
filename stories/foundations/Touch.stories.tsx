@@ -1,10 +1,15 @@
 import {
   Button,
   Copyable,
+  DateField,
+  Field,
   LineItems,
+  NumberInput,
   pointerAttributes,
   SearchField,
+  Select,
   Tags,
+  TextArea,
   TextInput,
   ToastProvider,
 } from "@sincpro/web-ui";
@@ -77,6 +82,64 @@ export const MouseYDedo: Story = {
 };
 
 const sinCambios = () => {};
+
+/** What a form asks for, one control of each way of writing. */
+function Ficha({ zona }: { zona: string }) {
+  return (
+    <section aria-label={zona} className="flex min-w-0 flex-1 flex-col gap-3">
+      <Field label="Razón social">
+        <TextInput value="Distribuidora Andina" onChange={sinCambios} />
+      </Field>
+      <Field label="Plazo de pago">
+        <Select
+          value="30"
+          options={[{ value: "30", label: "30 días" }]}
+          onChange={sinCambios}
+        />
+      </Field>
+      <Field label="Límite de crédito">
+        <NumberInput value={25000} onChange={sinCambios} />
+      </Field>
+      <Field label="Vence">
+        <DateField value="2026-10-31" onChange={sinCambios} />
+      </Field>
+      <Field label="Notas">
+        <TextArea value="Entregar por la mañana" onChange={sinCambios} />
+      </Field>
+    </section>
+  );
+}
+
+const letra = (element: Element) => Number.parseFloat(getComputedStyle(element).fontSize);
+
+/** **Lo que se escribe, con letra de 16 px.** El Safari de un iPhone agranda la página solo para
+ *  llegar a un campo de letra más chica, y la deja agrandada: el formulario se iba de costado en
+ *  cada campo. Con el mouse, la letra de siempre. */
+export const LoQueSeEscribe: Story = {
+  name: "Lo que se escribe",
+  render: () => (
+    <div className="flex max-w-4xl gap-6">
+      <div {...pointerAttributes("fine")} className="flex min-w-0 flex-1">
+        <Ficha zona="Con el mouse" />
+      </div>
+      <div {...pointerAttributes("touch")} className="flex min-w-0 flex-1">
+        <Ficha zona="Con el dedo" />
+      </div>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const zona = (name: string) =>
+      within(within(canvasElement).getByRole("region", { name }));
+    const campos = (name: string) => [
+      ...zona(name).getAllByRole("textbox"),
+      ...zona(name).getAllByRole("spinbutton"),
+      zona(name).getByRole("button", { name: /30 días/ }),
+    ];
+    for (const campo of campos("Con el dedo"))
+      await expect(letra(campo)).toBeGreaterThanOrEqual(16);
+    for (const campo of campos("Con el mouse")) await expect(letra(campo)).toBeLessThan(16);
+  },
+};
 
 /** An invoice under a finger: its number to copy, and its lines — opened whole in an editor, or
  *  written in the row. */
