@@ -26,7 +26,7 @@ import {
 } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useRef, useState } from "react";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, fireEvent, userEvent, waitFor, within } from "storybook/test";
 
 import { RecordChooser } from "../../support/erp-chooser";
 import {
@@ -879,6 +879,32 @@ export const BusquedaLiteral: Story = {
   },
 };
 
+/**
+ * La lista se abre debajo de un mouse que alguien dejó cerca de la barra. El navegador dice que el
+ * puntero ENTRÓ en la fila que le quedó debajo, aunque nadie lo movió: no es elegirla. Enter toma la
+ * primera, lo mismo en una máquina rápida que en una lenta. Moverlo sobre una fila sí la marca.
+ */
+export const UnPunteroQuietoNoElige: Story = {
+  args: BusquedaLiteral.args!,
+  render: BusquedaLiteral.render!,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const box = canvas.getByRole("combobox", { name: "Buscar" });
+    const travels = canvas.getByLabelText("lo que viaja");
+    const offered = () => canvas.getAllByRole("option");
+
+    await userEvent.type(box, "andes");
+    // What the browser says when the list opens under a mouse nobody moved.
+    await fireEvent.mouseOver(offered()[1]!);
+    await expect(offered()[0]).toHaveAttribute("aria-selected", "true");
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(travels).toHaveTextContent('"any"'));
+
+    await userEvent.type(box, "sur");
+    await fireEvent.mouseMove(offered()[1]!);
+    await waitFor(() => expect(offered()[1]).toHaveAttribute("aria-selected", "true"));
+  },
+};
 /* ================================================================== *
  *  LO QUE SI NO SE ABRE, NO SE VE.
  *
