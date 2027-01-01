@@ -108,7 +108,9 @@ test("a metric says how many and how much: the amount under the label, and in it
   );
   assert.ok(html.indexOf("Mensualidades por revisar") < html.indexOf("Bs 1.000,00"));
   assert.match(html, /aria-label="6 Mensualidades por revisar, Bs 1\.000,00"/);
-  /* While the figure loads the amount waits: beside a skeleton it would read as the figure. */
+  /* While the figure loads the amount waits: beside a skeleton it would read as the figure. Its
+     line does not: the box grew when it landed. */
   const loading = es(<Metric label="Pagos" detail="Bs 980,00" loading />);
   assert.doesNotMatch(loading, /Bs 980,00/);
+  assert.match(loading, /data-ui="metric\.detail"[^>]*>\u00a0</);
 });
