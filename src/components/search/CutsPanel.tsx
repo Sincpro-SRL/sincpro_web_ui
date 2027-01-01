@@ -186,6 +186,8 @@ export function useCutsPanel(bar: RefObject<HTMLElement | null>) {
     },
     toggle: (from: "keys" | "pointer") => {
       if (!isOpen && from === "keys") isFromKeys.current = true;
+      /* Safari leaves a pressed button without the focus, and Escape is heard from it. */
+      if (!isOpen && from === "pointer") button.current?.focus();
       setOpen((before) => !before);
     },
     /* With the focus still in the bar (the input, the button) and the panel open, Escape is
@@ -424,8 +426,11 @@ export function CutsPanel({
        its own popovers and live regions. */
         data-react-aria-top-layer=""
         data-ui="search.panel"
+        /* A press inside it that gives no button the focus — on a title, and on any button in
+           Safari — leaves it on the panel, where Escape is heard. */
+        tabIndex={-1}
         onKeyDown={walkPanel}
-        className="z-30 flex w-max max-w-(--container-cuts) flex-wrap overflow-hidden rounded-ui-popover border border-ui-popover-border bg-ui-popover shadow-ui-popover"
+        className="z-30 flex w-max max-w-(--container-cuts) flex-wrap overflow-hidden rounded-ui-popover outline-none border border-ui-popover-border bg-ui-popover shadow-ui-popover"
       >
         {columns.map((column, place) => {
           const total =

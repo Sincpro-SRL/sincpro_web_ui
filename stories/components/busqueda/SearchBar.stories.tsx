@@ -1445,6 +1445,33 @@ export const FiltrosALaVista: Story = {
   },
 };
 
+/** Tocar el panel donde no hay un botón —el título de una columna— lo deja con el foco, y Escape lo
+ *  cierra. En Safari es cualquier parte: un botón que se toca no se queda con el foco. */
+export const EscapeCierraElPanelTocado: Story = {
+  args: { facets: FACETAS, criteria: [], onCriteriaChange: () => {} },
+  render: () => (
+    <Caja>
+      <SearchBar
+        facets={FACETAS}
+        criteria={[]}
+        onCriteriaChange={() => {}}
+        favorites={FAVORITOS}
+        onFavoriteSelect={() => {}}
+      />
+    </Caja>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const page = within(canvasElement.ownerDocument.body);
+    const cortes = canvas.getByRole("button", { name: /filtrar, agrupar y favoritos/i });
+    await userEvent.click(cortes);
+    await userEvent.click(await page.findByText("Favoritos"));
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(cortes).toHaveAttribute("aria-expanded", "false"));
+    await expect(cortes).toHaveFocus();
+  },
+};
+
 /** Elegir un favorito cierra el panel: si no, tapa la ventana que abre «Guardar la búsqueda…». */
 export const UnFavoritoCierraElPanel: Story = {
   args: { facets: FACETAS, criteria: [], onCriteriaChange: () => {} },
