@@ -375,7 +375,7 @@ export function DataTable<T extends object>(props: DataTableProps<T>) {
         {hasActions ? <td className="w-px border-b border-line-strong" /> : null}
       </THead>
 
-      <tbody ref={view.body.ref} {...reorder.body}>
+      <tbody {...view.body} {...reorder.body}>
         {/* ONE flat list of keyed rows: arrays nested per slot would be matched by
             POSITION, and every scroll would remount every row — focus and open editors
             with it. Before each one, what is not drawn between it and the one above: the

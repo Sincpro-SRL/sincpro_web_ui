@@ -2,8 +2,13 @@
 
 import { usePrinting } from "@sincpro/web-ui/foundations/print";
 import { SHOW_ROW } from "@sincpro/web-ui/primitives/table/showRow";
-import { useVirtualizer, useWindowVirtualizer } from "@tanstack/react-virtual";
 import {
+  useVirtualizer,
+  useWindowVirtualizer,
+  type Virtualizer,
+} from "@tanstack/react-virtual";
+import {
+  type CSSProperties,
   type FocusEvent,
   type ReactNode,
   type RefObject,
@@ -110,6 +115,13 @@ function scrollerOf(node: HTMLElement): Scroller {
 const scrolledTo = (scroller: Scroller): number =>
   scroller === "page" ? window.scrollY : scroller.scrollTop;
 
+/** Takes the scroll to `place` when the browser brought it up by itself: rows that leave take
+ *  their height with them until their spacer is in, and the page may be measured in between. */
+function keepPlace(scroller: Scroller, place: number): void {
+  if (place - scrolledTo(scroller) <= 1) return;
+  (scroller === "page" ? window : scroller).scrollTo({ top: place, behavior: "instant" });
+}
+
 /** Where the body starts inside the scroller's content — what the window counts from. */
 function offsetIn(body: HTMLElement, scroller: Scroller): number {
   const top = body.getBoundingClientRect().top;
@@ -135,7 +147,7 @@ export function useRowWindow({
   getKey: (index: number) => string;
 }): {
   on: boolean;
-  body: { ref: RefObject<HTMLTableSectionElement | null> };
+  body: { ref: RefObject<HTMLTableSectionElement | null>; style?: CSSProperties };
   /** The indices to draw, in order. All of them when the window is off. */
   rows: readonly { index: number; start: number; end: number }[];
   windowed: (index: number) => WindowedRow | undefined;
@@ -195,13 +207,24 @@ export function useRowWindow({
       return out;
     },
   };
+  /* Called in the same run as the scroll it answers, once the rows were changed: nobody else can
+     have moved the page since it was read. */
+  const kept = (
+    { scrollOffset }: Pick<Virtualizer<Element, HTMLTableRowElement>, "scrollOffset">,
+    isScrolling: boolean,
+  ) => {
+    if (isScrolling && scroller !== null && scrollOffset !== null)
+      keepPlace(scroller, scrollOffset);
+  };
   const inBox = useVirtualizer<HTMLElement, HTMLTableRowElement>({
     ...options,
+    onChange: kept,
     enabled: on && scroller !== null && scroller !== "page",
     getScrollElement: () => (scroller === null || scroller === "page" ? null : scroller),
   });
   const inPage = useWindowVirtualizer<HTMLTableRowElement>({
     ...options,
+    onChange: kept,
     enabled: on && scroller === "page",
   });
   const virtualizer = scroller === "page" ? inPage : inBox;
@@ -234,12 +257,7 @@ export function useRowWindow({
       }
       return;
     }
-    /* The rows that were cut are gone: the browser may have moved the page while they left. */
-    if (place.current !== null && scrolledTo(found) !== place.current)
-      (found === "page" ? window : found).scrollTo({
-        top: place.current,
-        behavior: "instant",
-      });
+    if (place.current !== null) keepPlace(found, place.current);
     place.current = null;
     if (isWhole && inView.length > 0) setWhole(false);
   });
@@ -294,7 +312,9 @@ export function useRowWindow({
 
   return {
     on,
-    body: { ref: body },
+    /* The window keeps its place by itself. Left to the browser, it holds still whatever it
+       picked in view: the button that brings more rows, which goes down with them. */
+    body: { ref: body, ...(on ? { style: { overflowAnchor: "none" } } : {}) },
     rows,
     windowed: (index) =>
       !on
