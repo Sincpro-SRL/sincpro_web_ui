@@ -903,7 +903,7 @@ export function Select({
                       {isSelected ? (
                         <Check
                           aria-hidden
-                          className="size-(--size-icon-md) text-primary forced-colors:text-[HighlightText]"
+                          className="size-(--size-icon-md) text-primary forced-colors:text-[CanvasText]"
                           strokeWidth={2}
                         />
                       ) : null}

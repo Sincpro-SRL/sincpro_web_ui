@@ -12,12 +12,12 @@ import type { ReactNode } from "react";
 import { DateInput, DateSegment, Dialog, type GroupProps } from "react-aria-components";
 
 const segment = recipe({
-  base: "rounded-mark px-0.5 tabular-nums caret-transparent outline-0 type-literal:px-0 forced-color-adjust-none",
+  base: "rounded-mark px-0.5 tabular-nums caret-transparent outline-0 type-literal:px-0",
   variants: {
     isPlaceholder: { true: "text-muted" },
     isDisabled: { true: "text-muted forced-colors:text-[GrayText]" },
     isFocused: {
-      true: "bg-primary text-surface forced-colors:bg-[Highlight] forced-colors:text-[HighlightText]",
+      true: "bg-primary text-surface forced-chosen",
     },
   },
 });

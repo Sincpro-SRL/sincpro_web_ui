@@ -1828,6 +1828,21 @@
   }
 }
 
+/* What is chosen — where a menu stands, the option the keyboard is on, a day — in the forced
+   colours of high contrast: the system's own pair, for it and for every ink inside. Only what is
+   chosen leaves the forced colours: whoever leaves them always keeps the design's dark ink over
+   the system's black. */
+@utility forced-chosen {
+  @media (forced-colors: active) {
+    forced-color-adjust: none;
+    background-color: Highlight !important;
+    color: HighlightText !important;
+    & * {
+      color: HighlightText !important;
+    }
+  }
+}
+
 /* A pressable thing drawn smaller than a finger answers to `--size-target` around its
    centre: the drawing stays (a bar of chips stays one line), the target grows. */
 @utility hit-target {

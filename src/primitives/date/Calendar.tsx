@@ -144,11 +144,11 @@ function WeekDays() {
 
 const dayCell = recipe({
   extend: focusRing,
-  base: "flex size-(--size-control-md) cursor-default items-center justify-center rounded-control text-meta tabular-nums outside-month:text-line-strong forced-color-adjust-none",
+  base: "flex size-(--size-control-md) cursor-default items-center justify-center rounded-control text-meta tabular-nums outside-month:text-line-strong",
   variants: {
     isSelected: {
       false: "text-ink hover:bg-ink/6 pressed:bg-ink/10",
-      true: "bg-primary font-medium text-surface invalid:bg-danger forced-colors:bg-[Highlight] forced-colors:text-[HighlightText]",
+      true: "bg-primary font-medium text-surface invalid:bg-danger forced-chosen",
     },
     isDisabled: {
       true: "text-line-strong hover:bg-transparent forced-colors:text-[GrayText]",
@@ -250,12 +250,12 @@ export function Calendar({
 
 const rangeDay = recipe({
   extend: focusRing,
-  base: "flex size-full items-center justify-center rounded-control forced-color-adjust-none",
+  base: "flex size-full items-center justify-center rounded-control",
   variants: {
     position: {
       none: "text-ink group-hover:bg-ink/6 group-pressed:bg-ink/10",
       middle: "text-ink group-hover:bg-primary/18",
-      cap: "bg-primary font-medium text-surface group-invalid:bg-danger forced-colors:bg-[Highlight] forced-colors:text-[HighlightText]",
+      cap: "bg-primary font-medium text-surface group-invalid:bg-danger forced-chosen",
     },
     isDisabled: {
       true: "text-line-strong forced-colors:text-[GrayText]",
