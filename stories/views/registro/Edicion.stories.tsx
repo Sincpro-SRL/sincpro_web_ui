@@ -1,4 +1,5 @@
 import {
+  Button,
   DataField,
   Field,
   FormSection,
@@ -401,5 +402,130 @@ export const Ajustes: Story = {
     await expect(
       await canvas.findByText("Guardado", { selector: "[role=status]" }),
     ).toBeInTheDocument();
+  },
+};
+
+const CAMPOS = [
+  "Razón social",
+  "NIT",
+  "Matrícula",
+  "Representante",
+  "Ciudad",
+  "Dirección",
+  "Teléfono",
+  "Correo",
+];
+
+/**
+ * **Lo que se rechazó se ve desde donde se guardó.** En un formulario largo «Guardar» flota
+ * abajo y lo que falló se dice arriba de todo: sin traerlo a la vista, el botón parece muerto.
+ * Lo mismo cuando otra persona guardó primero. La página no se mueve si el campo rechazado está
+ * a la vista —ya lo dice él— ni por un aviso que llega sin que nadie haya guardado.
+ */
+export const RechazoALaVista: Story = {
+  render: function Render() {
+    const [written, setWritten] = useState<Readonly<Record<string, string>>>({});
+    const [saves, setSaves] = useState(0);
+    const [saving, setSaving] = useState(false);
+    const [isObserved, setIsObserved] = useState(false);
+    const changes = Object.keys(written).length;
+    const answered = saving ? 0 : saves;
+    return (
+      <div role="region" aria-label="La empresa" className="h-96 overflow-auto">
+        <FormStyleProvider value="sections">
+          <Record
+            identity={{ title: "La empresa" }}
+            placement="page"
+            error={
+              answered === 1
+                ? "El servidor no contestó: no se sabe si se guardó."
+                : answered === 2
+                  ? "Revisá lo que está marcado."
+                  : null
+            }
+            dirty={
+              changes === 0
+                ? undefined
+                : {
+                    onSave: () => {
+                      setSaves((times) => times + 1);
+                      setSaving(true);
+                      setTimeout(() => setSaving(false), 50);
+                    },
+                    onDiscard: () => setWritten({}),
+                    saving,
+                    changes,
+                  }
+            }
+          >
+            <Record.Paper>
+              {answered < 3 ? null : (
+                <Record.Notice tone="bad" title="Otra persona la guardó primero.">
+                  Leela de nuevo antes de guardar lo tuyo.
+                </Record.Notice>
+              )}
+              {isObserved ? (
+                <Record.Notice tone="bad" title="Cuenta observada.">
+                  No se le puede facturar.
+                </Record.Notice>
+              ) : null}
+              <FormSection title="Sus datos">
+                {CAMPOS.map((campo) => (
+                  <Field
+                    key={campo}
+                    label={campo}
+                    error={
+                      answered === 2 && campo === "Correo" ? "Ya lo tiene otra." : undefined
+                    }
+                  >
+                    <TextInput
+                      value={written[campo] ?? ""}
+                      onChange={(value) => setWritten((now) => ({ ...now, [campo]: value }))}
+                    />
+                  </Field>
+                ))}
+                <Button role="secondary" onClick={() => setIsObserved(true)}>
+                  Consultar su estado
+                </Button>
+              </FormSection>
+            </Record.Paper>
+          </Record>
+        </FormStyleProvider>
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const page = canvas.getByRole("region", { name: "La empresa" });
+    const isInSight = (element: HTMLElement) => {
+      const { top, bottom } = element.getBoundingClientRect();
+      const box = page.getBoundingClientRect();
+      return top >= box.top && bottom <= box.bottom;
+    };
+    const correo = canvas.getByRole("textbox", { name: /^Correo/ });
+    const saveFromTheFoot = async () => {
+      correo.scrollIntoView({ block: "center" });
+      await userEvent.click(canvas.getByRole("button", { name: "Guardar" }));
+    };
+    await userEvent.type(correo, "ventas@illimani.example");
+
+    await saveFromTheFoot();
+    const failure = await canvas.findByText(/no se sabe si se guardó/);
+    await waitFor(() => expect(isInSight(failure)).toBe(true));
+
+    await saveFromTheFoot();
+    const taken = await canvas.findByText("Ya lo tiene otra.");
+    /* What the page would do, it does in the next frames. */
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    await expect(isInSight(taken)).toBe(true);
+
+    await saveFromTheFoot();
+    const conflict = await canvas.findByText("Otra persona la guardó primero.");
+    await waitFor(() => expect(isInSight(conflict)).toBe(true));
+
+    await userEvent.click(canvas.getByRole("button", { name: "Consultar su estado" }));
+    const notice = await canvas.findByText("Cuenta observada.");
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    await expect(isInSight(notice)).toBe(false);
   },
 };

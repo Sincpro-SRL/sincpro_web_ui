@@ -30,6 +30,7 @@ import {
 import { readRecord } from "@sincpro/web-ui/views/record/recordTree";
 import * as slots from "@sincpro/web-ui/views/record/slots";
 import { useActivityPanel } from "@sincpro/web-ui/views/record/useActivityPanel";
+import { useRefusalInView } from "@sincpro/web-ui/views/record/useRefusalInView";
 import { type ReactNode, useState, useSyncExternalStore } from "react";
 
 /**
@@ -77,7 +78,8 @@ import { type ReactNode, useState, useSyncExternalStore } from "react";
 export type RecordProps = {
   identity: slots.RecordIdentity;
   /** What failed when operating on the record. It goes with the blocking notices, first:
-   *  between the rail and the paper, always in view (see `Record.Notice`). */
+   *  between the rail and the paper (see `Record.Notice`), and is brought into view when it
+   *  arrives. */
   error?: string | null;
   /** There are unsaved changes. Its presence REPLACES the action buttons with
    *  save and discard — see the note in `RecordHeader`. */
@@ -122,6 +124,11 @@ export function Record({
   const { rail, paper, activity } = readRecord(children);
   const { crumbs, pager, reload, actions, dock, status, metrics } = rail;
   const { blocking, rest } = splitNotices(paper.notices);
+  const record = useRefusalInView({
+    error,
+    notices: blocking.length,
+    isSaving: dirty?.saving === true,
+  });
   const panel = useActivityPanel(activity);
   /* The notes of the record's fields and rows, which their cards register as they mount. */
   const [registry] = useState(createNoteRegistry);
@@ -167,7 +174,7 @@ export function Record({
           dock carry z-indexes to stay over its own content — and without this they climbed
           over whatever the HOST lays on top of the record: a workspace's modal over a panel
           drew the record's «Ir a pagar» bar across the dialog. */}
-      <article className="isolate flex min-w-0 flex-1 flex-col">
+      <article ref={record} className="isolate flex min-w-0 flex-1 flex-col">
         <NotebookScope tabs={hasTabs}>
           <RecordHeader
             railSurface={surface}
