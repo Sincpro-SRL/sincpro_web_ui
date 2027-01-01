@@ -1,6 +1,7 @@
 import {
   BarList,
   Chart,
+  chartCompare,
   chartFromPivot,
   chartFromRecord,
   COUNT_MEASURE,
@@ -11,7 +12,7 @@ import {
 } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { type Sale, SALES } from "../../support/erp-lists";
 import {
@@ -150,8 +151,21 @@ export const Apiladas: Story = {
   ),
 };
 
+/** What the box over the chart says of its first category, brought with the arrows: each row's text. */
+async function cuadro(canvasElement: HTMLElement): Promise<string[]> {
+  canvasElement.querySelector<SVGElement>("svg.recharts-surface")!.focus();
+  await userEvent.keyboard("{ArrowRight}{ArrowLeft}{ArrowLeft}{ArrowLeft}");
+  const filas = () =>
+    [...canvasElement.querySelectorAll(".recharts-tooltip-wrapper li")].map(
+      (fila) => fila.textContent ?? "",
+    );
+  await waitFor(() => expect(filas()).not.toHaveLength(0));
+  return filas();
+}
+
 /** **Líneas**: el tiempo en el eje (año y trimestre) y una línea por sucursal. Un agujero
- *  —Oruro no abrió hasta 2026— CORTA la línea: no es un cero. */
+ *  —Oruro no abrió hasta 2026— CORTA la línea: no es un cero. El cuadro de cada trimestre
+ *  nombra las sucursales, una vez cada una, en el orden de la leyenda. */
 export const Lineas: Story = {
   render: () => (
     <Caja>
@@ -164,6 +178,49 @@ export const Lineas: Story = {
       />
     </Caja>
   ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await waitFor(() =>
+      expect(canvasElement.querySelector("svg.recharts-surface")).not.toBeNull(),
+    );
+    const sucursales = (filas: readonly string[]) =>
+      filas.map((fila) => /^(La Paz|Santa Cruz|Cochabamba|Tarija|Oruro)/.exec(fila)?.[0]);
+    const todas = sucursales(await cuadro(canvasElement));
+    await expect(todas).toEqual(["La Paz", "Santa Cruz", "Cochabamba", "Tarija"]);
+    await userEvent.click(canvas.getByRole("button", { name: "Esconder La Paz" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Mostrar La Paz" }));
+    await expect(sucursales(await cuadro(canvasElement))).toEqual(todas);
+  },
+};
+
+/** **Contra el período anterior**: el cuadro dice cuánto cambió, y lo dice igual después de
+ *  esconder el período actual y volver a mostrarlo. */
+export const ContraElAnterior: Story = {
+  name: "Contra el período anterior",
+  render: () => (
+    <Caja>
+      <Chart
+        data={chartCompare(
+          chartFromRecord({ "La Paz": 150, Oruro: 80 }, { header: "ventas" }),
+          chartFromRecord({ "La Paz": 100, Oruro: 160 }, { header: "ventas" }),
+          { current: "2026", previous: "2025" },
+        )}
+        label="Ventas por sucursal, 2026 contra 2025"
+      />
+    </Caja>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await waitFor(() =>
+      expect(canvasElement.querySelector("svg.recharts-surface")).not.toBeNull(),
+    );
+    await cuadro(canvasElement);
+    await expect(await canvas.findByText(/^\+50\s?%$/)).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Esconder 2026" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Mostrar 2026" }));
+    await cuadro(canvasElement);
+    await expect(await canvas.findByText(/^\+50\s?%$/)).toBeVisible();
+  },
 };
 
 /** **Acumulado**: cada punto suma los anteriores — «cuánto llevamos». Sólo con una medida
